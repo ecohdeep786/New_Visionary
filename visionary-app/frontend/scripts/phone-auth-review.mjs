@@ -54,7 +54,7 @@ try {
   await see('Make Visionary work for you'); await click('Skip for now'); await see('Ready to start with Visionary?'); await click('Start using Visionary');
   await page.waitForFunction(() => location.pathname === '/dashboard/home');
   await page.goto(origin + '/dashboard/home', { waitUntil: 'networkidle0' }); await page.waitForSelector('.visionary-workspace');
-  await see('Welcome to Visionary'); await click('Continue'); await see('Find your next step'); await click('Continue'); await see('You’re in control'); await click('Start exploring');
+  await see('Welcome to Visionary'); await click('Continue');
   await page.waitForFunction(() => !document.getElementById('getting-started-title'));
   await page.reload({ waitUntil: 'networkidle0' }); await page.waitForSelector('.visionary-workspace');
   assert.equal((await me()).profile.id, first.id);
@@ -72,7 +72,7 @@ try {
   assert.equal((await me()).profile.id, first.id);
   const peer = page; page = issuer;
   pass('independent-desktop-device-sees-shared-completed-phone-account');
-  await page.click('[aria-label="Open account menu"]'); await click('Sign out on all devices'); await see('Continue with Email');
+  await page.click('[aria-label^="Open account menu"]'); await click('Sign out on all devices'); await see('Continue with Email');
   assert.equal((await me()).status, 401);
   assert.equal(await peer.evaluate(async () => (await fetch('/api/auth/me?passive=1')).status), 401);
   await peerContext.close();

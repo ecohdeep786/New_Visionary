@@ -1,8 +1,8 @@
 import test, {beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import * as service from '../src/services/workspaceService.ts';
-import {getHome} from '../src/services/homeService.ts';
-import {openGuideEntry,openGuideLocation,selectGuideConversation,saveAskContext,suggestedJourneys} from '../src/services/guideEntryService.ts';
+import * as service from '../legacy/services/workspaceService.ts';
+import {getHome} from '../legacy/services/homeService.ts';
+import {openGuideEntry,openGuideLocation,selectGuideConversation,saveAskContext,suggestedJourneys} from '../legacy/services/guideEntryService.ts';
 
 const memory=new Map();
 globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value)),removeItem:key=>memory.delete(key)};

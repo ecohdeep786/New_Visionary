@@ -38,6 +38,11 @@ const messages = {
   'auth/profile-unavailable': 'Your saved account could not be loaded. Try again; your setup is still saved.',
   'auth/guardian-required': 'A verified guardian setup is required before an under-18 workspace can be activated.',
   'auth/age-required': 'Choose your age range before continuing.',
+  'admission_required': 'Complete account verification before continuing.',
+  'admission_unavailable': 'Verification is temporarily unavailable. Try again shortly.',
+  'admission_changed': 'Verification changed. Open the saved case and try again.',
+  'admission_case_unavailable': 'This verification case is unavailable for this account.',
+  'invalid_admission_request': 'Check the verification reference and details.'
 };
 
 // This is an allowlist: vendor messages, API bodies, tokens and stack traces never become UI copy.

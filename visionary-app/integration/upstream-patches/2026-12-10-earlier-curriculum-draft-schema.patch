@@ -1,0 +1,27 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 6b5425594..057ee049f 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -464,0 +465 @@ model Person {
++  curriculumDrafts CurriculumDraft[]
+@@ -508,0 +510 @@ model Workspace {
++  curriculumDrafts CurriculumDraft[]
+@@ -605,0 +608,18 @@ model StageTransitionConfirmation {
++model CurriculumDraft {
++  id              String    @id @db.Uuid
++  uid             String
++  workspaceId     String    @map("workspace_id")
++  original        Json
++  labels          Json
++  revision        Int       @default(1)
++  confirmedAt     DateTime? @db.Timestamptz(3) @map("confirmed_at")
++  updatedAt       DateTime  @default(now()) @db.Timestamptz(3) @map("updated_at")
++  lastCommandId   String?   @db.Uuid @map("last_command_id")
++  lastFingerprint String?   @map("last_fingerprint")
++  person          Person    @relation(fields: [uid], references: [uid], onDelete: Cascade)
++  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++
++  @@index([uid, workspaceId, id], map: "curriculum_drafts_owner_idx")
++  @@map("curriculum_drafts")
++}
++

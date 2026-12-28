@@ -1,0 +1,493 @@
+/* Student and teacher workspaces share the same hierarchy and input sizing. */
+
+/* A common page rhythm. Forms and reading surfaces use their own measure. */
+:where(.visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"])) #main {
+  --journey-space: clamp(1.5rem, 3cqi, 2.5rem);
+  --journey-inset: clamp(1rem, 2.4cqi, 1.625rem);
+  --journey-paper: var(--v-surface);
+  /* In dark appearance the system soft color equals the page background. */
+  --collection-surface: light-dark(color-mix(in srgb, var(--v-soft) 78%, var(--v-surface)), var(--v-raised));
+  --journey-rule: color-mix(in srgb, var(--v-text) 11%, transparent);
+
+  & :is(.v-page.v-inbox-page,.v-page.v-support-page,.v-page.v-learning-evidence,.v-page.teacher-insights,.v-page.v-record-page,.v-page.billing-page,.v-page.v-connections-page) {
+    width: 100%;
+    max-width: 70rem;
+    margin-inline: auto;
+    gap: var(--journey-space) !important;
+    align-content: start;
+  }
+  & :is(.v-workspace-intro-copy,.v-class-summary,.v-class-context,.settings-heading,.settings-group header,.v-project-heading > div,.privacy-center > section,.v-record-page > header,.v-support-start,.billing-heading > div) > :is(h1,h2,h3) + p,
+  & .v-product-state-copy :is(h2,h3) + p {
+    margin-top: .625rem !important;
+    line-height: 1.5 !important;
+    max-width: 62ch;
+  }
+  & .v-page :is(button,a,input,select,textarea) { scroll-margin-block: 5rem 7rem; }
+  & .v-page :is(textarea,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select) {
+    line-height: 1.4;
+    min-width: 0;
+  }
+  & .v-page fieldset { min-inline-size: 0; }
+  & .v-page :is(.v-title,.v-class-task-copy strong,.v-workspace-intro h1) { overflow-wrap:anywhere; text-wrap: pretty; }
+  & :is(.v-record-index,.v-support-page,.v-inbox-page,.v-project-heading,.v-classroom,.v-record-page,.settings-page) :is(.v-button,.v-action-link) { min-height: 44px; }
+  & .v-page :is(.v-field,textarea,select):focus-visible { outline: 3px solid var(--v-action); outline-offset: 2px; }
+  & .v-page :is(.v-product-panel,.v-classroom-card,.v-card) { min-width: 0; }
+  & .v-page :is(.v-class-filters,.v-classroom-fields,.v-record-workspace,.v-classroom-form,.v-inbox-panel) :is(label,legend) {
+    line-height: 1.45;
+    min-width: 0;
+  }
+  & .v-page :is(.v-class-filters,.v-classroom-fields,.v-record-workspace,.v-classroom-form) label:has(> :is(.v-field,select,textarea)) {
+    display: grid;
+    align-content: start;
+    gap: .5rem;
+  }
+  & .v-page :is(.v-class-filters,.v-classroom-fields,.v-record-workspace,.v-classroom-form) label > :is(.v-field,select,textarea) { margin-block: 0; }
+  & .v-page .v-product-state-actions { margin-top: 1rem; gap: .75rem; }
+
+  & .v-support-page .v-record-workspace > :only-child { grid-column: 1 / -1; }
+  & .v-support-page .v-record-workspace > :only-child:has(form) { max-width: 44rem; width: 100%; }
+  & .v-support-page .v-record-workspace form { gap: 1.5rem; }
+  & .v-record-page form, & .v-support-page form { min-width: 0; }
+  & :is(.v-support-page,.v-record-page) form .v-field { min-height: 46px; }
+  & :is(.v-support-page,.v-record-page) form textarea.v-field { min-height: 8rem; }
+  & .v-support-page :is(.v-product-panel,.v-card):has(> form) { background: var(--collection-surface); padding: var(--journey-inset); }
+  & .v-support-page :is(input,textarea,select).v-field { background: var(--journey-paper); }
+  & .v-practice-panel:has(.empty-artwork) { border: none !important; padding: 0 !important; box-shadow: none !important; }
+
+  /* A cover is a way to recognize a class. Chosen photographs keep their own framing. */
+  & .v-class-memberships .v-class-task:has(> .study-art) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-rows: minmax(9.75rem,auto);
+    align-content: stretch;
+    gap: 0;
+    border-radius: 1.25rem;
+    color: white !important;
+    isolation: isolate;
+    padding: 0 !important;
+    overflow: visible;
+  }
+  & .v-class-memberships .v-class-task > .study-art {
+    grid-area: 1 / 1 / 2 / -1;
+    inline-size: 100%;
+    block-size: 100%;
+    min-height: 10rem;
+    aspect-ratio: auto;
+    border-radius: inherit;
+    padding: 1.25rem;
+    place-items: end;
+    color: white !important;
+  }
+  & .v-class-memberships .v-class-task > .study-art svg { width: 2.375rem; height: 2.375rem; color: white !important; }
+  & .v-class-memberships .v-class-task:has(> .study-art) > .v-class-task-copy {
+    grid-area: 1 / 1;
+    align-self: start;
+    z-index: 1;
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: .5rem;
+    padding: 1.25rem .25rem 1.5rem 1.25rem;
+    color: white !important;
+  }
+  & .v-class-memberships .v-class-task:has(> .study-art) :is(.v-class-task-copy *,.v-class-task-copy .v-muted) { color: white !important; }
+  & .v-class-memberships .v-class-task:has(> .study-art) strong {
+    font-size: 1.25rem !important; font-weight: 640 !important; letter-spacing: -.018em; line-height: 1.25 !important;
+  }
+  & .v-class-memberships .v-class-task:has(> .study-art) .v-class-task-info { display: grid; gap: .5rem; }
+  & .v-class-memberships .v-class-task:has(> .study-art) > svg { grid-area: 1 / 2; width: 4.8rem; visibility: hidden; }
+  & .v-class-memberships .v-class-task:has(> .study-art):hover .study-art { background: color-mix(in srgb,var(--subject-color) 91%,black); }
+
+  /* Projects have a document thumbnail. Project lists contain no document body. */
+  & .v-project-grid .v-project-card-head:has(.project-paper) {
+    display: grid; place-items: center;
+    padding: 1.375rem;
+    background: var(--collection-surface);
+    border-radius: var(--collection-radius);
+    min-height: 10.25rem;
+    overflow: hidden;
+  }
+  & .project-paper {
+    display: grid; justify-items: start; align-content: start;
+    width: 5.625rem; aspect-ratio: .795;
+    background: var(--journey-paper); border: 1px solid var(--journey-rule);
+    border-radius: .5rem; padding: .8rem;
+    box-shadow: 0 2px 7px rgb(0 0 0 / .08);
+    &::before, &::after { content: ""; width: 90%; height: 3px; margin-top: .6rem; border-radius: 2px; background: var(--journey-rule); }
+    &::after { width: 65%; margin-top: .4rem; }
+  }
+  & .v-project-card-head .project-paper .study-art {
+    grid-row: 1; width: 2.625rem; aspect-ratio: 1; border-radius: .65rem;
+    & svg { width: 1.7rem; height: 1.7rem; color: white !important; }
+  }
+  & .v-project-grid .v-project-card { gap: .75rem; }
+  & .v-project-grid .v-project-card-title { margin: 0; padding: 0 .25rem; color: var(--v-text); }
+  & .v-project-grid .v-project-card-foot { padding-inline: .25rem; border: none; }
+}
+
+:where(.visionary-workspace:is([data-role="student"],[data-role="teacher"],[data-area="ask"],[data-area="build"])) #main {
+  /* The question field, the saved lesson and the action are the focus. */
+  & .workspace-surface .v-page.v-ask {
+    background: var(--journey-paper) !important;
+    --ask-glow: transparent;
+  }
+  & .v-ask .v-ask-layout :is(.guide-landing-composer,.guide-composer,.guide-draft-composer,.guide-account-draft) {
+    border: 1px solid var(--journey-rule);
+    box-shadow: 0 2px 7px rgb(0 0 0 / .05);
+    border-radius: 1.25rem;
+  }
+  & .v-page.v-ask .guide-landing-composer:focus-within { outline: 2px solid var(--v-action); outline-offset: 1px; }
+  & .v-page.v-ask .guide-landing .guide-landing-field { gap: .75rem; align-items: center; }
+  & .v-page.v-ask .guide-landing-send {
+    inline-size: auto; min-block-size: 44px; block-size: auto;
+    font-size: .9375rem; font-weight: 600; padding: .5rem .9375rem;
+  }
+  & .v-page.v-ask .guide-landing textarea.guide-landing-input {
+    min-width: 0; min-height: 52px !important; line-height: 1.45 !important;
+  }
+  & .v-page.v-ask .guide-starters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .875rem; }
+  & .v-page.v-ask .guide-starter {
+    border: 0; background: var(--collection-surface); border-radius: 1rem; padding: 1rem;
+    text-align: start; min-height: 58px; line-height: 1.35;
+  }
+  & .v-page.v-ask .guide-starter-icon { color: var(--v-action) !important; flex: none; }
+  & .v-page.v-ask .guide-starter:nth-child(2) .guide-starter-icon { color: light-dark(#be5917,#ff9949) !important; }
+  & .v-page.v-ask .guide-starter:nth-child(3) .guide-starter-icon { color: light-dark(#087a64,#62c7b6) !important; }
+  & .v-page.v-ask .guide-starter:nth-child(4) .guide-starter-icon { color: light-dark(#7242af,#b19af8) !important; }
+  & .v-page.v-ask .v-ask-layout .guide-account-thread { gap: 1.25rem; }
+  & .v-page.v-ask .v-ask-layout[data-view=start] .guide-context-card .v-ask-detail { margin-top: .25rem; }
+  & .v-page.v-ask .guide-context-card[data-linked] { background: var(--collection-surface) !important; box-shadow: none !important; }
+  & .v-page.v-ask .guide-context-card .v-section-label { margin-bottom: .375rem; }
+  & .v-page.v-ask :is(.guide-context-card[data-empty=true] .v-ask-topic, .guide-compose-greeting) {
+    font-size: clamp(1.5rem, 3.5cqi, 2rem) !important;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -.035em;
+    max-width: 25ch; text-wrap: balance; text-align: center;
+  }
+  & .v-page.v-ask .guide-context-card[data-empty=true] .v-ask-topic { margin-inline: auto; }
+  & .v-page.v-ask .guide-context-card[data-empty=true] .v-ask-detail { max-width: 48ch; }
+  & .v-class-main .class-creation-preview > div { gap: .625rem; }
+  & .v-class-main .class-creation-preview p { line-height: 1.5; }
+
+  /* Real totals, one value per label. No estimated progress or sample chart. */
+  & .teacher-insights .teaching-counts {
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1rem;
+    padding: 0; margin: 0;
+  }
+  & .teaching-counts > div {
+    --fact: var(--v-action); display:grid; align-content:space-between; gap:1rem;
+    padding: var(--journey-inset); border-radius: 1.25rem;
+    min-width: 0; background: var(--collection-surface);
+    &[data-count=learners] { --fact: light-dark(#744db8,#b99dff); }
+    &[data-count=assignments] { --fact: light-dark(#137a64,#7adebd); }
+    &[data-count=pendingReviews] { --fact: light-dark(#ab5011,#ffae69); }
+    & dt { display: flex; gap: .625rem; align-items:center; font-size:.9375rem; line-height:1.35; font-weight:550; overflow-wrap:anywhere; }
+    & dt svg { color: var(--fact); flex: none; }
+    & dd { margin: 0; font-size:clamp(1.75rem,3.5cqi,2.5rem); line-height:1.15; font-weight:620; font-variant-numeric: tabular-nums; letter-spacing:-.025em; overflow-wrap:anywhere; }
+  }
+  & .teacher-insights .v-insight-list { margin-top: .875rem; }
+  & .teacher-insights .v-class-task-info { margin-top: .375rem; }
+  & .v-page.v-learning-evidence .v-progress-history .v-saved-learning-header {
+    display: flex; align-items: center; flex-direction: row; flex-wrap: nowrap;
+    justify-content: space-between; margin: 0; gap: 1rem;
+  }
+  & .v-progress-history .v-saved-learning-heading { flex: 1 1 auto; text-align: start; min-width: 0; }
+  & .v-progress-history .v-saved-learning-tools { flex: none; width: auto; }
+  & .v-learning-evidence .v-progress-sources {
+    display: grid; justify-items: start; grid-template-columns: minmax(0,1fr);
+    align-items: start; gap: .875rem; border-top: 1px solid var(--journey-rule); padding-top: 1rem;
+  }
+  & .v-progress-sources .v-evidence-source-notes { width: 100%; }
+  & .v-progress-sources .v-evidence-source-notes summary { min-height: 44px; }
+  & .v-progress-sources > .v-product-action { padding-inline: 0; }
+  & .v-progress-history .v-progress-reading .v-progress-item { display: grid; gap: .5rem; text-align: left; }
+  & .v-inbox-page .v-inbox-panel { padding: var(--journey-inset) !important; }
+  & .v-inbox-page .v-inbox-copy { gap: .5rem; }
+  & .v-inbox-page .v-inbox-copy .v-inbox-title {
+    line-height: 1.3 !important; font-size: 1.125rem !important; text-wrap: pretty;
+    overflow-wrap: anywhere; margin: 0;
+  }
+  & .v-inbox-page .v-inbox-pagination:empty { display: none; }
+  & .v-inbox-page .v-inbox-row { padding-block: 1rem; }
+  & .v-inbox-page .v-inbox-mark { align-self: start; }
+  & .v-inbox-page .v-inbox-toolbar { padding-bottom: .25rem; }
+  & .billing-page .billing-state:has(> .v-product-state) { background: var(--collection-surface); border-radius: 1.25rem; }
+  & .billing-page .billing-state .v-product-state { background: transparent !important; padding: .625rem; }
+  & .billing-page .v-product-state-icon { color: var(--v-action); }
+  & .v-page .v-inbox-actions .v-product-action { margin: 0; padding: .5rem .75rem !important; }
+  & .v-page .v-inbox-actions .v-product-action:first-child { background: color-mix(in srgb, var(--v-action) 10%, var(--journey-paper)); }
+
+  @container (max-width: 58rem) {
+    & .teacher-insights .teaching-counts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+  @container (max-width: 38rem) {
+    & .v-inbox-page .v-inbox-head { grid-template-columns: auto minmax(0,1fr); gap: .5rem .875rem; }
+    & .v-inbox-page .v-inbox-date { grid-column: 2; justify-self: start; }
+    & .v-inbox-page .v-inbox-actions { padding: 0; gap: .375rem .75rem; }
+    & .v-inbox-page .v-inbox-panel .v-inbox-toolbar { gap: .5rem 1rem; }
+    & .v-inbox-page .v-inbox-toolbar > .v-product-action:last-child { margin-inline: 0; }
+    & .v-inbox-page .v-inbox-copy { gap: .375rem; }
+    & .teacher-insights .teaching-counts { gap: .875rem; }
+    & .teaching-counts dt { flex-direction: column; align-items: flex-start; gap: .5rem; }
+    & .teaching-counts > div { padding: 1rem; gap: .75rem; }
+    & .v-page.v-ask .guide-starters { gap: .625rem; }
+    & .v-page.v-ask .guide-starter { flex-direction: column; gap: .625rem; padding: .875rem; align-items: flex-start; }
+    & .v-page.v-ask .guide-landing-foot { flex-wrap: wrap; gap: .5rem; }
+    & .v-page.v-ask .guide-landing-foot .guide-landing-privacy { line-height: 1.45; }
+    & .v-page :is(input,textarea,select):not([type=checkbox],[type=radio]) { font-size: max(1rem,16px) !important; }
+    & .v-page .v-classroom-fields { gap: 1rem; }
+  }
+}
+@media (forced-colors: active) {
+  #main :is(.teaching-counts > div, .guide-starter, .project-paper, .v-class-memberships .v-class-task) { border: 1px solid CanvasText; }
+}
+
+/* Reading and authoring */
+:where(.visionary-workspace:is([data-role="teacher"],[data-role="student"],[data-area="ask"],[data-area="build"])) #main {
+  & .v-page .study-art > svg { color: inherit; }
+  & .v-enrollments h2 .study-art > svg, & .v-page .v-class-task .study-art > svg { color:white !important; }
+  & .teacher-insights .teaching-counts > div { justify-items: start; }
+  & .teacher-insights .teaching-counts dt { align-items: center; justify-content: flex-start; text-align: start; }
+  & .v-ask .v-ask-header .v-title { font-size: 1.125rem !important; font-weight: 630 !important; }
+  & .v-ask .guide-landing-composer .guide-landing-foot { line-height: 1.45; }
+  & .v-project-grid .v-project-card .v-project-card-head:has(.project-paper) {
+    display: grid !important;
+    grid-template: 1fr / 1fr !important;
+    justify-items: center !important;
+    align-items: center;
+  }
+  & .project-paper { justify-self: center; }
+  & .v-class-memberships .v-class-task:has(> .study-art) .v-class-task-copy {
+    padding-right: 4.125rem;
+    grid-column: 1 / -1;
+    white-space: normal;
+  }
+  & .v-class-memberships .v-class-task:has(> .study-art) .v-class-task-copy > strong { text-wrap: balance; }
+  & .v-class-memberships .v-class-task:has(> .study-art) > svg { display: none; }
+  & .v-class-main .v-class-byline { display:flex; flex-wrap: wrap; gap: .375rem .625rem; }
+  & .v-page .v-class-context > .v-class-byline { margin-block-start: .375rem; }
+  & .v-page .v-class-summary:has(> .study-art) { gap: .625rem 1.25rem; }
+  & .v-class-main .v-classroom-card > :is(header,.v-classroom-actions):has(h2,h3) { row-gap: .75rem; }
+  & .v-class-main :is(.v-classroom-actions,.teaching-section-heading) > :is(h2,h3) { margin: 0; }
+  & :is(.v-class-author,.v-lesson-editor) .v-field:not(:disabled) {
+    background: var(--journey-paper); border-color: color-mix(in srgb, var(--v-text) 25%,transparent);
+    border-radius: .875rem; padding: .75rem .875rem;
+  }
+  & :is(.v-lesson-field,.v-classroom-field,.v-lesson-question label) { gap: .625rem; }
+  & .v-lesson-field > label + p { margin: 0; line-height: 1.45; }
+  & .v-lesson-field:has(#preparation-instructions), & .v-class-author .v-assignment-writing { gap: 1.125rem; }
+  & .v-lesson-field #lesson-purpose { margin-top: -.5rem; }
+  & .v-lesson-editor .v-lesson-content { gap: 1.625rem; }
+  & .v-lesson-editor .v-lesson-field textarea, & .v-class-author .instruction-editor textarea {
+    min-height: 10rem; line-height: 1.6 !important; padding: 1rem 1.125rem;
+  }
+  & .v-lesson-editor :is(.v-lesson-handoff,.v-lesson-checks,.v-lesson-source), & .v-assignment-criteria {
+    gap: 1rem; padding: var(--journey-inset); border: none;
+    border-radius: 1.25rem;
+    background: var(--collection-surface);
+  }
+  & .v-lesson-editor :is(.v-lesson-source,.v-lesson-checks) { border-top: none; }
+  & .v-lesson-editor .v-lesson-checks .v-lesson-question { background: var(--journey-paper); }
+  & .v-assignment-plan { gap: clamp(1.5rem,3.25cqi,3rem); }
+  & .v-assignment-criteria .teaching-review-heading { display: grid; justify-items: start; gap: .5rem; }
+  & .v-assignment-writing .instruction-tools {
+    min-height: 48px; padding: .25rem .375rem; gap: .25rem;
+    border: 0; background: var(--collection-surface); border-radius: .875rem;
+  }
+  & .v-assignment-writing .instruction-tools button { width: 44px; height: 44px; border-radius: .625rem; }
+  & .v-assignment-writing .instruction-tools button:hover { background: var(--journey-paper); }
+  & .v-classroom-dialog:is(.v-classroom-picker,.v-lesson-preview) {
+    max-height: min(86dvh,56rem);
+    width: min(94vw,45rem);
+    border-radius: 1.5rem;
+    padding: clamp(1.125rem,3vw,2rem);
+  }
+  & .v-classroom-dialog > :is(.teaching-section-heading,.v-preparation-heading) { margin-bottom: 1rem; }
+  & :is(.v-classroom-dialog,.v-library-page) .v-curriculum-release-copy { gap: .5rem; }
+  & :is(.v-classroom-dialog,.v-library-page) .v-curriculum-release-meta { line-height: 1.45; }
+  & :is(.v-classroom-dialog,.v-library-page) .v-classroom-fields:has(input[type=search]) { margin-block: 1.25rem; }
+  & .v-page :is(.v-response-editor,.v-study-workspace,.v-classroom-work,.v-class-register) {
+    gap: 1.25rem;
+  }
+  & .v-class-main :is(.v-assignment-instructions,.v-classroom-prose,.v-lesson-prose,.v-learner-work p) {
+    line-height: 1.6; max-width: 70ch; overflow-wrap:anywhere;
+  }
+  & .v-class-main .v-classroom-meta { flex-wrap: wrap; row-gap: .625rem; }
+  & .v-class-main .v-classroom-roster-copy { display: grid; gap: .375rem; }
+  & .v-class-main .v-classroom-roster-person { padding-block: 1.125rem; }
+  & .v-class-main :is(.v-class-scores,.v-enrollments) table { font-variant-numeric: tabular-nums; }
+  & .v-class-main :is(.v-class-scores,.v-enrollments) thead th { color: var(--v-muted); font-weight: 550; }
+  & .v-class-main :is(.v-class-scores,.v-enrollments) tbody tr:hover { background: var(--collection-surface); }
+
+  & .personal-curriculum .pc-header > div { display: grid; align-content: start; gap: .625rem; }
+  & .personal-curriculum .pc-header :is(h1,h2,p) { margin: 0; }
+  & .personal-curriculum .pc-header .pc-eyebrow { color: var(--v-muted); }
+  & .personal-curriculum .pc-layout:not([data-kind=root]) :is(.pc-level,.pc-chapter-nav,.pc-chapter-list) {
+    display: grid; align-content: start; gap: 1rem;
+  }
+  & .personal-curriculum .pc-layout:not([data-kind=root]) :is(.pc-level,.pc-chapter-nav,.pc-chapter-list) > :is(h2,p) { margin: 0; }
+  & .personal-curriculum .pc-layout .pc-rows { border: 0; border-radius: 0; }
+  & .personal-curriculum .pc-rows li > a {
+    gap: .875rem;
+    padding-block: .9375rem;
+    padding-inline: .875rem;
+    border-radius: .875rem;
+    min-height: 3.625rem;
+  }
+  & .personal-curriculum .pc-rows li > a:is([data-saved],[aria-current=page]) {
+    background: color-mix(in srgb, var(--v-action) 8%,var(--journey-paper));
+    color: var(--v-action);
+  }
+  & .personal-curriculum .pc-rows a .pc-item-copy { display: grid; gap: .5rem; }
+  & .personal-curriculum .pc-start {
+    background: var(--collection-surface) !important; border: 0 !important; box-shadow: none !important;
+    align-items: center; gap: 1.25rem; padding: var(--journey-inset) !important;
+  }
+  & .pc-start-copy {
+    display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center;
+    gap: .625rem 1rem; flex: 1 1 16rem;
+  }
+  & .pc-start-copy :is(h3,p) { grid-column: 2; line-height: 1.45; margin: 0; }
+  & .pc-source-symbol {
+    display: grid; place-items: center;
+    width: 3.5rem; height: 4.375rem; border-radius: .375rem .75rem .75rem .375rem;
+    color: white; background: #186d60; border-left: .375rem solid #0c5449;
+    grid-row: 1 / span 3; align-self: start;
+  }
+  & .pc-start-action { display: grid; gap: .625rem; }
+  & .pc-start-action .pc-place-status { max-width: 36ch; }
+  & .personal-curriculum :is(.pc-source,.pc-trail) { line-height: 1.45; }
+  /* The page title already names the current chapter. Keep one parent link on phones. */
+  @container (max-width: 37rem) {
+    & .pc-trail:has(> .pc-crumb + .pc-crumb) > .pc-trail-root,
+    & .pc-trail > .pc-crumb:not(:nth-last-child(2)),
+    & .pc-trail > .pc-crumb > svg { display: none; }
+    & .pc-trail .pc-crumb > a::before {
+      content: "";
+      width: .48rem;
+      height: .48rem;
+      margin-inline: .3rem .375rem;
+      border-inline-start: 1.75px solid currentColor;
+      border-block-end: 1.75px solid currentColor;
+      transform: rotate(45deg);
+      flex: none;
+    }
+  }
+  & .learning-library .library-unavailable { gap: 1rem; padding: var(--journey-inset); line-height: 1.5; }
+  & .learning-library h2 { margin-bottom: .875rem; }
+
+  /* The editor measures the preparation page, so allow the page to expand first. */
+  & .workspace-surface > .v-prepare-page:has(.v-lesson-editor) { max-width: 70rem; }
+  & .v-lesson-preview .v-preparation-heading { gap: 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--journey-rule); }
+  & .v-lesson-preview :is(h2,h3) { line-height: 1.25; }
+  & .v-lesson-preview h3 { margin-bottom: .625rem; }
+  & .v-lesson-preview .assignment-instructions { font-size: 1.0625rem; font-weight: 400; }
+  & .v-lesson-preview::backdrop { background-color: rgb(16 23 36 / .38); }
+  & .v-card.v-classroom-dialog.v-classroom-picker { padding: 0; }
+  & .v-card.v-classroom-picker .v-curriculum-catalog { padding-block-start: 0; }
+  @container (min-width: 62rem) {
+    & .personal-curriculum .pc-layout:is([data-kind=outline],[data-kind=chapter]):has(> .pc-chapter-list,> .pc-chapter-nav) {
+      grid-template-columns: minmax(0,1.35fr) minmax(19rem,1fr);
+      align-items: start;
+      gap: clamp(2rem,4cqi,4rem);
+    }
+    & .pc-layout > :is(.pc-chapter-nav,.pc-chapter-list) {
+      padding-left: 1.75rem;
+      border-left: 1px solid var(--journey-rule);
+    }
+    & .v-prepare-page .v-preparation-detail { width: 100%; max-width: 65rem; margin-inline:auto; }
+    & .v-prepare-page .v-lesson-editor {
+      grid-template-columns: minmax(0,1.45fr) minmax(17rem,1fr);
+      column-gap: 2rem; align-items: start;
+      & > :not(.v-lesson-handoff) { grid-column: 1; }
+      & > .v-preparation-heading { grid-column: 1 / -1; }
+      & > .v-lesson-handoff { grid-column: 2; grid-row: 2 / span 3; align-content: start; }
+      & .v-lesson-handoff .v-lesson-create { display:grid; grid-template-columns:minmax(0,1fr); gap:1.25rem; }
+    }
+  }
+  @container (max-width: 42rem) {
+    & .v-lesson-editor .v-preparation-heading, & .v-lesson-editor .v-lesson-save { flex-wrap: wrap; gap: .75rem 1rem; }
+    & .v-lesson-editor :is(.v-lesson-handoff,.v-lesson-checks,.v-lesson-source) { padding: 1rem; }
+    & :is(.v-lesson-editor,.v-preparation-list) .v-lesson-create { gap: 1rem; }
+    & .v-class-main .v-class-scores table tbody tr { row-gap: .5rem; padding-block: .9375rem; }
+    & .v-class-main .v-class-scores table tbody tr :is(td,th) { padding-block: .25rem; }
+    & .pc-layout .pc-header:has(.study-art) { gap: .75rem; }
+    & .pc-layout .pc-header .study-art { width: 3.25rem; align-self: start; }
+    & .pc-layout .pc-header h1 { font-size: 1.625rem !important; }
+    & .v-class-main .v-gradebook .v-class-filters .v-classroom-fields { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); }
+    & .teacher-insights .teaching-counts dt { align-items: flex-start; }
+    & :is(.v-project-heading, .settings-heading, .v-class-summary) > :is(h1,h2) { text-wrap: pretty; }
+    & .v-inbox-page .v-inbox-mark { width: 2.25rem; height: 2.25rem; }
+    & .v-inbox-page .v-inbox-actions .v-product-action { padding-inline: .625rem !important; }
+    & .v-inbox-page .v-inbox-actions { column-gap: .125rem; }
+    & .v-inbox-page .v-inbox-copy h2 { font-size: 1.0625rem !important; }
+  }
+}
+
+/* Keep the source, edition and destination readable together in lists and sheets. */
+:where(.visionary-workspace:is([data-role="teacher"],[data-role="student"],[data-area="ask"],[data-area="build"])) #main {
+  & .curriculum-topic {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  & .curriculum-topic strong {
+    display: block;
+    font-size: clamp(1.125rem, 2.25cqi, 1.375rem);
+    overflow-wrap: anywhere;
+    line-height: 1.27;
+    margin-bottom: .625rem;
+    text-wrap: pretty;
+  }
+  & .curriculum-topic p, & .curriculum-reference p {
+    line-height: 1.5;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  & .curriculum-reference {
+    display: grid;
+    gap: .5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--journey-rule);
+  }
+  & .v-library-page:has(.curriculum-topic) { max-width: 50rem; }
+  & .v-library-page .v-classroom-material:has(.curriculum-topic) {
+    padding: var(--journey-inset);
+    background: var(--collection-surface);
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    border-radius: 1.25rem;
+    border: 0;
+    gap: 1.5rem;
+  }
+  & .v-library-page .v-classroom-material > a {
+    color: var(--v-on-action);
+    background: var(--v-action);
+    justify-self: start;
+    gap: .5rem;
+  }
+  & .v-page.settings-page > .settings-heading { background: transparent !important; }
+  & .v-saved-learning-empty > div h3 + p,
+  & .v-project-form-head .v-project-form-copy > p.v-muted { margin-top: .625rem !important; line-height: 1.5; }
+  & :is(.v-record-page,.v-support-page) .v-record-workspace:has(> :only-child) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  & :is(.v-record-page,.v-support-page):has(.v-record-workspace > :only-child form) { max-width: 50rem; }
+  & .v-record-page .v-career-form {
+    border-radius: 1.375rem;
+    padding: var(--journey-inset);
+    gap: 1.5rem;
+    background: var(--collection-surface);
+    border: 0;
+  }
+  & .v-record-page .v-career-form label { gap: .625rem; }
+  & .v-record-page .v-career-form .v-field { background: var(--journey-paper); border-radius: .75rem; }
+  & .v-record-page .v-record-new { justify-content: flex-start; gap: .5rem; }
+  & .v-support-page .v-support-start { padding: var(--journey-inset); }
+  & .v-support-page .v-support-topics summary { min-height: 52px; }
+  & .v-support-page .v-workspace-intro p { max-width: 52ch; line-height: 1.5; }
+  & .v-class-main .v-class-library > p { line-height: 1.5; }
+  & .v-page .v-classroom-material .v-button > svg { flex-shrink: 0; }
+}

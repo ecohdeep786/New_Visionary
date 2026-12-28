@@ -1,0 +1,5 @@
+/* Tasks keeps its Google-parity layout and scoped Material tokens in
+   tasks-google-material3.css (imported after this file). This file preserves
+   the route's existing import slot without reintroducing the former rail,
+   board, quick-add or dialog rules. */
+.v-tasks-page { --tasks-workspace-ready: 1; }

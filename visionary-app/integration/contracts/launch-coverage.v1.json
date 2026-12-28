@@ -165,7 +165,7 @@
     }
   },
   "activeSetup": {
-    "reference": "0af1d14416ac59b6f0d08ae4cbccc656993cd2bd",
+    "reference": "70a8d80b2788291ac068ce45f0eaca7ac22da016",
     "openSchools": [
       { "board": "NIOS", "authority": "NIOS", "classes": ["Class 10", "Class 12"] },
       { "board": "Assam State Open School", "authority": "AS-ASOS", "authorityState": "Assam", "classes": ["Class 12"] },
@@ -375,7 +375,7 @@
     ]
   },
   "admission": {
-    "candidateServer": "adult-only",
+    "offlineInspector": "adult-only",
     "minorActivation": "blocked",
     "ageDeclarationIsVerification": false
   },
@@ -634,15 +634,19 @@
   "sourceAnchors": [
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256": "78ced2baab2b3f0080a95e992cb88b8d97856460de2ce2a6f074efde699a634e"
+      "sha256": "45e5ee8bead03d8a18e313fa6a06e0cfea9f2ec3d82376ce7c1ff5f955869d09"
     },
     {
       "file": "frontend/src/components/onboarding/stepConfigs.jsx",
-      "sha256": "d3ce5bda017e38e61697bc099d67f2cc2f081c4c912b43f52378f454d0e6b564"
+      "sha256": "c297d210326dac44c68f8c63358735ab4cf93e8ca1c9a14b33d4fc0189761211"
     },
     {
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "sha256": "0b423579460b86c9d1c32c8d269c8dfd0546f741be2758b12d614190d2e82475"
+      "sha256": "ba9a585221b6219c60711b2ffec19fae5bdb8df07784afc3c9b0b2a710efb7ff"
+    },
+    {
+      "file": "frontend/src/lib/productSetup.js",
+      "sha256": "0d9fd913a0258266c3f3b916986fb58379fc18c0a3696106c099b43ed9140479"
     },
     {
       "file": "frontend/src/domain/workspace.ts",
@@ -650,15 +654,15 @@
     },
     {
       "file": "frontend/tests/curriculum-category-acceptance.test.mjs",
-      "sha256": "8c7380c8b01a5aefb016fe527461a610740b5c8c186f37b60c4255ccf112d303"
+      "sha256": "d9859e80b220efe3d85346f612757865870957d30aa2a0337aa7574b0eef36ff"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/profile.ts",
-      "sha256": "15f841620d57d5dc7d7e1afc494ec1e7e700c7369d15ff771bc924af21466782"
+      "sha256": "e11e62ffe00a9e6527f641ce49f5fe4ae51eff6e31f1742ea12a241e41c6b52a"
     },
     {
       "file": "frontend/src/lib/onboardingLearningContext.js",
-      "sha256": "db69839445a86dcc7d084acb9beb9f6de79a804f87c44bad6d5775e1bd7c4d06"
+      "sha256": "75fc286f81fd12f03f76be7ce1b2c6f79e964ec58e479b7cf0aa8a9fea0c4b80"
     }
   ]
 }

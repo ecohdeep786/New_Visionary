@@ -1,13 +1,15 @@
 import { createHash } from 'node:crypto';
+import { isolatedWorkspaceAccess, isolatedWorkspaceSql } from '../data/migration-identities';
 export interface ProvisionResult { personalWorkspaceId: string; name: string; slug: string; replay: boolean; recovered: boolean; }
 export interface ProvisionTarget {
   environment: 'local' | 'staging' | 'production'; environmentId: string;
   firebaseProject: string; firebaseDatabase: string; firestoreMode: 'live' | 'emulator';
   sqlProject: string; region: string; instance: string; database: string; schema: string;
 }
-export interface ProvisionIdentity { uid: string; key: string; digest: string; targetKey: string; target: Readonly<ProvisionTarget>; }
+export type VerifiedStudentDraft = Readonly<{ reference: string; revision: number }>;
+export interface ProvisionIdentity { uid: string; key: string; digest: string; targetKey: string; target: Readonly<ProvisionTarget>; verifiedStudent?: VerifiedStudentDraft; }
 export class ProvisionError extends Error {
-  constructor(readonly code: 'INVALID_COMMAND' | 'WRONG_OWNER' | 'CONFLICT' | 'UNAVAILABLE', readonly status: number) { super(code); }
+  constructor(readonly code: 'INVALID_COMMAND' | 'WRONG_OWNER' | 'GUARDIAN_REQUIRED' | 'CONFLICT' | 'UNAVAILABLE', readonly status: number) { super(code); }
 }
 export const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function canonicalProvisionTarget(target: ProvisionTarget): Readonly<ProvisionTarget> {
@@ -21,6 +23,12 @@ export function canonicalProvisionTarget(target: ProvisionTarget): Readonly<Prov
   if (target.environment === 'production' && (target.environmentId !== 'production' || target.firebaseProject !== 'visionary-research' ||
     target.firestoreMode !== 'live' || target.sqlProject !== 'visionary-research' || target.region !== 'asia-south1' || /^visionary_data_(?:test|staging)(?:_|$)/.test(target.database))) throw new ProvisionError('INVALID_COMMAND', 400);
   if (target.environment !== 'production' && target.environmentId === 'production') throw new ProvisionError('INVALID_COMMAND', 400);
+  if ([target.firebaseProject, target.sqlProject, target.environmentId].includes(isolatedWorkspaceSql.project) &&
+      (target.environment !== 'staging' || target.environmentId !== isolatedWorkspaceSql.project ||
+       target.firebaseProject !== isolatedWorkspaceSql.project || target.firebaseDatabase !== 'default' || target.firestoreMode !== 'live' ||
+       target.sqlProject !== isolatedWorkspaceSql.project || target.region !== isolatedWorkspaceSql.region ||
+       target.instance !== isolatedWorkspaceSql.instance || target.database !== isolatedWorkspaceSql.database ||
+       target.schema !== isolatedWorkspaceAccess.schema)) throw new ProvisionError('INVALID_COMMAND', 400);
   return Object.freeze({ environment: target.environment, environmentId: target.environmentId, firebaseProject: target.firebaseProject, firebaseDatabase: target.firebaseDatabase, firestoreMode: target.firestoreMode,
     sqlProject: target.sqlProject, region: target.region, instance: target.instance, database: target.database, schema: target.schema });
 }

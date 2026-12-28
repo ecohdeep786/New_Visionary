@@ -60,7 +60,9 @@ export interface ExportRecord {
   /** Owning uid — server-authoritative. */
   ownerUid: string;
   /** The exact immutable generations included (digest-pinned, never mutable). */
-  objects: Array<{ objectId: string; generation: number; digest: string; size: number; type: string }>;
+  objects: Array<{ objectId: string; generation: number; digest: string; size: number; type: string;
+    /** Historical exports without a recorded permission require a fresh export. */
+    consentId?: string }>;
   state: DownloadState;
   expiresAt: string;
   createdAt: string;
@@ -83,6 +85,13 @@ export interface DownloadPolicy {
   /** Default export lease lifetime. */
   exportLeaseMs: number;
 }
+
+/**
+ * Effectively-unlimited gateway read budget that still fits the SQL Int32
+ * column: Number.MAX_SAFE_INTEGER overflows INT4 at insert (the durable store
+ * is authoritative), so the gateway default is the largest Int32 value.
+ */
+export const GATEWAY_UNLIMITED_READS = 2_147_483_647;
 
 export const DEFAULT_DOWNLOAD_POLICY: DownloadPolicy = {
   maxDeliverableBytes: 25 * 1024 * 1024,

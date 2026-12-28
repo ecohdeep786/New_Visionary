@@ -1,0 +1,3 @@
+BEGIN;
+ALTER TABLE classrooms ADD COLUMN code_enabled BOOLEAN NOT NULL DEFAULT true;
+COMMIT;

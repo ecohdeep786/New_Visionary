@@ -1,0 +1,13 @@
+diff --git a/visionary-app/backend/upstream/backend/tsconfig.json b/visionary-app/backend/upstream/backend/tsconfig.json
+index d689bd0fc..035a910bc 100644
+--- a/visionary-app/backend/upstream/backend/tsconfig.json
++++ b/visionary-app/backend/upstream/backend/tsconfig.json
+@@ -6,7 +6,7 @@
+     "emitDecoratorMetadata": true,
+     "experimentalDecorators": true,
+     "allowSyntheticDefaultImports": true,
+-    "target": "ES2021",
++    "target": "ES2022",
+     "sourceMap": true,
+     "outDir": "./dist",
+     "baseUrl": "./",

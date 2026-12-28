@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { coverageReport, inspectCoverageCase, selectorValues, sha256, validateCoverage, verifySchoolEvidence } from '../lib/launch-coverage.mjs';
+import { coverageReport, inspectCoverageCase, schoolClassChoices, selectorValues, sha256, validateCoverage, verifySchoolEvidence } from '../lib/launch-coverage.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const matrix = JSON.parse(read('integration/contracts/launch-coverage.v1.json'));
@@ -12,9 +12,9 @@ const adult = { role: 'student', category: 'higher-education', interfaceLocale: 
 
 test('source-backed candidate retains five roles, nine categories and separate language identities', () => {
   const { activeSetup, ...candidate } = validateCoverage(matrix, read);
-  assert.deepEqual(candidate, { task: 'KAN-29 / SCOPE-02', status: 'candidate', roles: 5, categories: 9, interfaceLocales: 3, sourceAnchors: 7, releasedSlices: 0 });
+  assert.deepEqual(candidate, { task: 'KAN-29 / SCOPE-02', status: 'candidate', roles: 5, categories: 9, interfaceLocales: 3, sourceAnchors: 8, releasedSlices: 0 });
   assert.deepEqual(activeSetup, {
-    reference: '0af1d14416ac59b6f0d08ae4cbccc656993cd2bd',
+    reference: '70a8d80b2788291ac068ce45f0eaca7ac22da016',
     choices: 437, classes1to8: 288, indexed: 94, viaAlias: 6, uncatalogued: 235, unmapped: 108, choicesWithOutlines: 4,
   });
   assert.equal(read('docs/architecture/LAUNCH_COVERAGE_MATRIX.md').replaceAll('\r\n', '\n'), coverageReport(matrix));
@@ -58,10 +58,68 @@ test('matrix-only rehash cannot hide later catalog mutations or changed consumer
     const file = anchor.file;
     let changed = read(file) + '\n// changed after the reviewed snapshot\n';
     if (file.endsWith('/stepConfigs.jsx')) changed = read(file) + '\nBOARDS.push({ id: "ExtraBoard", label: "Extra Board" });\n';
-    if (file.endsWith('/ProductSetupFields.jsx')) changed = read(file).replace('options={BOARDS}', 'options={[...BOARDS, { id: "ExtraBoard", label: "Extra Board" }]}');
+    if (file.endsWith('/ProductSetupFields.jsx')) changed = read(file).replace('options={schoolLevelsFor(data.board)}', 'options={schoolLevelsFor()}');
     assert.notEqual(changed, read(file));
     const candidate = copy(); candidate.sourceAnchors.find(row => row.file === file).sha256 = sha256(changed);
     assert.throws(() => validateCoverage(candidate, source => source === file ? changed : read(source)), /reviewed source revision drift/);
+  }
+});
+
+test('local setup matches the product index and all eight partial English outlines', () => {
+  const evidence = verifySchoolEvidence(matrix, read);
+  assert.equal(evidence.activeSetup.reference, evidence.reference);
+  assert.equal(evidence.activeSetup.matchedFiles, 18);
+  assert.equal(evidence.matchedFiles, 5);
+  assert.equal(evidence.indexedSubjects, 2288);
+  assert.equal(evidence.partialOutlines, 8);
+  assert.equal(evidence.activeSetup.choices, 437);
+  assert.equal(evidence.activeSetup.indexed, 94);
+  assert.equal(evidence.activeSetup.choicesWithOutlines, 4);
+});
+
+test('the setup parser reads the standard range and exact certificate choices without running product code', () => {
+  const source = read('frontend/src/lib/productSetup.js');
+  const { classes, openSchools } = schoolClassChoices(source);
+  assert.deepEqual(classes, [
+    'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6',
+    'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12',
+  ]);
+  assert.deepEqual(openSchools, new Map([
+    ['NIOS', ['Class 10', 'Class 12']],
+    ['Assam State Open School', ['Class 12']],
+    ['BOSSE', ['Class 10', 'Class 12']],
+  ]));
+  for (const [from, to] of [
+    ['length: 12', 'length: getLength()'],
+    ['index + 1', 'index + 2'],
+    ['label: id', 'label: translate(id)'],
+    ["['BOSSE', openSchoolCertificateLevels]", "['NIOS', openSchoolCertificateLevels]"],
+    ["['BOSSE', openSchoolCertificateLevels]", "['BOSSE', extraClasses()]"],
+    ['openSchoolLevels.get(board)', 'openSchoolLevels.get(other)'],
+  ]) {
+    const changed = source.replace(from, to);
+    assert.notEqual(changed, source);
+    assert.throws(() => schoolClassChoices(changed));
+  }
+});
+
+test('a changed class generator, certificate list or consumer invalidates both checks', () => {
+  for (const [file, from, to] of [
+    ['frontend/src/lib/productSetup.js', 'length: 12', 'length: 13'],
+    ['frontend/src/lib/productSetup.js', "id: 'Class 10'", "id: 'Class 9'"],
+    ['frontend/src/lib/productSetup.js', "['BOSSE', openSchoolCertificateLevels]", "['BOSSE', standardClasses]"],
+    ['frontend/src/components/onboarding/stepConfigs.jsx', 'CLASSES = schoolLevelsFor()', "CLASSES = schoolLevelsFor('NIOS')"],
+    ['frontend/src/components/onboarding/ProductSetupFields.jsx', 'options={schoolLevelsFor(data.board)}', 'options={schoolLevelsFor()}'],
+  ]) {
+    const changed = read(file).replace(from, to);
+    assert.notEqual(changed, read(file));
+    const readChanged = path => path === file ? changed : read(path);
+    const candidate = copy();
+    const anchor = candidate.sourceAnchors.find(row => row.file === file);
+    assert.ok(anchor, file);
+    anchor.sha256 = sha256(changed);
+    assert.throws(() => validateCoverage(candidate, readChanged), /reviewed source revision drift/);
+    assert.throws(() => verifySchoolEvidence(candidate, readChanged), /reference source drift/);
   }
 });
 
@@ -85,7 +143,7 @@ test('source changes and non-source/private/path-traversal anchors require expli
 });
 
 test('synthetic fixtures, role preferences and admission declarations cannot close real release gates', () => {
-  for (const mutate of [m => { m.releaseQualified = true; }, m => { m.releasedSlices.push({ sourceId: 'synthetic', accepted: true }); }, m => { m.categories[0].released = true; }, m => { m.categories[0].coverage = 'supported'; }, m => { m.roles[1].preferenceGrantsAccess = true; }, m => { m.admission.minorActivation = 'active'; }, m => { m.gates[0].state = 'accepted'; }, m => { m.boundaries.speechFromUiLocale = true; }]) {
+  for (const mutate of [m => { m.releaseQualified = true; }, m => { m.releasedSlices.push({ sourceId: 'synthetic', accepted: true }); }, m => { m.categories[0].released = true; }, m => { m.categories[0].coverage = 'supported'; }, m => { m.roles[1].preferenceGrantsAccess = true; }, m => { m.admission.offlineInspector = 'all'; }, m => { m.admission.minorActivation = 'active'; }, m => { m.gates[0].state = 'accepted'; }, m => { m.boundaries.speechFromUiLocale = true; }]) {
     const candidate = copy(); mutate(candidate); assert.throws(() => validateCoverage(candidate, read));
   }
 });

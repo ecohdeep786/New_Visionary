@@ -1,6 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { productSetupSteps, setupStepReady, setupPayload } from '../src/lib/productSetup.js';
+import { productSetupSteps, setupProgress, setupStepReady, setupPayload } from '../src/lib/productSetup.js';
+
+test('Progress consistently represents the required steps in each role’s flow', () => {
+  for (const identity of ['student', 'professional', 'teacher', 'parent', 'organization']) {
+    const steps = productSetupSteps({ identity });
+    const labels = setupProgress(steps);
+    assert.equal(labels.length, steps.length + 2);
+    assert.deepEqual(labels.slice(0, 2), ['Your role', 'About you']);
+    assert.equal(labels.at(-1), 'Review');
+    assert.ok(labels.every(Boolean));
+    assert.equal(labels.includes('Your focus'), identity === 'student');
+  }
+});
+
+test('open school choices require a class offered by the selected programme', () => {
+  const context = { id: 'context' };
+  const school = { education_stage: 'school' };
+  assert.equal(setupStepReady(context, { ...school, board: 'NIOS', grade_level: 'Class 10' }), true);
+  assert.equal(setupStepReady(context, { ...school, board: 'NIOS', grade_level: 'Class 11' }), false);
+  assert.equal(setupStepReady(context, { ...school, board: 'Assam State Open School', grade_level: 'Class 12' }), true);
+  assert.equal(setupStepReady(context, { ...school, board: 'Assam State Open School', grade_level: 'Class 10' }), false);
+  assert.equal(setupStepReady(context, { ...school, board: 'BOSSE', grade_level: 'Class 10' }), true);
+  assert.equal(setupStepReady(context, { ...school, board: 'BOSSE', grade_level: 'Class 11' }), false);
+});
 import { changeOnboardingField } from '../src/lib/onboardingDraft.js';
 
 test('entry stays short for every role and school needs its source context', () => {
@@ -10,8 +33,8 @@ test('entry stays short for every role and school needs its source context', () 
   assert.equal(setupStepReady({id:'context'}, {education_stage:'competitive'}), false);
 });
 test('guardian admission is checked before preferences and optional goals never block entry', () => {
-  assert.equal(setupStepReady({id:'about'}, {full_name:'Learner',age_band:'minor',identity:'student'}, true), false);
-  assert.equal(setupStepReady({id:'about'}, {full_name:'Adult',age_band:'adult',identity:'student'}, true), true);
+  assert.equal(setupStepReady({id:'about'}, {full_name:'Learner',age_band:'minor',identity:'student'}), false);
+  assert.equal(setupStepReady({id:'about'}, {full_name:'Adult',age_band:'adult',identity:'student'}), true);
   for (const identity of ['professional','parent']) assert.equal(setupStepReady({id:'preferences'}, {identity}), true);
   assert.equal(setupStepReady({id:'context'}, {education_stage:'higher_ed'}), true);
 });

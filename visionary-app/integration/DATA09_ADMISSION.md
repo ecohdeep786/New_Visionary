@@ -7,14 +7,13 @@ Eligibility is separate from activation and from guardian access to reports.
 
 ## Server-owned workflow
 
-`AdmissionRepository` is a durable backend enabler, with no public controller.
-The caller must obtain the actor UID from the accepted verified-session boundary.
-Reviewer UIDs are copied from server-owned deployment configuration. Request
-roles, claimed birth years, parent preferences and payment do not configure trust.
-The initial verification mechanism is an independent, configured human reviewer:
-the repository records a completed age/relationship review, not an assertion
-that a provider, email, parent role or identity document automatically proves it.
-Reviewer onboarding and actual operational verification remain release gates.
+`AdmissionRepository` is the SQL authority for student activation. The verification
+controller binds every operation to the verified account session. An authenticated
+learner can request a private reference before workspace provisioning. The
+guardian sees their saved requests after signing in on another device. Reviewer
+UIDs come from server configuration. Independent human reviewers record completed
+age and relationship checks with opaque evidence references. Reviewer operations
+and hosted verification are release gates.
 
 1. An independent reviewer records a current `adult` or `minor` assurance for
    the canonical existing UID, with an opaque evidence reference and expiry.
@@ -56,12 +55,12 @@ transaction. Network effects require the owning-domain outbox; a SQL lock is
 not distributed rollback. An outbox here is durable pending work, not a claim
 that delivery/invalidation workers are installed.
 
-This module installs no automatic verification provider, reviewer trust list,
-child onboarding route, guardian notification or permission to inspect a child's
-records. Current registered onboarding remains restricted until the separately
-reviewed connected replacement is integrated. The backend browser gate tests
-that compatibility boundary, while actual SQL tests exercise the full enabler
-workflow and deny/revoke/recovery cases.
+The learner opens the saved setup after the guardian confirms consent. Setup
+checks the reviewed revision and confirms its personal workspace. Every
+subsequent workspace request checks current eligibility. A withdrawn or expired
+grant redirects the learner to verification. Renewed eligibility restores the
+workspace under the same account. The scoped database grants and configured
+reviewers are prerequisites for enabling this workflow. [Release instructions](../infrastructure/gcp/student-admission/README.md).
 
 Connected activation and reviewer operations: DATA-09 cutover with
 [ROLE-04 / KAN-96](https://visionary-team.atlassian.net/browse/KAN-96),

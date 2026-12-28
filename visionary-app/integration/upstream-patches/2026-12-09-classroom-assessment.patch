@@ -1,0 +1,14 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 7c97d86c..b8d6a59e 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -1448,0 +1449,2 @@ model ClassroomAssignment {
++  dueDate        DateTime? @map("due_date") @db.Date
++  rubric         Json @default("[]")
+@@ -1469,0 +1472,2 @@ model ClassroomAssignmentVersion {
++  dueDate       DateTime? @map("due_date") @db.Date
++  rubric        Json @default("[]")
+@@ -1589,0 +1594 @@ model ClassroomReviewDraft {
++  rubricScores       Json @default("[]") @map("rubric_scores")
+@@ -1602,0 +1608 @@ model ClassroomReview {
++  rubricScores       Json @default("[]") @map("rubric_scores")

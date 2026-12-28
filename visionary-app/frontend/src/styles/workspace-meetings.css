@@ -1,0 +1,13 @@
+/* Visionary Meet compatibility layer. Main visual rules live in
+   meetings-google-material3.css; keep only structural safeguards here. */
+.v-meetings-page { box-sizing: border-box; }
+.v-meetings-page .profile-avatar { line-height: 1; }
+.v-meetings-page :is(.meet-call-main, .meet-call-tiles, .meet-call-tile, .meet-call-panel, .meeting-chat-list) { min-width: 0; }
+.v-meetings-page .meeting-chat-item { min-width: 0; }
+.v-meetings-page .meeting-chat-item > p { overflow-wrap: anywhere; }
+
+@media (max-width: 420px) {
+  .v-meetings-page .meet-topbar-center { flex-wrap: wrap; }
+  .v-meetings-page .meet-join { flex-basis: 100%; }
+  .v-meetings-page .meet-notify { width: calc(100vw - 24px); }
+}

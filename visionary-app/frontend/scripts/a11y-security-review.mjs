@@ -274,7 +274,7 @@ try {
   for (const [name, expected] of Object.entries(headerChecks)) {
     check(`sec-header-${name}`, (h[name] || '') === expected, `${name}: ${h[name] || '(missing)'}`);
   }
-  check('sec-header-permissions-policy', /camera=\(\)/.test(h['permissions-policy'] || '') && /microphone=\(\)/.test(h['permissions-policy'] || ''),
+  check('sec-header-permissions-policy', /camera=\(self\)/.test(h['permissions-policy'] || '') && /microphone=\(self\)/.test(h['permissions-policy'] || '') && /display-capture=\(self\)/.test(h['permissions-policy'] || '') && /geolocation=\(\)/.test(h['permissions-policy'] || ''),
     `permissions-policy: ${h['permissions-policy'] || '(missing)'}`);
   check('sec-header-coop', /same-origin/.test(h['cross-origin-opener-policy'] || ''), `COOP: ${h['cross-origin-opener-policy'] || '(missing)'}`);
   // production CSP on the preview build (served from dist on the same server in this environment via the prod header set only in vite preview; recorded from the built config when absent here)

@@ -1,10 +1,10 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import * as mentor from '../src/services/mentorStateService.ts';
-import { buildMentorPacket, sendMentorTurn } from '../src/services/mentorCompanionService.ts';
-import { configureMentorModelAdapter } from '../src/services/mentorModelService.ts';
-import { configureDailyPlanClock } from '../src/services/dailyPlanService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import * as mentor from '../legacy/services/mentorStateService.ts';
+import { buildMentorPacket, sendMentorTurn } from '../legacy/services/mentorCompanionService.ts';
+import { configureMentorModelAdapter } from '../legacy/services/mentorModelService.ts';
+import { configureDailyPlanClock } from '../legacy/services/dailyPlanService.ts';
 
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) };

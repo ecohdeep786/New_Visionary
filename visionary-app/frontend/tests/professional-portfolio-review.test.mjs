@@ -1,7 +1,7 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import { getCareerPath } from '../src/services/roleMentorService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import { getCareerPath } from '../legacy/services/roleMentorService.ts';
 import { assertPortfolioReviewHistory } from '../src/services/portfolioReviewIntegrity.ts';
 
 const memory = new Map();

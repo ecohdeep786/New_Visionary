@@ -12,9 +12,20 @@
     "src/admission/**/*.ts",
     "src/concurrency/**/*.ts",
     "src/data/**/*.ts",
+    "src/learning/library-read.ts",
+    "src/learning/library-reading-position.ts",
+    "src/publication/sql-publisher.ts",
+    "src/publication/library-grants.ts",
     "src/consent/**/*.ts",
-    "src/file/download*.ts",
+    "src/content/**/*.ts",
+    "src/file/**/*.ts",
+    "src/projects/**/*.ts",
+    "src/migration/local-migration.service.ts",
+    "src/guide/guide.service.ts",
+    "src/privacycore/privacy-work-export.ts",
     "src/commands/**/*.ts",
-    "src/overview/**/*.ts"
+    "src/overview/**/*.ts",
+    "src/ingestion/*.ts",
+    "src/outbox/**/*.ts"
   ]
 }

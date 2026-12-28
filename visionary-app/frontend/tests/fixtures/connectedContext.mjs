@@ -1,4 +1,4 @@
-import {bootstrapPerson} from '../../src/services/workspaceService.ts';
+import {bootstrapPerson} from '../../legacy/services/workspaceService.ts';
 /** Linked class fixtures must use their explicit Work workspace. */
 export function connectedContext(ctx, required=true){
  const email=ctx.personId.replace('demo-','')+'@visionary.test';

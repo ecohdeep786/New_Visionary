@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
+
+const SessionRetry = lazy(() => import('@/components/auth/AuthEntry').then(module => ({ default: module.SessionRetry })));
 
 const DefaultFallback = () => (
   <div data-font-surface="product" role="status" aria-busy="true" className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-white">
@@ -10,8 +12,9 @@ const DefaultFallback = () => (
   </div>
 );
 
-export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthenticatedElement }) {
+export default function ProtectedRoute({ fallback = <DefaultFallback /> }) {
   const { isAuthenticated, isLoadingAuth, authChecked, authError, checkUserAuth } = useAuth();
+  const location = useLocation();
 
   useEffect(() => {
     if (!authChecked && !isLoadingAuth) {
@@ -27,11 +30,19 @@ export default function ProtectedRoute({ fallback = <DefaultFallback />, unauthe
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     }
-    return <div data-font-surface="product" className="min-h-screen flex flex-col items-center justify-center gap-4 p-6"><p role="alert">{authError.message || 'Your account could not be loaded.'}</p><button onClick={checkUserAuth} className="text-[#0066cc]">Retry loading account</button></div>;
+    return <Suspense fallback={fallback}>
+      <SessionRetry error={authError} check={checkUserAuth} protectedPage />
+    </Suspense>;
   }
 
   if (!isAuthenticated) {
-    return unauthenticatedElement;
+    /* Deep-link recovery (F-01): the requested destination must survive the
+     * auth gate. Redirecting to /login?returnTo=… routes the post-sign-in
+     * navigation through authReturnTo's hardened safeReturnTo() validation
+     * (same-origin, dashboard-only, app-param stripping) instead of losing
+     * the intended workspace path to the /dashboard/home fallback. */
+    const intended = location.pathname + location.search;
+    return <Navigate to={`/login?returnTo=${encodeURIComponent(intended)}`} replace />;
   }
 
   return <Outlet />;

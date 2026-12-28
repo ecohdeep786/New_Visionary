@@ -1,9 +1,11 @@
+import { schoolLevelsFor } from './productSetup.js';
+
 const roles = ['student', 'professional', 'teacher', 'parent', 'organization'];
 const shared = ['full_name', 'age_band', 'preferred_language', 'learning_language', 'medium'];
 const lists = ['learning_goals', 'notifications', 'teacher_classes', 'teacher_subjects', 'teaching_goals', 'parent_track_goals', 'org_medium', 'org_classes', 'org_programs', 'subjects', 'reference_books'];
 const branches = {
   education_stage: ['identity', ...shared],
-  teacher_category: ['identity', ...shared],
+  teacher_category: ['identity', 'teacher_subjects', ...shared],
   child_stage: ['identity', 'parent_relation', ...shared],
   org_type: ['identity', 'org_name', ...shared],
 };
@@ -13,6 +15,12 @@ export function changeOnboardingRole(data, identity) {
     ...(identity === 'professional' ? { education_stage: 'professional' } : {}) };
 }
 export function changeOnboardingField(data, field, value) {
+  if (field === 'board' || field === 'grade_level') {
+    const next = { ...data, [field]: value };
+    if (next.board !== 'State') delete next.state;
+    if (!schoolLevelsFor(next.board).some(level => level.id === next.grade_level)) delete next.grade_level;
+    return next;
+  }
   if (branches[field] && data[field] !== value) {
     return { ...Object.fromEntries(branches[field].filter(key => data[key] !== undefined).map(key => [key, data[key]])), [field]: value };
   }

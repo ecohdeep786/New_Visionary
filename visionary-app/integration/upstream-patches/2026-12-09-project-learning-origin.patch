@@ -1,0 +1,10 @@
+diff --git a/backend/upstream/backend/prisma/schema.prisma b/backend/upstream/backend/prisma/schema.prisma
+index 79434541..a7bd70a5 100644
+--- a/backend/upstream/backend/prisma/schema.prisma
++++ b/backend/upstream/backend/prisma/schema.prisma
+@@ -1939,4 +1939,5 @@ model BuildProject {
+   currentRevision Int @default(0) @map("current_revision")
+   createdAt       DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("created_at")
++  learningOrigin  Json? @map("learning_origin")
+   owner           Person @relation(fields: [ownerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+   workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)

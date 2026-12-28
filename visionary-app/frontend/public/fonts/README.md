@@ -39,3 +39,22 @@ directory after conversion (they were copied verbatim into every `dist/`); this
 README records the source pin and generation recipe above for regeneration.
 `src/styles/tokens.css`, `index.html` preloads and
 `scripts/auth-font-handoff-review.mjs` reference the `.woff2` files.
+
+## Latin subsets for the product
+
+The three Google Sans Latin files in `src/assets/fonts/` use the bundled Google
+Sans `13.002 [5e3df34c1]` originals. The stylesheet selects the subsets by
+Unicode range and uses the full faces for other scripts. Vite gives each subset
+a content-hashed URL. The Google Sans copyright and license ship in
+`GoogleSans-OFL.txt`. [Google Sans license](https://github.com/google/fonts/blob/1179807583d55291a13604e30b6affd988d08bb4/ofl/googlesans/OFL.txt)
+
+With FontTools 4.62.1 and Brotli 1.2.0, run this from `frontend/` for each
+`weight` in `Regular`, `Medium`, and `Bold`.
+
+```sh
+pyftsubset "public/fonts/GoogleSans-$weight.woff2" \
+  --output-file="src/assets/fonts/GoogleSans-Latin-$weight.woff2" \
+  --unicodes='U+0000-024F,U+0300-036F,U+1D00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-21FF,U+2212,U+2215,U+25CC,U+FEFF,U+FFFD' \
+  --layout-features='*' --name-IDs='*' --name-legacy --name-languages='*' \
+  --no-recalc-timestamp --flavor=woff2
+```

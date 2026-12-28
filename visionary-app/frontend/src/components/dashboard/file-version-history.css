@@ -1,0 +1,19 @@
+.files-dialog .file-history { max-height: min(42dvh, 398px); overscroll-behavior: contain; }
+.files-dialog .file-history li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 10px 12px 6px; }
+.file-history-row, .file-history-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+.file-history-row { justify-content: space-between; }
+.file-history-row .files-version-copy { flex: 1 1 158px; }
+.file-history .files-version-copy strong { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+.file-history .files-current-badge { color: var(--v-action); margin: 0; }
+.file-history-controls { border-top: 1px solid var(--v-border); }
+.file-history-controls .v-product-action { min-height: 44px; gap: 6px; padding-inline: 6px; font-size: .8125rem; }
+.file-history-controls .file-history-remove { color: var(--v-error); }
+.file-history-controls span { font-size: .75rem; line-height: 1.45; color: var(--v-muted); padding: 6px; }
+.file-version-review { min-width: 0; display: grid; gap: 12px; }
+.file-version-review h3 { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; }
+.file-version-review .files-version-copy { padding: 14px; border-radius: 14px; background: var(--v-soft); overflow-wrap: anywhere; }
+.file-version-review p { margin: 0; font-size: .875rem; line-height: 1.5; color: var(--v-text); }
+.file-version-review p + p { margin-block-start: 6px; color: var(--v-muted); }
+@media (forced-colors: active) {
+  .file-history li, .file-version-review .files-version-copy { border: 1px solid CanvasText; }
+}

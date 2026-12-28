@@ -128,7 +128,7 @@ try {
     await recovered;
     console.log(`Device review: ${width}px peer recovered a healthy passive session before logout`);
     await pages[0].bringToFront();
-    await pages[0].click('button[aria-label="Open account menu"]');
+    await pages[0].click('button[aria-label^="Open account menu"]');
     await pages[0].waitForSelector('[role="menuitem"]');
     await pages[0].screenshot({ path: path.join(output, `${globalSignOut ? 'all-device' : 'local-device'}-menu-${width}.png`), fullPage: true });
     await pages[1].bringToFront();

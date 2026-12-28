@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext } from "react";
 import { useAuth } from "@/lib/AuthContext";
 
 export const googleColors = [
@@ -12,22 +12,10 @@ export const googleColors = [
 
 const ThemeColorContext = createContext(googleColors[0]);
 
-export function ThemeColorProvider({ children }) {
+export function ThemeColorProvider({ children, accent }) {
   const { user } = useAuth();
-  const [colorName, setColorName] = useState("blue");
-
-  useEffect(() => {
-    const preferredColor = user?.preferences?.theme_color;
-    if (googleColors.some((color) => color.name === preferredColor)) {
-      setColorName(preferredColor);
-    } else setColorName("blue");
-  }, [user?.preferences?.theme_color]);
-
-  const value = useMemo(() => {
-    const color = googleColors.find((item) => item.name === colorName) || googleColors[0];
-    return { ...color, setColorName };
-  }, [colorName]);
-
+  const preferredColor = accent ?? user?.preferences?.theme_color;
+  const value = googleColors.find(color => color.name === preferredColor) || googleColors[0];
   return (
     <ThemeColorContext.Provider value={value}>
       {children}

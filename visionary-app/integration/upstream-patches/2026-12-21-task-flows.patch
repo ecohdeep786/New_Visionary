@@ -1,0 +1,12 @@
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -3332,6 +3332,8 @@ model WorkspaceTask {
+  notes         String        @default("")
+  dueAt         DateTime?     @map("due_at") @db.Timestamptz(6)
+  priority      Int           @default(4)
++  starred       Boolean       @default(false)
++  labels        Json          @default("[]")
+  assignedUid   String?       @map("assigned_uid")
+  assignedEmail String?       @map("assigned_email")
+  completedAt   DateTime?     @map("completed_at") @db.Timestamptz(6)

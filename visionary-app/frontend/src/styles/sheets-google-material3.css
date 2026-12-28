@@ -1,0 +1,2360 @@
+/* Visionary Sheets — flat spreadsheet editor surface aligned to the reference
+   workspace layout: white page, single-row menubar & toolbar, formula bar,
+   edge-to-edge grid and a bottom tab strip. Scoped to the Sheets editor and
+   its portalled menus/dialogs; generic Material 3 tokens, no third-party marks. */
+
+.v-sheet-page.v-apps-editor-page,
+.sheet-context-menu,
+.sheet-color-palette-menu,
+.sheet-shortcuts-dialog,
+.sheet-tool-finder,
+.files-dialog,
+.files-action-menu {
+  --sheets-primary: #1a73e8;
+  --sheets-primary-strong: #0b57d0;
+  --sheets-on-surface: #1f1f1f;
+  --sheets-on-surface-variant: #444746;
+  --sheets-outline: #c4c7c5;
+  --sheets-outline-variant: #e1e3e1;
+  --sheets-surface: #ffffff;
+  --sheets-surface-container-lowest: #ffffff;
+  --sheets-surface-container: #f0f4f9;
+  --sheets-surface-container-high: #e9eef6;
+  --sheets-primary-container: #d3e3fd;
+  --sheets-secondary-container: #c2e7ff;
+  --sheets-success: #188038;
+  --sheets-error: #d93025;
+  --sheets-warning: #b06000;
+  --sheets-gridline: #e1e3e1;
+  --sheets-header-bg: #ffffff;
+  --sheets-chrome: #f8fafd;
+  --sheets-header-corner: #f8f9fa;
+  --sheets-header-border: #c4c7c5;
+  --sheets-tab-active: #dde3ea;
+  --sheets-tab-bar: #f8fafd;
+  --sheets-font-google: 'Google Sans', 'Google Sans Flex', Roboto, Arial, sans-serif;
+}
+
+/* Page shell: full-bleed 2026 reference spreadsheet editor surface. The high-specificity
+   selectors beat the shared workspace .v-page padding/gap !important rules without
+   editing shared styles. Live Google chrome is 143px tall: 65px title+menubar,
+   6px gap, 41px pill toolbar, 8px gap, 29px formula bar, 1px border. */
+.v-sheet-page.v-apps-editor-page {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  flex: 1 1 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: var(--sheets-chrome);
+  color: var(--sheets-on-surface);
+  font-family: Roboto, Arial, sans-serif;
+  overflow: hidden;
+}
+#main:has(> .workspace-surface > .v-sheet-page) { padding: 0 !important; overflow: hidden !important; scrollbar-gutter: auto !important; }
+.workspace-surface:has(> .v-sheet-page) { height: 100%; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: var(--sheets-chrome); }
+
+/* Reset shared Workspace 48px control minimums inside Sheets so the live Google
+   30/34/40px chrome density applies. Individual rules below set explicit sizes. */
+.visionary-workspace .v-sheet-page :is(button, select) { min-width: 0; min-height: 0; }
+
+/* Top bar: title row y 0..32, logo hit 48px at x 8,y 7 (36px glyph at 14,13),
+   title 26px tall at y 10, action buttons 40px tall at y 10..50. */
+.v-sheet-page .apps-editor-head {
+  position: relative;
+  z-index: 30;
+  flex: none;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px 0 8px;
+  border-bottom: 0;
+  background: transparent;
+  backdrop-filter: none;
+  gap: 0 4px;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  overflow: visible;
+}
+.v-sheet-page .apps-editor-head .apps-editor-head-left { align-items: flex-start; gap: 0; flex: none; min-width: 0; }
+.v-sheet-page .apps-editor-head .apps-back { display: none; }
+.v-sheet-page .apps-editor-title {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 0;
+  min-width: 0;
+  height: 48px;
+  margin: 0 0 0 -2px;
+}
+.v-sheet-page .sheet-title-button,
+.v-sheet-page .sheet-title-text {
+  max-width: min(38vw, 440px);
+  height: 26px;
+  min-height: 26px;
+  margin-top: 10px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sheets-on-surface);
+  font-family: var(--sheets-font-google);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 22px;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-sheet-page button.sheet-title-button { cursor: text; }
+.v-sheet-page button.sheet-title-button:hover { background: var(--sheets-surface-container); }
+.v-sheet-page .apps-editor-head .sheet-title-input {
+  width: min(38vw, 440px);
+  min-width: 120px;
+  height: 26px;
+  min-height: 26px !important;
+  margin: 10px 0 0 0;
+  padding: 2px 7px !important;
+  border: 1px solid transparent;
+  border-radius: 4px !important;
+  background: transparent;
+  color: var(--sheets-on-surface);
+  font-family: var(--sheets-font-google);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 22px;
+  text-overflow: ellipsis;
+}
+.v-sheet-page .apps-editor-head .sheet-title-input:hover { background: var(--sheets-surface-container); }
+.v-sheet-page .apps-editor-head .sheet-title-input:focus { border-color: var(--sheets-primary); background: var(--sheets-surface); box-shadow: none; outline: none; }
+.v-sheet-page .sheet-save-state {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  flex: none;
+  margin: 9px 0 0 4px;
+  border-radius: 50%;
+  color: var(--sheets-on-surface-variant);
+}
+.v-sheet-page .sheet-cloud-glyph { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; }
+.v-sheet-page .sheet-cloud-glyph svg + svg { position: absolute; left: 9px; top: 6px; width: 8px; height: 8px; color: var(--sheets-success); }
+.v-sheet-page .sheet-cloud-glyph[data-state="saved"] svg:first-child { color: var(--sheets-on-surface-variant); }
+.v-sheet-page .sheet-cloud-glyph[data-state="error"] { color: var(--sheets-error); }
+.v-sheet-page .apps-editor-head-actions { gap: 8px; align-items: center; padding-top: 10px; margin-inline-start: auto; }
+.v-sheet-page .sheet-head-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sheets-on-surface-variant);
+  cursor: pointer;
+}
+.v-sheet-page .sheet-head-icon:hover:not(:disabled),
+.v-sheet-page .sheet-head-icon[aria-pressed="true"] { background: var(--sheets-surface-container); color: var(--sheets-on-surface); }
+.v-sheet-page .apps-editor-head-actions .v-product-action {
+  height: 40px !important;
+  min-height: 40px !important;
+  min-width: 0 !important;
+  padding: 0 20px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-family: var(--sheets-font-google);
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+}
+.v-sheet-page .apps-editor-head-actions .v-product-action svg { width: 18px; height: 18px; }
+body:has(.v-sheet-page) #main .v-sheet-page .apps-editor-head-actions .v-product-action.v-product-action-secondary {
+  background: var(--sheets-secondary-container) !important;
+  background-color: var(--sheets-secondary-container) !important;
+  color: #004a77 !important;
+}
+body:has(.v-sheet-page) #main .v-sheet-page .apps-editor-head-actions .v-product-action.v-product-action-secondary:hover { background: #b3dbfa !important; background-color: #b3dbfa !important; }
+
+/* Menubar: row y 26..59 (title header 32px + -6px overlap), 24px buttons at y 34,
+   matching the live Google 14px Google Sans menubar. */
+.v-sheet-page .sheet-menubar-row { position: relative; z-index: 40; flex: none; height: 33px; margin-top: -6px; padding: 0 12px 0 54px; background: transparent; }
+.v-sheet-page .sheet-menubar { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 0; height: 33px; overflow-x: auto; scrollbar-width: none; }
+.v-sheet-page .sheet-menubar::-webkit-scrollbar { display: none; }
+.v-sheet-page .sheet-menubar-button {
+  height: 24px;
+  min-height: 24px;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sheets-on-surface);
+  font-family: var(--sheets-font-google);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-menubar-button:hover,
+.v-sheet-page .sheet-menubar-button[data-open] { background: #e9eef6; }
+.v-sheet-page .sheet-menubar-button:focus-visible { outline: 2px solid var(--sheets-primary); outline-offset: -1px; }
+.v-sheet-page .sheet-menu-panel {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  z-index: 90;
+  width: 322px;
+  min-width: 322px !important;
+  max-width: min(360px, calc(100vw - 16px));
+  max-height: min(72dvh, 560px);
+  overflow-y: auto;
+  padding: 6px 0;
+  border: 1px solid transparent;
+  border-radius: 0 4px 4px 4px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 2px 6px 2px rgba(0, 0, 0, .15);
+}
+.v-sheet-page .sheet-menu-panel[data-align="right"] { left: auto; right: 0; border-radius: 4px 0 4px 4px; }
+.v-sheet-page .sheet-submenu-panel,
+.sheet-context-menu .sheet-menu-panel {
+  position: fixed;
+  z-index: 120;
+  width: 280px;
+  min-width: 280px !important;
+  border-radius: 4px;
+  max-height: min(70dvh, 480px);
+  overflow-y: auto;
+}
+.v-sheet-page .sheet-menu-item,
+.sheet-context-menu .sheet-menu-item,
+.sheet-context-submenu .sheet-menu-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  min-width: 0;
+  padding: 6px 15px 6px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-menu-item:hover:not(:disabled),
+.v-sheet-page .sheet-menu-item:focus-visible,
+.v-sheet-page .sheet-menu-item[data-open],
+.sheet-context-menu .sheet-menu-item:hover:not(:disabled),
+.sheet-context-menu .sheet-menu-item:focus-visible,
+.sheet-context-submenu .sheet-menu-item:hover:not(:disabled),
+.sheet-context-submenu .sheet-menu-item:focus-visible { background: #eef1f6; outline: none; }
+.v-sheet-page .sheet-menu-item:disabled,
+.sheet-context-menu .sheet-menu-item:disabled { color: rgba(68, 71, 70, .38); opacity: 1; cursor: default; }
+.v-sheet-page .sheet-menu-icon,
+.sheet-context-menu .sheet-menu-icon { display: grid; place-items: center; width: 18px; color: var(--sheets-on-surface-variant); }
+.v-sheet-page .sheet-menu-label,
+.sheet-context-menu .sheet-menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.v-sheet-page .sheet-menu-shortcut,
+.sheet-context-menu .sheet-menu-shortcut { color: var(--sheets-on-surface-variant); font-size: 12px; white-space: nowrap; }
+.v-sheet-page .sheet-menu-chevron,
+.sheet-context-menu .sheet-menu-chevron { justify-self: end; color: var(--sheets-on-surface-variant); }
+.v-sheet-page .sheet-menu-separator,
+.sheet-context-menu .sheet-menu-separator { height: 1px; margin: 6px 0; background: var(--sheets-outline-variant); }
+.sheet-swatch { display: inline-block; width: 14px; height: 14px; flex: none; border: 1px solid rgba(0, 0, 0, .14); border-radius: 50%; }
+
+/* Tool finder (Menus pill popover) */
+.sheet-tool-finder {
+  position: fixed;
+  z-index: 95;
+  width: min(440px, calc(100vw - 16px));
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--sheets-outline-variant) 80%, transparent);
+  border-radius: 10px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 8px 24px rgba(60, 64, 67, .24);
+  font-family: Roboto, Arial, sans-serif;
+}
+.sheet-tool-finder-field { display: flex; align-items: center; gap: 8px; padding: 0 4px; color: var(--sheets-on-surface-variant); }
+.sheet-tool-finder-field .v-field { flex: 1; min-width: 0; min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: var(--sheets-surface-container); color: var(--sheets-on-surface); font-size: 13px; }
+.sheet-tool-finder-field .v-field:focus { border-color: var(--sheets-primary); background: var(--sheets-surface); outline: none; }
+.sheet-tool-finder-results { list-style: none; margin: 8px 0 0; padding: 0; max-height: 280px; overflow-y: auto; }
+.sheet-tool-finder-results li button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sheets-on-surface);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.sheet-tool-finder-results li button small { color: var(--sheets-on-surface-variant); font-size: 11px; }
+.sheet-tool-finder-results li[data-active] button { background: var(--sheets-surface-container); }
+
+/* Pill toolbar: live Google 2026 wrapper y 65..106 (41px tall, radius 28px,
+   background #f0f4f9, 16px side margins, 6px top / 8px bottom margins, 0 8px
+   padding) with 30x30 buttons centered inside. */
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar.editor-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+  height: 41px;
+  min-height: 41px;
+  margin: 6px 16px 8px;
+  padding: 0 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 0;
+  border-radius: 28px;
+  background: var(--sheets-surface-container);
+  box-shadow: none;
+  scrollbar-width: none;
+}
+.v-sheet-page .sheet-google-toolbar.editor-tools::-webkit-scrollbar { display: none; }
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .editor-tool-group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0;
+  flex: none;
+  max-width: none;
+  border: 0;
+  padding-inline-start: 0;
+}
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .editor-tool-group + .editor-tool-group { border-inline-start: 0; padding-inline-start: 0; }
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .apps-tool { gap: 2px; }
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .apps-tool[data-state="open"] { background: var(--sheets-primary-container); }
+.v-sheet-page .sheet-tool-divider { display: inline-block; width: 1px; height: 20px; flex: none; margin: 0 2px; background: #dadce0; }
+.v-sheet-page .sheet-google-toolbar .apps-tool {
+  min-width: 30px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 5px;
+  border-radius: 4px;
+  color: #444746;
+  font-family: var(--sheets-font-google);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: normal;
+}
+.v-sheet-page .sheet-google-toolbar .apps-tool:hover:not(:disabled) { background: #e1e6eb; color: var(--sheets-on-surface); box-shadow: none; }
+.v-sheet-page .sheet-google-toolbar .apps-tool[aria-pressed="true"] { background: var(--sheets-primary-container); color: var(--sheets-primary-strong); box-shadow: none; }
+.v-sheet-page .sheet-google-toolbar .apps-tool:disabled { opacity: .38; }
+.v-sheet-page .sheet-google-toolbar .apps-tool svg { width: 18px; height: 18px; }
+.v-sheet-page .sheet-tool-finder-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex: none;
+  width: 100px;
+  height: 28px;
+  min-height: 28px;
+  min-width: 0;
+  margin: 0 4px 0 1px;
+  padding: 0 12px 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface-variant);
+  font-family: var(--sheets-font-google);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: normal;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-tool-finder-trigger:hover { background: #e9eef6; color: var(--sheets-on-surface); }
+.v-sheet-page .sheet-tool-finder-trigger svg { width: 16px; height: 16px; }
+.v-sheet-page .sheet-tool-select {
+  height: 30px;
+  min-height: 30px;
+  min-width: 0;
+  padding: 0 18px 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #444746;
+  font-family: var(--sheets-font-google);
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-tool-select:hover:not(:disabled),
+.v-sheet-page .sheet-tool-select:focus-visible { background: #e1e6eb; outline: none; }
+.v-sheet-page .sheet-tool-select:disabled { opacity: .38; cursor: default; }
+.v-sheet-page .sheet-font-select { width: 122px; padding-right: 24px; overflow: hidden; text-overflow: ellipsis; }
+.v-sheet-page .sheet-font-size-stepper { display: inline-flex; align-items: center; gap: 1px; }
+.v-sheet-page .sheet-font-size-select {
+  width: 36px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 0 0 6px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sheets-on-surface);
+  font-family: var(--sheets-font-google);
+  font-size: 13px;
+  text-align: center;
+}
+.v-sheet-page .sheet-tool-compact { min-width: 24px !important; width: 24px; padding: 0 !important; }
+.v-sheet-page .sheet-color-trigger { display: inline-flex !important; align-items: center; justify-content: center; gap: 0; padding-inline: 5px !important; }
+.v-sheet-page .sheet-color-glyph { display: grid; justify-items: center; gap: 1px; }
+.v-sheet-page .sheet-color-glyph i { display: block; width: 15px; height: 3px; border-radius: 1px; }
+.v-sheet-page .sheet-decimal-glyph { display: inline-flex; align-items: center; gap: 1px; font-size: 10px; font-weight: 700; letter-spacing: -.02em; }
+.v-sheet-page .sheet-123-glyph { font-size: 11px; font-weight: 700; letter-spacing: -.03em; }
+.v-sheet-page .sheet-zoom-trigger { gap: 2px; min-width: 56px !important; }
+.v-sheet-page .sheet-zoom-trigger span { font-size: 13px; }
+.v-sheet-page .sheet-split-tool { display: inline-flex; align-items: center; }
+.v-sheet-page .sheet-split-caret { min-width: 18px !important; width: 18px; padding: 0 1px !important; }
+.v-sheet-page .sheet-functions-trigger { gap: 1px; }
+.v-sheet-page .sheet-toolbar-spacer { flex: 1 1 auto; min-width: 2px; }
+.v-sheet-page .sheet-toolbar-collapse { flex: none; }
+
+/* Color palette menu (portalled) */
+.sheet-color-palette-menu {
+  width: 242px;
+  padding: 10px;
+  border: 1px solid var(--sheets-outline-variant);
+  border-radius: 8px;
+  background: var(--sheets-surface);
+  box-shadow: 0 8px 24px rgba(60, 64, 67, .2), 0 2px 6px rgba(60, 64, 67, .1);
+}
+.sheet-color-palette { display: grid; gap: 3px; }
+.sheet-color-row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.sheet-color-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, .12);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.sheet-color-swatch:hover { transform: scale(1.12); box-shadow: 0 0 0 1px var(--sheets-primary); }
+.sheet-color-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--sheets-primary); }
+.sheet-color-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sheets-outline-variant);
+  color: var(--sheets-on-surface-variant);
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 12px;
+}
+.sheet-color-custom label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.sheet-color-custom input[type="color"] {
+  width: 24px;
+  height: 24px;
+  padding: 1px;
+  border: 1px solid var(--sheets-outline-variant);
+  border-radius: 4px;
+  background: var(--sheets-surface);
+  cursor: pointer;
+}
+.sheet-color-custom button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sheets-primary-strong);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sheet-color-custom button:hover { background: var(--sheets-surface-container); }
+
+/* Find and replace bar */
+.v-sheet-page .sheet-find-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--sheets-outline-variant);
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface-variant);
+  box-shadow: none;
+}
+.v-sheet-page .sheet-find-bar > svg { flex: none; }
+.v-sheet-page .sheet-find-bar .v-field {
+  flex: 1 1 160px;
+  min-width: 120px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--sheets-surface-container);
+  color: var(--sheets-on-surface);
+  font-size: 13px;
+}
+.v-sheet-page .sheet-find-bar .v-field:focus { border-color: var(--sheets-primary); background: var(--sheets-surface); outline: none; }
+.v-sheet-page .sheet-find-bar .sheet-replace-input { flex: 1 1 150px; }
+.v-sheet-page .sheet-find-count { min-width: 70px; color: var(--sheets-on-surface-variant); font-size: 12px; font-variant-numeric: tabular-nums; }
+.v-sheet-page .sheet-find-bar .apps-icon-btn { width: 30px; height: 30px; border-radius: 50%; color: var(--sheets-on-surface-variant); }
+.v-sheet-page .sheet-find-bar .apps-icon-btn:hover:not(:disabled) { background: var(--sheets-surface-container); }
+.v-sheet-page .sheet-find-bar .apps-icon-btn:disabled { opacity: .35; cursor: default; }
+.v-sheet-page .sheet-find-action {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sheets-primary-container);
+  color: var(--sheets-primary-strong);
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-find-action:hover:not(:disabled) { background: var(--sheets-secondary-container); }
+.v-sheet-page .sheet-find-action:disabled { opacity: .42; cursor: default; }
+.v-sheet-page .sheet-find-bar .v-field[aria-invalid="true"] {
+  border-color: var(--sheets-error);
+  background: #fce8e6;
+}
+.v-sheet-page .sheet-find-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--sheets-surface-container);
+}
+.v-sheet-page .sheet-find-option { display: inline-flex; align-items: center; gap: 5px; color: var(--sheets-on-surface-variant); font-family: Roboto, Arial, sans-serif; font-size: 12px; cursor: pointer; }
+.v-sheet-page .sheet-find-option input[type="checkbox"] { margin: 0; accent-color: var(--sheets-primary); }
+.v-sheet-page .sheet-find-bar .sheet-find-scope {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 26px;
+  width: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--sheets-outline-variant);
+  border-radius: 4px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  font-size: 12px;
+}
+.v-sheet-page .sheet-find-error {
+  flex: 1 1 100%;
+  padding: 6px 10px;
+  border: 1px solid #f6aea9;
+  border-radius: 6px;
+  background: #fce8e6;
+  color: #3c4043;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Formula bar: live Google 2026 dock y 114..142 (29px including 1px bottom border
+   #c7c7c7), white, 107px name-box region with 17px separator, 34px fx column. */
+.v-sheet-page.v-apps-editor-page .sheet-formula-dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: none;
+  height: 29px;
+  min-height: 29px;
+  padding: 0;
+  border-bottom: 1px solid #c7c7c7;
+  background: var(--sheets-surface);
+  box-sizing: border-box;
+}
+.v-sheet-page.v-apps-editor-page .sheet-formula-bar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--sheets-surface);
+  box-shadow: none;
+}
+.v-sheet-page.v-apps-editor-page .sheet-name-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 100%;
+  width: 107px;
+  min-width: 107px;
+  padding: 0 6px;
+  border-inline-end: 0;
+  margin-inline-end: 0;
+  box-sizing: border-box;
+}
+.v-sheet-page.v-apps-editor-page .sheet-name-box::after { content: ''; position: absolute; right: 0; top: 50%; width: 1px; height: 17px; transform: translateY(-50%); background: #dde3ea; }
+.v-sheet-page.v-apps-editor-page .sheet-cell-name {
+  width: 74px;
+  height: 24px;
+  min-height: 24px !important;
+  margin-inline-start: 2px;
+  padding: 0 8px 0 6px !important;
+  border: 1px solid transparent;
+  border-radius: 4px !important;
+  background: transparent;
+  color: var(--sheets-on-surface);
+  font-family: var(--sheets-font-google);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.v-sheet-page.v-apps-editor-page .sheet-cell-name:hover { background: var(--sheets-surface-container); }
+.v-sheet-page.v-apps-editor-page .sheet-cell-name:focus { border-color: var(--sheets-primary); background: var(--sheets-surface); outline: none; }
+.v-sheet-page.v-apps-editor-page .sheet-name-caret {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 24px;
+  min-width: 18px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #444746;
+  cursor: pointer;
+}
+.v-sheet-page.v-apps-editor-page .sheet-name-caret:hover { background: var(--sheets-surface-container); }
+.v-sheet-page.v-apps-editor-page .sheet-fx { display: grid; place-items: center; width: 34px; flex: none; height: 28px; padding: 0; color: #444746; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 14px; }
+.v-sheet-page.v-apps-editor-page .sheet-formula-bar .v-field {
+  flex: 1;
+  min-width: 0;
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 2px 8px 2px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--sheets-on-surface);
+  box-shadow: none !important;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 24px;
+}
+.v-sheet-page.v-apps-editor-page .sheet-formula-bar .v-field:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--sheets-primary) !important; }
+body:has(.v-sheet-page) .v-sheet-page.v-apps-editor-page .sheet-formula-bar input.sheet-formula-input {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 2px 8px 2px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--sheets-on-surface) !important;
+  font-family: Roboto, Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 24px !important;
+}
+body:has(.v-sheet-page) .v-sheet-page.v-apps-editor-page .sheet-formula-bar input.sheet-formula-input:focus-visible { box-shadow: inset 0 0 0 2px var(--sheets-primary) !important; }
+.v-sheet-page.v-apps-editor-page .sheet-formula-hints {
+  position: absolute;
+  top: 100%;
+  left: 118px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0;
+  min-width: 190px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 2px;
+  padding: 4px;
+  border: 1px solid var(--sheets-outline-variant);
+  border-radius: 6px;
+  background: var(--sheets-surface);
+  box-shadow: 0 4px 12px rgba(60, 64, 67, .24);
+}
+.v-sheet-page.v-apps-editor-page .sheet-formula-hints button {
+  min-height: 28px;
+  min-width: 0;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sheets-on-surface);
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+.v-sheet-page.v-apps-editor-page .sheet-formula-hints button:hover { background: var(--sheets-surface-container); color: var(--sheets-primary-strong); }
+.v-sheet-page.v-apps-editor-page .sheet-error-help {
+  position: absolute;
+  top: 100%;
+  right: 8px;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(400px, calc(100vw - 32px));
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--sheets-outline-variant);
+  border-radius: 8px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 4px 14px rgba(60, 64, 67, .26);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.v-sheet-page.v-apps-editor-page .sheet-error-help[data-tone="warning"] { border-color: #fde293; background: #fef7e0; }
+.v-sheet-page.v-apps-editor-page .sheet-error-help svg { flex: none; margin-top: 1px; color: var(--sheets-error); }
+.v-sheet-page.v-apps-editor-page .sheet-error-help[data-tone="warning"] svg { color: var(--sheets-warning); }
+
+/* Workspace layout and edge-to-edge grid. Live Google 2026: 24px column
+   header, 46px row header, 21px default row pitch, white headers, #c4c7c5
+   header borders, #e1e3e1 cell gridlines, 12px Google Sans header labels. */
+.v-sheet-page.v-apps-editor-page .sheet-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  background: var(--sheets-surface);
+}
+.v-sheet-page.v-apps-editor-page .sheet-layout.has-side { grid-template-columns: minmax(0, 1fr) 320px; }
+.v-sheet-page.v-apps-editor-page .sheet-grid-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--sheets-surface);
+  box-shadow: none;
+}
+.v-sheet-page.v-apps-editor-page .sheet-grid-scroll {
+  --sheet-row-label-width: 46px;
+  --sheet-heading-height: 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  background: var(--sheets-surface);
+}
+.v-sheet-page .sheet-grid-scroll {
+  --sheet-row-label-width: 46px;
+  --sheet-heading-height: 24px;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; background: var(--sheets-surface); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid th {
+  position: sticky;
+  z-index: 6;
+  height: var(--sheet-heading-height);
+  padding: 0 4px;
+  border: 0;
+  background: var(--sheets-header-bg);
+  color: var(--sheets-on-surface-variant);
+  font-family: var(--sheets-font-google);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: normal;
+  text-align: center;
+  vertical-align: middle;
+  user-select: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  box-shadow: inset -1px 0 0 var(--sheets-gridline), inset 0 -1px 0 var(--sheets-header-border);
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid thead th { top: 0; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid thead th:not(.sheet-corner) { padding-inline: 4px; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid tbody th {
+  inset-inline-start: 0;
+  left: 0;
+  z-index: 7;
+  min-width: var(--sheet-row-label-width);
+  width: var(--sheet-row-label-width);
+  max-width: var(--sheet-row-label-width);
+  padding: 0 4px 0 2px;
+  font-family: var(--sheets-font-google);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: inset -1px 0 0 var(--sheets-header-border), inset 0 -1px 0 var(--sheets-gridline);
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid thead th.sheet-corner {
+  left: 0;
+  inset-inline-start: 0;
+  z-index: 9;
+  width: var(--sheet-row-label-width);
+  min-width: var(--sheet-row-label-width);
+  background: var(--sheets-header-corner);
+  cursor: pointer;
+  box-shadow: inset -1px 0 0 var(--sheets-header-border), inset 0 -1px 0 var(--sheets-header-border);
+}
+.v-sheet-page .sheet-select-all {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-bottom: 7px solid #bdc1c6;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid thead th[data-frozen-col] { z-index: 10; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid tbody th[data-frozen-row] { z-index: 8; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid th[data-active],
+.v-sheet-page .sheet-grid-scroll .sheet-grid th[data-active-row],
+.v-sheet-page .sheet-grid-scroll .sheet-grid th[data-active-col] { background: var(--sheets-primary-container); color: var(--sheets-primary-strong); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid th[data-active-col],
+.v-sheet-page .sheet-grid-scroll .sheet-grid th[data-active-row] { font-weight: 500; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td {
+  position: relative;
+  height: var(--sheet-row-h, 21px) !important;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--sheets-surface);
+  box-sizing: border-box;
+  box-shadow: inset -1px 0 0 var(--sheets-gridline), inset 0 -1px 0 var(--sheets-gridline);
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-frozen-row],
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-frozen-col] { position: sticky; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-frozen-row] { z-index: 5; box-shadow: inset -1px 0 0 var(--sheets-gridline), inset 0 -2px 0 #bdc1c6; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-frozen-col] { z-index: 4; box-shadow: inset -2px 0 0 #bdc1c6, inset 0 -1px 0 var(--sheets-gridline); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-frozen-row][data-frozen-col] { z-index: 6; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid tbody th[data-frozen-row] { box-shadow: inset -1px 0 0 var(--sheets-header-border), inset 0 -2px 0 #bdc1c6; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td :is(button, input) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100% !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  padding: 0 4px !important;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sheets-on-surface);
+  font-family: Arial, sans-serif;
+  font-size: var(--cell-font-size, 10pt);
+  font-weight: 400;
+  line-height: 1.25;
+  outline: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: cell;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td input {
+  display: block;
+  padding: 0 3px !important;
+  background: var(--sheets-surface);
+  box-shadow: inset 0 0 0 2px var(--sheets-primary);
+  cursor: text;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--sheets-primary); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-selected],
+.v-sheet-page .sheet-grid-scroll .sheet-grid td:has(.sheet-fill-handle) { outline: none; z-index: 3; overflow: visible; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-in-range]:has(.sheet-fill-handle) { z-index: 3; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-selected]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  border: 2px solid var(--sheets-primary);
+  pointer-events: none;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-selected] > button:first-child,
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-selected] > input { overflow: hidden; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-in-range] { background: rgba(26, 115, 232, .08); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-in-range]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(26, 115, 232, .32);
+  pointer-events: none;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-fill-preview] { background: rgba(26, 115, 232, .12); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-fill-preview]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 1px dashed var(--sheets-primary);
+  pointer-events: none;
+}
+.v-sheet-page .sheet-fill-handle {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  z-index: 14;
+  width: 8px;
+  height: 8px;
+  background: var(--sheets-primary-strong);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+  cursor: crosshair;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-fill] { background: var(--cell-fill); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-rule-fill] { background: var(--cell-rule-fill, #fee2e2); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-rule-fill][data-selected] { background: var(--cell-rule-fill, #fee2e2); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-error] button { color: var(--sheets-error); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-error]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  border-width: 0 7px 7px 0;
+  border-style: solid;
+  border-color: transparent var(--sheets-error) transparent transparent;
+  pointer-events: none;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-invalid]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  border-width: 0 7px 7px 0;
+  border-style: solid;
+  border-color: transparent var(--sheets-error) transparent transparent;
+  pointer-events: none;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-validation="checkbox"] { text-align: center; overflow: hidden; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid .sheet-cell-checkbox {
+  display: grid !important;
+  place-items: center;
+  justify-content: center !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+}
+.v-sheet-page .sheet-checkbox-box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--sheets-outline);
+  border-radius: 3px;
+  background: var(--sheets-surface);
+  color: #fff;
+}
+.v-sheet-page .sheet-cell-checkbox[aria-checked="true"] .sheet-checkbox-box { border-color: var(--sheets-primary); background: var(--sheets-primary); }
+.v-sheet-page .sheet-cell-checkbox[aria-disabled="true"] { opacity: .65; cursor: default !important; }
+.v-sheet-page .sheet-cell-dropdown {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  width: 18px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px 0 0 0;
+  background: var(--sheets-surface);
+  color: transparent;
+  font-size: 0;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-filter-funnel {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #444746;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-filter-funnel:hover,
+.v-sheet-page .sheet-filter-funnel[data-active] { background: var(--sheets-primary-container); color: var(--sheets-primary-strong); }
+.v-sheet-page .sheet-grid-scroll .sheet-grid th:has(.sheet-filter-menu) { z-index: 45; }
+.v-sheet-page .sheet-filter-menu {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 220px;
+  max-height: 280px;
+  padding: 10px;
+  border: 1px solid var(--sheets-outline-variant);
+  border-radius: 8px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 4px 16px rgba(60, 64, 67, .3);
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: start;
+  white-space: normal;
+  cursor: default;
+}
+.v-sheet-page .sheet-filter-title { font-size: 12px; font-weight: 500; color: var(--sheets-on-surface); }
+.v-sheet-page .sheet-filter-menu ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.v-sheet-page .sheet-filter-menu li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sheets-on-surface);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-filter-menu li button:hover,
+.v-sheet-page .sheet-filter-menu li button[data-active] { background: var(--sheets-surface-container); }
+.v-sheet-page .sheet-filter-clear {
+  align-self: flex-start;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sheets-primary-strong);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-filter-clear:hover:not(:disabled) { background: var(--sheets-surface-container); }
+.v-sheet-page .sheet-filter-clear:disabled { opacity: .4; cursor: default; }
+.v-sheet-page .sheet-col-resize,
+.v-sheet-page .sheet-row-resize { position: absolute; z-index: 12; touch-action: none; }
+.v-sheet-page .sheet-col-resize { top: 0; bottom: 0; inset-inline-end: -4px; width: 8px; cursor: col-resize; }
+.v-sheet-page .sheet-row-resize { left: 0; right: 0; bottom: -4px; height: 8px; cursor: row-resize; }
+.v-sheet-page .sheet-col-resize::after,
+.v-sheet-page .sheet-row-resize::after { content: ""; position: absolute; border-radius: 2px; background: transparent; transition: background .12s var(--ease-out-apple); }
+.v-sheet-page .sheet-col-resize::after { top: 4px; bottom: 4px; inset-inline-end: 3px; width: 2px; }
+.v-sheet-page .sheet-row-resize::after { left: 8px; right: 8px; bottom: 3px; height: 2px; }
+.v-sheet-page .sheet-col-resize:hover::after,
+.v-sheet-page .sheet-col-resize:focus-visible::after,
+.v-sheet-page .sheet-row-resize:hover::after,
+.v-sheet-page .sheet-row-resize:focus-visible::after { background: var(--sheets-primary); }
+.v-sheet-page .sheet-col-resize:focus-visible,
+.v-sheet-page .sheet-row-resize:focus-visible { outline: 2px solid var(--sheets-primary); outline-offset: -2px; }
+
+/* Floating chart objects, quick summary, sheet tab strip */
+.v-sheet-page .sheet-chart-objects {
+  position: absolute;
+  right: 16px;
+  bottom: 92px;
+  z-index: 16;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  max-width: min(720px, 72%);
+  pointer-events: none;
+}
+.v-sheet-page .sheet-chart-object {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+  padding: 8px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 1px 4px rgba(60, 64, 67, .3);
+  font-family: Roboto, Arial, sans-serif;
+  text-align: start;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-chart-object:hover { border-color: #bdc1c6; box-shadow: 0 2px 6px rgba(60, 64, 67, .34); }
+.v-sheet-page .sheet-chart-object[data-active] { border-color: var(--sheets-primary); box-shadow: 0 0 0 1px var(--sheets-primary); }
+.v-sheet-page .sheet-chart-object strong { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-sheet-page .sheet-chart-svg { width: 100%; height: auto; display: block; }
+.v-sheet-page .sheet-quick-summary {
+  position: absolute;
+  right: 16px;
+  bottom: 48px;
+  z-index: 14;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  max-width: calc(100% - 32px);
+  padding: 5px 12px;
+  border: 1px solid var(--sheets-outline-variant);
+  border-radius: 16px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 1px 4px rgba(60, 64, 67, .25);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+/* Bottom sheet strip: live Google 2026 has a 16px #f9f9f9 scrollbar shim
+   (border #c4c7c5) above a 37px #f8fafd tab bar. Tabs are full-height
+   rectangular tabs: active #dde3ea with 14px/700 Google Sans #0b57d0 text,
+   inactive 13px/500 Roboto #444746; no rounded pills. */
+.v-sheet-page .sheet-tabs-shim {
+  flex: none;
+  height: 16px;
+  border-top: 1px solid var(--sheets-header-border);
+  border-bottom: 1px solid var(--sheets-header-border);
+  background: #f9f9f9;
+  box-sizing: border-box;
+}
+.v-sheet-page.v-apps-editor-page .sheet-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 37px;
+  padding: 0 8px 0 44px;
+  border-top: 0;
+  background: var(--sheets-tab-bar);
+}
+.v-sheet-page.v-apps-editor-page .sheet-tab-add,
+.v-sheet-page.v-apps-editor-page .sheet-all-sheets {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #444746;
+  cursor: pointer;
+}
+.v-sheet-page.v-apps-editor-page .sheet-tab-add:hover,
+.v-sheet-page.v-apps-editor-page .sheet-all-sheets:hover { background: #e9eef6; color: var(--sheets-on-surface); }
+.v-sheet-page.v-apps-editor-page .sheet-tablist-wrap { display: flex; align-items: stretch; gap: 0; min-width: 0; height: 37px; margin-inline-start: 12px; }
+.v-sheet-page.v-apps-editor-page .sheet-tablist {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: 37px;
+  min-height: 0;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.v-sheet-page.v-apps-editor-page .sheet-tablist::-webkit-scrollbar { display: none; }
+.v-sheet-page.v-apps-editor-page .sheet-tab-item { display: inline-flex; align-items: stretch; flex: none; height: 100%; border-radius: 0; }
+.v-sheet-page.v-apps-editor-page .sheet-tab-item[data-active] { background: var(--sheets-tab-active); }
+.v-sheet-page.v-apps-editor-page .sheet-tablist [role="tab"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  max-width: 240px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sheets-on-surface-variant);
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v-sheet-page.v-apps-editor-page .sheet-tablist [role="tab"]:hover { background: rgba(68, 71, 70, .08); color: var(--sheets-on-surface); }
+.v-sheet-page.v-apps-editor-page .sheet-tab-item[data-active] [role="tab"] {
+  padding: 0 4px 0 11px;
+  background: transparent;
+  color: var(--sheets-primary-strong);
+  font-family: var(--sheets-font-google);
+  font-size: 14px;
+  font-weight: 700;
+}
+.v-sheet-page.v-apps-editor-page .sheet-tab-item[data-active] [role="tab"]:hover { background: transparent; }
+.v-sheet-page.v-apps-editor-page .sheet-tab-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; }
+.v-sheet-page.v-apps-editor-page .sheet-tab-caret {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 100%;
+  min-width: 24px;
+  min-height: 0;
+  flex: none;
+  margin-inline-end: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--sheets-primary-strong);
+  cursor: pointer;
+}
+.v-sheet-page.v-apps-editor-page .sheet-tab-caret:hover { background: rgba(11, 87, 208, .1); }
+.v-sheet-page.v-apps-editor-page .sheet-tab-scroll { display: none; }
+.v-sheet-page.v-apps-editor-page .sheet-tab-rename-wrap { display: inline-flex; align-items: center; flex: none; padding: 0 2px; height: 100%; }
+.v-sheet-page.v-apps-editor-page .sheet-tab-rename {
+  height: 28px;
+  width: 132px;
+  min-height: 28px !important;
+  padding: 0 8px !important;
+  border: 1px solid var(--sheets-primary);
+  border-radius: 4px !important;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 13px;
+  outline: none;
+}
+
+/* Side panels (chart editor, function list, named ranges, format rules, validation) */
+.v-sheet-page .sheet-layout > .apps-side-panel {
+  position: static;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+  border: 0;
+  border-inline-start: 1px solid var(--sheets-outline-variant);
+  border-radius: 0;
+  background: var(--sheets-surface);
+  box-shadow: none;
+}
+.v-sheet-page .apps-side-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; box-sizing: border-box; padding: 12px 8px 12px 16px; border-bottom: 1px solid var(--sheets-outline-variant); }
+.v-sheet-page .apps-side-panel > header h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--sheets-on-surface); font-family: var(--sheets-font-google); font-size: 16px; font-weight: 500; line-height: 24px; }
+.v-sheet-page .sheet-panel-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #444746;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-panel-close:hover { background: var(--sheets-surface-container); color: var(--sheets-on-surface); }
+.v-sheet-page .apps-side-panel > .apps-side-scroll { display: flex; flex-direction: column; gap: 14px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px; font-family: Roboto, Arial, sans-serif; font-size: 13px; }
+.v-sheet-page .sheet-panel-add {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #747775;
+  border-radius: 18px;
+  background: var(--sheets-surface);
+  color: var(--sheets-primary-strong);
+  font-family: var(--sheets-font-google);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-panel-add:hover { background: var(--sheets-surface-container); }
+.v-sheet-page .sheet-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.v-sheet-page .sheet-panel-form { display: grid; gap: 8px; }
+.v-sheet-page.v-apps-editor-page .sheet-panel-form label,
+.v-sheet-page .sheet-chart-edit-form label,
+.v-sheet-page .sheet-rule-form label,
+.v-sheet-page .sheet-named-edit label { display: grid; gap: 4px; color: var(--sheets-on-surface-variant); font-size: 12px; font-weight: 500; }
+.v-sheet-page.v-apps-editor-page .sheet-panel-form .v-field,
+.v-sheet-page .sheet-chart-edit-form .v-field,
+.v-sheet-page .sheet-rule-form .v-field,
+.v-sheet-page .sheet-named-edit .v-field {
+  width: 100%;
+  height: 36px;
+  min-height: 36px !important;
+  padding: 8px 12px !important;
+  border: 1px solid var(--sheets-outline);
+  border-radius: 4px !important;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 20px;
+}
+.v-sheet-page .sheet-chart-edit-form .v-field:focus,
+.v-sheet-page .sheet-rule-form .v-field:focus,
+.v-sheet-page .sheet-named-edit .v-field:focus { border-color: var(--sheets-primary); outline: none; }
+.v-sheet-page.v-apps-editor-page .sheet-chart-card { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--sheets-outline-variant); border-radius: 8px; background: var(--sheets-surface); }
+.v-sheet-page .sheet-chart-error { margin: 0; padding: 8px 10px; border: 1px solid #f6aea9; border-radius: 6px; background: #fce8e6; color: #3c4043; font-size: 12px; line-height: 1.4; }
+.v-sheet-page .sheet-panel-actions .v-product-action { height: 36px; min-height: 36px !important; padding-inline: 16px !important; border-radius: 999px; }
+.v-sheet-page .sheet-named-form p { font-size: 12px; }
+.v-sheet-page .sheet-named-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.v-sheet-page .sheet-named-list li { display: flex; align-items: center; gap: 2px; border-radius: 6px; }
+.v-sheet-page .sheet-named-list li[data-editing] { display: block; padding: 8px; border: 1px solid var(--sheets-outline-variant); border-radius: 8px; background: var(--sheets-surface-container); }
+.v-sheet-page .sheet-named-edit { display: grid; gap: 8px; }
+.v-sheet-page .sheet-named-edit-range { display: flex; align-items: center; gap: 6px; }
+.v-sheet-page .sheet-named-edit-range .v-field { flex: 1; min-width: 0; }
+.v-sheet-page .sheet-named-use-selection {
+  flex: none;
+  height: 36px;
+  min-height: 36px !important;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--sheets-primary-container);
+  color: var(--sheets-primary-strong);
+  font-family: var(--sheets-font-google);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-named-use-selection:hover { background: var(--sheets-secondary-container); }
+.v-sheet-page .sheet-named-edit p { margin: 0; font-size: 12px; }
+.v-sheet-page .sheet-named-edit-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.v-sheet-page .sheet-named-edit-actions .v-product-action { height: 36px; min-height: 36px !important; padding-inline: 16px !important; border-radius: 999px; }
+.v-sheet-page .sheet-icon-btn.sheet-named-edit-trigger:hover { color: var(--sheets-primary-strong); }
+.v-sheet-page .sheet-named-target { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--sheets-on-surface); text-align: start; cursor: pointer; }
+.v-sheet-page .sheet-named-target:hover { background: var(--sheets-surface-container); }
+.v-sheet-page .sheet-named-target strong { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-sheet-page .sheet-named-target span { color: var(--sheets-on-surface-variant); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-sheet-page .sheet-icon-btn { display: grid; place-items: center; width: 32px; height: 32px; min-width: 32px; min-height: 32px; flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--sheets-on-surface-variant); cursor: pointer; }
+.v-sheet-page .sheet-icon-btn:hover { background: var(--sheets-surface-container); color: var(--sheets-error); }
+.v-sheet-page .sheet-function-group { display: grid; gap: 6px; }
+.v-sheet-page .sheet-function-group h3 { margin: 0; color: var(--sheets-on-surface); font-size: 13px; font-weight: 500; }
+.v-sheet-page .sheet-function-group p { margin: 0; color: var(--sheets-on-surface-variant); font-size: 12px; line-height: 1.4; }
+.v-sheet-page .sheet-function-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.v-sheet-page .sheet-function-list code {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--sheets-surface-container);
+  color: var(--sheets-on-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+.v-sheet-page .sheet-rule-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.v-sheet-page .sheet-rule-list li { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--sheets-outline-variant); border-radius: 8px; background: var(--sheets-surface-container); }
+.v-sheet-page .sheet-rule-swatch { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--sheets-primary-container); color: var(--sheets-primary-strong); font-size: 11px; font-weight: 700; }
+.v-sheet-page .sheet-rule-summary { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.v-sheet-page .sheet-rule-summary strong { font-size: 13px; font-weight: 500; }
+.v-sheet-page .sheet-rule-summary small { color: var(--sheets-on-surface-variant); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-sheet-page .sheet-rule-list li > button { display: grid; place-items: center; width: 32px; height: 32px; min-width: 32px; min-height: 32px; flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--sheets-on-surface-variant); cursor: pointer; }
+.v-sheet-page .sheet-rule-list li > button:hover:not(:disabled) { background: var(--sheets-surface-container-high); color: var(--sheets-error); }
+.v-sheet-page .sheet-rule-form { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--sheets-outline-variant); border-radius: 8px; background: var(--sheets-surface-container); }
+.v-sheet-page .sheet-rule-form .sheet-validation-wide { grid-column: 1 / -1; }
+.v-sheet-page .sheet-rule-form .v-field { height: 36px; min-height: 36px !important; border-radius: 4px; font-size: 13px; }
+.v-sheet-page .sheet-rule-form textarea.v-field { height: auto; min-height: 72px !important; resize: vertical; }
+.v-sheet-page .sheet-rule-form .sheet-checkbox-field { display: flex; flex-direction: row; align-items: center; gap: 8px; grid-column: 1 / -1; color: var(--sheets-on-surface); font-size: 13px; }
+.v-sheet-page .sheet-rule-form .sheet-checkbox-field input { accent-color: var(--sheets-primary); }
+.v-sheet-page .sheet-rule-colors { display: flex; gap: 10px; align-items: center; }
+.v-sheet-page .sheet-rule-colors label { display: flex; align-items: center; gap: 6px; }
+.v-sheet-page .sheet-rule-colors .doc-color-field { width: 28px; height: 28px; padding: 1px; border: 1px solid var(--sheets-outline-variant); border-radius: 4px; background: var(--sheets-surface); }
+
+/* Keyboard shortcuts overlay */
+.sheet-shortcuts-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(32, 33, 36, .5);
+}
+.sheet-shortcuts-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100%);
+  max-height: min(82dvh, 640px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .3);
+}
+.sheet-shortcuts-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 10px 8px 20px; }
+.sheet-shortcuts-dialog > header h2 { margin: 0; font-family: Roboto, Arial, sans-serif; font-size: 16px; font-weight: 500; }
+.sheet-shortcuts-search { display: flex; align-items: center; gap: 8px; padding: 0 20px 10px; color: #444746; }
+.sheet-shortcuts-search .v-field { flex: 1; min-width: 0; min-height: 36px; padding: 6px 12px; border: 1px solid var(--sheets-outline-variant); border-radius: 18px; background: var(--sheets-surface); color: var(--sheets-on-surface); font-size: 13px; }
+.sheet-shortcuts-search .v-field:focus { border-color: var(--sheets-primary); outline: none; }
+.sheet-shortcuts-scroll { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 18px; font-family: Roboto, Arial, sans-serif; }
+.sheet-shortcuts-scroll section { display: grid; gap: 6px; }
+.sheet-shortcuts-scroll h3 { margin: 0; color: var(--sheets-on-surface-variant); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.sheet-shortcuts-scroll dl { display: grid; gap: 2px; margin: 0; }
+.sheet-shortcuts-scroll dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 5px 8px; border-radius: 4px; }
+.sheet-shortcuts-scroll dl > div:hover { background: var(--sheets-surface-container); }
+.sheet-shortcuts-scroll dt { color: var(--sheets-on-surface); font-size: 13px; }
+.sheet-shortcuts-scroll kbd { padding: 2px 8px; border: 1px solid var(--sheets-outline-variant); border-radius: 4px; background: var(--sheets-surface); color: var(--sheets-on-surface-variant); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; white-space: nowrap; }
+
+/* Context menu (portalled via fixed positioning) */
+.sheet-context-menu {
+  position: fixed;
+  z-index: 1200;
+  min-width: 230px;
+  overflow: visible;
+  padding: 5px 0;
+  border: 1px solid color-mix(in srgb, var(--sheets-outline-variant) 85%, transparent);
+  border-radius: 8px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 12px 32px rgba(60, 64, 67, .24), 0 2px 6px rgba(60, 64, 67, .12);
+  font-family: Roboto, Arial, sans-serif;
+}
+.sheet-context-submenu-wrap { position: relative; }
+.sheet-context-submenu {
+  display: none;
+  position: absolute;
+  top: -5px;
+  left: calc(100% - 4px);
+  z-index: 10;
+  min-width: 220px;
+  padding: 5px 0;
+  border: 1px solid color-mix(in srgb, var(--sheets-outline-variant) 85%, transparent);
+  border-radius: 8px;
+  background: var(--sheets-surface);
+  box-shadow: 0 8px 24px rgba(60, 64, 67, .24);
+}
+.sheet-context-submenu-wrap:hover > .sheet-context-submenu,
+.sheet-context-submenu-wrap:focus-within > .sheet-context-submenu { display: block; }
+
+/* Global control typography (layered, !important) forces button/menuitem/tab font sizes and weights.
+   Important declarations in the earlier public-type-roles layer win the cascade, so these overrides
+   restore per-cell font size/bold and the flat reference chrome sizes without touching shared CSS. */
+@layer public-type-roles {
+.v-sheet-page .sheet-grid-scroll .sheet-grid td :is(button, input) {
+  font-size: var(--cell-font-size, 10pt) !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+  letter-spacing: normal !important;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td :is(button, input)[data-bold] { font-weight: 700 !important; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid th,
+.v-sheet-page .sheet-grid-scroll .sheet-grid tbody th {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: normal !important;
+  letter-spacing: normal !important;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid th[data-active-col],
+.v-sheet-page .sheet-grid-scroll .sheet-grid th[data-active-row] { font-weight: 500 !important; }
+.v-sheet-page button.sheet-title-button,
+.v-sheet-page .sheet-title-text {
+  font-size: 18px !important;
+  font-weight: 400 !important;
+  line-height: 22px !important;
+  letter-spacing: normal !important;
+}
+.v-sheet-page .sheet-title-input { font-size: 18px !important; font-weight: 400 !important; line-height: 22px !important; }
+.v-sheet-page .sheet-menubar-row .sheet-menubar-button {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: normal !important;
+  letter-spacing: normal !important;
+}
+.v-sheet-page .sheet-menu-panel .sheet-menu-item,
+.sheet-context-menu .sheet-menu-item,
+.sheet-context-submenu .sheet-menu-item {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+  letter-spacing: normal !important;
+}
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar button.apps-tool,
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .sheet-tool-finder-trigger {
+  font-size: 13px !important;
+  line-height: normal !important;
+  font-weight: 500 !important;
+  letter-spacing: normal !important;
+}
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .sheet-tool-finder-trigger { font-weight: 400 !important; }
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .sheet-tool-select {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: normal !important;
+}
+.v-sheet-page .sheet-cell-name { font-size: 13px !important; font-weight: 400 !important; line-height: 22px !important; }
+.v-sheet-page.v-apps-editor-page .sheet-formula-bar .v-field { font-size: 13px !important; font-weight: 400 !important; line-height: 24px !important; }
+.v-sheet-page .sheet-tablist [role="tab"] {
+  font-size: 13px !important;
+  line-height: normal !important;
+  font-weight: 500 !important;
+  letter-spacing: normal !important;
+}
+.v-sheet-page .sheet-tab-item[data-active] [role="tab"] { font-size: 14px !important; font-weight: 700 !important; }
+.v-sheet-page .sheet-panel-add,
+.v-sheet-page .sheet-filter-menu li button,
+.v-sheet-page .sheet-filter-clear,
+.v-sheet-page .sheet-named-use-selection,
+.v-sheet-page .sheet-named-target strong,
+.v-sheet-page .sheet-all-sheets-menu [role="menuitem"] {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 20px !important;
+}
+.v-sheet-page .sheet-named-target span { font-size: 11px !important; }
+.v-sheet-page .sheet-tool-finder-results li[role="option"] {
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.3 !important;
+}
+.v-sheet-page .sheet-tool-finder-results li button { font-size: 13px !important; font-weight: 400 !important; line-height: 1.3 !important; }
+.v-sheet-page .sheet-shortcuts-dialog [role="button"] { font-size: 13px !important; }
+.v-sheet-page .apps-editor-head-actions .v-product-action { font-size: 14px !important; font-weight: 500 !important; }
+.v-sheet-page .sheet-find-action,
+.v-sheet-page .sheet-rule-form .v-product-action,
+.v-sheet-page .sheet-panel-actions .v-product-action,
+.v-sheet-page .sheet-named-edit-actions .v-product-action { font-size: 13px !important; font-weight: 500 !important; }
+.v-sheet-page .sheet-find-bar .v-field,
+.v-sheet-page .sheet-find-bar .sheet-find-scope { font-size: 13px !important; font-weight: 400 !important; }
+.v-sheet-page .apps-side-panel > header h2 { font-size: 16px !important; font-weight: 500 !important; line-height: 24px !important; }
+.v-sheet-page .sheet-panel-form .v-field,
+.v-sheet-page .sheet-chart-edit-form .v-field,
+.v-sheet-page .sheet-rule-form .v-field,
+.v-sheet-page .sheet-named-edit .v-field { font-size: 13px !important; font-weight: 400 !important; line-height: 20px !important; }
+.v-sheet-page .sheet-panel-form label,
+.v-sheet-page .sheet-chart-edit-form label,
+.v-sheet-page .sheet-rule-form label,
+.v-sheet-page .sheet-named-edit label { font-size: 12px !important; font-weight: 500 !important; }
+.v-sheet-page .sheet-rule-summary strong { font-size: 13px !important; font-weight: 500 !important; }
+.v-sheet-page .sheet-rule-summary small { font-size: 12px !important; }
+.v-sheet-page .sheet-head-icon,
+.v-sheet-page .sheet-tab-add,
+.v-sheet-page .sheet-all-sheets,
+.v-sheet-page .sheet-tab-caret,
+.v-sheet-page .sheet-tab-scroll,
+.v-sheet-page .sheet-panel-close,
+.v-sheet-page .sheet-icon-btn { font-size: 0 !important; line-height: 0 !important; }
+body:has(.v-sheet-page) :is(.files-action-menu, .sheet-all-sheets-menu, .sheet-tab-menu) [role="menuitem"] {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+body:has(.v-sheet-page) :is(.files-action-menu, .sheet-all-sheets-menu, .sheet-tab-menu) :is(.files-action-menu-label, [role="menu"] label) {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+}
+
+/* Responsive */
+@media (max-width: 1180px) {
+  .v-sheet-page.v-apps-editor-page .sheet-layout.has-side { grid-template-columns: minmax(0, 1fr); }
+  .v-sheet-page .sheet-layout.has-side > .apps-side-panel { position: static; max-height: 420px; height: auto; border-inline-start: 0; border-top: 1px solid var(--sheets-outline-variant); }
+}
+@media (max-width: 767px) {
+  .v-sheet-page.v-apps-editor-page { height: auto; min-height: 0; overflow: visible; }
+  .v-sheet-page .apps-editor-head .sheet-title-button,
+  .v-sheet-page .apps-editor-head .sheet-title-text,
+  .v-sheet-page .apps-editor-head .sheet-title-input { max-width: 100%; width: auto; }
+  .v-sheet-page .sheet-grid-scroll { max-height: 60dvh; min-height: 320px; }
+  .v-sheet-page .sheet-find-bar .v-field,
+  .v-sheet-page .sheet-find-bar .sheet-replace-input { flex: 1 1 100%; }
+  .v-sheet-page .sheet-find-options { flex: 1 1 100%; }
+  .v-sheet-page .sheet-chart-objects { position: static; max-width: none; padding: 8px; pointer-events: auto; }
+  .v-sheet-page .sheet-quick-summary { position: static; margin: 4px 8px; }
+}
+
+/* Print: print the grid without editor chrome. */
+@media print {
+  .v-sheet-page .sheet-menubar-row,
+  .v-sheet-page .sheet-google-toolbar,
+  .v-sheet-page .sheet-find-bar,
+  .v-sheet-page.v-apps-editor-page .sheet-formula-dock,
+  .v-sheet-page .sheet-tabs-bar,
+  .v-sheet-page .sheet-quick-summary,
+  .v-sheet-page .sheet-chart-objects,
+  .v-sheet-page .apps-editor-head-actions,
+  .v-sheet-page .apps-side-panel,
+  .v-sheet-page .apps-notice,
+  .v-sheet-page .sheet-tool-finder { display: none !important; }
+  .v-sheet-page.v-apps-editor-page { height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  .v-sheet-page .sheet-layout,
+  .v-sheet-page .sheet-layout.has-side { display: block !important; }
+  .v-sheet-page .sheet-grid-wrap { overflow: visible !important; }
+  .v-sheet-page .sheet-grid-scroll { max-height: none !important; overflow: visible !important; }
+}
+
+/* Sheets depth: borders, rotation, notes, links, data bars, filter conditions, dialogs */
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-note] { padding-top: 0; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-bar] {
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--cell-bar-color) 28%, transparent) 0, color-mix(in srgb, var(--cell-bar-color) 28%, transparent) var(--cell-bar-width), transparent var(--cell-bar-width));
+  background-repeat: no-repeat;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td[data-rotation] { overflow: visible; }
+.v-sheet-page .sheet-grid-scroll .sheet-grid td .sheet-cell-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0 3px;
+  color: #0b57d0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid td .sheet-cell-link:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--sheets-primary); }
+.v-sheet-page .sheet-cell-note {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 0 4px;
+  background: #f9ab00;
+  color: #202124;
+  cursor: pointer;
+  opacity: .9;
+}
+.v-sheet-page .sheet-cell-note:hover { opacity: 1; background: #fbbc04; }
+.v-sheet-page .sheet-cell-note svg { display: block; pointer-events: none; }
+
+.sheet-border-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 224px;
+  padding: 4px 10px 8px;
+}
+.sheet-border-colors .sheet-color-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid rgba(60, 64, 67, .24);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.sheet-border-colors .sheet-color-swatch[data-active] { outline: 2px solid var(--sheets-primary, #1a73e8); outline-offset: 1px; }
+.sheet-border-color-input { width: 24px; height: 22px; padding: 1px; border: 1px solid rgba(60, 64, 67, .24); border-radius: 4px; background: transparent; }
+
+.v-sheet-page .sheet-filter-condition {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sheets-outline-variant);
+}
+.v-sheet-page .sheet-filter-condition .v-field {
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid var(--sheets-outline-variant);
+  border-radius: 4px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  font-size: 12px;
+}
+.v-sheet-page .sheet-rule-text-styles { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+
+.sheet-format-dialog, .sheet-sort-range-dialog, .sheet-note-dialog, .sheet-link-dialog { width: min(480px, calc(100vw - 32px)); }
+.sheet-print-preview-dialog { width: min(880px, calc(100vw - 32px)); max-height: min(90dvh, 780px); }
+.sheet-print-options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 4px 0 10px; }
+.sheet-print-preview-frame { width: 100%; height: min(52dvh, 460px); border: 1px solid #dadce0; border-radius: 8px; background: #fff; }
+.sheet-note-input { min-height: 96px; resize: vertical; }
+.sheet-format-preview { margin: 0; font-variant-numeric: tabular-nums; }
+.sheet-checkbox-field { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.sheet-checkbox-field input { accent-color: var(--sheets-primary, #1a73e8); }
+
+.v-sheet-page[data-gridlines="off"] { --sheets-gridline: transparent; }
+
+/* ---------------------------------------------------------------------------
+   2026 live reference spreadsheet parity overrides (shared-rule containment)
+   Shared workspace CSS forces 48px controls, 46px inputs and 20px page gaps with
+   high-specificity !important selectors. These Sheets-scoped rules restore the
+   measured live Google metrics without touching shared files.
+   --------------------------------------------------------------------------- */
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .sheet-tool-select {
+  height: 30px !important;
+  min-height: 30px !important;
+  border-radius: 4px !important;
+  padding: 0 18px 0 6px !important;
+}
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .sheet-font-select { width: 122px; }
+.v-sheet-page.v-apps-editor-page .sheet-google-toolbar .sheet-font-size-select {
+  width: 36px;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 0 0 6px !important;
+  border: 1px solid #747775 !important;
+  border-radius: 4px !important;
+}
+.v-sheet-page .sheet-grid-scroll .sheet-grid .sheet-cell-dropdown {
+  width: 18px !important;
+  height: 17px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 3px 0 0 0 !important;
+  background: var(--sheets-surface);
+}
+.v-sheet-page .sheet-cell-link { font-size: var(--cell-font-size, 10pt) !important; }
+
+/* Find bar: compact Google 32px fields, 13px Roboto text. */
+.v-sheet-page .sheet-find-bar { padding: 8px 12px; gap: 8px; border-bottom: 1px solid var(--sheets-header-border); background: var(--sheets-chrome); }
+.v-sheet-page .sheet-find-bar .v-field {
+  flex: 1 1 180px;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 4px 10px !important;
+  border: 1px solid var(--sheets-outline) !important;
+  border-radius: 4px !important;
+  background: var(--sheets-surface) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+}
+.v-sheet-page .sheet-find-bar .sheet-find-scope { height: 28px !important; min-height: 28px !important; border-radius: 4px !important; padding: 2px 8px !important; font-size: 12px !important; }
+.v-sheet-page .sheet-find-bar .apps-icon-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; border-radius: 50%; }
+.v-sheet-page .sheet-find-action { height: 32px; min-height: 32px !important; padding: 0 14px; border-radius: 16px; font-size: 13px !important; }
+.v-sheet-page .sheet-find-options { padding: 4px 10px; border-radius: 4px; background: var(--sheets-surface-container); }
+.v-sheet-page .sheet-filter-menu .v-field { height: 28px !important; min-height: 28px !important; padding: 2px 6px !important; border: 1px solid var(--sheets-outline) !important; border-radius: 4px !important; font-size: 12px !important; }
+.v-sheet-page .sheet-filter-menu { width: 236px; padding: 12px; gap: 8px; border-radius: 4px; box-shadow: 0 2px 6px 2px rgba(0, 0, 0, .15); }
+.v-sheet-page .sheet-filter-menu li button { min-height: 32px; min-width: 0; padding: 4px 8px; border-radius: 0; font-size: 13px !important; font-weight: 400 !important; }
+.v-sheet-page .sheet-filter-clear { min-height: 32px; min-width: 0; padding: 4px 10px; border-radius: 4px; font-size: 13px !important; font-weight: 500 !important; }
+
+/* Tool finder (Menus pill popover) */
+.sheet-tool-finder { padding: 12px; border: 0; border-radius: 8px; box-shadow: 0 2px 6px 2px rgba(0, 0, 0, .15); font-family: Roboto, Arial, sans-serif; }
+.sheet-tool-finder-field .v-field { height: 36px !important; min-height: 36px !important; padding: 4px 10px !important; border-radius: 4px !important; font-size: 14px !important; }
+.sheet-tool-finder-results li button { min-height: 36px; min-width: 0; padding: 6px 10px; border-radius: 0; }
+.sheet-tool-finder-results li[data-active] button { background: #eef1f6; }
+
+/* Portalled spreadsheet menus: 32px rows, 14px Roboto, live reference panel shadow. */
+body:has(.v-sheet-page) :is(.sheet-menu-panel, .sheet-context-menu, .sheet-context-submenu) .sheet-menu-item {
+  min-height: 32px !important;
+  min-width: 0 !important;
+  padding: 6px 15px 6px 12px !important;
+  border-radius: 0 !important;
+  font-family: Roboto, Arial, sans-serif;
+}
+body:has(.v-sheet-page) .sheet-context-menu,
+body:has(.v-sheet-page) .sheet-context-submenu {
+  padding: 6px 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 2px 6px 2px rgba(0, 0, 0, .15);
+  font-family: Roboto, Arial, sans-serif;
+}
+body:has(.v-sheet-page) .sheet-context-menu { width: 240px; min-width: 240px !important; }
+body:has(.v-sheet-page) .sheet-context-submenu { width: 240px; min-width: 240px !important; }
+body:has(.v-sheet-page) .sheet-context-menu .sheet-menu-separator,
+body:has(.v-sheet-page) .sheet-context-submenu .sheet-menu-separator { margin: 6px 0; }
+
+/* Toolbar / tab / filter dropdown menus (Radix portal, .files-action-menu). */
+body:has(.v-sheet-page) .files-action-menu {
+  min-width: 220px;
+  max-width: 94vw;
+  padding: 6px 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--sheets-surface);
+  color: var(--sheets-on-surface);
+  box-shadow: 0 2px 6px 2px rgba(0, 0, 0, .15);
+  font-family: Roboto, Arial, sans-serif;
+}
+body:has(.v-sheet-page) .files-action-menu :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], .files-action-subtrigger) {
+  min-height: 32px !important;
+  min-width: 0 !important;
+  padding: 6px 14px !important;
+  gap: 10px;
+  border-radius: 0;
+  color: var(--sheets-on-surface);
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  cursor: pointer;
+}
+body:has(.v-sheet-page) .files-action-menu :is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], .files-action-subtrigger):is(:focus, [data-highlighted], [data-state="open"]) { background: #eef1f6; color: var(--sheets-on-surface); }
+body:has(.v-sheet-page) .files-action-menu [role="separator"] { height: 1px; margin: 6px 0; background: var(--sheets-outline-variant); }
+body:has(.v-sheet-page) .files-action-menu-label { max-width: 260px; padding: 8px 14px 4px; color: var(--sheets-on-surface-variant); font-size: 12px; font-weight: 500; }
+body:has(.v-sheet-page) .files-action-menu :is(svg) { width: 18px; height: 18px; color: var(--sheets-on-surface-variant); }
+body:has(.v-sheet-page) .sheet-color-palette-menu { width: 242px; padding: 12px; border: 0; border-radius: 8px; box-shadow: 0 2px 6px 2px rgba(0, 0, 0, .15); }
+body:has(.v-sheet-page) .sheet-border-menu { min-width: 240px; }
+body:has(.v-sheet-page) .sheet-border-colors { padding: 4px 14px 8px; }
+
+/* Sheets dialogs (portalled, scoped while a workbook is open). Material 3 dialog:
+   28px radius, 24px padding, 22px Google Sans title, 36px outlined fields. */
+body:has(.v-sheet-page) .files-dialog {
+  padding: 24px !important;
+  gap: 16px !important;
+  border: 0 !important;
+  border-radius: 28px !important;
+  background: var(--sheets-surface) !important;
+  background-color: var(--sheets-surface) !important;
+  color: var(--sheets-on-surface) !important;
+  box-shadow: 0 4px 8px 3px rgba(0, 0, 0, .15), 0 1px 3px rgba(0, 0, 0, .3) !important;
+  font-family: Roboto, Arial, sans-serif;
+}
+body:has(.v-sheet-page) .files-dialog > button.absolute {
+  right: 14px !important;
+  top: 14px !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  border-radius: 50% !important;
+  color: #444746 !important;
+  opacity: 1 !important;
+}
+body:has(.v-sheet-page) .files-dialog > button.absolute:hover { background: #f0f4f9 !important; color: #1f1f1f !important; }
+body:has(.v-sheet-page) .files-dialog :is(h2, .files-dialog-title) {
+  margin: 0;
+  padding-right: 40px;
+  color: var(--sheets-on-surface) !important;
+  font-family: var(--sheets-font-google) !important;
+  font-size: 22px !important;
+  font-weight: 400 !important;
+  line-height: 28px !important;
+}
+body:has(.v-sheet-page) .files-dialog :is(p, .files-dialog-description) { margin: 0; color: var(--sheets-on-surface-variant) !important; font-size: 14px !important; line-height: 20px !important; }
+body:has(.v-sheet-page) .files-dialog :is(.v-field, input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 8px 12px !important;
+  border: 1px solid #747775 !important;
+  border-radius: 4px !important;
+  background: var(--sheets-surface) !important;
+  background-color: var(--sheets-surface) !important;
+  color: var(--sheets-on-surface) !important;
+  font-family: Roboto, Arial, sans-serif !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+body:has(.v-sheet-page) .files-dialog textarea { height: auto !important; min-height: 96px !important; }
+body:has(.v-sheet-page) .files-dialog .files-dialog-form { display: grid; gap: 12px; }
+body:has(.v-sheet-page) .files-dialog .files-dialog-form label { display: grid; gap: 6px; color: var(--sheets-on-surface); font-size: 12px; font-weight: 500; }
+body:has(.v-sheet-page) .files-dialog .files-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; }
+body:has(.v-sheet-page) .files-dialog.sheet-format-dialog,
+body:has(.v-sheet-page) .files-dialog.sheet-sort-range-dialog,
+body:has(.v-sheet-page) .files-dialog.sheet-note-dialog,
+body:has(.v-sheet-page) .files-dialog.sheet-link-dialog,
+body:has(.v-sheet-page) .files-dialog.sheet-rename-dialog { width: min(480px, calc(100vw - 32px)) !important; max-width: min(480px, calc(100vw - 32px)) !important; }
+body:has(.v-sheet-page) .files-dialog.sheet-print-preview-dialog { width: min(880px, calc(100vw - 32px)) !important; max-width: min(880px, calc(100vw - 32px)) !important; max-height: min(90dvh, 780px); }
+body:has(.v-sheet-page) .files-dialog .v-product-action { height: 40px; min-height: 40px !important; min-width: 0 !important; padding: 0 24px !important; border: 0 !important; border-radius: 999px !important; font-family: var(--sheets-font-google); font-size: 14px !important; font-weight: 500 !important; }
+body:has(.v-sheet-page) .files-dialog .v-product-action-primary { background: var(--sheets-primary) !important; color: #fff !important; }
+body:has(.v-sheet-page) .files-dialog .v-product-action-primary:hover:not(:disabled) { background: #1557b0 !important; }
+body:has(.v-sheet-page) .files-dialog .v-product-action-quiet { background: transparent !important; color: var(--sheets-primary-strong) !important; }
+body:has(.v-sheet-page) .files-dialog .v-product-action-quiet:hover:not(:disabled) { background: rgba(11, 87, 208, .08) !important; }
+body:has(.v-sheet-page) .files-dialog .sheet-checkbox-field { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+body:has(.v-sheet-page) .files-dialog .sheet-print-options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; }
+body:has(.v-sheet-page) .files-dialog .sheet-shortcuts-dialog { box-shadow: none; }
+body:has(.v-sheet-page) .sheet-shortcuts-backdrop { background: rgba(32, 33, 36, .5); }
+body:has(.v-sheet-page) .sheet-shortcuts-dialog { width: min(680px, 100%); max-height: min(82dvh, 640px); border-radius: 28px; box-shadow: 0 4px 8px 3px rgba(0, 0, 0, .15), 0 1px 3px rgba(0, 0, 0, .3); font-family: Roboto, Arial, sans-serif; }
+body:has(.v-sheet-page) .sheet-shortcuts-dialog > header { padding: 20px 12px 8px 24px; }
+body:has(.v-sheet-page) .sheet-shortcuts-dialog > header h2 { font-family: var(--sheets-font-google); font-size: 22px; font-weight: 400; line-height: 28px; }
+body:has(.v-sheet-page) .sheet-shortcuts-search { padding: 4px 24px 12px; }
+body:has(.v-sheet-page) .sheet-shortcuts-search .v-field { height: 40px !important; min-height: 40px !important; padding: 8px 16px !important; border: 1px solid #747775 !important; border-radius: 20px !important; font-size: 14px !important; }
+body:has(.v-sheet-page) .sheet-shortcuts-scroll { padding: 4px 24px 20px; gap: 16px; }
+body:has(.v-sheet-page) .sheet-shortcuts-scroll dl > div { min-height: 32px; padding: 4px 8px; }
+body:has(.v-sheet-page) .sheet-shortcuts-scroll kbd { border-radius: 4px; font-size: 12px; }
+body:has(.v-sheet-page) .sheet-shortcuts-dialog .sheet-panel-close { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+
+/* Sheet-specific dialog widths */
+.sheet-format-dialog, .sheet-sort-range-dialog, .sheet-note-dialog, .sheet-link-dialog { width: min(480px, calc(100vw - 32px)); }
+.sheet-print-preview-dialog { width: min(880px, calc(100vw - 32px)); max-height: min(90dvh, 780px); }
+.sheet-print-options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; }
+.sheet-print-preview-frame { width: 100%; height: min(52dvh, 460px); border: 1px solid var(--sheets-outline); border-radius: 4px; background: #fff; }
+
+/* Floating summaries/charts sit above the 53px scrollbar+tab strip. */
+.v-sheet-page .sheet-quick-summary { bottom: 60px; border-radius: 16px; }
+.v-sheet-page .sheet-chart-objects { bottom: 104px; }
+
+/* Sheets-only responsive adjustments (desktop stays exact full-bleed). */
+@media (max-width: 1023px) {
+  .v-sheet-page .sheet-menubar-row { padding-inline-start: 12px; }
+  .v-sheet-page.v-apps-editor-page .sheet-google-toolbar.editor-tools { margin-inline: 8px; }
+}
+@media (max-width: 767px) {
+  .v-sheet-page.v-apps-editor-page {
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  .v-sheet-page .apps-editor-head { padding-inline: 4px 8px; }
+  .v-sheet-page .apps-editor-title { margin-left: 0; }
+  .v-sheet-page .sheet-title-button, .v-sheet-page .sheet-title-text { max-width: calc(100vw - 230px); font-size: 16px !important; }
+  .v-sheet-page .sheet-save-state { display: none; }
+  .v-sheet-page .apps-editor-head-actions { gap: 0; padding-top: 12px; }
+  .v-sheet-page .sheet-head-icon { display: none; }
+  .v-sheet-page .apps-editor-head-actions .v-product-action { height: 36px !important; min-height: 36px !important; padding: 0 14px !important; }
+  .v-sheet-page .sheet-menubar-row { padding: 0 4px; }
+  .v-sheet-page .sheet-menubar-button { padding: 2px 6px; }
+  .v-sheet-page.v-apps-editor-page .sheet-google-toolbar.editor-tools { margin: 4px 6px 6px; height: 39px; min-height: 39px; border-radius: 24px; }
+  .v-sheet-page.v-apps-editor-page .sheet-name-box { width: 92px; min-width: 92px; padding: 0 4px; }
+  .v-sheet-page.v-apps-editor-page .sheet-cell-name { width: 68px; }
+  .v-sheet-page.v-apps-editor-page .sheet-fx { width: 28px; }
+  .v-sheet-page.v-apps-editor-page .sheet-tabs-bar { padding: 0 4px; }
+  .v-sheet-page.v-apps-editor-page .sheet-tablist-wrap { margin-inline-start: 4px; gap: 0; flex: 1 1 auto; min-width: 0; }
+  .v-sheet-page.v-apps-editor-page .sheet-tab-scroll { display: grid; place-items: center; width: 28px; height: 28px; min-width: 28px; min-height: 28px; flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #444746; }
+  .v-sheet-page.v-apps-editor-page .sheet-tab-scroll:hover { background: #e9eef6; }
+  .v-sheet-page.v-apps-editor-page .sheet-tablist { flex: 1 1 auto; min-width: 0; }
+  .v-sheet-page.v-apps-editor-page .sheet-grid-scroll { max-height: none; min-height: 0; }
+  .v-sheet-page.v-apps-editor-page .sheet-layout.has-side > .apps-side-panel { max-height: 42dvh; }
+  .v-sheet-page .sheet-quick-summary { bottom: 60px; }
+  body:has(.v-sheet-page) .files-dialog { padding: 20px !important; border-radius: 24px !important; }
+  body:has(.v-sheet-page) .files-dialog .v-product-action { min-height: 44px !important; height: 44px; }
+}
+@media print {
+  .v-sheet-page .sheet-tabs-shim { display: none !important; }
+  .v-sheet-page.v-apps-editor-page { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+  .workspace-surface:has(> .v-sheet-page) { height: auto !important; overflow: visible !important; background: #fff !important; }
+}
+
+/* Sheets-owned inputs/buttons inside the workbook page must beat the shared
+   Student input/primary-button !important rules. */
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel .v-product-action {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-family: var(--sheets-font-google) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel .v-product-action-primary { background: var(--sheets-primary) !important; color: #fff !important; }
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel .v-product-action-primary:hover:not(:disabled) { background: var(--sheets-primary-strong) !important; }
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel .v-product-action-quiet { background: transparent !important; color: var(--sheets-primary-strong) !important; }
+body:has(.v-sheet-page) .v-sheet-page .sheet-checkbox-field { min-height: 32px; height: auto; color: var(--sheets-on-surface); font-size: 13px; }
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel :is(.sheet-panel-form, .sheet-chart-edit-form, .sheet-rule-form, .sheet-named-edit) :is(input.v-field, select.v-field, textarea.v-field) {
+  border: 1px solid var(--sheets-outline) !important;
+  border-radius: 4px !important;
+  background: var(--sheets-surface) !important;
+  color: var(--sheets-on-surface) !important;
+  font-family: Roboto, Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel :is(.sheet-panel-form, .sheet-chart-edit-form, .sheet-rule-form, .sheet-named-edit) :is(input.v-field, select.v-field) {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 8px 12px !important;
+}
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel .sheet-rule-form textarea.v-field { height: auto !important; min-height: 72px !important; padding: 8px 12px !important; resize: vertical; }
+body:has(.v-sheet-page) .v-sheet-page .sheet-find-bar input.v-field,
+body:has(.v-sheet-page) .v-sheet-page .sheet-find-bar select.sheet-find-scope {
+  border: 1px solid var(--sheets-outline) !important;
+  border-radius: 4px !important;
+  background: var(--sheets-surface) !important;
+  color: var(--sheets-on-surface) !important;
+}
+body:has(.v-sheet-page) .v-sheet-page .sheet-find-bar input.v-field { height: 32px !important; min-height: 32px !important; padding: 4px 10px !important; font-size: 13px !important; }
+body:has(.v-sheet-page) .v-sheet-page .sheet-find-bar select.sheet-find-scope { height: 28px !important; min-height: 28px !important; padding: 2px 8px !important; font-size: 12px !important; }
+body:has(.v-sheet-page) .v-sheet-page .sheet-filter-menu .v-field {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 2px 6px !important;
+  border: 1px solid var(--sheets-outline) !important;
+  border-radius: 4px !important;
+  background: var(--sheets-surface) !important;
+  color: var(--sheets-on-surface) !important;
+  font-size: 12px !important;
+}
+body:has(.v-sheet-page) .sheet-tool-finder .sheet-tool-finder-field input.v-field {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 4px 10px !important;
+  border: 1px solid var(--sheets-outline) !important;
+  border-radius: 4px !important;
+  background: var(--sheets-surface) !important;
+  color: var(--sheets-on-surface) !important;
+  font-size: 14px !important;
+}
+body:has(.v-sheet-page) .v-sheet-page.v-apps-editor-page .sheet-tab-rename {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 8px !important;
+  border: 1px solid var(--sheets-primary) !important;
+  border-radius: 4px !important;
+  background: var(--sheets-surface) !important;
+  color: var(--sheets-on-surface) !important;
+  font-family: Roboto, Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+}
+body:has(.v-sheet-page) .v-sheet-page.v-apps-editor-page .sheet-cell-name {
+  width: 74px;
+  height: 24px !important;
+  min-height: 24px !important;
+  padding: 0 8px 0 6px !important;
+  border: 1px solid transparent !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  color: var(--sheets-on-surface) !important;
+  font-family: var(--sheets-font-google) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 22px !important;
+}
+body:has(.v-sheet-page) .files-dialog .sheet-checkbox-field { min-height: 32px; font-size: 13px; }
+
+@layer public-type-roles {
+body:has(.v-sheet-page) .files-dialog :is(h2, .files-dialog-title) {
+  font-family: var(--sheets-font-google) !important;
+  font-size: 22px !important;
+  font-weight: 400 !important;
+  line-height: 28px !important;
+  letter-spacing: normal !important;
+}
+body:has(.v-sheet-page) .files-dialog :is(p, .files-dialog-description) { font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; }
+body:has(.v-sheet-page) .files-dialog :is(label, .sheet-checkbox-field) { font-size: 12px !important; font-weight: 500 !important; }
+body:has(.v-sheet-page) .files-dialog :is(input, select, textarea) { font-size: 14px !important; font-weight: 400 !important; line-height: 20px !important; }
+body:has(.v-sheet-page) .files-dialog .v-product-action { font-size: 14px !important; font-weight: 500 !important; }
+body:has(.v-sheet-page) .files-dialog .sheet-format-preview,
+body:has(.v-sheet-page) .files-dialog .apps-muted { font-size: 12px !important; }
+body:has(.v-sheet-page) .sheet-shortcuts-dialog > header h2 { font-family: var(--sheets-font-google) !important; font-size: 22px !important; font-weight: 400 !important; line-height: 28px !important; }
+body:has(.v-sheet-page) .sheet-shortcuts-dialog dt { font-size: 13px !important; }
+body:has(.v-sheet-page) .sheet-shortcuts-scroll h3 { font-size: 11px !important; font-weight: 600 !important; }
+body:has(.v-sheet-page) .sheet-shortcuts-scroll kbd { font-size: 12px !important; }
+body:has(.v-sheet-page) .sheet-shortcuts-search input.v-field { font-size: 14px !important; }
+body:has(.v-sheet-page) .sheet-shortcuts-dialog [role="button"] { font-size: 13px !important; }
+}
+
+/* Panel/dialog typography + compact form rows */
+.v-sheet-page .sheet-rule-form > .sheet-rule-colors,
+.v-sheet-page .sheet-rule-form > .sheet-rule-text-styles,
+.v-sheet-page .sheet-rule-form > .sheet-panel-actions { grid-column: 1 / -1; }
+.v-sheet-page .sheet-rule-form > .sheet-rule-colors { flex-wrap: wrap; gap: 10px 14px; }
+.v-sheet-page .sheet-rule-colors label { white-space: nowrap; }
+body:has(.v-sheet-page) .files-dialog label.sheet-checkbox-field,
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel label.sheet-checkbox-field {
+  display: inline-flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+  min-height: 32px !important;
+  height: auto !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+  white-space: nowrap;
+}
+body:has(.v-sheet-page) .files-dialog .sheet-checkbox-field input { width: 16px; height: 16px; margin: 0; accent-color: var(--sheets-primary); }
+body:has(.v-sheet-page) .v-sheet-page .sheet-shortcuts-search input.v-field {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 8px 16px !important;
+  border: 1px solid #747775 !important;
+  border-radius: 20px !important;
+  background: var(--sheets-surface) !important;
+  color: var(--sheets-on-surface) !important;
+  box-shadow: none !important;
+  font-family: Roboto, Arial, sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+body:has(.v-sheet-page) .v-sheet-page .sheet-shortcuts-search input.v-field:focus { border-color: var(--sheets-primary) !important; outline: none !important; box-shadow: 0 0 0 1px var(--sheets-primary) !important; }
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel .sheet-function-group h3 {
+  font-family: var(--sheets-font-google) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 20px !important;
+}
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel .sheet-function-group p,
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel > .apps-side-scroll > p { font-size: 13px !important; line-height: 20px !important; }
+body:has(.v-sheet-page) .v-sheet-page .sheet-function-list code { font-size: 11px !important; }
+
+@layer public-type-roles {
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel .sheet-function-group h3 { font-size: 14px !important; font-weight: 500 !important; line-height: 20px !important; }
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel .sheet-function-group p,
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel > .apps-side-scroll > p { font-size: 13px !important; line-height: 20px !important; }
+body:has(.v-sheet-page) .v-sheet-page .sheet-function-list code { font-size: 11px !important; }
+body:has(.v-sheet-page) .files-dialog label.sheet-checkbox-field,
+body:has(.v-sheet-page) .v-sheet-page .apps-side-panel label.sheet-checkbox-field { font-size: 13px !important; font-weight: 400 !important; }
+body:has(.v-sheet-page) .v-sheet-page .sheet-shortcuts-search input.v-field { font-size: 14px !important; font-weight: 400 !important; }
+}
+
+/* Responsive layout hardening (after all base rules so nothing overrides). */
+@media (max-width: 1023px) {
+  .v-sheet-page.v-apps-editor-page .sheet-tablist-wrap { flex: 1 1 auto; min-width: 0; gap: 0; }
+  .v-sheet-page.v-apps-editor-page .sheet-tablist { flex: 1 1 auto; min-width: 0; }
+  .v-sheet-page.v-apps-editor-page .sheet-tab-scroll {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #444746;
+    cursor: pointer;
+  }
+  .v-sheet-page.v-apps-editor-page .sheet-tab-scroll:hover { background: #e9eef6; }
+}
+@media (max-width: 767px) {
+  .v-sheet-page .apps-editor-head-left { flex: 1 1 auto; min-width: 0; }
+  .v-sheet-page .apps-editor-title { flex: 1 1 auto; min-width: 0; margin-left: 0; }
+  .v-sheet-page .sheet-title-button,
+  .v-sheet-page .sheet-title-text { width: auto; max-width: 100%; }
+  .v-sheet-page .apps-editor-head-actions {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    justify-content: flex-end !important;
+    gap: 0;
+    margin-inline-start: auto;
+  }
+  .v-sheet-page .apps-editor-head-actions .editor-action-label {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip-path: none !important;
+    white-space: nowrap !important;
+  }
+  .v-sheet-page .apps-editor-head-actions .v-product-action {
+    width: auto !important;
+    min-width: 0 !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 14px !important;
+    gap: 6px;
+  }
+}
+
+/* Cross-app Sheets: linked form, Move/shortcut, images, import, link search and Chat. */
+.v-sheet-page .sheet-linked-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  margin-inline-end: 4px;
+  border: 1px solid var(--sheets-outline-variant, #dadce0);
+  border-radius: 16px;
+  background: var(--sheets-surface, #fff);
+  color: var(--sheets-primary-strong, #0b57d0);
+  font-family: var(--sheets-font-google, Roboto, Arial, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.v-sheet-page .sheet-linked-form:hover { background: var(--sheets-primary-container, #d3e3fd); }
+.v-sheet-page .sheet-linked-form:focus-visible { outline: 2px solid var(--sheets-primary, #1a73e8); outline-offset: 2px; }
+.v-sheet-page .sheet-image-objects {
+  position: absolute;
+  top: 52px;
+  left: 16px;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: min(560px, 60%);
+  max-height: calc(100% - 150px);
+  overflow: auto;
+  pointer-events: none;
+}
+.v-sheet-page .sheet-image-object {
+  pointer-events: auto;
+  width: 240px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  background: var(--sheets-surface, #fff);
+  color: var(--sheets-on-surface, #202124);
+  box-shadow: 0 1px 4px rgba(60, 64, 67, .3);
+  font-family: Roboto, Arial, sans-serif;
+}
+.v-sheet-page .sheet-image-frame {
+  display: grid;
+  place-items: center;
+  height: 140px;
+  overflow: hidden;
+  background: #f8f9fa;
+}
+.v-sheet-page .sheet-image-frame img { display: block; max-width: 100%; max-height: 100%; width: auto; height: 100%; object-fit: contain; }
+.v-sheet-page .sheet-image-object figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.v-sheet-page .sheet-image-object figcaption span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-sheet-page .sheet-image-remove {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sheets-on-surface-variant, #5f6368);
+  cursor: pointer;
+}
+.v-sheet-page .sheet-image-remove:hover { background: #f1f3f4; color: #b3261e; }
+.v-sheet-page .sheet-image-placeholder {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 8px;
+  color: var(--sheets-on-surface-variant, #5f6368);
+  font-size: 11px;
+  text-align: center;
+}
+.sheet-import-devices { display: grid; gap: 10px; }
+.sheet-device-import { display: grid; gap: 6px; }
+.sheet-device-legacy { color: #5f6368; font-size: 12px; }
+.sheet-device-legacy summary { font-weight: 500; cursor: pointer; }
+.sheet-device-legacy[open] { padding-top: 6px; }
+.sheet-destination-dialog .sheet-folder-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 280px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--sheets-outline-variant, #dadce0);
+  border-radius: 12px;
+  background: var(--sheets-surface, #fff);
+}
+.sheet-destination-dialog .sheet-folder-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px 8px calc(10px + var(--folder-depth, 0) * 18px);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sheets-on-surface, #202124);
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.sheet-destination-dialog .sheet-folder-pick > span { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.sheet-destination-dialog .sheet-folder-pick strong { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-destination-dialog .sheet-folder-pick small { color: var(--sheets-on-surface-variant, #5f6368); font-size: 11px; }
+.sheet-destination-dialog .sheet-folder-pick[data-selected] { background: var(--sheets-primary-container, #d3e3fd); color: var(--sheets-primary-strong, #0b57d0); }
+.sheet-destination-dialog .sheet-move-review {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fef7e0;
+  color: #3c4043;
+  font-size: 12px;
+}
+.sheet-destination-dialog .sheet-move-review p { margin: 0; }
+.sheet-destination-dialog .sheet-move-review label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.sheet-link-search { display: grid; gap: 6px; }
+.sheet-link-search label { color: #5f6368; font-size: 12px; }
+.sheet-link-results {
+  display: grid;
+  gap: 2px;
+  max-height: 180px;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid #dadce0;
+  border-radius: 10px;
+  list-style: none;
+}
+.sheet-link-results button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #202124;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+.sheet-link-results button:hover { background: #f1f3f4; }
+.sheet-link-results button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-link-results button small { color: #5f6368; font-size: 11px; }
+.sheet-chat-list { display: grid; gap: 2px; max-height: 280px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.sheet-chat-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #202124;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.sheet-chat-list button:hover { background: #f1f3f4; }
+.sheet-chat-list button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 767px) {
+  .v-sheet-page .sheet-image-objects { position: static; max-width: none; max-height: none; padding: 8px; pointer-events: auto; }
+}
+@media print {
+  .v-sheet-page .sheet-image-objects { display: none !important; }
+}

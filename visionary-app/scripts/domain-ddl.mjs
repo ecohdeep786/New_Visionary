@@ -81,6 +81,13 @@ try {
       }
       const constraints = await db.$queryRawUnsafe('SELECT pg_get_constraintdef(c.oid) AS definition FROM pg_constraint c JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname=$1 AND c.conname=$2', namespace, 'command_results_revision_positive');
       if (constraints.length !== 1 || compact(constraints[0].definition) !== 'CHECKrevision>0') throw Error('Native positive revision constraint drift.');
+      // Prisma represents a stored generated column as dbgenerated(). Verify
+      // that a regular writable column or default hasn't taken its place.
+      const generated = await db.$queryRawUnsafe(
+        "SELECT is_generated FROM information_schema.columns WHERE table_schema=$1 AND table_name='career_goals' AND column_name='mentoring_source_revision'",
+        namespace,
+      );
+      if (generated.length !== 1 || generated[0].is_generated !== 'ALWAYS') throw Error('Career mentoring revision must be a generated column.');
       console.log('PASS: replayed versioned domain DDL matches current Prisma models and native invariants.');
     } finally {
       await db.$disconnect();

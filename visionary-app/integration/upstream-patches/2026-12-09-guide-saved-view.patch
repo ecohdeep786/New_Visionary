@@ -1,0 +1,25 @@
+diff --git a/backend/upstream/backend/prisma/schema.prisma b/backend/upstream/backend/prisma/schema.prisma
+index c5bb5ab1..79434541 100644
+--- a/backend/upstream/backend/prisma/schema.prisma
++++ b/backend/upstream/backend/prisma/schema.prisma
+@@ -459,0 +460 @@ model Person {
++  guideWorkspaceViews GuideWorkspaceView[]
+@@ -499,0 +501 @@ model Workspace {
++  guideWorkspaceViews GuideWorkspaceView[]
+@@ -984,0 +987 @@ model GuideConversation {
++  titleRevision  Int        @default(0)
+@@ -1003,0 +1007,14 @@ model GuideConversation {
++model GuideWorkspaceView {
++  uid         String
++  workspaceId String
++  revision    Int
++  position    Json
++  updatedAt   DateTime @default(now())
++  person      Person @relation(fields: [uid], references: [uid], onDelete: Cascade)
++  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++
++  @@id([uid, workspaceId])
++  @@index([workspaceId], map: "guide_workspace_views_workspace_idx")
++  @@map("guide_workspace_views")
++}
++

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 const local=createRequire(import.meta.url),{req,stagingDatabase,backend}=local('./postgres-fixture.cjs');
 const {assertCloudSqlUrl,assertSyntheticUrl,assertSeparateIdentities}=req('./dist/src/data/migration-identities.js');
@@ -10,6 +10,22 @@ function url(role='visionary_runtime',t=target){const u=new URL('postgresql://lo
 const config=()=>({migrationUrl:url('visionary_migrator'),runtimeUrl:url(),migrationRole:'visionary_migrator',runtimeRole:'visionary_runtime',schema:'product',cloudSql:{...target}});
 const source='a'.repeat(40),digest='b'.repeat(64),sha=s=>createHash('sha256').update(s).digest('hex');
 const receipt=()=>JSON.stringify({environment:'staging',sourceCommit:source,registryDigest:digest,project:target.project,region:target.region,instance:target.instance,database:'visionary_data_staging_kan37',schema:'product',status:'verified',appliedVersions:[1,2],verifiedAt:new Date().toISOString()});
+
+test('isolated development migrations admit only the workspace target and cannot attest production', () => {
+  const dev = { ...target, environment: 'staging', project: 'visionary-product-dev-174851', instance: 'visionary-staging-sql', database: 'visionary_data_staging_app' };
+  const env = { NODE_ENV: 'production', DATA_DATABASE_MODE: 'staging', DATA_GCP_PROJECT: dev.project, DATA_GCP_REGION: dev.region,
+    DATA_CLOUD_SQL_INSTANCE: dev.instance, DATA_DATABASE_NAME: dev.database, DATA_MIGRATION_DATABASE_URL: url('visionary_staging_migrator',dev),
+    DATA_RUNTIME_DATABASE_URL: url('visionary_staging_runtime',dev), DATA_MIGRATION_ROLE: 'visionary_staging_migrator', DATA_RUNTIME_ROLE: 'visionary_staging_runtime', DATA_DATABASE_SCHEMA: 'product' };
+  assert.deepEqual(commandConfiguration(env).cloudSql, dev);
+  for (const change of [{ DATA_DATABASE_MODE: 'production' }, { DATA_GCP_PROJECT: 'visionary-research' },
+    { DATA_CLOUD_SQL_INSTANCE: 'another-instance' }, { DATA_DATABASE_NAME: 'visionary_data_staging_retrieval' }, { DATA_RUNTIME_DATABASE_URL: url() },
+    { DATA_RUNTIME_DATABASE_URL: url('other_runtime', dev), DATA_RUNTIME_ROLE: 'other_runtime' }]) {
+    assert.throws(() => commandConfiguration({ ...env, ...change }));
+  }
+  const isolatedReceipt = JSON.stringify({ ...JSON.parse(receipt()), ...dev });
+  assert.throws(() => assertProductionAdmission({ VISIONARY_RELEASE_COMMIT: source, DATA_MIGRATION_APPROVED_SHA: source,
+    DATA_STAGING_RECEIPT_SHA256: sha(isolatedReceipt) }, config(), digest, isolatedReceipt, [1,2]), /STAGING_RECEIPT_INVALID/);
+});
 
 test('Cloud SQL target requires exact project, region, instance socket, database and bounded pools',()=>{
   assert.doesNotThrow(()=>assertSeparateIdentities(config()));
@@ -55,10 +71,43 @@ test('actual command executes and verifies durable canonical migration with quot
   try{
     const env={DATA_DATABASE_MODE:'synthetic',DATA_MIGRATION_DATABASE_URL:f.config.migrationUrl,DATA_RUNTIME_DATABASE_URL:f.config.runtimeUrl,
       DATA_MIGRATION_ROLE:f.migrationRole,DATA_RUNTIME_ROLE:f.runtimeRole,DATA_DATABASE_SCHEMA:f.schema,VISIONARY_RELEASE_COMMIT:source};
-    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,[1,2,3,4,5,6]);
+    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106]);
     const result=await runMigrationCommand('apply',env,backend);assert.equal(result.status,'verified');
+    const topicId = 'qa:subject:math:book:school:chapter:numbers:topic:' + 'a'.repeat(200);
+    const bank = { content: '{"version":1}', edition: '1'.repeat(64), source: '2'.repeat(64), digest: '3'.repeat(64) };
+    await f.db.$executeRaw`INSERT INTO published_topic_studies (topic_id, release_digest, source_digest, content_digest, content)
+      VALUES (${topicId}, ${bank.edition}, ${bank.source}, ${bank.digest}, ${bank.content}::jsonb)`;
+    const [study] = await f.db.$queryRaw`SELECT topic_id FROM published_topic_studies WHERE topic_id = ${topicId}`;
+    assert.equal(study.topic_id, topicId);
     const fresh=await runMigrationCommand('verify',env,backend);assert.equal(fresh.registryDigest,result.registryDigest);
     assert.equal((await f.db.$queryRawUnsafe('SELECT "appliedBy" FROM "_visionary_migrations"'))[0].appliedBy,f.migrationRole);
+
+    const { uid } = await f.db.person.create({ data: { uid: 'classroom_migration_verification' } });
+    const workspace = await f.db.workspace.create({ data: { uid, name: 'Classroom migration check', slug: uid } });
+    const classroomId = randomUUID();
+    const assignmentId = randomUUID();
+    const reference = { releaseId: 'reviewed-release', topicId: 'a'.repeat(600), digest: 'f'.repeat(64) };
+    const rubric = [{ id: randomUUID(), label: 'Evidence', description: 'Cite an observation.', maxPoints: 10 }];
+    const dueDate = '2028-02-29';
+    await f.db.$executeRaw`INSERT INTO classrooms(id,workspace_id,teacher_uid,name,subject,join_code)
+      VALUES (${classroomId}::uuid,${workspace.id},${uid},'Migration check','','12345678')`;
+    await f.db.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,curriculum_link,due_date,rubric)
+      VALUES (${assignmentId}::uuid,${classroomId}::uuid,'Topic attachment','Read the assigned topic.',10,${JSON.stringify(reference)}::jsonb,
+        ${dueDate}::date,${JSON.stringify(rubric)}::jsonb)`;
+    await f.db.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,curriculum_link,due_date,rubric)
+      SELECT id,1,draft_revision,title,instructions,max_points,curriculum_link,due_date,rubric FROM assignments WHERE id=${assignmentId}::uuid`;
+    const badLink = JSON.stringify({ ...reference, topicId: reference.topicId + 'b' });
+    for (const query of [
+      () => f.db.$executeRaw`UPDATE assignments SET curriculum_link=${badLink}::jsonb WHERE id=${assignmentId}::uuid`,
+      () => f.db.$executeRaw`UPDATE assignment_versions SET curriculum_link=${badLink}::jsonb WHERE assignment_id=${assignmentId}::uuid`,
+    ]) await assert.rejects(query, error => error.meta?.code === '23514');
+    await assert.rejects(f.db.$executeRaw`UPDATE assignments SET rubric='{}'::jsonb WHERE id=${assignmentId}::uuid`,
+      error => error.meta?.code === '23514');
+    const [stored] = await f.db.$queryRaw`SELECT curriculum_link,to_char(due_date,'YYYY-MM-DD') AS "dueDate",rubric
+      FROM assignment_versions WHERE assignment_id=${assignmentId}::uuid`;
+    assert.deepEqual(stored.curriculum_link, reference);
+    assert.equal(stored.dueDate, dueDate);
+    assert.deepEqual(stored.rubric, rubric);
     await assert.rejects(runMigrationCommand('rollback',env,backend),/ROLLBACK_DENIED/);
   }finally{await f.close();}
 });

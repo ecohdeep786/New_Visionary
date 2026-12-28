@@ -1,0 +1,479 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 25c124d41..616228ce8 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -505,6 +505,10 @@ model Person {
+   portfolioShares         PortfolioShare[]
+   supportCaseIntakes      SupportCaseIntake[]
+   supportCases            SupportCase[]
++  workspaceItems          WorkspaceItem[]           @relation("WorkspaceItemOwner")
++  workspaceItemStars      WorkspaceItemStar[]
++  workspaceItemShares     WorkspaceItemShare[]      @relation("WorkspaceItemShareRecipient")
++  workspaceFileUploads    WorkspaceFileUpload[]
+ 
+   @@map("persons")
+ }
+@@ -565,6 +569,8 @@ model Workspace {
+   notifications           Notification[]
+   supportCaseIntakes      SupportCaseIntake[]
+   supportCases            SupportCase[]
++  workspaceItems          WorkspaceItem[]
++  workspaceFileUploads    WorkspaceFileUpload[]
+ 
+   @@index([uid])
+ 
+@@ -3091,3 +3097,398 @@ model SupportMessage {
+   @@id([caseId, sequence])
+   @@map("support_messages")
+ }
++
++// Workspace Files foundation: folders, files, revisions, per-user stars and explicit shares.
++model WorkspaceItem {
++  id              String                  @id @db.Uuid
++  ownerUid        String                  @map("owner_uid")
++  workspaceId     String                  @map("workspace_id")
++  parentId        String?                 @map("parent_id") @db.Uuid
++  kind            String
++  name            String
++  mimeType        String?                 @map("mime_type")
++  sizeBytes       Int                     @default(0) @map("size_bytes")
++  currentRevision Int                     @default(1) @map("current_revision")
++  digest          String?
++  storageKey      String?                 @map("storage_key")
++  trashedAt       DateTime?               @map("trashed_at") @db.Timestamptz(6)
++  trashedBy       String?                 @map("trashed_by")
++  trashToken      String?                 @map("trash_token") @db.Uuid
++  originKind      String?                 @map("origin_kind")
++  originId        String?                 @map("origin_id")
++  createdBy       String                  @map("created_by")
++  updatedBy       String                  @map("updated_by")
++  createdAt       DateTime                @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt       DateTime                @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  owner           Person                  @relation("WorkspaceItemOwner", fields: [ownerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
++  workspace       Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  parent          WorkspaceItem?          @relation("WorkspaceItemTree", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  children        WorkspaceItem[]         @relation("WorkspaceItemTree")
++  revisions        WorkspaceItemRevision[]
++  stars            WorkspaceItemStar[]
++  shares           WorkspaceItemShare[]
++  links            WorkspaceItemLink[]
++  nativeDocument   WorkspaceNativeDocument?
++  contentRevisions WorkspaceResourceRevision[]
++  comments         WorkspaceResourceComment[]
++  tasks            WorkspaceTask[]
++  formResponses    WorkspaceFormResponse[]
++  sitePublications WorkspaceSitePublication[]
++
++  @@index([workspaceId, parentId, trashedAt, kind, name], map: "workspace_items_tree_idx")
++  @@index([workspaceId, updatedAt(sort: Desc), id(sort: Desc)], map: "workspace_items_recent_idx")
++  @@index([ownerUid, workspaceId, trashedAt], map: "workspace_items_owner_scope_idx")
++  @@map("workspace_items")
++}
++
++model WorkspaceItemRevision {
++  id         String        @id @db.Uuid
++  itemId     String        @map("item_id") @db.Uuid
++  revision   Int
++  kind       String
++  name       String
++  mimeType   String?       @map("mime_type")
++  sizeBytes  Int           @default(0) @map("size_bytes")
++  digest     String?
++  storageKey String?       @map("storage_key")
++  createdBy  String        @map("created_by")
++  createdAt  DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  item       WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@unique([itemId, revision], map: "workspace_item_revisions_item_revision_key")
++  @@map("workspace_item_revisions")
++}
++
++model WorkspaceItemStar {
++  itemId    String        @map("item_id") @db.Uuid
++  uid       String
++  createdAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  item      WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  person    Person        @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([itemId, uid])
++  @@index([uid, createdAt(sort: Desc)], map: "workspace_item_stars_user_idx")
++  @@map("workspace_item_stars")
++}
++
++model WorkspaceItemShare {
++  id             String             @id @db.Uuid
++  itemId         String             @map("item_id") @db.Uuid
++  recipientUid   String             @map("recipient_uid")
++  recipientEmail String             @map("recipient_email")
++  capability     String
++  linkId         String?            @map("link_id") @db.Uuid
++  createdBy      String             @map("created_by")
++  createdAt      DateTime           @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  revokedAt      DateTime?          @map("revoked_at") @db.Timestamptz(6)
++  revokedBy      String?            @map("revoked_by")
++  item           WorkspaceItem      @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  recipient      Person             @relation("WorkspaceItemShareRecipient", fields: [recipientUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
++  link           WorkspaceItemLink? @relation(fields: [linkId], references: [id], onDelete: SetNull, onUpdate: NoAction)
++
++  @@index([itemId, revokedAt], map: "workspace_item_shares_item_idx")
++  @@index([recipientUid, revokedAt], map: "workspace_item_shares_recipient_idx")
++  @@index([linkId], map: "workspace_item_shares_link_idx")
++  @@map("workspace_item_shares")
++}
++
++model WorkspaceItemLink {
++  id         String              @id @db.Uuid
++  itemId     String              @map("item_id") @db.Uuid
++  tokenHash  String              @unique @map("token_hash")
++  capability String
++  expiresAt  DateTime?           @map("expires_at") @db.Timestamptz(6)
++  createdBy  String              @map("created_by")
++  createdAt  DateTime            @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  revokedAt  DateTime?           @map("revoked_at") @db.Timestamptz(6)
++  revokedBy  String?             @map("revoked_by")
++  item       WorkspaceItem       @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  shares     WorkspaceItemShare[]
++
++  @@index([itemId, revokedAt], map: "workspace_item_links_item_idx")
++  @@index([expiresAt], map: "workspace_item_links_expiry_idx")
++  @@map("workspace_item_links")
++}
++
++model WorkspaceFileUpload {
++  id             String    @id @db.Uuid
++  uid            String
++  workspaceId    String    @map("workspace_id")
++  parentId       String?   @map("parent_id") @db.Uuid
++  targetItemId   String?   @map("target_item_id") @db.Uuid
++  name           String
++  declaredType   String    @map("declared_type")
++  declaredSize   Int       @map("declared_size")
++  bytesReceived  Int       @default(0) @map("bytes_received")
++  chunkBytes     Int       @map("chunk_bytes")
++  expectedDigest String    @map("expected_digest")
++  state          String    @default("uploading")
++  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
++  createdAt      DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt      DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  person         Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
++  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@index([uid, state], map: "workspace_file_uploads_user_state_idx")
++  @@index([workspaceId, expiresAt], map: "workspace_file_uploads_expiry_idx")
++  @@map("workspace_file_uploads")
++}
++
++// Workspace Apps: native content, shared revisions/comments and domain records.
++model WorkspaceNativeDocument {
++  itemId    String        @id @map("item_id") @db.Uuid
++  app       String
++  content   Json
++  revision  Int           @default(1)
++  updatedBy String        @map("updated_by")
++  createdAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  item      WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@index([app], map: "workspace_native_documents_app_idx")
++  @@map("workspace_native_documents")
++}
++
++model WorkspaceResourceRevision {
++  id        String        @id @db.Uuid
++  itemId    String        @map("item_id") @db.Uuid
++  revision  Int
++  content   Json
++  createdBy String        @map("created_by")
++  createdAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  item      WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@unique([itemId, revision], map: "workspace_resource_revisions_item_revision_key")
++  @@index([itemId, createdAt(sort: Desc)], map: "workspace_resource_revisions_item_idx")
++  @@map("workspace_resource_revisions")
++}
++
++model WorkspaceResourceComment {
++  id         String        @id @db.Uuid
++  itemId     String        @map("item_id") @db.Uuid
++  authorUid  String        @map("author_uid")
++  blockId    String?       @map("block_id")
++  kind       String        @default("comment")
++  body       String
++  parentId   String?       @map("parent_id") @db.Uuid
++  resolvedBy String?       @map("resolved_by")
++  resolvedAt DateTime?     @map("resolved_at") @db.Timestamptz(6)
++  createdAt  DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt  DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  item       WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@index([itemId, createdAt], map: "workspace_resource_comments_item_idx")
++  @@map("workspace_resource_comments")
++}
++
++model WorkspaceCalendarEvent {
++  id                   String                 @id @db.Uuid
++  workspaceId          String                 @map("workspace_id")
++  createdBy            String                 @map("created_by")
++  title                String
++  description          String                 @default("")
++  location             String                 @default("")
++  meetingUrl           String                 @map("meeting_url") @default("")
++  startsAt             DateTime               @map("starts_at") @db.Timestamptz(6)
++  endsAt               DateTime               @map("ends_at") @db.Timestamptz(6)
++  allDay               Boolean                @map("all_day") @default(false)
++  timezone             String                 @default("UTC")
++  recurrence           Json?
++  recurrenceExceptions Json                   @map("recurrence_exceptions") @default("[]")
++  reminderMinutes      Int?                   @map("reminder_minutes")
++  sourceKind           String?                @map("source_kind")
++  sourceId             String?                @map("source_id")
++  createdAt            DateTime               @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt            DateTime               @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  attendees            WorkspaceEventAttendee[]
++
++  @@index([workspaceId, startsAt], map: "workspace_calendar_events_workspace_idx")
++  @@index([createdBy, startsAt], map: "workspace_calendar_events_creator_idx")
++  @@map("workspace_calendar_events")
++}
++
++model WorkspaceEventAttendee {
++  eventId   String                 @map("event_id") @db.Uuid
++  uid       String
++  email     String
++  status    String                 @default("invited")
++  createdAt DateTime               @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt DateTime               @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  event     WorkspaceCalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([eventId, uid])
++  @@index([uid], map: "workspace_event_attendees_uid_idx")
++  @@map("workspace_event_attendees")
++}
++
++model WorkspaceTask {
++  id            String        @id @db.Uuid
++  listItemId    String        @map("list_item_id") @db.Uuid
++  workspaceId   String        @map("workspace_id")
++  parentId      String?       @map("parent_id") @db.Uuid
++  title         String
++  notes         String        @default("")
++  dueAt         DateTime?     @map("due_at") @db.Timestamptz(6)
++  priority      Int           @default(4)
++  assignedUid   String?       @map("assigned_uid")
++  assignedEmail String?       @map("assigned_email")
++  completedAt   DateTime?     @map("completed_at") @db.Timestamptz(6)
++  completedBy   String?       @map("completed_by")
++  recurrence    String?
++  position      Int           @default(0)
++  createdBy     String        @map("created_by")
++  updatedBy     String        @map("updated_by")
++  createdAt     DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt     DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
++  listItem      WorkspaceItem @relation(fields: [listItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@index([listItemId, deletedAt, position], map: "workspace_tasks_list_idx")
++  @@index([workspaceId, dueAt], map: "workspace_tasks_workspace_idx")
++  @@index([assignedUid, completedAt], map: "workspace_tasks_assigned_idx")
++  @@map("workspace_tasks")
++}
++
++model WorkspaceFormResponse {
++  id             String        @id @db.Uuid
++  formItemId      String        @map("form_item_id") @db.Uuid
++  respondentUid   String        @map("respondent_uid")
++  respondentEmail String        @map("respondent_email")
++  schemaRevision  Int           @map("schema_revision")
++  schemaSnapshot Json          @map("schema_snapshot")
++  answers        Json
++  score          Float?
++  submittedAt    DateTime      @default(dbgenerated("clock_timestamp()")) @map("submitted_at") @db.Timestamptz(6)
++  updatedAt      DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  formItem       WorkspaceItem @relation(fields: [formItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@unique([formItemId, respondentUid], map: "workspace_form_responses_form_respondent_key")
++  @@index([formItemId, submittedAt], map: "workspace_form_responses_form_idx")
++  @@map("workspace_form_responses")
++}
++
++model WorkspaceConversation {
++  id          String                      @id @db.Uuid
++  workspaceId String                      @map("workspace_id")
++  kind        String
++  title       String                      @default("")
++  createdBy   String                      @map("created_by")
++  createdAt   DateTime                    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt   DateTime                    @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  members     WorkspaceConversationMember[]
++  messages    WorkspaceMessage[]
++
++  @@index([workspaceId, updatedAt(sort: Desc)], map: "workspace_conversations_workspace_idx")
++  @@map("workspace_conversations")
++}
++
++model WorkspaceConversationMember {
++  conversationId String                @map("conversation_id") @db.Uuid
++  uid            String
++  email          String                @default("")
++  role           String                @default("member")
++  muted          Boolean               @default(false)
++  lastReadAt     DateTime?             @map("last_read_at") @db.Timestamptz(6)
++  joinedAt       DateTime              @default(dbgenerated("clock_timestamp()")) @map("joined_at") @db.Timestamptz(6)
++  leftAt         DateTime?             @map("left_at") @db.Timestamptz(6)
++  conversation   WorkspaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([conversationId, uid])
++  @@index([uid, leftAt], map: "workspace_conversation_members_uid_idx")
++  @@map("workspace_conversation_members")
++}
++
++model WorkspaceMessage {
++  id             String                     @id @db.Uuid
++  conversationId String                     @map("conversation_id") @db.Uuid
++  authorUid      String                     @map("author_uid")
++  body           String                     @default("")
++  replyToId      String?                    @map("reply_to_id") @db.Uuid
++  attachmentItemId String?                  @map("attachment_item_id") @db.Uuid
++  editedAt       DateTime?                  @map("edited_at") @db.Timestamptz(6)
++  deletedAt      DateTime?                  @map("deleted_at") @db.Timestamptz(6)
++  createdAt      DateTime                   @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  conversation   WorkspaceConversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  reactions      WorkspaceMessageReaction[]
++  reports        WorkspaceMessageReport[]
++
++  @@index([conversationId, createdAt], map: "workspace_messages_conversation_idx")
++  @@map("workspace_messages")
++}
++
++model WorkspaceMessageReaction {
++  messageId String           @map("message_id") @db.Uuid
++  uid       String
++  emoji     String
++  createdAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([messageId, uid, emoji])
++  @@map("workspace_message_reactions")
++}
++
++model WorkspaceMessageReport {
++  id          String           @id @db.Uuid
++  messageId   String           @map("message_id") @db.Uuid
++  reporterUid String           @map("reporter_uid")
++  reason      String
++  note        String           @default("")
++  status      String           @default("open")
++  createdAt   DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  message     WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@index([messageId], map: "workspace_message_reports_message_idx")
++  @@map("workspace_message_reports")
++}
++
++model WorkspaceMeeting {
++  id           String                       @id @db.Uuid
++  workspaceId  String                       @map("workspace_id")
++  eventId      String?                      @map("event_id") @db.Uuid
++  hostUid      String                       @map("host_uid")
++  title        String
++  joinCode     String                       @unique @map("join_code")
++  scheduledAt  DateTime?                    @map("scheduled_at") @db.Timestamptz(6)
++  startedAt    DateTime?                    @map("started_at") @db.Timestamptz(6)
++  endedAt      DateTime?                    @map("ended_at") @db.Timestamptz(6)
++  status       String                       @default("scheduled")
++  waitingRoom  Boolean                      @map("waiting_room") @default(true)
++  createdAt    DateTime                     @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
++  updatedAt    DateTime                     @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  participants WorkspaceMeetingParticipant[]
++
++  @@index([workspaceId, scheduledAt], map: "workspace_meetings_workspace_idx")
++  @@map("workspace_meetings")
++}
++
++model WorkspaceMeetingParticipant {
++  meetingId String           @map("meeting_id") @db.Uuid
++  uid       String
++  email     String
++  role      String           @default("participant")
++  state     String           @default("invited")
++  updatedAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  meeting   WorkspaceMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([meetingId, uid])
++  @@index([uid], map: "workspace_meeting_participants_uid_idx")
++  @@map("workspace_meeting_participants")
++}
++
++model WorkspaceSitePublication {
++  id            String        @id @db.Uuid
++  itemId        String        @map("item_id") @db.Uuid
++  revision      Int
++  slug          String
++  snapshot      Json
++  visibility    String        @default("private")
++  allowedUids   Json          @map("allowed_uids") @default("[]")
++  publishedBy   String        @map("published_by")
++  publishedAt   DateTime      @default(dbgenerated("clock_timestamp()")) @map("published_at") @db.Timestamptz(6)
++  unpublishedAt DateTime?     @map("unpublished_at") @db.Timestamptz(6)
++  item          WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@index([slug, unpublishedAt], map: "workspace_site_publications_slug_idx")
++  @@index([itemId, publishedAt(sort: Desc)], map: "workspace_site_publications_item_idx")
++  @@map("workspace_site_publications")
++}
+diff --git a/visionary-app/backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts b/visionary-app/backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts
+index 258412956..63b3e78ab 100644
+--- a/visionary-app/backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts
++++ b/visionary-app/backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts
+@@ -107,6 +107,18 @@ import { ProductConsentService } from '../../consent/product-consent.service';
+ import { OverviewController } from '../../overview/overview.controller';
+ import { OverviewService } from '../../overview/overview.service';
+ import { ProductOverviewStore } from '../../overview/product-overview.store';
++import { WorkspaceFilesController } from '../../workspace-files/workspace-files.controller';
++import { WorkspaceFilesService } from '../../workspace-files/workspace-files.service';
++import { WorkspaceFileStorage } from '../../workspace-files/workspace-files.storage';
++import { WorkspaceAppsAuthority } from '../../workspace-apps/workspace-apps.authority';
++import { WorkspaceAppsController } from '../../workspace-apps/workspace-apps.controller';
++import { WorkspaceCalendarService } from '../../workspace-apps/workspace-calendar.service';
++import { WorkspaceMeetingsService } from '../../workspace-apps/workspace-meetings.service';
++import { WorkspaceMessagesService } from '../../workspace-apps/workspace-messages.service';
++import { WorkspaceNativeService } from '../../workspace-apps/workspace-native.service';
++import { WorkspaceSitesService } from '../../workspace-apps/workspace-sites.service';
++import { WorkspaceTasksService } from '../../workspace-apps/workspace-tasks.service';
++import { PublishedSitesController } from '../../workspace-apps/published-sites.controller';
+ 
+ @Module({
+   imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule],
+@@ -115,7 +127,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
+     ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
+     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController, VoiceController,
+     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController, PublishedLessonController, TutorController,
+-    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, MemberCohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController,
++    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, MemberCohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController, WorkspaceFilesController, WorkspaceAppsController, PublishedSitesController,
+   ],
+   providers: [
+     StudentAdmissionService, AccountPreferenceService, ActivityService, ContinuityQueryService, PlanDeferralsService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
+@@ -125,7 +137,9 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
+     PracticeIntelligence, VoiceIntelligence, VoiceState, VoiceTopics, VoiceSocket,
+     LocalMigrationService, DeviceProjectTransfer, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassroomPreparationService, ClassworkService, ClassroomHomeService,
+     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
+-    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService,
++    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService, WorkspaceFileStorage, WorkspaceFilesService,
++    WorkspaceAppsAuthority, WorkspaceNativeService, WorkspaceCalendarService, WorkspaceTasksService,
++    WorkspaceMessagesService, WorkspaceMeetingsService, WorkspaceSitesService,
+   ],
+ })
+ export class FirebaseProductModule {}
+diff --git a/visionary-app/backend/upstream/backend/src/data/migration-registry.ts b/visionary-app/backend/upstream/backend/src/data/migration-registry.ts
+index b334641e7..62ae4d1c3 100644
+--- a/visionary-app/backend/upstream/backend/src/data/migration-registry.ts
++++ b/visionary-app/backend/upstream/backend/src/data/migration-registry.ts
+@@ -140,6 +140,8 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
+     { version: 89, name: 'assignment-distribution', directory: '20261220000089_assignment_distribution' },
+     { version: 90, name: 'unsubmitted-work-marks', directory: '20261220000090_unsubmitted_work_marks' },
+     { version: 91, name: 'classroom-management', directory: '20261220000091_classroom_management' },
++    { version: 92, name: 'workspace-files', directory: '20261221000092_workspace_files' },
++    { version: 93, name: 'workspace-apps', directory: '20261221000093_workspace_apps' },
+   ].map(({ version, name, directory }) => {
+     const statements = splitSql(readFileSync(resolve(backendRoot, 'prisma/migrations', directory, 'migration.sql'), 'utf8'));
+     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');

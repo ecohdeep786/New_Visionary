@@ -1,4 +1,4 @@
-import test,{beforeEach} from 'node:test';import assert from 'node:assert/strict';import * as w from '../src/services/workspaceService.ts';
+import test,{beforeEach} from 'node:test';import assert from 'node:assert/strict';import * as w from '../legacy/services/workspaceService.ts';
 const memory=new Map();let failed=false;globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>{if(failed&&key==='visionary_workspace_v2')throw Error('quota');memory.set(key,String(value));},removeItem:key=>memory.delete(key)};globalThis.window={dispatchEvent(){}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 const org={personId:'demo-school-admin',workspaceId:'demo-school-admin:organization',role:'organization',locale:'en'};
 const member={personId:'demo-company-admin',workspaceId:'demo-company-admin:organization',role:'organization',locale:'en'};

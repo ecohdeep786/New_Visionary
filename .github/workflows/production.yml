@@ -13,7 +13,7 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -68,8 +68,12 @@ jobs:
         env:
           DATA_TEST_DATABASE_URL: postgresql://postgres:synthetic-ci-only@127.0.0.1:5432/visionary_data_test_ci
       - run: node infrastructure/gcp/check-product-api-image.mjs
+      - run: node infrastructure/gcp/build-image.mjs
+      - run: node infrastructure/gcp/container-smoke.mjs
       - run: node --test infrastructure/gcp/tests/*.test.mjs
       - run: python3 -m unittest discover -s infrastructure/gcp/tests -p '*_test.py'
+      - run: python3 -m unittest discover -s vmm/tests -p 'test_curriculum.py'
+        working-directory: visionary-app/ml
 
   production:
     needs: checks
@@ -115,6 +119,7 @@ jobs:
         run: node infrastructure/gcp/release.mjs deploy
         env:
           PRODUCTION_DEPLOY_ENABLED: ${{ vars.PRODUCTION_DEPLOY_ENABLED }}
+          PRODUCTION_VOICE_MODEL_ORIGIN: ${{ vars.PRODUCTION_VOICE_MODEL_ORIGIN }}
           PRODUCTION_IMAGE: ${{ steps.publish.outputs.image }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()

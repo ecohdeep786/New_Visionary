@@ -5,9 +5,11 @@ import { popupProviderId } from './signInMethods.js';
 export function createServerAuth({ request, identity, notify = () => {} }) {
   let profile = null, generation = 0, readSequence = 0, signingIn = null, pendingRead = null, pendingLogout = null, pendingLogoutAll = false;
   let pendingEmailUser = null;
-  const rememberEmailUser = user => {
+  const matchesVerification = email => !!pendingEmailUser && typeof email === 'string'
+    && email.trim().length > 0 && pendingEmailUser.email === email.trim().toLowerCase();
+  const rememberEmailUser = (user, email) => {
     if (!user || typeof user.uid !== 'string' || !user.uid) throw authFlowError('auth/profile-unavailable');
-    pendingEmailUser = { user, uid: user.uid };
+    pendingEmailUser = { user, uid: user.uid, email: email.trim().toLowerCase() };
   };
   const check = expected => { if (generation !== expected) throw authFlowError('auth/account-changed'); };
   const save = (value, expected) => {
@@ -17,6 +19,17 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
     }
     profile = value; ++readSequence; return value;
   };
+  async function accountRequest(path, accountId, options = {}) {
+    const expected = generation;
+    const currentAccount = () => {
+      check(expected);
+      if (!accountId || profile?.id !== accountId) throw authFlowError('auth/account-changed');
+    };
+    currentAccount();
+    const result = await request(path, { ...options, accountId, beforeSend: currentAccount });
+    currentAccount();
+    return result;
+  }
   const transition = async (action, kind = 'identity') => {
     if (signingIn || pendingLogout) throw authFlowError('auth/operation-in-progress');
     const expected = ++generation;
@@ -55,6 +68,9 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
   return {
     source: 'firebase',
     currentProfile: () => profile,
+    restoreServerProfile(value) {
+      if (generation === 0 && readSequence === 0 && !profile && value) save(value, generation);
+    },
     me({ passive = false } = {}) {
       if (pendingRead?.generation === generation && pendingRead.sequence === readSequence && pendingRead.passive === passive) return pendingRead.promise;
       const expected = generation, sequence = ++readSequence;
@@ -72,29 +88,30 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
     loginViaEmailPassword: (email, password) => transition(async expected => {
       pendingEmailUser = null;
       const user = await identity.login(email.trim(), password); check(expected);
-      if (!user.emailVerified) rememberEmailUser(user);
+      if (!user.emailVerified) rememberEmailUser(user, email);
       return exchange(user, expected);
     }),
     register: ({ email, password }) => transition(async expected => {
       pendingEmailUser = null;
       await identity.validatePassword?.(password); check(expected);
       const user = await identity.register(email.trim(), password); check(expected);
-      rememberEmailUser(user);
+      rememberEmailUser(user, email);
       try { await identity.sendVerification(user); }
       catch (error) { error.registrationCreated = true; throw error; }
       return { verification: 'email-link' };
     }),
-    verifyEmail: () => transition(async expected => {
+    hasPendingVerification: matchesVerification,
+    verifyEmail: email => transition(async expected => {
       const pending = pendingEmailUser;
-      if (!pending) throw authFlowError('auth/no-pending-verification');
+      if (!pending || (email !== undefined && !matchesVerification(email))) throw authFlowError('auth/no-pending-verification');
       const user = await identity.reloadUser(pending.user); check(expected);
       if (user?.uid !== pending.uid) throw authFlowError('auth/account-changed');
       const result = await exchange(user, expected);
       pendingEmailUser = null; return result;
     }),
-    async resendVerification() {
+    async resendVerification(email) {
       const pending = pendingEmailUser, expected = generation;
-      if (!pending) throw authFlowError('auth/no-pending-verification');
+      if (!pending || (email !== undefined && !matchesVerification(email))) throw authFlowError('auth/no-pending-verification');
       if (pending.user?.uid !== pending.uid) throw authFlowError('auth/account-changed');
       await identity.sendVerification(pending.user); check(expected);
     },
@@ -131,6 +148,9 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
         throw error;
       }
     }, 'phone'),
+    saveOnboardingDraft: (body, accountId) => accountRequest('/onboarding/draft', accountId, { method: 'POST', body }),
+    admission: (action, body, accountId) => accountRequest('/admission/' + action, accountId, { method: 'POST', body }),
+    admissionConnections: (accountId, after) => accountRequest('/admission/connections' + (after ? '?after=' + encodeURIComponent(after) : ''), accountId),
     async completeOnboarding(data) {
       const expected = generation, accountId = profile?.id;
       if (!accountId) throw authFlowError('auth/profile-unavailable');
@@ -141,7 +161,15 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
       if (!accountId || options.expectedUserId !== undefined && accountId !== options.expectedUserId) throw authFlowError('auth/account-changed');
       const body = { ...updates };
       for (const key of ['expectedProfileName', 'expectedThemeColor']) if (options[key] !== undefined) body[key] = options[key];
-      return save(await request('/profile', { method: 'PATCH', body, accountId, beforeSend: () => check(expected) }), expected);
+      try {
+        return save(await request('/profile', { method: 'PATCH', body, accountId, beforeSend: () => check(expected) }), expected);
+      } catch (error) {
+        // Server-owned conflicts keep the established stale-tab states: the
+        // accent edit re-reviews the saved color, the name edit reports the
+        // saved value. The server decides every conflict (FAP-93).
+        if (error?.status === 409) error.name = options.expectedThemeColor !== undefined ? 'AppearanceConflictError' : 'ProfileConflictError';
+        throw error;
+      }
     },
     async completeIntroduction() {
       const expected = generation, accountId = profile?.id;
@@ -158,7 +186,7 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
       try { await request('/logout', { method: 'POST', accountId: profile?.id }); }
       catch (error) { error.resetCompleted = true; throw error; }
       ++generation; profile = null; pendingEmailUser = null;
-      await identity.logout?.(); notify();
+      await Promise.resolve().then(() => identity.logout?.()).catch(() => {}); notify();
     },
     logout({ allDevices = false } = {}) {
       if (pendingLogout) return pendingLogoutAll === allDevices ? pendingLogout : Promise.reject(authFlowError('auth/operation-in-progress'));
@@ -169,7 +197,7 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
       catch (error) { if (generation === expected) profile = previous; throw error; }
       ++generation; profile = null; pendingEmailUser = null; notify();
       // Server revocation has succeeded. SDK cleanup cannot restore that session.
-      await Promise.resolve(identity.logout()).catch(() => {});
+      await Promise.resolve().then(() => identity.logout?.()).catch(() => {});
       })();
       pendingLogout = promise; pendingLogoutAll = allDevices;
       const clear = () => { if (pendingLogout === promise) pendingLogout = null; };

@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const output = path.join(root, 'artifacts/tmp/product-onboarding-browser');
 await fs.mkdir(output, { recursive: true });
 const browser = await puppeteer.launch({ headless: true });
-const results = [], origin = 'http://localhost:5173';
+const results = [], origin = process.env.VISIONARY_REVIEW_ORIGIN || 'http://localhost:5173';
 let activePage;
 const common = { full_name: 'Fixture Adult', age_band: 'adult' };
 const profiles = {
@@ -75,7 +75,8 @@ try {
   for (const [kind, role] of cases) {
     const current = await fixture(kind, null, ['school','parent','organization'].includes(kind) ? 390 : 1280), {page} = current;
     await see(page, 'Make Visionary your own');
-    assert.ok(await page.$('[aria-current="step"]')); assert.ok(await page.$('aside svg'));
+    assert.ok(await page.$('[aria-current="step"]'));
+    assert.equal(await page.$$eval('.setup-roles button[aria-pressed] svg', icons => icons.length >= 5), true);
     if (kind === 'professional') await page.screenshot({path:path.join(output,'roles-desktop.png'),fullPage:true});
     await choose(page, role); await click(page, 'Continue'); await see(page, 'A little about you');
     await fill(page, 'What should we call you?', 'Fixture Adult'); await select(page, 'Your age range', 'adult'); await click(page, 'Continue');
@@ -91,16 +92,17 @@ try {
       } else if (kind === 'competitive') { await select(page,'Exam','GATE'); await click(page,'Continue'); }
       else await click(page,'Skip for now');
     } else {
-      await see(page,'Make Visionary work for you');
+      await see(page,kind === 'teacher' ? 'Your teaching preferences' : 'Make Visionary work for you');
       if (kind === 'teacher') { await select(page,'Your teaching context','coaching'); await fill(page,'Subjects or interests (optional)','Physics, Mathematics'); }
       if (kind === 'organization') { await fill(page,'Organization name','Fixture Training'); await select(page,'Organization type','training'); assert.equal(await page.$eval('input',e=>e.value),'Fixture Training'); }
       await click(page,['professional','parent'].includes(kind)?'Skip for now':'Continue');
     }
-    await see(page,'Ready to start with Visionary?'); assert.doesNotMatch(await text(page),/workspace/i);
+    const reviewTitle = kind === 'teacher' ? 'Review your teaching profile' : 'Ready to start with Visionary?';
+    await see(page,reviewTitle); assert.doesNotMatch(await text(page),/workspace/i);
     const progress=await page.$eval('[role="progressbar"]',e=>[+e.getAttribute('aria-valuenow'),+e.getAttribute('aria-valuemax')]); assert.ok(progress[0]<progress[1]); assert.ok(progress[1]<=5);
     assert.equal(await page.$eval('body',e=>e.scrollWidth<=innerWidth),true);
     if(kind==='professional') {
-      await page.reload({waitUntil:'networkidle0'}); await see(page,'Ready to start with Visionary?');
+      await page.reload({waitUntil:'networkidle0'}); await see(page,reviewTitle);
       current.failSetup(); await click(page,'Start using Visionary'); await see(page,'Sign-in is temporarily unavailable'); assert.doesNotMatch(await text(page),/PRIVATE|auth\/internal/);
       await page.screenshot({path:path.join(output,'review-desktop.png'),fullPage:true});
     }
@@ -118,23 +120,21 @@ try {
     if(kind==='professional') {
       await page.screenshot({path:path.join(output,'welcome-desktop.png'),fullPage:true});
       for(let i=0;i<12;i++){await page.keyboard.press('Tab'); assert.equal(await page.evaluate(()=>!!document.activeElement.closest('[role="dialog"]')),true);}
-      await click(page,'Continue'); await see(page,'Find your next step'); await page.screenshot({path:path.join(output,'tour-navigation-desktop.png'),fullPage:true});
-      await click(page,'Back'); await see(page,'Welcome to Visionary'); await click(page,'Continue'); await click(page,'Continue'); await see(page,'You’re in control');
-      current.failIntro(); await click(page,'Start exploring'); await see(page,'Sign-in is temporarily unavailable'); await click(page,'Start exploring');
-      await page.waitForFunction(()=>!document.getElementById('getting-started-title'));
+      current.failIntro(); await click(page,'Continue'); await see(page,'Sign-in is temporarily unavailable');
+      await click(page,'Continue'); await page.waitForFunction(()=>!document.querySelector('[data-testid="getting-started-screen"]'));
       assert.equal(current.metrics.meReads,current.metrics.readsAtIntro,'confirmed introduction must not require another profile request');
       await page.reload({waitUntil:'networkidle0'}); assert.equal(await page.$('[role="dialog"]'),null);
       await click(page,'Show getting started'); await see(page,'Welcome to Visionary'); await page.keyboard.press('Escape'); await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
       assert.equal(await page.evaluate(()=>document.activeElement.textContent.trim()),'Show getting started');
-      await click(page,'Show getting started'); await click(page,'Skip introduction'); await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
+      await click(page,'Show getting started'); await page.click('[data-testid="getting-started-screen"] button[aria-label="Close introduction"]'); await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
+      await click(page,'Show getting started'); await click(page,'Continue'); await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
+      await page.reload({waitUntil:'networkidle0'}); assert.equal(await page.$('[role="dialog"]'),null);
     } else {
       await page.screenshot({path:path.join(output,`${kind}-welcome.png`),fullPage:true});
       if (kind === 'parent') {
-        await click(page,'Continue'); await click(page,'Continue'); await see(page,'You’re in control');
-        await page.screenshot({path:path.join(output,'privacy-tour-mobile.png'),fullPage:true});
-        const bounds = await page.$eval('[role="dialog"] footer button:last-child', e => { const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight; }); assert.equal(bounds,true);
-        await click(page,'Start exploring');
-      } else await click(page,'Skip introduction');
+        const bounds = await page.$eval('[data-testid="getting-started-screen"] .getting-started-primary', e => { const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight; }); assert.equal(bounds,true);
+      }
+      await click(page,'Continue');
       await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
       await page.reload({waitUntil:'networkidle0'}); assert.equal(await page.$('[role="dialog"]'),null);
     }

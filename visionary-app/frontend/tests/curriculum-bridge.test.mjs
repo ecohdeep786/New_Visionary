@@ -1,10 +1,10 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {seedDemo,configureMock,workspaceIdentity} from '../src/services/workspaceService.ts';
-import {configureContentRepository,getContentRepository} from '../src/services/contentRepository.ts';
-import {selectLearningSyllabus,startLearningUnit,getLearningUnit,requestUnitTeaching,updateLearningLanguage} from '../src/services/learningPipelineService.ts';
-import {proposeStageTransition,postponeStageTransition,configureStageTransitionClock} from '../src/services/stageTransitionService.ts';
-import {getCurriculumBridge,requireBridgeObjective,startReviewedBridgeObjective} from '../src/services/curriculumBridgeService.ts';
+import {seedDemo,configureMock,workspaceIdentity} from '../legacy/services/workspaceService.ts';
+import {configureContentRepository,getContentRepository} from '../legacy/services/contentRepository.ts';
+import {selectLearningSyllabus,startLearningUnit,getLearningUnit,requestUnitTeaching,updateLearningLanguage} from '../legacy/services/learningPipelineService.ts';
+import {proposeStageTransition,postponeStageTransition,configureStageTransitionClock} from '../legacy/services/stageTransitionService.ts';
+import {getCurriculumBridge,requireBridgeObjective,startReviewedBridgeObjective} from '../legacy/services/curriculumBridgeService.ts';
 const memory=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value)),removeItem:key=>memory.delete(key)};globalThis.window={dispatchEvent(){}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 const ctx={personId:'demo-adult',workspaceId:'demo-adult:student',role:'student',locale:'en'};
 const selection={board:'Reviewed fixture',classLevel:'6',subject:'Mathematics'},next={...selection,classLevel:'7'},source={provider:'Reviewed fixture only',sourceId:'math:6',version:'1'};

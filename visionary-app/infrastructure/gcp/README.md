@@ -2,7 +2,7 @@
 
 `visionary.org.in` is the public origin. The production target is the Mumbai Cloud Run service `visionary-product` in GCP project `visionary-research` (project number `174851137514`); the former project remains the serving/recovery reference until the new foundation, baseline, DNS and certificate are accepted. GitHub `main` is the only branch allowed to publish or promote an image. Pull requests to `dev` and `main` run checks without GCP credentials. The workflow pins the image by digest, deploys a no-traffic candidate, probes its exact edge route with a forged forwarding-header sentinel, promotes only while the candidate SHA remains the remote `main` head, and rolls traffic back if canonical smoke checks fail.
 
-The service remains scale-to-zero with maximum one instance, one CPU, 512 MiB, request CPU, no startup boost, concurrency 20 and a 30-second timeout. The global external Application Load Balancer has an estimated base of US$18.25 per 730-hour month, plus metered usage. The former `visionary-fd6d2` service remains available as a recovery reference until the new project is cut over and verified; it is no longer the deployment target. No users or data were migrated between projects.
+The service remains scale-to-zero with maximum one instance, one CPU, 512 MiB, request CPU, no startup boost and concurrency 20. The default request timeout is 30 seconds. A release that enables the qualified voice model allows 300 seconds for its streaming connections. The global external Application Load Balancer has an estimated base of US$18.25 per 730-hour month, plus metered usage. The former `visionary-fd6d2` service remains available as a recovery reference until the new project is cut over and verified; it is no longer the deployment target. No users or data were migrated between projects. [Live voice release instructions](learning/README.md#live-voice-in-learn-and-ask).
 
 The public product uses the service-specific `--no-invoker-iam-check` setting because organization policy rejects an `allUsers` IAM binding. This does not change organization policy or application session/UID authorization. After cutover, Cloud Run ingress permits only internal traffic and the Google load balancer. The first baseline resolves placeholder `LATEST` traffic, verifies the exact immutable candidate and its tagged health without traffic, then pins promotion; failures restore the placeholder. Both service `--max=1` and revision `--max-instances=1` bounds are required. The owner baseline command supports Windows and Cloud Shell.
 
@@ -10,9 +10,36 @@ The public product uses the service-specific `--no-invoker-iam-check` setting be
 
 - `infrastructure/gcp/firebase-web-config.json` contains the six public Firebase Web SDK settings for `visionary-research`. It is client configuration, not a server secret; the build reads it directly, so production no longer depends on a local `.env.local` or a GitHub `FIREBASE_WEB_CONFIG` variable.
 - `firebase.json` and `.firebaserc` target the named Native Firestore database `default`. The deny-all client rules remain at `infrastructure/firebase/firestore.rules`.
+- The `learningSessions` composite indexes support Student Home and Learn continuity and Parent report capture. Their definitions are versioned with the [Firestore index manifest](../firebase/firestore.indexes.json).
+- Apply `project-api/continuity-grants.sql` to the dedicated project runtime role after the continuity migration and before enabling `DATA_CONTINUITY_ENABLED`.
+- Lesson-linked projects use migration 55. Apply the updated [project API grants](project-api/grants.sql) and, where account export is enabled, the updated [privacy worker grants](privacy/saved-work-grants.sql) before starting a release that reads the lesson origin. Review the migration and its populated-database rehearsal before applying it to a shared environment.
+- Workspace restoration uses migration 27. Apply `account-preferences/grants.sql` to the workspace runtime role before serving a release that reads account preferences.
+- Device record transfer uses migrations 28, 49, 50, 61 and 62. Apply the schema and scoped workspace and project grants before enabling the candidate. [Device transfer release instructions](local-migration/README.md).
+- Saved library reading uses the published-library workspace runtime and the `library-reading-positions` migration. Apply `reading-position-grants.sql` to that verified role before enabling `DATA_LIBRARY_READING_RESUME_ENABLED`. The published-library flag and live source grants still gate each reading.
 - The private Firebase Admin service-account key is **not** in Git and is not needed by the hosted service. The Cloud Run runtime identity uses Application Default Credentials/IAM. The local key path remains only in ignored development configuration.
 - `.github/workflows/production.yml` hardcodes only non-secret project, service-account and Workload Identity Federation identifiers. No service-account key, private key, runtime secret or user record is committed.
 - `PRODUCTION_PUBLISH_ENABLED` and `PRODUCTION_DEPLOY_ENABLED` remain repository Actions variables because they are release switches, not source configuration. Set publish true and deploy false until the first baseline and edge are verified.
+
+## Releasing the five signed-in roles
+
+The trusted main workflow enables the account, Learn, Classroom, Parent, Career, Organization, Build, support and privacy paths together. It checks the workspace and project database secret references in the service template before creating a candidate. Bind `DATA_WORKSPACE_RUNTIME_URL` and `DATA_PROJECTS_RUNTIME_URL` to numbered Secret Manager versions for the separately scoped SQL roles. The backend verifies the actual database target, identity and grants. Review the candidate's Cloud SQL socket, runtime bindings and [migration evidence](data-job/README.md) as part of the existing release process.
+
+The candidate checks the [learning and guardian Firestore indexes](../firebase/firestore.indexes.json), published curriculum, current Build worker profiles, the private interactive sandbox and authorized file access. The readiness probe also checks the private export bucket. Provider-dependent model features retain their existing qualification controls. The same revision must report `/api/ready` through the canonical domain after promotion. A failed check follows the existing rollback path.
+
+Use the existing staging jobs for database and dependency verification. Apply the reviewed [account consent grants](consent/grants.sql) to the workspace runtime role alongside the other domain grants. The readiness probe checks that the role can record a consent revocation and close the affected shares.
+
+The five-role browser rehearsal accepts the read-only staging SQL grant receipt through `ROLE_HANDOFF_STAGING_GRANTS`. Run `node frontend/scripts/qa-role-handoffs.mjs` with the existing disposable database and Firebase emulator setup. It replays the workspace and project grants as separate database roles and records the input receipt's SHA-256. Record hosted sign-ins, saved revisions and cross-role handoffs before merging the release. [Implementation and acceptance evidence](../../docs/architecture/reviews/VISIONARY_LIVE_PRODUCT_PLAN.md).
+
+### Learning and Parent report indexes
+
+From `visionary-app`, run the read-only check with a Google Cloud CLI identity that can list the target's composite indexes.
+
+```sh
+node infrastructure/gcp/learning/firestore-indexes.mjs staging
+node infrastructure/gcp/learning/firestore-indexes.mjs production
+```
+
+The check selects the named `default` database in the requested project and exits nonzero until every learning index is ready. For each missing definition, the receipt prints a creation command with the explicit project, database, scope and ordered fields. An approved index operator can run those commands, then repeat the check after Firestore finishes building. For `NEEDS_REPAIR`, inspect the failed Firestore operation before retrying. The candidate still runs the actual scoped queries under the application identity. [Firestore index operations](https://docs.cloud.google.com/sdk/gcloud/reference/firestore/indexes/composite) · [Firestore IAM permissions](https://docs.cloud.google.com/firestore/native/docs/security/iam).
 
 ## First-time owner setup
 

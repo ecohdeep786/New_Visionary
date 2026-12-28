@@ -1,7 +1,7 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import {saveResourceEditorDraft,getResourceEditorDraft,clearResourceEditorDraft} from '../src/services/resourceEditorDraft.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import {saveResourceEditorDraft,getResourceEditorDraft,clearResourceEditorDraft} from '../legacy/services/resourceEditorDraft.ts';
 const memory=new Map(),tabs=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value)),removeItem:key=>memory.delete(key)};globalThis.sessionStorage={getItem:key=>tabs.get(key)??null,setItem:(key,value)=>tabs.set(key,String(value))};globalThis.window={dispatchEvent(){}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 const ctx={personId:'demo-teacher',workspaceId:'demo-teacher:teacher',role:'teacher',locale:'en'};
 beforeEach(()=>{memory.clear();tabs.clear();workspace.configureMock({latency:0,fault:'none',now:()=>new Date('2026-09-30T12:00:00Z')});workspace.seedDemo('teacher');});

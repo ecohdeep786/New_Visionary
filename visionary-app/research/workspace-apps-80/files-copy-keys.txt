@@ -1,0 +1,172 @@
+{count} selected
+{days} days left
+1 day left
+30 days
+7 days
+A folder cannot be copied inside itself.
+Access
+Access could not be checked. Try again before sharing.
+Access updated
+Account
+Active
+Activity
+Activity is unavailable in this workspace.
+Activity needs a newer Files backend.
+Added a shortcut to {name}
+Another workspace member
+App file
+Appearance
+Apply
+Apps
+Audio
+Auto-delete
+Back
+Bin
+Calendar
+Cancel
+Cancel edit
+Canvas
+Changed the colour of {name}
+Choose a conversation
+Clear search
+Clear selection
+Close
+Commented on {name}
+Conversations
+Conversations could not be loaded.
+Copied {name}
+Copy
+Copy link
+Copy of {name}
+Copy to
+Could not share in Chat. Try again.
+Create
+Create a link
+Create link
+Created
+Created a link to {name}
+Created folder {name}
+Creating…
+Current
+Custom date and time
+Delete forever
+Delete forever?
+Deletes {date}
+Density
+Details
+Direct message
+Done
+Download
+Download ready
+Edit link
+Edited the description of {name}
+Empty bin
+Expires {date}
+File
+File storage is not connected in this workspace yet.
+Files are sorted by the storage they use.
+Files could not be loaded.
+Folder
+Folder created
+Folder name
+Folders
+Folders and shortcuts are shared as a link without an attachment.
+Form
+Grid view
+Group conversation
+Help
+Home
+In bin
+Items in bin are deleted forever after 30 days. You can restore them any time before then.
+Keyboard shortcuts
+Language
+Link access
+Link copied
+Link could not be copied.
+Link created
+Link expires
+Link expiry
+Link revoked
+Link sharing
+Link updated
+List view
+Load more
+Make a copy
+Modified
+More actions
+Move
+Move to
+Moved {name}
+Moved {name} to bin
+Name
+New
+New folder
+No activity yet
+No conversations yet. Start a chat in Messages first.
+No results
+No shortcuts found.
+Notes
+Only signed-in Visionary accounts can open this link.
+Open
+Open in {app}
+Opened {name}
+Opened by you
+Owner
+Preferences could not be saved.
+Preferences saved
+Presentation
+Preview
+Recent
+Recent file activity will appear here.
+Removed access to {name}
+Rename
+Rename failed
+Renamed {name}
+Restore
+Restored {name} from bin
+Restored a version of {name}
+Revoked
+Revoked {date}
+Revoked a link to {name}
+Save
+Save link
+Search options
+Search shortcuts
+Select {name}
+Send this item to a conversation in Messages.
+Settings
+Share
+Share failed
+Share in Chat
+Share link
+Shared
+Shared {name}
+Shared in Chat
+Shared with {email}
+Shared with me
+Sign out
+Signed-in Visionary accounts with the link can open
+Size
+Sort by
+Starred
+Tasks
+That account is not available.
+This action cannot be undone.
+This app file opens in {app}. Preview its details here, then open the app to view or edit it.
+This item is no longer available.
+This item or conversation is no longer available.
+This link changed. Review the latest link settings.
+To
+Try again
+Type
+Updated {name}
+Updated a link to {name}
+Updated access to {name}
+Uploaded {name}
+Version could not be restored.
+Version history
+Version restored
+View
+You
+You can keep up to 5 links on an item. Revoke one first.
+Your profile

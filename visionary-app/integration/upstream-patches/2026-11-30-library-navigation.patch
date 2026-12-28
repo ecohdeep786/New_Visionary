@@ -1,0 +1,22 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 76ad7445..a6c30c1f 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -387,0 +388 @@ model Workspace {
++  libraryNavigation LibraryNavigation[]
+@@ -963,0 +965,15 @@ model LibraryPublicationCommand {
++
++model LibraryNavigation {
++  workspaceId String @map("workspace_id")
++  id          String
++  parentId    String? @map("parent_id")
++  kind        String
++  title       String
++  position    Int
++  revision    Int
++  available   Boolean
++  approvalRef String @map("approval_ref")
++  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  @@id([workspaceId, id])
++  @@map("library_navigation")
++}

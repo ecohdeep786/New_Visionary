@@ -2,6 +2,9 @@
 # Dependencies
 node_modules/
 
+# Local toolchain downloads (installed by visionary-app/scripts/setup-toolchains.ps1)
+.tools/
+
 # Environment
 .env
 .env.local

@@ -7,22 +7,25 @@ const requireCondition = (condition, message) => { if (!condition) throw new Err
 // Pin both producers and consumers independently of the editable matrix. A
 // matrix-only rehash must not bless later mutations, aliases or inline options.
 // Updating these revisions requires source inspection and a new exact-SHA review.
+const sharedSetupSources = {
+  'frontend/src/components/onboarding/stepConfigs.jsx': 'c297d210326dac44c68f8c63358735ab4cf93e8ca1c9a14b33d4fc0189761211',
+  'frontend/src/components/onboarding/ProductSetupFields.jsx': 'ba9a585221b6219c60711b2ffec19fae5bdb8df07784afc3c9b0b2a710efb7ff',
+  'frontend/src/lib/productSetup.js': '0d9fd913a0258266c3f3b916986fb58379fc18c0a3696106c099b43ed9140479',
+  'backend/upstream/backend/src/auth/firebase-product/profile.ts': 'e11e62ffe00a9e6527f641ce49f5fe4ae51eff6e31f1742ea12a241e41c6b52a',
+};
 const reviewedSources = {
-  'integration/contracts/product-surface-review.json': '78ced2baab2b3f0080a95e992cb88b8d97856460de2ce2a6f074efde699a634e',
-  'frontend/src/components/onboarding/stepConfigs.jsx': 'd3ce5bda017e38e61697bc099d67f2cc2f081c4c912b43f52378f454d0e6b564',
-  'frontend/src/components/onboarding/ProductSetupFields.jsx': '0b423579460b86c9d1c32c8d269c8dfd0546f741be2758b12d614190d2e82475',
+  ...sharedSetupSources,
+  'integration/contracts/product-surface-review.json': '45e5ee8bead03d8a18e313fa6a06e0cfea9f2ec3d82376ce7c1ff5f955869d09',
   'frontend/src/domain/workspace.ts': 'cd820b052fc31c17c1f86f2c0919d259cb2b6019f0517f8d9f5100ca9eddb87d',
-  'frontend/tests/curriculum-category-acceptance.test.mjs': '8c7380c8b01a5aefb016fe527461a610740b5c8c186f37b60c4255ccf112d303',
-  'backend/upstream/backend/src/auth/firebase-product/profile.ts': '15f841620d57d5dc7d7e1afc494ec1e7e700c7369d15ff771bc924af21466782',
-  'frontend/src/lib/onboardingLearningContext.js': 'db69839445a86dcc7d084acb9beb9f6de79a804f87c44bad6d5775e1bd7c4d06',
+  'frontend/tests/curriculum-category-acceptance.test.mjs': 'd9859e80b220efe3d85346f612757865870957d30aa2a0337aa7574b0eef36ff',
+  'frontend/src/lib/onboardingLearningContext.js': '75fc286f81fd12f03f76be7ce1b2c6f79e964ec58e479b7cf0aa8a9fea0c4b80',
 };
 const requiredAnchors = Object.keys(reviewedSources);
 const categoryStages = { primary: 'school', secondary: 'school', 'higher-secondary': 'school', competitive: 'competitive', vocational: null, 'higher-education': 'higher_ed', 'independent-adult': 'professional', professional: 'professional', 'employer-sponsored': 'professional' };
 const commonGates = ['KAN-60', 'KAN-34', 'KAN-156', 'KAN-158', 'KAN-121', 'KAN-127', 'KAN-116'];
 const requiredGates = [...commonGates, 'KAN-44', 'KAN-96'];
 
-// This proposal predates the current catalog. Keep the reference separate from
-// the seven local source pins, so changing either side requires another review.
+// Keep curriculum evidence independent of the selector and account pins.
 const schoolEvidenceDigest = '75d33be111779ba096e1550cc32d60ce415bb7f0b3d6140957b6d7780fecb6ce';
 const referenceFiles = {
   'src/learning/academy-catalog.data.ts': '18bda4b0aa8f300608e99f77a693288959ed84edd76255fd8b5f009b6aa1941c',
@@ -32,11 +35,10 @@ const referenceFiles = {
   'prisma/curriculum/cisce-mathematics-2027.json': 'b9d2c0dd9055535d95682d913d6a207adb1a9473b948e6e73f62f164249f1d1f',
 };
 
-// The active route reuses the candidate's literal lists, but appends three
-// boards and restricts their levels. Pin the shared lists and the additions
-// together, independently of the original local and catalog revisions.
-const setupDigest = '7cfa509eed197d4cbd0980860a63225771b0bf302bc4010f89c38b807ab0cd3c';
+// Pin the setup and curriculum mapping separately from source revisions.
+const setupDigest = 'aa6004288c8bc32446b5a1960c3fe2a1debc65b05e8742f5ea9d0768e728e92c';
 const setupFiles = {
+  ...sharedSetupSources,
   'docs/visionary/design/CURRICULUM_SOURCE_CHECK_2026-12-18.md': '103e8affd4468183c7431a96a4b0ad8f55024abbac25b1b01bdae7f32097fab1',
   'frontend/src/lib/stageProfile.ts': 'f390aed31fa27984b5f5540c1ba6ae67a7f3e22ae018163e4d9605970b7083b9',
   'frontend/src/components/onboarding/steps/IdentitySelection.jsx': '69b785f4420d23d162d9666ba86834fef9020f09a9bfe5cdd18d790fbf65b5d8',
@@ -46,15 +48,11 @@ const setupFiles = {
   'backend/upstream/backend/src/admission/admission.contract.ts': '18462a48a8d3a14dea3398a95396b27716b26fba5e1b8521be3cc2e804d7519c',
   'frontend/src/App.jsx': '7346e2edfa21fe5ddddac20d30b7448f106413506ae439928aa1a9b08feef839',
   'frontend/src/pages/Onboarding.jsx': '7a3ac71cd63175d00f724314e5b7c3c512be1cfef79a4c3a43216b8bfc1a9de7',
-  'frontend/src/components/onboarding/stepConfigs.jsx': 'c297d210326dac44c68f8c63358735ab4cf93e8ca1c9a14b33d4fc0189761211',
-  'frontend/src/components/onboarding/ProductSetupFields.jsx': 'ba9a585221b6219c60711b2ffec19fae5bdb8df07784afc3c9b0b2a710efb7ff',
-  'frontend/src/lib/productSetup.js': '0d9fd913a0258266c3f3b916986fb58379fc18c0a3696106c099b43ed9140479',
   'frontend/src/lib/onboardingDraft.js': '8b645692a2ffd308a39ae516ad9551be5013010d5fcb593a550d64933e74b936',
   'backend/upstream/backend/src/auth/firebase-product/onboarding-draft.ts': '2b48b518b3eb36f7ecfb6f925c25d98025fadafcce55e65f97d849f91cfca46d',
-  'backend/upstream/backend/src/auth/firebase-product/profile.ts': 'e11e62ffe00a9e6527f641ce49f5fe4ae51eff6e31f1742ea12a241e41c6b52a',
   'backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts': '5ebc2fc30bb028dbced4d69c3d17543caf3aa2a0c3de5b3dacd296cc717b051a',
   'backend/upstream/backend/src/learning/curriculum-selection.ts': '87da90930bde546bd3b9f2b2f36c114bd92396c5835567f50eda81b2a17b647a',
-  'backend/upstream/backend/src/learning/personal-curriculum.service.ts': '6e186d1181421ea56e7976a1ad8524e3e16222b026d10455da21d0faf358c43d',
+  'backend/upstream/backend/src/learning/personal-curriculum.service.ts': '7f1d16805ec46851891c35a43ab44e67f9a898c47a038a641339ebc90d531540',
 };
 
 // A saved preference can select a curriculum medium without selecting a UI
@@ -183,14 +181,7 @@ export function verifySchoolEvidence(matrix, readProduct) {
   const sources = readPinned(referenceFiles, readProduct, 'backend/upstream/backend/');
   const setup = readPinned(setupFiles, readProduct);
   const profileChoices = verifyProfileChoices(matrix, setup);
-  const selectors = setup['frontend/src/components/onboarding/stepConfigs.jsx'];
-  const fields = setup['frontend/src/components/onboarding/ProductSetupFields.jsx'];
-  const additions = fields.replace('const schoolBoards = [...BOARDS,', 'export const OPEN_SCHOOLS = [');
-  requireCondition(equalSet(matrix.catalog.boards, selectorValues(selectors, 'BOARDS')) &&
-    equalSet(matrix.catalog.states, selectorValues(selectors, 'INDIAN_STATES', 'strings')) &&
-    equalSet(matrix.catalog.languageChoices, selectorValues(selectors, 'LANGUAGES', 'strings')) &&
-    equalSet(matrix.activeSetup.openSchools.map(row => row.board), selectorValues(additions, 'OPEN_SCHOOLS')),
-    'active setup selectors differ from product');
+  verifySetupSelectors(matrix, setup);
   const catalog = sources['src/learning/academy-catalog.data.ts'];
   const authorities = catalog.split('\n').filter(line => line.startsWith('  {'))
     .map(line => JSON.parse(line.trim().replace(/,$/, '')));
@@ -285,6 +276,46 @@ export function selectorValues(source, name, kind = 'ids') {
   return values;
 }
 
+// The shared producer generates regular grades and dispatches open schools
+// through a Map. Accept only this reviewed grammar. Never evaluate the input.
+export function schoolClassChoices(source) {
+  const range = /^const standardClasses = Array\.from\(\{ length: ([1-9]\d?) \}, \(_, index\) => \{\s*const id = 'Class ' \+ \(index \+ 1\);\s*return \{ id, label: id \};\s*\}\);$/m.exec(source);
+  requireCondition(range && source.includes('export const schoolLevelsFor = board => openSchoolLevels.get(board) || standardClasses;'),
+    'cannot inspect standard classes or board selection');
+  const classes = Array.from({ length: Number(range[1]) }, (_, index) => 'Class ' + (index + 1));
+  const certificates = selectorValues(source.replace('const openSchoolCertificateLevels =', 'export const CERTIFICATES ='), 'CERTIFICATES');
+  const rows = /^export const openSchoolLevels = new Map\(\[\r?\n([\s\S]+?)^\]\);$/m.exec(source);
+  requireCondition(rows, 'cannot inspect open-school levels');
+  const openSchools = new Map();
+  for (const line of rows[1].trim().split(/\r?\n/)) {
+    const row = /^\s*\['([^']+)', (openSchoolCertificateLevels|\[.+\])\],$/.exec(line);
+    requireCondition(row && !openSchools.has(row[1]), 'invalid or duplicate open-school choice');
+    openSchools.set(row[1], row[2] === 'openSchoolCertificateLevels'
+      ? certificates : selectorValues('export const LEVELS = ' + row[2] + ';', 'LEVELS'));
+  }
+  return { classes, openSchools };
+}
+
+function verifySetupSelectors(matrix, setup) {
+  const selectors = setup['frontend/src/components/onboarding/stepConfigs.jsx'];
+  const fields = setup['frontend/src/components/onboarding/ProductSetupFields.jsx'];
+  const additions = fields.replace('const schoolBoards = [...BOARDS,', 'export const OPEN_SCHOOLS = [');
+  const { classes, openSchools } = schoolClassChoices(setup['frontend/src/lib/productSetup.js']);
+  requireCondition(selectors.includes('export const CLASSES = schoolLevelsFor();') &&
+    fields.includes('options={schoolBoards}') && fields.includes('options={schoolLevelsFor(data.board)}') &&
+    equalSet(matrix.catalog.classes, classes) &&
+    equalSet(matrix.activeSetup.openSchools.map(row => row.board), selectorValues(additions, 'OPEN_SCHOOLS')) &&
+    openSchools.size === matrix.activeSetup.openSchools.length &&
+    matrix.activeSetup.openSchools.every(row => equalSet(openSchools.get(row.board), row.classes)),
+    'school classes or board choices differ from product');
+  for (const [key, name, kind] of [
+    ['boards', 'BOARDS', 'ids'], ['languageChoices', 'LANGUAGES', 'strings'], ['states', 'INDIAN_STATES', 'strings'],
+    ['teacherCategories', 'TEACHER_CATEGORIES', 'ids'], ['organizationTypes', 'ORG_TYPES', 'ids'],
+  ]) requireCondition(equalSet(matrix.catalog[key], selectorValues(selectors, name, kind)), 'selector drift: ' + key);
+  requireCondition(equalSet(matrix.catalog.exams, [...selectorValues(selectors, 'COMPETITIVE_TARGETS'), 'Other']),
+    'active competitive-exam choices drift');
+}
+
 export function validateCoverage(matrix, read) {
   requireCondition(matrix?.schemaVersion === 1 && matrix.task === 'KAN-29 / SCOPE-02', 'unknown contract');
   requireCondition(matrix.status === 'candidate' && matrix.releaseQualified === false && matrix.founderAcceptance === null, 'candidate cannot claim accepted release coverage');
@@ -293,18 +324,18 @@ export function validateCoverage(matrix, read) {
   validateSetup(matrix);
   const anchors = matrix.sourceAnchors;
   requireCondition(Array.isArray(anchors), 'source anchors missing');
-  const seen = new Set();
+  const localSources = {};
   for (const anchor of anchors) {
     const file = anchor?.file;
-    requireCondition(typeof file === 'string' && /^(frontend\/(src|tests)\/|backend\/upstream\/backend\/src\/|integration\/contracts\/)/.test(file) && !file.includes('..') && !file.includes('\\') && !seen.has(file), 'invalid or duplicate source anchor');
-    requireCondition(/^[a-f0-9]{64}$/.test(anchor.sha256) && sha256(read(file)) === anchor.sha256, `source drift: ${file}`);
+    requireCondition(typeof file === 'string' && requiredAnchors.includes(file) && !Object.hasOwn(localSources, file),
+      'invalid or duplicate source anchor');
+    localSources[file] = read(file);
+    requireCondition(sha256(localSources[file]) === anchor.sha256, 'source drift: ' + file);
     requireCondition(anchor.sha256 === reviewedSources[file], `reviewed source revision drift: ${file}; matrix-only rehash is insufficient`);
-    seen.add(file);
   }
-  requireCondition(equalSet([...seen], requiredAnchors), 'required source anchors missing or replaced');
+  requireCondition(equalSet(Object.keys(localSources), requiredAnchors), 'required source anchors missing or replaced');
   const inventoryPath = 'integration/contracts/product-surface-review.json';
-  requireCondition(seen.has(inventoryPath), 'source inventory anchor missing');
-  const inventory = JSON.parse(read(inventoryPath)), d = matrix.dimensions;
+  const inventory = JSON.parse(localSources[inventoryPath]), d = matrix.dimensions;
   requireCondition(d && equalSet(d.roles, inventory.roles), 'five-role coverage drift');
   requireCondition(equalSet(d.categories, inventory.categories), 'category coverage drift');
   requireCondition(equalSet(d.interfaceLocales, inventory.interfaceLocales) && equalSet(d.teachingLocaleTypes, inventory.teachingLocaleTypes), 'locale dimensions drift');
@@ -313,14 +344,9 @@ export function validateCoverage(matrix, read) {
   requireCondition(equalSet(d.modalities, ['text', 'voice', 'visual', 'build']) && equalSet(d.devices, ['desktop-browser', 'mobile-browser', 'native-client']) && equalSet(d.connectivity, ['online', 'offline', 'reconnecting']), 'modality/device/connectivity dimensions incomplete');
   requireCondition(Array.isArray(matrix.categories) && equalSet(matrix.categories.map(row => row.id), d.categories), 'every category needs one explicit matrix row');
   requireCondition(Array.isArray(matrix.roles) && equalSet(matrix.roles.map(row => row.id), d.roles), 'every role needs an authority row');
-  requireCondition(matrix.admission?.candidateServer === 'adult-only' && matrix.admission.minorActivation === 'blocked' && matrix.admission.ageDeclarationIsVerification === false, 'guardian admission cannot be granted by a matrix');
+  requireCondition(matrix.admission?.offlineInspector === 'adult-only' && matrix.admission.minorActivation === 'blocked' && matrix.admission.ageDeclarationIsVerification === false, 'guardian admission cannot be granted by a matrix');
   requireCondition(matrix.catalog?.choicesAreCoverage === false && Array.isArray(matrix.catalog.boards) && matrix.catalog.boards.length === 5 && Array.isArray(matrix.catalog.languageChoices) && matrix.catalog.languageChoices.length === 14, 'selector choices are not source qualification');
-  const choicesPath = 'frontend/src/components/onboarding/stepConfigs.jsx';
-  requireCondition(seen.has(choicesPath), 'selector source anchor missing');
-  const choices = read(choicesPath);
-  for (const [key, name, kind] of [['boards', 'BOARDS', 'ids'], ['languageChoices', 'LANGUAGES', 'strings'], ['states', 'INDIAN_STATES', 'strings'], ['classes', 'CLASSES', 'strings'], ['teacherCategories', 'TEACHER_CATEGORIES', 'ids'], ['organizationTypes', 'ORG_TYPES', 'ids']]) requireCondition(equalSet(matrix.catalog[key], selectorValues(choices, name, kind)), `selector drift: ${key}`);
-  requireCondition(equalSet(matrix.catalog.exams, [...selectorValues(choices, 'COMPETITIVE_TARGETS'), 'Other']), 'active competitive-exam choices drift');
-  const gates = new Set(matrix.gates?.map(gate => gate.key));
+  verifySetupSelectors(matrix, localSources);
   requireCondition(equalSet(matrix.gates?.map(gate => gate.key), requiredGates), 'all acceptance gates must remain explicit');
   for (const gate of matrix.gates) requireCondition(/^KAN-\d+$/.test(gate.key) && gate.state === 'open' && typeof gate.reason === 'string' && gate.reason.length > 10, 'gate requires explicit open scope');
   for (const row of matrix.categories) {
@@ -414,7 +440,7 @@ export function coverageReport(matrix) {
     '| Unavailable / source-unavailable | The source is reported unavailable. Check availability again before use. |',
     '| Withdrawn / source-withdrawn | The source has been withdrawn. Stop using the affected version. |', '',
     '## Admission and account boundaries', '',
-    'The original coverage endpoint limits its checks to adults. The reference product separately supports guardian-first admission when enabled. A minor needs current age evidence, a reviewed guardian relationship and confirmed consent. Recheck eligibility on expiry or withdrawal. A profile declaration cannot establish age, enrollment or a linked role. Guardian reports require a separate grant.', '',
+    'The offline inspector limits outline checks to adults. The reference product separately supports guardian-first admission when enabled. A minor needs current age evidence, a reviewed guardian relationship and confirmed consent. Recheck eligibility on expiry or withdrawal. A profile declaration cannot establish age, enrollment or a linked role. Guardian reports require a separate grant.', '',
     'Admission cases cover learners, guardians and adults. The service distinguishes blocked, pending_guardian and admitted. A guardian link can be absent, requested, approved, linked, revoked or marked renewal_required. Only the service can decide current access.', '',
     '## Category coverage', '', '| Category | Candidate setup stage | Category test evidence | Current release state | Mapping boundary |', '| --- | --- | --- | --- | --- |');
   for (const row of matrix.categories) lines.push(`| ${row.id} | ${row.stage || 'No distinct stage'} | Synthetic fixtures only | Unqualified | ${row.mappingNote} |`);
@@ -454,7 +480,7 @@ export function coverageReport(matrix) {
     'Verify the connected Teach/Learn and Build journeys from the interface through storage and recovery. Record denied access and obtain founder, source, provider and admission review. KAN-29 remains open pending acceptance. See [the decision worksheet](../visionary/design/KAN29_LAUNCH_COVERAGE_DECISIONS.md) for the remaining decisions.', '',
     'The offline inspector always returns `runtimeAuthorization: false`. The backend retains authority over user identity, workspace, consent, source, billing and admission.', '', '## Source anchors', '');
   lines.push(`Run \`npm run coverage:check\` to validate the candidate and generated report. Run \`node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>\` against the active setup checkout to verify ${Object.keys(setupFiles).length} setup and authority files plus the five curriculum and admission files. The checker recounts the catalog and compares each selectable authority and class without executing product code. After review, regenerate this report from \`integration/contracts/launch-coverage.v1.json\` with \`npm run coverage:write\`.`, '',
-    'The checker pins the following seven sources from the original candidate independently of the matrix. Review any changed producers, consumers and authority checks before integration with newer onboarding and account code.', '');
+    'The checker pins these sources independently of the matrix. Review changes to the class generator, setup controls and authority checks before refreshing any digest.', '');
   for (const anchor of matrix.sourceAnchors) lines.push(`- \`${anchor.file}\` — normalized SHA-256 \`${anchor.sha256}\``);
   return lines.join('\n') + '\n';
 }

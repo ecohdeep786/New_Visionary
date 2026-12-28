@@ -67,7 +67,7 @@ All routes live under `/api/auth` on the standalone `main-auth` application. No 
 | GET `/me?passive=1` | Same authority and profile checks without session/device writes or cookie renewal; only `passive=1` or no passive query is accepted |
 | POST `/onboarding` | Authenticated UID only; bounded allowlist, adult admission, supported role/stage/name validation; first completion wins transactionally |
 | POST `/onboarding/introduction` | Bound UID, Origin/CSRF and profile budget; empty acknowledgement only; completed setup required; introduction acknowledgement is idempotent and retained on the same account |
-| PATCH `/profile` | Display name/account accent only; expected-name/accent conflicts return409; no claimed UID, consent, membership or onboarding completion |
+| PATCH `/profile` | Updates the current account's display name or accent. The separate `display_name_edit` command stages, discards or applies the revision-checked name draft. A stale draft or name revision returns 409. |
 | POST `/logout` | Exact Origin/CSRF; revoke device session and clear cookies, retaining account/profile/security history |
 | POST `/logout-all` | Exact Origin/CSRF, bound verified cookies and expected UID; atomically advance account session version/cutoff, revoke issuer and append sign_out_all event; clear cookies after commit. Retried issuer acknowledgements never revoke a later sign-in again |
 

@@ -11,8 +11,8 @@ const root = path.resolve(import.meta.dirname, '..');
 const files = [
   'src/components/dashboard/DashboardSidebar.jsx',
   'src/pages/Landing.jsx',
-  'src/pages/dashboard/DecisionHome.jsx',
-  'src/pages/dashboard/LearningWorkspace.jsx',
+  'legacy/pages/dashboard/DecisionHome.jsx',
+  'legacy/pages/dashboard/LearningWorkspace.jsx',
   'src/pages/landing/CookiesPage.jsx',
   'src/pages/landing/SecurityPage.jsx',
   'src/components/landing/persona/premium/PremiumTrustSection.jsx',

@@ -1,0 +1,74 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index a342f76a..4bfad1d8 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -456,0 +457 @@ model Person {
++  classroomGradebookPreferences ClassroomGradebookPreference[]
+@@ -492,0 +494 @@ model Workspace {
++  classroomGradebookPreferences ClassroomGradebookPreference[]
+@@ -1414,0 +1417 @@ model Classroom {
++  gradebookPreferences ClassroomGradebookPreference[]
+@@ -1443,0 +1447 @@ model ClassroomAssignment {
++  practiceQuestions Json @default("[]") @map("practice_questions")
+@@ -1450,0 +1455 @@ model ClassroomAssignment {
++  gradebookPreferences ClassroomGradebookPreference[]
+@@ -1461,0 +1467 @@ model ClassroomAssignmentVersion {
++  practiceQuestions Json @default("[]") @map("practice_questions")
+@@ -1466,0 +1473 @@ model ClassroomAssignmentVersion {
++  studies       ClassworkStudy[]
+@@ -1487,0 +1495 @@ model ClassroomSubmission {
++  studies            ClassworkStudy[]
+@@ -1491,0 +1500 @@ model ClassroomSubmission {
++  @@index([classroomId, state, id], map: "submissions_gradebook_status_idx")
+@@ -1505,0 +1515,51 @@ model ClassroomWorkDraft {
++model ClassworkStudy {
++  submissionId      String @map("submission_id") @db.Uuid
++  assignmentId      String @map("assignment_id") @db.Uuid
++  assignmentVersion Int @map("assignment_version")
++  revision          Int @default(1)
++  question          String @default("")
++  mode              String @default("question")
++  position          Int @default(0)
++  round             Int @default(0)
++  selectedOption    Int? @map("selected_option")
++  updatedAt         DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  submission        ClassroomSubmission @relation(fields: [submissionId, assignmentId], references: [id, assignmentId], onDelete: Cascade, onUpdate: NoAction)
++  published         ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
++  attempts          ClassworkStudyAttempt[]
++
++  @@id([submissionId, assignmentVersion])
++  @@map("classwork_studies")
++}
++
++model ClassworkStudyAttempt {
++  submissionId      String @map("submission_id") @db.Uuid
++  assignmentVersion Int @map("assignment_version")
++  position          Int
++  round             Int
++  selectedOption    Int @map("selected_option")
++  correct           Boolean
++  attemptedAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("attempted_at") @db.Timestamptz(6)
++  study             ClassworkStudy @relation(fields: [submissionId, assignmentVersion], references: [submissionId, assignmentVersion], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([submissionId, assignmentVersion, position, round])
++  @@index([submissionId, assignmentVersion, round(sort: Desc)], map: "classwork_study_attempts_recent_idx")
++  @@map("classwork_study_attempts")
++}
++
++model ClassroomGradebookPreference {
++  classroomId  String @map("classroom_id") @db.Uuid
++  workspaceId  String @map("workspace_id")
++  uid          String
++  assignmentId String? @map("assignment_id") @db.Uuid
++  status       String @default("all")
++  revision     Int @default(1)
++  updatedAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
++  classroom    Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
++  person       Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
++  assignment   ClassroomAssignment? @relation(fields: [classroomId, assignmentId], references: [classroomId, id], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([classroomId, workspaceId, uid])
++  @@map("classroom_gradebook_preferences")
++}
++

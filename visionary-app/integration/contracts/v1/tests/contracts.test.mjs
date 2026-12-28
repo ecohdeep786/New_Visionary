@@ -46,7 +46,23 @@ for (const name of Object.keys(manifest.operations)) {
 }
 test('all declared DTOs have fixtures; current route inventory matches reviewed limits', () => {
   assert.deepEqual(Object.keys(manifest.operations).sort(), Object.keys(fixtures).sort());
-  assert.equal(Object.keys(manifest.currentRoutes).length, 57);
+  assert.equal(manifest.currentRoutes['GET /api/account/notifications'], 'existing-json');
+  assert.equal(manifest.currentRoutes['POST /api/account/support/cases/:caseId/messages'], 'existing-json');
+  assert.equal(manifest.currentRoutes['POST /api/account/migration/local/:migrationId/batches'], 'device-transfer-batch');
+  assert.equal(manifest.currentRoutes['GET /api/account/learning/history'], 'existing-json');
+  assert.equal(manifest.currentRoutes['PATCH /api/account/preferences'], 'existing-json');
+  assert.equal(manifest.currentRoutes['GET /api/workspaces/:workspaceId/preferences'], 'existing-json');
+  assert.equal(manifest.currentRoutes['PATCH /api/workspaces/:workspaceId/preferences'], 'existing-json');
+  assert.equal(manifest.currentRoutes['POST /api/workspaces/:workspaceId/activities/:activityId/checkpoints'], 'existing-json');
+  assert.equal(manifest.currentRoutes['GET /api/account/learning/curriculum'], 'curriculum-read');
+  assert.equal(manifest.currentRoutes['GET /api/account/learning/curriculum/node'], 'curriculum-read');
+  assert.equal(manifest.currentRoutes['POST /api/account/learning/curriculum/preparation'], 'curriculum-prepare');
+  assert.equal(manifest.currentRoutes['GET /api/account/learning/curriculum/progress'], 'curriculum-progress');
+  assert.equal(manifest.currentRoutes['POST /api/account/learning/curriculum/progress'], 'curriculum-progress');
+  assert.equal(manifest.currentRoutes['GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId'], 'saved-file-download');
+  assert.equal(manifest.currentRoutes['GET /api/workspaces/:workspaceId/projects/:id/revisions'], 'private-project-history');
+  assert.equal(manifest.currentRoutes['POST /api/workspaces/:workspaceId/projects/:id/revisions'], 'existing-json');
+  assert.equal(manifest.currentRoutes['POST /api/billing/jobs/backlog'], 'existing-json');
   assert.equal(manifest.currentRoutes['GET /api/account/privacy/consents'], 'existing-json');
   assert.equal(manifest.currentRoutes['POST /api/account/privacy/consents/revoke'], 'existing-json');
   assert.equal(manifest.currentRoutes['GET /api/account/privacy/policy'], 'existing-json');
@@ -54,6 +70,7 @@ test('all declared DTOs have fixtures; current route inventory matches reviewed 
     assert.equal(manifest.currentRoutes['GET /api/overview' + suffix], 'existing-json');
   }
   assert.deepEqual(manifest.currentRoutes, limits.currentRoutes);
+  assert.equal(manifest.currentRoutes['POST /api/account/workspaces/leave'], 'existing-json');
   assert.equal(manifest.currentRoutes['POST /api/account/workspace/provision'], 'existing-json');
   assert.deepEqual(manifest.infrastructureSurfaces, limits.infrastructureSurfaces.routes);
   assert.equal(manifest.frozen, false); assert.equal(manifest.runtimeEndpointsRegistered, 0);

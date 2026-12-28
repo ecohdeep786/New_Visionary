@@ -1,7 +1,7 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {storage,fixture,reset} from './fixtures/classCurriculum.mjs';
-import {getReviewDraft,saveReviewDraft,clearReviewDraft} from '../src/services/reviewDraftService.js';
+import {getReviewDraft,saveReviewDraft,clearReviewDraft} from '../legacy/services/reviewDraftService.js';
 beforeEach(reset);
 const key=f=>`visionary_review_drafts_v1:${f.teacher.workspaceId}:${f.assignment.id}`;
 const save=(f,ctx=f.teacher)=>saveReviewDraft(ctx,f.assignment.id,'submission',1,'8','Retained teacher feedback');

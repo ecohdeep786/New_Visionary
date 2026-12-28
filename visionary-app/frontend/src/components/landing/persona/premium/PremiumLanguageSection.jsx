@@ -7,15 +7,18 @@ import ChevronIcon from "../sections/ChevronIcon.jsx";
 import { color } from "@/components/landing/system/tokens";
 
 /* ═══════════════════════ 07 · LANGUAGE — the voice dial ═══════════════════════
-   A centered feature statement with the chapter's one muted link, then the
-   dial: six wordless language dots gliding one step per beat on a hairline
-   ring, the language at 12 o'clock speaking its own subject question at the
-   center. The reel auto-advances while on screen and goes silent off-screen. */
+   A centered feature statement with the chapter’s one muted link, then the
+   dial: the served language set (English, Hindi, Bengali) as wordless dots
+   gliding one step per beat on a hairline ring, the language at 12 o’clock
+   speaking its own subject question at the center. The reel auto-advances
+   while on screen and goes silent off-screen.
+   FAP-83: the dial shows examples in English, Hindi, and Bengali. Its
+   caption describes current workspace language coverage and live voice availability. */
 
 const PremiumOrbitDots = React.memo(function PremiumOrbitDots({ chips, activeIndex, onSelect, reduced }) {
   const stepDeg = 360 / chips.length;
   /* dots laid out counterclockwise so each advance spins the ring clockwise
-     and still lands the active language at 12 o'clock */
+     and still lands the active language at 12 o’clock */
   const rotation = activeIndex * stepDeg;
   return (
     <>
@@ -71,25 +74,27 @@ const PremiumPlayPause = React.memo(function PremiumPlayPause({ playing, onClick
    chips (code/label), questions (array of {code: utterance} — the subject
    bank the dial tours across languages), and the header copy: eyebrow,
    line1, accent, tail (rendered as line1 <br/> accent tail). */
-function PremiumLanguageSection({ chips, questions, eyebrow = "Every language", line1, accent, tail, sub }) {
+function PremiumLanguageSection({ chips, questions, eyebrow = "Your language", line1, accent, tail, sub }) {
   const reduced = usePrefersReducedMotion();
   const { ref } = useRevealOnce();
-  const [index, setIndex] = useState(0);
+  const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(true);
   const dialRef = useRef(null);
   const inViewRef = useRef(true);
+  // Each turn of the dial shows one example in all available languages.
+  const index = position % chips.length;
   const active = chips[index];
-  const question = questions[index % questions.length][active.code];
+  const question = questions[Math.floor(position / chips.length)][active.code];
 
-  /* Apple's highlights anatomy: the reel advances on its own while it is on
+  /* Apple’s highlights anatomy: the reel advances on its own while it is on
      screen and the visitor holds the control. */
   useEffect(() => {
     if (!playing) return undefined;
     const id = setInterval(() => {
-      if (inViewRef.current) setIndex((i) => (i + 1) % chips.length);
+      if (inViewRef.current) setPosition(i => (i + 1) % (chips.length * questions.length));
     }, 3200);
     return () => clearInterval(id);
-  }, [playing, chips.length]);
+  }, [playing, chips.length, questions.length]);
 
   useEffect(() => {
     const node = dialRef.current;
@@ -101,11 +106,14 @@ function PremiumLanguageSection({ chips, questions, eyebrow = "Every language", 
     return () => io.disconnect();
   }, []);
 
-  const goTo = useCallback((i) => setIndex(((i % chips.length) + chips.length) % chips.length), [chips.length]);
-  const step = useCallback((d) => setIndex((i) => (i + d + chips.length) % chips.length), [chips.length]);
+  const goTo = useCallback(i => {
+    setPlaying(false);
+    setPosition(current => current - current % chips.length + i);
+  }, [chips.length]);
+  const step = delta => goTo((index + delta + chips.length) % chips.length);
 
   return (
-    <section ref={ref} data-section="07-language" className="relative isolate px-6 py-24 lg:py-32 bg-white rounded-t-[32px]">
+    <section ref={ref} data-section="07-language" className="relative isolate overflow-x-clip px-6 py-24 lg:py-32 bg-white rounded-t-[32px]">
       <style>{"@keyframes voiceDot{0%,100%{transform:scaleY(0.35)}50%{transform:scaleY(1)}}"}</style>
       <ScrollReveal>
         <RevealItem idx={0}>
@@ -129,7 +137,7 @@ function PremiumLanguageSection({ chips, questions, eyebrow = "Every language", 
             {sub}
           </p>
         </RevealItem>
-        {/* the chapter's one quiet link — Apple's feature-chapter affordance */}
+        {/* the chapter’s one quiet link — Apple’s feature-chapter affordance */}
         <RevealItem idx={3}>
           <div className="mt-5 flex justify-center">
             <Link
@@ -143,14 +151,14 @@ function PremiumLanguageSection({ chips, questions, eyebrow = "Every language", 
         </RevealItem>
 
         {/* the voice dial — the ring grows with the screen; dots ride the
-            hairline while the speaking language's question holds the center. */}
+            hairline while the speaking language’s question holds the center. */}
         <RevealItem idx={4}>
           <div ref={dialRef} className="mx-auto mt-14 w-full max-w-[min(604px,88vw)] sm:mt-20">
             <div className="relative aspect-square w-full" role="group" aria-label="Language selection">
               <PremiumOrbitDots chips={chips} activeIndex={index} onSelect={goTo} reduced={reduced} />
               {/* whisper of product-wash beneath the dial */}
               <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[62%] w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: "radial-gradient(50% 50% at 50% 50%, rgba(0,102,204,0.06) 0%, rgba(0,102,204,0.02) 46%, rgba(0,102,204,0) 72%)" }} />
-              {/* the center — the speaking language's name in Apple's quiet
+              {/* the center — the speaking language’s name in Apple’s quiet
                   label voice, its question at statement scale, the one accent
                   listening beneath */}
               <div className="absolute inset-x-[16%] inset-y-[18%] flex flex-col items-center justify-center text-center">
@@ -165,7 +173,7 @@ function PremiumLanguageSection({ chips, questions, eyebrow = "Every language", 
                 </div>
               </div>
             </div>
-            {/* the control row — Apple's bare 36px glyphs at the stage's
+            {/* the control row — Apple’s bare 36px glyphs at the stage’s
                 edges: play/pause left, prev/next right */}
             <div className="mt-6 flex items-center justify-between">
               <PremiumPlayPause playing={playing} onClick={() => setPlaying((v) => !v)} labelPrefix="languages" />
@@ -191,15 +199,15 @@ function PremiumLanguageSection({ chips, questions, eyebrow = "Every language", 
           </div>
         </RevealItem>
 
-        {/* quiet legend — the chapter's small print sits directly under the
+        {/* quiet legend — the chapter’s small print sits directly under the
             stage, after the controls (Apple: media → controls → caption) */}
         <RevealItem idx={5}>
           <div className="mx-auto mt-10 w-full max-w-[860px] sm:mt-12">
             <p className="text-center font-normal tracking-[0] leading-[1.5] text-[14px]" style={{ color: color.muted }}>
-              Listening in {active.label} · understood in every language
+              Example in {active.label}
             </p>
             <p className="mt-1 text-center font-normal tracking-[0] leading-[1.5] text-[14px]" style={{ color: color.muted }}>
-              Use voice or text in the way you're comfortable.
+              Selected workspace screens support English, Hindi, and Bengali. Live voice is in development.
             </p>
           </div>
         </RevealItem>

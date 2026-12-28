@@ -1,0 +1,11 @@
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -3297,6 +3297,7 @@ model WorkspaceCalendarEvent {
+  recurrence           Json?
+  recurrenceExceptions Json                   @map("recurrence_exceptions") @default("[]")
+  reminderMinutes      Int?                   @map("reminder_minutes")
++  color                String?
+  sourceKind           String?                @map("source_kind")
+  sourceId             String?                @map("source_id")
+  createdAt            DateTime               @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)

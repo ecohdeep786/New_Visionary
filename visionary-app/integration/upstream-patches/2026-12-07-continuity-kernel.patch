@@ -1,0 +1,109 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 01896fd3..febde317 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -453,2 +453,3 @@ enum JobStatus {
+ model Person {
++  activities Activity[]
+   buildProjects BuildProject[]
+@@ -481,2 +482,3 @@ model Person {
+ model Workspace {
++  activities Activity[]
+   buildProjects BuildProject[]
+@@ -656,3 +658,6 @@ model CommandResult {
+   committedAt  DateTime?     // null until the command commits successfully
+-  revision     Int           @default(1)  // expected revision for conditional writes
++  revision     Int           @default(1)  // committed result revision
++  objectType   String?
++  objectId     String?
++  expectedRevision Int?
+
+@@ -1312 +1317,88 @@ model CurriculumIngestionEvent {
+ }
++
++enum ActivityStatus {
++  NOT_STARTED
++  IN_PROGRESS
++  WAITING
++  COMPLETED
++  CANCELLED
++}
++
++enum ActivityKind {
++  LEARN
++  PRACTICE
++  BUILD
++  ASK
++  CLASSWORK
++  PREPARE
++  REVIEW
++  GUARDIAN_REPORT
++  CAREER
++  ORGANIZATION
++  SUPPORT
++}
++
++/// Private resume metadata. The referenced domain remains authoritative.
++model Activity {
++  id               String               @id @default(cuid())
++  uid              String
++  workspaceId      String
++  kind             ActivityKind
++  objectType       String
++  objectId         String
++  route            String
++  title            String
++  subtitle         String?
++  status           ActivityStatus       @default(IN_PROGRESS)
++  currentStep      String
++  revision         Int                  @default(0)
++  lastCheckpointId String?
++  lastOpenedAt     DateTime             @default(now())
++  createdAt        DateTime             @default(now())
++  updatedAt        DateTime             @updatedAt
++  completedAt      DateTime?
++
++  person           Person               @relation(fields: [uid], references: [uid], onDelete: Cascade)
++  workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++  checkpoints      ActivityCheckpoint[]
++  draft            ActivityDraft?
++
++  @@unique([uid, workspaceId, kind, objectType, objectId])
++  @@index([uid, workspaceId, status, updatedAt, id])
++  @@index([uid, workspaceId, kind, updatedAt, id])
++  @@map("activities")
++}
++
++model ActivityCheckpoint {
++  id         String   @id @default(cuid())
++  activityId String
++  revision   Int
++  stepKey    String
++  position   Json
++  draftRef   String?
++  clientId   String?
++  createdAt  DateTime @default(now())
++
++  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
++
++  @@unique([activityId, revision])
++  @@index([activityId, createdAt])
++  @@map("activity_checkpoints")
++}
++
++model ActivityDraft {
++  id            String   @id @default(cuid())
++  activityId    String   @unique
++  uid           String
++  workspaceId   String
++  kind          String
++  content       Json
++  contentDigest String
++  revision      Int      @default(0)
++  updatedAt     DateTime @updatedAt
++
++  activity      Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
++
++  @@index([uid, workspaceId, kind])
++  @@map("activity_drafts")
++}

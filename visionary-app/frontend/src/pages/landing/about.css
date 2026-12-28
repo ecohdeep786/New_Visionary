@@ -1,0 +1,48 @@
+.about-rail { width: min(87.5%, 68rem); margin-inline: auto; }
+.about-directory { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: clamp(2rem, 7vw, 7rem); align-items: start; }
+.about-directory h2 { max-width: 16ch; text-wrap: balance; }
+.about-intro { max-width: 40ch; margin: 1rem 0 0; color: #56565c; font-size: var(--fs-lead); line-height: 1.45; }
+.about-links { margin: 0; padding: 0; list-style: none; }
+.about-links li { border-top: 1px solid #d2d2d7; }
+.about-links li:last-child { border-bottom: 1px solid #d2d2d7; }
+.about-links a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3rem; padding: 1.1rem .2rem; color: #1d1d1f; text-decoration: none; }
+.about-links strong, .about-links a span span { display: block; }
+.about-links strong { font-size: 1.2rem; font-weight: 600; line-height: 1.3; }
+.about-links a span span { margin-top: .25rem; color: #56565c; line-height: 1.45; }
+.about-links a svg { flex-shrink: 0; color: #0066cc; }
+.about-links a:hover strong { color: #0066cc; }
+.about-links a:focus-visible, .page-about :is(#team, #mission):focus-visible { outline: 3px solid #0066cc; outline-offset: 2px; }
+.about-challenge-icon { height: 5.5rem; width: 5.5rem; margin-bottom: 1rem; }
+.about-team { background: #f5f5f7; }
+.about-directory :is(h2,p,a) { overflow-wrap: anywhere; }
+@media (max-width: 47.99rem) {
+  .about-directory { grid-template-columns: minmax(0,1fr); gap: 1.5rem; }
+  .about-stages { margin-top: 1.5rem; }
+  .about-stages li { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); align-items: center; }
+  .about-stages li > div { padding: 1rem; }
+  .about-stages li img { height: 100%; min-height: 8rem; }
+  .about-challenge-icon { width: 3.75rem; height: 3.75rem; margin-bottom: .65rem; }
+}
+@media (max-width: 22rem) {
+  .about-stages li { grid-template-columns: minmax(0,1fr); }
+  .about-stages li img { max-height: 9rem; }
+}
+.about-hero-title { overflow-wrap: anywhere; }
+@media (max-width: 34rem) {
+  .page-about main h1.about-hero-title { font-size: min(3rem, 11vw) !important; line-height: 1.08; }
+}
+.page-about main :is(h1,h2,h3,p,li,a) { overflow-wrap: anywhere; }
+.page-about main .grid > *, .about-links a > span { min-inline-size: 0; }
+.about-stages { container: about-stages / inline-size; }
+@container about-stages (max-width: 15rem) {
+  .about-stages li { grid-template-columns: minmax(0,1fr); }
+  .about-stages li > div { padding: min(1rem,4vw); }
+  .about-stages li img { max-height: 9rem; }
+}
+@media (max-width: 47.99rem) {
+  .page-about main > section:not([data-section="01-hero"]):not(.about-team):not(.about-rail) { padding-inline: min(1.5rem,6vw); }
+  .page-about .about-mission-panel { grid-template-columns: minmax(0,1fr); padding: min(1rem,4vw); }
+  .page-about .about-mission-quote { min-height: auto; padding: min(1.75rem,6vw); }
+  .page-about .about-stages { padding: min(1rem,4vw); }
+  .page-about .about-challenge { padding: min(1.5rem,5vw); }
+}

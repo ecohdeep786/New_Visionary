@@ -5,10 +5,11 @@ const { Module, UnauthorizedException } = req('@nestjs/common'), { ConfigService
 const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
 const { LearningController } = req('./dist/src/learning/learning.controller.js');
 const { LearningService } = req('./dist/src/learning/learning.service.js');
+const { openPublishedLesson, readPublishedLesson, PublishedLessonSource } = req('./dist/src/learning/published-lesson.source.js');
 const { startLearningSessionCommand, presentTeachingCheckCommand, assessTeachingCheckCommand, cancelLearningSessionCommand } = req('./dist/src/learning/learning.contract.js');
 const { billingMemory } = require('./fixtures/billing-memory.cjs');
 
-const scope = { workspaceId: 'demo-adult:student', conceptId: 'fractions-equivalent', sourceVersion: 'content-v1', criteriaVersion: 'rubric-v1', provider: 'authored-sample', sourceId: 'sample:fractions' };
+const scope = { workspaceId: 'demo-adult:student', conceptId: 'fractions-equivalent', sourceVersion: 'content-v1', criteriaVersion: 'rubric-v1', provider: 'Curriculum provider', sourceId: 'curriculum:fractions' };
 const startCommand = (overrides = {}) => ({ version: 1, commandId: randomUUID(), ...scope, ...overrides });
 const presented = (session, overrides = {}) => ({ version: 1, commandId: randomUUID(), expectedRevision: session.revision,
   workspaceId: session.workspaceId, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion,
@@ -20,6 +21,161 @@ const answered = (session, overrides = {}) => ({ version: 1, commandId: randomUU
 const cancelled = (session, overrides = {}) => ({ version: 1, commandId: randomUUID(), expectedRevision: session.revision,
   workspaceId: session.workspaceId, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion, ...overrides });
 const memory = () => { const f = billingMemory(); return { f, service: new LearningService({ getDatabase: () => f.db }) }; };
+
+test('published study reuses one active topic, binds the edition, and keeps earlier saved work on a source change', async () => {
+  const { db, rows } = billingMemory();
+  const topicId = 'reviewed-division';
+  const original = {
+    node: { id: topicId, kind: 'topic', title: 'Division' },
+    trail: ['Mathematics', 'School textbook', 'Arithmetic', 'Division'].map((title, index) => ({ id: 'node-' + index, title })),
+    children: [{ id: 'equal-groups', title: 'Equal groups' }],
+    release: { id: 'school-maths-v1', manifestDigest: 'a'.repeat(64), revision: 1 },
+    source: { provider: 'School curriculum', officialUrl: 'https://school.example.test/maths', medium: 'en',
+      sha256: 'b'.repeat(64), version: '2026', verifiedOn: '2026-12-01' },
+  };
+  let current = original;
+  const config = { get: key => ({ NODE_ENV: 'production', DATA_PERSONAL_CURRICULUM_ENABLED: 'true' })[key] };
+  const catalogue = new PublishedLessonSource({ async lesson(uid, workspace, topic) {
+    assert.equal(uid, 'owner');
+    assert.equal(workspace, scope.workspaceId);
+    assert.equal(topic, topicId);
+    if (current instanceof Error) throw current;
+    return { view: current };
+  } }, config);
+  const service = new LearningService({ getDatabase: () => db }, config, catalogue);
+  const request = { version: 1, commandId: randomUUID(), workspaceId: scope.workspaceId, topicId,
+    edition: original.release.manifestDigest };
+  const command = openPublishedLesson(request);
+  const topic = readPublishedLesson({ workspaceId: request.workspaceId, topicId, edition: request.edition });
+  assert.throws(() => readPublishedLesson(request), { status: 400 });
+  assert.equal((await service.publishedPosition('owner', topic)).saved, null);
+  assert.equal(rows.size, 0);
+  const fallback = await service.start('owner', startCommand());
+  const fallbackPath = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + fallback.sessionId));
+  rows.set(fallbackPath, { ...rows.get(fallbackPath), updatedAt: '2026-01-01T00:00:00.000Z' });
+  assert.throws(() => openPublishedLesson({ ...request, sourceUrl: 'https://private.example.test' }), { status: 400 });
+  const [a, b] = await Promise.all([service.openPublished('owner', command),
+    service.openPublished('owner', { ...command, commandId: randomUUID() })]);
+  assert.equal(a.sessionId, b.sessionId);
+  assert.deepEqual(await service.openPublished('owner', command), a);
+  assert.equal(a.title, original.node.title);
+  assert.equal(a.authoredExample, undefined);
+  const initial = await service.readResume('owner', scope.workspaceId, a.sessionId);
+  assert.equal(initial.publishedLesson.source.officialUrl, original.source.officialUrl);
+  assert.deepEqual(initial.publishedLesson.concepts, ['Equal groups']);
+  await assert.rejects(service.present('owner', a.sessionId, presented(a)), { status: 400 });
+
+  const save = { version: 1, commandId: randomUUID(), workspaceId: scope.workspaceId, expectedRevision: 1,
+    expectedTeachingRevision: 0, step: 'review', position: { anchor: 'lesson-view', offset: 48 },
+    sourceVersion: a.concept.sourceVersion, criteriaVersion: a.concept.criteriaVersion };
+  const saved = await service.checkpointResume('owner', a.sessionId, save);
+  assert.equal(saved.resume.step, 'review');
+  assert.equal(saved.resume.position.offset, 48);
+  const beforeRead = [...rows];
+  assert.deepEqual(await service.publishedPosition('owner', topic), {
+    version: 1, uid: 'owner', ...topic, saved: { sessionId: a.sessionId, step: 'review', practice: null },
+  });
+  assert.deepEqual([...rows], beforeRead);
+  assert.equal((await service.latestResume('owner', scope.workspaceId)).active.session.sessionId, a.sessionId);
+  const resumes = () => [...rows].filter(([path]) => path.endsWith('/resume/current'));
+  assert.equal(resumes().length, 1);
+  current = { ...original, release: { ...original.release, manifestDigest: 'c'.repeat(64), revision: 2 } };
+  const expired = { status: 409 };
+  await assert.rejects(service.publishedPosition('owner', topic), expired);
+  assert.equal((await service.publishedPosition('owner', { ...topic, edition: current.release.manifestDigest })).saved, null);
+  await assert.rejects(service.readResume('owner', scope.workspaceId, a.sessionId), expired);
+  await assert.rejects(service.checkpointResume('owner', a.sessionId, { ...save, commandId: randomUUID(), expectedRevision: 2 }), expired);
+  await assert.rejects(service.openPublished('owner', command), expired);
+  assert.equal(resumes()[0][1].revision, 2);
+  const available = await service.latestResume('owner', scope.workspaceId);
+  assert.equal(available.active.session.sessionId, fallback.sessionId);
+  assert.equal(available.incomplete, false);
+  const history = await service.recentHistory('owner', scope.workspaceId);
+  assert.ok(history.items.some(item => item.sessionId === a.sessionId));
+  const later = await service.openPublished('owner', { ...command, commandId: randomUUID(), edition: current.release.manifestDigest });
+  assert.notEqual(later.sessionId, a.sessionId);
+  assert.equal(resumes().length, 2);
+  assert.equal((await service.latestResume('owner', scope.workspaceId)).active.session.sessionId, later.sessionId);
+  current = new Error('Catalogue connection unavailable');
+  await assert.rejects(service.latestResume('owner', scope.workspaceId), { status: 503 });
+});
+
+test('authored fixtures stay in the emulator test runtime and earlier records remain in live history', async () => {
+  const { f } = memory();
+  const accounts = { getDatabase: () => f.db };
+  const runtime = (environment, kind) => new LearningService(accounts, {
+    get: key => ({ NODE_ENV: environment, FIREBASE_PROJECT_KIND: kind })[key],
+  });
+  const command = { commandId: randomUUID(), workspaceId: scope.workspaceId, example: 'cube', practice: true };
+  const unavailable = error => error.getStatus() === 404;
+  for (const service of [runtime('production', 'production'), runtime('test', 'staging'), runtime('production', 'emulator')]) {
+    assert.throws(() => service.startExample('owner', command), unavailable);
+  }
+  assert.equal(f.rows.size, 0);
+  const emulator = runtime('test', 'emulator');
+  const started = await emulator.startExample('owner', command);
+  const fixture = await emulator.readResume('owner', scope.workspaceId, started.sessionId);
+  assert.equal(fixture.session.authoredExample, 'cube');
+  assert.ok(fixture.practice.question);
+  assert.deepEqual((await emulator.practice('owner', scope.workspaceId)).currentPractice,
+    { sessionId: started.sessionId, example: 'cube', round: 0, total: fixture.practice.total });
+  const live = runtime('production', 'production');
+  const legacyCommand = startCommand({ provider: 'authored-sample', sourceId: 'sample:fractions' });
+  await assert.rejects(live.start('owner', legacyCommand), unavailable);
+  await assert.rejects(live.start('owner', startCommand({ conceptId: 'sample:fractions:concept' })), unavailable);
+  const spaced = startCommand({ sourceId: '  SAMPLE:fractions' });
+  await assert.rejects(live.start('owner', spaced), unavailable);
+  const earlier = await emulator.start('owner', spaced);
+  assert.equal((await live.get('owner', earlier.sessionId)).archivedExample, true);
+  const legacy = await emulator.start('owner', legacyCommand);
+  const checkCommand = presented(legacy);
+  const legacyCheck = await emulator.present('owner', legacy.sessionId, checkCommand);
+  await assert.rejects(live.start('owner', legacyCommand), unavailable);
+  await assert.rejects(live.present('owner', legacy.sessionId, checkCommand), unavailable);
+  await assert.rejects(live.assess('owner', legacy.sessionId, answered(legacyCheck)), unavailable);
+  assert.equal((await live.get('owner', legacy.sessionId)).archivedExample, true);
+  await assert.rejects(live.readResume('owner', scope.workspaceId, legacy.sessionId), unavailable);
+  const close = cancelled(legacyCheck);
+  const closed = await emulator.cancel('owner', legacy.sessionId, close);
+  assert.equal(closed.archivedExample, undefined);
+  assert.equal((await live.cancel('owner', legacy.sessionId, close)).archivedExample, true);
+  const archived = await live.get('owner', started.sessionId);
+  assert.equal(archived.archivedExample, true);
+  assert.equal(archived.authoredExample, undefined);
+  await assert.rejects(live.readResume('owner', scope.workspaceId, started.sessionId), unavailable);
+  assert.equal((await live.practice('owner', scope.workspaceId)).currentPractice, undefined);
+  assert.equal((await emulator.readResume('owner', scope.workspaceId, started.sessionId)).resume.revision, 1);
+});
+
+test('live resume and practice advance past pages of earlier sample records', async () => {
+  const { f, service: live } = memory();
+  const emulator = new LearningService({ getDatabase: () => f.db }, {
+    get: key => ({ NODE_ENV: 'test', FIREBASE_PROJECT_KIND: 'emulator' })[key],
+  });
+  const saveDue = async (session, updatedAt) => {
+    let row = await emulator.present('owner', session.sessionId, presented(session));
+    row = await emulator.assess('owner', row.sessionId, answered(row));
+    const key = [...f.rows.keys()].find(path => path.endsWith('/learningSessions/' + row.sessionId));
+    f.rows.set(key, { ...f.rows.get(key), updatedAt });
+    return row;
+  };
+  const lesson = await saveDue(await live.start('owner', startCommand()), '2026-01-01T00:00:00.000Z');
+  for (let index = 1; index <= 31; index++) {
+    const sample = await emulator.start('owner', startCommand({ sourceId: 'sample:fractions' }));
+    await saveDue(sample, new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString());
+  }
+  const recent = await live.latestResume('owner', scope.workspaceId);
+  assert.equal(recent.active, null);
+  assert.equal(recent.due.session.sessionId, lesson.sessionId);
+  assert.equal(recent.incomplete, false);
+  const first = await live.practice('owner', scope.workspaceId);
+  assert.deepEqual(first.items, []);
+  assert.equal(first.archivedScanned, 20);
+  const [updatedAt, id] = first.nextCursor.split('~');
+  const second = await live.practice('owner', scope.workspaceId, { updatedAt, id });
+  assert.deepEqual(second.items.map(item => item.sessionId), [lesson.sessionId]);
+  assert.equal(second.nextCursor, null);
+});
 
 test('learning commands accept bounded explicit fields and reject injected identity, answers, mastery and invalid schemas', () => {
   const start = startCommand();
@@ -62,7 +218,8 @@ test('starting a durable session is idempotent, bounded and stores no answer, ma
   await assert.rejects(service.start('owner', { ...input, conceptId: 'another-concept' }), error => error.getStatus() === 409);
   const read = await service.get('owner', session.sessionId);
   assert.deepEqual(read, session);
-  assert.deepEqual(await service.list('owner', {}), { version: 1, uid: 'owner', items: [session], nextCursor: null });
+  assert.deepEqual(await service.list('owner', { workspaceId: scope.workspaceId }), { version: 1, uid: 'owner', items: [session], nextCursor: null });
+  await assert.rejects(service.list('owner', {}), error => error.getStatus() === 400);
 });
 
 test('a validated check is pinned to its session scope; the key stays server-side and stale, foreign or repeated presentations are refused', async () => {
@@ -193,17 +350,18 @@ test('owner listing is bounded, filterable and isolated per account with no key 
   const { f, service } = memory();
   const one = await service.start('owner', startCommand());
   const two = await service.start('owner', startCommand({ workspaceId: 'demo-adult:classroom' }));
+  const three = await service.start('owner', startCommand());
   await service.start('other', startCommand());
-  const all = await service.list('owner', {});
+  const all = await service.list('owner', { workspaceId: scope.workspaceId });
   assert.equal(all.items.length, 2); assert.equal(all.nextCursor, null);
-  assert.deepEqual(all.items.map(item => item.sessionId).sort(), [one.sessionId, two.sessionId].sort());
-  const first = await service.list('owner', { limit: 1 });
+  assert.deepEqual(all.items.map(item => item.sessionId).sort(), [one.sessionId, three.sessionId].sort());
+  const first = await service.list('owner', { workspaceId: scope.workspaceId, limit: 1 });
   assert.equal(first.items.length, 1); assert.ok(first.nextCursor);
-  const second = await service.list('owner', { limit: 1, after: first.nextCursor });
+  const second = await service.list('owner', { workspaceId: scope.workspaceId, limit: 1, after: first.nextCursor });
   assert.equal(second.items.length, 1); assert.equal(second.nextCursor, null);
   const filtered = await service.list('owner', { workspaceId: 'demo-adult:classroom' });
   assert.equal(filtered.items.length, 1); assert.equal(filtered.items[0].sessionId, two.sessionId);
-  const otherList = await service.list('other', {});
+  const otherList = await service.list('other', { workspaceId: scope.workspaceId });
   assert.equal(otherList.items.length, 1); assert.equal(otherList.items[0].uid, 'other');
   assert.doesNotMatch(JSON.stringify(all), /answerIndex|"master|taught|teacherContact|escalat|"email|"cookie|"device|fingerprint/);
 });
@@ -252,14 +410,15 @@ test('learning HTTP enforces session, CSRF, expected account and bounds, and nev
     assert.equal(closed.status, 'cancelled'); assert.equal(closed.failedChecks, 1);
     assert.match(JSON.stringify([session, presentedReceipt, failed, closed]), /"concept":\{"conceptId"/);
     assert.doesNotMatch(JSON.stringify([session, presentedReceipt, failed, closed]), /answerIndex|master|taught|teacher|email|cookie|device|fingerprint/);
-    for (const query of ['?limit=1000', '?after=..%2Fother', '?limit=0', '?workspaceId=' + 'a'.repeat(129)]) assert.equal((await fetch(url + query, { headers })).status, 400);
+    for (const query of ['', '?limit=1000', '?after=..%2Fother', '?limit=0', '?workspaceId=' + 'a'.repeat(129)]) assert.equal((await fetch(url + query, { headers })).status, 400);
     const listed = await (await fetch(url + '?limit=2&workspaceId=' + encodeURIComponent(view.workspaceId), { headers })).json();
     assert.equal(listed.items.length, 1); assert.equal(listed.items[0].sessionId, session.sessionId);
     assert.equal((await fetch(url + '/not-a-uuid', { headers })).status, 400);
     assert.equal((await fetch(url + '/' + randomUUID(), { headers })).status, 404);
     const otherHeaders = { ...headers, Cookie: headers.Cookie.replace('session=owner', 'session=other'), 'X-Visionary-Account': 'other' };
-    assert.equal((await fetch(url, { headers: otherHeaders })).status, 200);
-    assert.equal((await (await fetch(url, { headers: otherHeaders })).json()).items.length, 0);
+    const otherPage = url + '?workspaceId=' + encodeURIComponent(view.workspaceId);
+    assert.equal((await fetch(otherPage, { headers: otherHeaders })).status, 200);
+    assert.equal((await (await fetch(otherPage, { headers: otherHeaders })).json()).items.length, 0);
     assert.equal((await fetch(url + sessionPath, { headers: otherHeaders })).status, 404);
     f.db.runTransaction = async () => { throw Error('Private database detail'); };
     const failure = await post('', startCommand()); assert.equal(failure.status, 503); assert.doesNotMatch(await failure.text(), /Private database detail/);
@@ -289,4 +448,293 @@ test('present, assess and cancel command retries stay bound to their original ro
     await assert.rejects(service[kind]('owner', a.sessionId, body), e => e.getStatus() === 409);
     assert.equal(JSON.stringify([...f.rows]), corrupted);
   }
+});
+
+const { learningCheckpoint } = req('./dist/src/learning/learning-resume.contract.js');
+const resumeCommand = (session, overrides = {}) => ({
+  version: 1, commandId: randomUUID(), workspaceId: session.workspaceId, expectedRevision: 0,
+  expectedTeachingRevision: session.revision, sourceVersion: session.concept.sourceVersion,
+  criteriaVersion: session.concept.criteriaVersion, step: 'practice', position: { anchor: 'lesson-view', offset: 84 },
+  ...overrides,
+});
+
+test('lesson position resumes by exact UID/workspace/session, replays once and preserves the teaching revision', async () => {
+  const { f, service } = memory();
+  const otherDevice = new LearningService({ getDatabase: () => f.db });
+  const session = await service.start('owner', startCommand());
+  const sameWorkspace = await service.start('owner', startCommand({ conceptId: 'another-lesson' }));
+  const initial = await otherDevice.readResume('owner', scope.workspaceId, session.sessionId);
+  assert.equal(initial.resume, null);
+  assert.equal(initial.effectiveStep, 'explain');
+
+  const command = learningCheckpoint(resumeCommand(session));
+  const [saved, replay] = await Promise.all([
+    service.checkpointResume('owner', session.sessionId, command),
+    otherDevice.checkpointResume('owner', session.sessionId, command),
+  ]);
+  assert.equal(saved.replayed, false);
+  assert.equal(replay.replayed, true);
+  assert.deepEqual(replay.resume, saved.resume);
+  assert.equal(saved.session.revision, 0);
+  assert.equal(saved.resume.revision, 1);
+  assert.equal(saved.effectiveStep, 'practice');
+  const restored = await otherDevice.readResume('owner', scope.workspaceId, session.sessionId);
+  assert.deepEqual(restored.resume.position, { anchor: 'lesson-view', offset: 84 });
+  assert.doesNotMatch(JSON.stringify(restored), /answerIndex/);
+  await assert.rejects(otherDevice.readResume('different-owner', scope.workspaceId, session.sessionId), e => e.getStatus() === 404);
+  await assert.rejects(otherDevice.readResume('owner', 'another-workspace', session.sessionId), e => e.getStatus() === 404);
+  await assert.rejects(otherDevice.checkpointResume('owner', sameWorkspace.sessionId, command), e => e.getStatus() === 409);
+  await assert.rejects(otherDevice.checkpointResume('owner', session.sessionId, { ...command, step: 'build' }), e => e.getStatus() === 409);
+  await assert.rejects(service.checkpointResume('owner', session.sessionId, learningCheckpoint(resumeCommand(session))),
+    e => e.getStatus() === 409 && e.getResponse().currentRevision === 1);
+
+  const check = await service.present('owner', session.sessionId, presented(session));
+  const position = await service.readResume('owner', scope.workspaceId, session.sessionId);
+  assert.equal(position.effectiveStep, 'check');
+  assert.equal(position.resume.teachingRevision, 0);
+  assert.equal(position.session.revision, 1);
+  await assert.rejects(service.checkpointResume('owner', session.sessionId,
+    learningCheckpoint(resumeCommand(session, { expectedRevision: 1 }))), e => e.getStatus() === 409);
+
+  const updated = await service.checkpointResume('owner', session.sessionId,
+    learningCheckpoint(resumeCommand(check, { expectedRevision: 1, step: 'check' })));
+  assert.equal(updated.resume.teachingRevision, 1);
+  assert.equal(updated.resume.revision, 2);
+});
+
+test('published checks and practice use the reviewed edition across devices and never project answer keys', async t => {
+  const { db, rows } = billingMemory();
+  const topicId = 'division-in-equal-groups';
+  const curriculum = {
+    node: { id: topicId, kind: 'topic', title: 'Division in equal groups' },
+    trail: ['Mathematics', 'Arithmetic', 'Whole numbers', 'Division in equal groups'].map(title => ({ title })),
+    children: [],
+    release: { id: 'school-maths-v3', revision: 3, manifestDigest: 'c'.repeat(64) },
+    source: { provider: 'Test curriculum', officialUrl: 'https://example.test/division', version: '2026',
+      verifiedOn: '2026-12-01', medium: 'en', sha256: 'd'.repeat(64) },
+  };
+  const { curriculumDigest } = req('./dist/src/learning/curriculum-bundle.js');
+  const study = {
+    version: 1, answerKeySalt: 'e'.repeat(64), reviewReference: 'fixture-review', sourceSection: 'Division exercise',
+    explanation: ['Division puts objects into equal groups.'],
+    checks: [
+      { id: 'check-one', strategy: 'worked_example', prompt: 'Share six blocks between two people.', options: ['2', '3'], answerIndex: 1,
+        feedback: 'Two groups of three make six.' },
+      { id: 'check-two', strategy: 'practice', prompt: 'Share eight blocks between two people.', options: ['4', '6'], answerIndex: 0,
+        feedback: 'Two groups of four make eight.' },
+    ],
+    practice: [{ id: 'practice-one', prompt: 'Share ten blocks between two people.', options: ['10', '20', '5', '2'], answerIndex: 2,
+      feedback: 'Two groups of five make ten.' }],
+  };
+  const config = { get: key => key === 'DATA_PERSONAL_CURRICULUM_ENABLED' ? 'true' : 'production' };
+  const catalogue = new PublishedLessonSource({ async lesson() {
+    return { view: curriculum, study: { content: study, contentDigest: curriculumDigest(study), sourceDigest: curriculum.source.sha256 } };
+  } }, config);
+  const first = new LearningService({ getDatabase: () => db }, config, catalogue);
+  const second = new LearningService({ getDatabase: () => db }, config, catalogue);
+  const session = await first.openPublished('owner', { commandId: randomUUID(), workspaceId: scope.workspaceId, topicId,
+    edition: curriculum.release.manifestDigest });
+  const read = (service = second) => service.readResume('owner', scope.workspaceId, session.sessionId);
+  const prepare = (view, overrides) => learningCheckpoint(resumeCommand(view.session, {
+    expectedRevision: view.resume.revision, step: 'check', ...overrides,
+  }));
+  const initial = await read(first);
+  assert.equal(initial.effectiveStep, 'explain');
+  assert.deepEqual(initial.publishedLesson.study.explanation, study.explanation);
+  assert.doesNotMatch(JSON.stringify(initial), /answerKeySalt|answerIndex|Share six|Share ten|fixture-review/);
+  await assert.rejects(first.present('owner', session.sessionId, presented(session)), { status: 400 });
+  await assert.rejects(first.checkpointResume('owner', session.sessionId, prepare(initial, {
+    step: 'practice', practice: { kind: 'submit', round: 0, selection: 2 },
+  })), { status: 400 });
+  const begin = prepare(initial);
+  const opened = await first.checkpointResume('owner', session.sessionId, begin);
+  assert.deepEqual(opened.question, { checkId: 'check-one', prompt: study.checks[0].prompt, options: ['2', '3'] });
+  assert.equal(opened.session.revision, 1);
+  assert.equal((await second.checkpointResume('owner', session.sessionId, begin)).replayed, true);
+  const saved = await first.checkpointResume('owner', session.sessionId, prepare(opened, { answerDraft: { checkId: 'check-one', selection: 0 } }));
+  assert.equal((await read()).resume.answerDraft.selection, 0);
+  assert.doesNotMatch(JSON.stringify([saved, ...rows.values()]), /answerKeySalt|answerIndex|Share ten/);
+  const assess = (view, selection) => answered(view.session, { checkId: view.question.checkId, selection, expectedResumeRevision: view.resume.revision });
+  await assert.rejects(second.assess('owner', session.sessionId, assess(opened, 0)), { status: 409 });
+  const attempt = assess(saved, 0);
+  const failure = await second.assess('owner', session.sessionId, attempt);
+  assert.deepEqual(await first.assess('owner', session.sessionId, attempt), failure);
+  assert.equal(failure.receipt.passed, false);
+  const retryView = await read();
+  assert.equal(retryView.resume.answerDraft, undefined);
+  assert.equal(retryView.effectiveStep, 'explain');
+  assert.equal(retryView.lastAssessment.feedback, study.checks[0].feedback);
+  const retry = await first.checkpointResume('owner', session.sessionId, prepare(retryView));
+  assert.equal(retry.question.checkId, 'check-two');
+  assert.equal((await second.assess('owner', session.sessionId, assess(retry, 0))).receipt.passed, true);
+  const unlocked = await read();
+  assert.equal(unlocked.effectiveStep, 'practice');
+  assert.equal(unlocked.practice.question.prompt, study.practice[0].prompt);
+  assert.equal(unlocked.practice.explanation, undefined);
+  const due = (await first.practice('owner', scope.workspaceId)).items[0];
+  assert.equal(due.title, curriculum.node.title);
+  assert.deepEqual(due.practice, { subject: 'Mathematics', round: 0, total: 1 });
+  const practice = (view, kind, fields = {}) => prepare(view, { step: 'practice', practice: { kind, round: 0, ...fields } });
+  const draft = await first.checkpointResume('owner', session.sessionId, practice(unlocked, 'draft', { selection: 2 }));
+  assert.equal((await read()).practice.selection, 2);
+  await t.test('the emulator keeps published practice in the queue without misidentifying it as a missing example', async () => {
+    const runtime = { get: key => ({ NODE_ENV: 'test', FIREBASE_PROJECT_KIND: 'emulator' })[key] };
+    const emulator = new LearningService({ getDatabase: () => db }, runtime, catalogue);
+    const queue = () => emulator.practice('owner', scope.workspaceId);
+    const active = await queue();
+    assert.deepEqual(active, await first.practice('owner', scope.workspaceId));
+    assert.deepEqual(active.items, [{ ...due, updatedAt: draft.session.updatedAt }]);
+    const sessionKey = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + session.sessionId));
+    const position = sessionKey + '/resume/current';
+    const record = rows.get(sessionKey);
+    const saved = rows.get(position);
+    assert.ok(record.practiceActive && saved);
+    try {
+      rows.set(position, { ...saved, revision: -1 });
+      assert.equal((await queue()).currentPracticeUnavailable, true);
+    } finally { rows.set(position, saved); }
+    try {
+      rows.set(sessionKey, { ...record, reviewedPractice: { ...record.reviewedPractice, total: 2 } });
+      assert.equal((await queue()).currentPracticeUnavailable, true);
+      rows.set(sessionKey, { ...record, authoredExample: 'cube' });
+      assert.equal((await queue()).currentPracticeUnavailable, true);
+    } finally { rows.set(sessionKey, record); }
+    const outage = new LearningService({ getDatabase: () => db }, runtime, {
+      async confirm() { throw new Error('catalogue unavailable'); },
+    });
+    assert.equal((await outage.practice('owner', scope.workspaceId)).currentPracticeUnavailable, true);
+  });
+  const submit = practice(draft, 'submit', { selection: 2 });
+  const scored = await second.checkpointResume('owner', session.sessionId, submit);
+  assert.equal(scored.practice.passed, true);
+  assert.equal(scored.practice.explanation, study.practice[0].feedback);
+  assert.equal((await first.checkpointResume('owner', session.sessionId, submit)).replayed, true);
+  const finish = await first.checkpointResume('owner', session.sessionId, practice(scored, 'next'));
+  assert.equal(finish.practice.question, null);
+  assert.deepEqual((await second.practice('owner', scope.workspaceId)).items, []);
+  const record = [...rows.entries()].find(([key]) => key.endsWith('/learningSessions/' + session.sessionId))[1];
+  assert.ok(record.practiceResults.length === 1 && record.practiceResults[0].passed);
+  assert.doesNotMatch(JSON.stringify([finish, record]), /answerKeySalt|answerIndex/);
+  curriculum.release.manifestDigest = 'f'.repeat(64);
+  const before = JSON.stringify([...rows]);
+  await assert.rejects(read(), error => error.getResponse().code === 'curriculum_source_changed');
+  await assert.rejects(second.assess('owner', session.sessionId, attempt), { status: 409 });
+  assert.equal(JSON.stringify([...rows]), before);
+});
+
+test('the lesson checkpoint wire contract excludes private evidence and accepts only the bounded lesson anchor', () => {
+  const original = resumeCommand({ ...scope, revision: 0, concept: scope });
+  assert.equal(learningCheckpoint(original).step, 'practice');
+  for (const invalid of [
+    { ...original, answerIndex: 1 }, { ...original, step: 'completed' }, { ...original, expectedRevision: -1 },
+    { ...original, position: { anchor: 'lesson-view', offset: 100_001 } },
+    { ...original, position: { anchor: 'another-anchor', offset: 0 } },
+  ]) assert.throws(() => learningCheckpoint(invalid), e => e.getStatus() === 400);
+});
+
+test('the tutor contract binds every scene to its request and accepts only bounded drawing primitives', () => {
+  const { tutorCommand, tutorInput, tutorResult } = req('./dist/src/learning/tutor.contract.js');
+  const request = tutorInput({ version: 1, requestId: randomUUID(), uid: 'owner', workspaceId: 'personal',
+    sessionId: randomUUID(), sourceRevision: 'a'.repeat(64), category: 'student', subcategory: 'school', locale: 'en',
+    kind: 'explanation', position: { stage: 'explain', stepTitle: '', stepText: '' }, question: null,
+    topic: { title: 'Equal parts', trail: ['Mathematics', 'Number systems', 'Fractions'], concepts: [],
+      reference: { provider: 'Curriculum publisher', url: 'https://example.test/lesson.pdf', version: '2026' }, explanation: [] } });
+  const frame = { description: 'A block represents one unit.', camera: { yaw: 25, pitch: -15, zoom: 110 },
+    nodes: [{ id: 'block', shape: 'box', center: [0, 0, 0], size: [2, 2, 2], color: 'blue' }],
+    hotspots: [{ id: 'unit', nodeId: 'block', label: 'One unit', text: 'This block is a unit.' }] };
+  const reply = { version: 1, requestId: request.requestId, adapterVersion: 'tutor-v1', sourceRevision: request.sourceRevision,
+    outcome: 'answered', sequence: { locale: 'en', steps: [{ title: 'Inspect the model', text: 'Turn the block.', scene: frame }] } };
+  assert.deepEqual(tutorResult(reply, request, 'tutor-v1'), reply.sequence);
+  for (const invalid of [
+    { ...reply, requestId: randomUUID() }, { ...reply, sourceRevision: 'b'.repeat(64) }, { ...reply, adapterVersion: 'old' },
+    { ...reply, sequence: { ...reply.sequence, locale: 'hi' } }, { ...reply, outcome: 'abstained' },
+    { ...reply, sequence: { ...reply.sequence, steps: [{ ...reply.sequence.steps[0], scene: null }] } },
+    ...[
+      { ...frame, nodes: [{ ...frame.nodes[0], assetUrl: 'https://example.test/unreleased' }] },
+      { ...frame, nodes: [{ ...frame.nodes[0], size: [1, Infinity, 1] }] },
+      { ...frame, hotspots: [{ ...frame.hotspots[0], nodeId: 'unknown' }] },
+      { ...frame, camera: { ...frame.camera, pitch: 76 } },
+    ].map(scene => ({ ...reply, sequence: { ...reply.sequence, steps: [{ ...reply.sequence.steps[0], scene }] } })),
+  ]) assert.throws(() => tutorResult(invalid, request, 'tutor-v1'));
+  const command = { version: 1, commandId: randomUUID(), workspaceId: 'personal', sourceVersion: request.sourceRevision,
+    expectedRevision: 4, expectedPositionRevision: 8, expectedTeachingRevision: 1,
+    action: { kind: 'position', track: 'explanation', cursor: { step: 0, mode: 'model', camera: frame.camera, hotspot: 'unit' } } };
+  assert.deepEqual(tutorCommand(command, 'tutor/position').action, command.action);
+  for (const [body, endpoint] of [
+    [command, 'step-stream'], [{ ...command, action: { ...command.action, answerIndex: 0 } }, 'tutor/position'],
+    [{ ...command, action: { kind: 'draft', question: '界'.repeat(700) } }, 'doubt'],
+  ]) assert.throws(() => tutorCommand(body, endpoint), { status: 400 });
+});
+
+test('practice model selection is bound to one request and its reviewed candidates', () => {
+  const { practiceModelChoice, practiceGuidanceCommand } = req('./dist/src/learning/practice-guidance.js');
+  const input = { requestId: randomUUID(), sourceRevision: 'a'.repeat(64), operation: 'next', candidates: [{ index: 1 }, { index: 2 }] };
+  const { requestId, sourceRevision, operation } = input;
+  const reply = { version: 1, requestId, sourceRevision, operation, adapterVersion: 'practice-v1', index: 2 };
+  assert.equal(practiceModelChoice(reply, input, reply.adapterVersion), 2);
+  for (const invalid of [
+    { ...reply, index: 0 }, { ...reply, requestId: randomUUID() }, { ...reply, sourceRevision: 'b'.repeat(64) },
+    { ...reply, operation: 'hint' }, { ...reply, adapterVersion: 'retired' }, { ...reply, answerIndex: 0 },
+  ]) assert.throws(() => practiceModelChoice(invalid, input, reply.adapterVersion));
+  const checkpoint = { ...resumeCommand({ ...scope, revision: 1, concept: scope }),
+    criteriaVersion: 'published-study-v1', practice: { kind: 'review', round: 8 } };
+  const body = { sessionId: randomUUID(), checkpoint };
+  assert.equal(practiceGuidanceCommand('published-topic', 'next', body).command.practice.kind, 'review');
+  assert.throws(() => practiceGuidanceCommand('published-topic', 'hint', body), { status: 400 });
+  assert.throws(() => practiceGuidanceCommand('published-topic', 'next', { ...body, answeredCorrectly: true }), { status: 400 });
+});
+
+test('saved adaptive order preserves grading, hint visibility and the due review evidence', async () => {
+  const { changePractice, practiceView } = req('./dist/src/learning/learning-example-practice.js');
+  const { beginPracticeReview, practiceEvidence, practiceReviewDueAt, revealPracticeHint, selectPracticeQuestion } =
+    req('./dist/src/learning/published-practice.js');
+  const bank = [
+    { id: 'first', prompt: 'First prompt', options: ['a', 'b'], key: 0, explanation: 'First explanation' },
+    { id: 'second', prompt: 'Second prompt', options: ['c', 'd'], key: 1, explanation: 'Second explanation' },
+    { id: 'third', prompt: 'Third prompt', options: ['e', 'f'], key: 0, explanation: 'Third explanation',
+      hintLadders: [{ approach: 'Place value', steps: ['Read the units', 'Compare the tens'] }] },
+  ];
+  const initial = changePractice(bank, undefined, { kind: 'submit', round: 0, selection: 1 });
+  assert.equal(initial.passed, false);
+  const next = changePractice(bank, initial, { kind: 'next', round: 0 });
+  assert.throws(() => selectPracticeQuestion(bank, next, 0), { status: 503 });
+  const adaptive = selectPracticeQuestion(bank, next, 2);
+  assert.deepEqual(adaptive.order, [0, 2, 1]);
+  const hinted = revealPracticeHint(bank, adaptive, 0);
+  assert.deepEqual(practiceView(bank, hinted).guidance, { steps: ['Read the units'], more: true });
+  assert.doesNotMatch(JSON.stringify(practiceView(bank, hinted)), /Compare the tens|Third explanation|"key"/);
+  const grade = changePractice(bank, hinted, { kind: 'submit', round: 1, selection: 0 });
+  assert.equal(grade.passed, true);
+  assert.throws(() => revealPracticeHint(bank, grade, 0), { status: 400 });
+  const assessedAt = new Date().toISOString();
+  const results = [{ round: 0, selection: 1, passed: false, assessedAt },
+    { round: 1, selection: 0, passed: true, assessedAt, questionId: 'third' },
+    { round: 2, selection: 1, passed: true, assessedAt, questionId: 'second' }];
+  const complete = { round: 3, order: adaptive.order };
+  assert.deepEqual(practiceEvidence(results, bank, complete).map(row => row.questionId), ['first', 'third', 'second']);
+  assert.equal(practiceReviewDueAt(results, 3), assessedAt);
+  assert.deepEqual(beginPracticeReview(bank, complete, 3, results), { round: 0, order: [0, 2, 1] });
+  assert.throws(() => beginPracticeReview(bank, complete, 3, results.map(row => ({ ...row, passed: true }))), { status: 409 });
+
+  const { ContinuityQueryService } = req('./dist/src/continuity/continuity-query.service.js');
+  const sessionId = randomUUID();
+  const due = { session: { sessionId, title: 'Rational Numbers', updatedAt: assessedAt },
+    effectiveStep: 'build', practiceReview: { dueAt: assessedAt, due: true } };
+  const continuity = new ContinuityQueryService({ currentScope: async () => 'personal' },
+    { latestResume: async () => ({ active: null, due }) }, undefined, { get: () => false });
+  const action = (await continuity.next('owner', scope.workspaceId, { identity: 'student', includeProjects: false })).next;
+  assert.equal(action.kind, 'PRACTICE');
+  assert.equal(action.route, '/dashboard/learn?session=' + sessionId + '&step=practice');
+
+  const savedDeferrals = new Set();
+  const enabled = new ContinuityQueryService({ currentScope: async () => 'personal' },
+    { latestResume: async () => ({ active: null, due: { ...due, session: { ...due.session, concept: { conceptId: 'topic:rational' } } } }) },
+    { progress: async () => ({ progress: null }) },
+    { get: name => ['DATA_PLAN_DEFERRALS_ENABLED', 'DATA_PERSONAL_CURRICULUM_ENABLED'].includes(name) ? 'true' : undefined },
+    undefined, undefined, undefined, undefined, undefined, undefined, { read: async () => savedDeferrals });
+  const home = () => enabled.next('owner', scope.workspaceId, { identity: 'student', includeProjects: false });
+  const reminder = (await home()).next.reminder;
+  assert.equal(reminder.stepKey, 'review:topic:rational');
+  savedDeferrals.add(reminder.stepKey);
+  assert.equal((await home()).next.kind, 'FIRST_STEP');
 });

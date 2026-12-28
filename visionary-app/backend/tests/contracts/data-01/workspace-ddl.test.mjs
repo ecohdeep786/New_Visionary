@@ -35,9 +35,11 @@ test('PostgreSQL retains erasure anchors and rejects invalid command revisions',
   await db.person.create({ data: { uid: 'erased' } });
   await db.deletionTombstone.create({ data: { uid: 'erased', resourceType: 'workspace', resourceId: 'erased-ws' } });
   await assert.rejects(db.person.delete({ where: { uid: 'erased' } }), (e) => e.code === 'P2003');
-  await assert.rejects(db.commandResult.create({ data: { uid: 'personal', commandId: 'zero-revision', kind: 'synthetic', payloadDigest: 'hash', revision: 0 } }));
+  await assert.rejects(db.commandResult.create({ select: { id: true },
+    data: { uid: 'personal', commandId: 'zero-revision', kind: 'synthetic', payloadDigest: 'hash', revision: 0 } }));
 });
 test('PostgreSQL enforces membership and command workspace foreign keys', async () => {
   await assert.rejects(db.workspaceMembership.create({ data: { uid: 'personal', workspaceId: 'absent', role: 'MEMBER', source: 'synthetic' } }), (e) => e.code === 'P2003');
-  await assert.rejects(db.commandResult.create({ data: { uid: 'personal', workspaceId: 'absent', commandId: 'bad-workspace', kind: 'synthetic', payloadDigest: 'hash' } }), (e) => e.code === 'P2003');
+  await assert.rejects(db.commandResult.create({ select: { id: true },
+    data: { uid: 'personal', workspaceId: 'absent', commandId: 'bad-workspace', kind: 'synthetic', payloadDigest: 'hash' } }), (e) => e.code === 'P2003');
 });

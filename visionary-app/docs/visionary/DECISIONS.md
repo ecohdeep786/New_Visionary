@@ -785,3 +785,11 @@ C3/KAN-201 (FAP-51) retires the leaked Material values from the dashboard. The w
 ## D-105 - Domain rule: web canonical `visionary.app`, organizational email `@visionary.org.in` - 2026-10-31
 
 FAP-24 (FAP-A0 domain consolidation) verified and formalized. The shipped product already runs one coherent split, verified 2026-10-31 across `frontend/src`, `index.html` and `public/`: **all 27 web-canonical uses** (SITE_URL default, routeMeta entry URLs, canonical/OG metadata) resolve to `https://visionary.app`, and **all 48 organizational contact uses** are email identities on `@visionary.org.in` (hello@, grievance@, accessibility@, careers@, privacy and partner mailboxes). Zero web links point at `visionary.org.in` and zero email addresses use `@visionary.app`. The rule is therefore recorded as shipped behavior: web surface and metadata canonicalize to `https://visionary.app`; organizational mailboxes stay on `@visionary.org.in`; neither crosses. This is the consolidation the 2026-10-20 audit asked for, now explicit. Brand-level questions (acquiring or redirecting the other domain, or moving mail) remain founder scope and are outside this record; the frontend rule changes only if the founder directs a different mapping.
+
+## 2026-12-22 · Visionary File · Preserve classroom access boundaries
+
+Link an existing original by its stable identifier. Require a distinct, reviewed action for a separate text copy. Recheck authority on publication, reads, request decisions, moves and copies. Keep incomplete provider and hardware checks open. The [File decision record](design/VISIONARY_FILE_2026-12-22.md#release-decision-and-next-action) lists the outstanding capabilities and the next verification steps.
+
+## 2026-12-22 · File · Access, recovery and calendar dates
+
+An assignment depends on a specific original. A move must recheck source and destination grants. A new audience invalidates the old consent. Sharing a list is atomic, defaults to viewer, sends no email and never overwrites a direct role. Retry keeps one command per item and requires a fresh choice on version conflicts. The separate preview is restricted to fictional users with loopback storage. See the [single File review record](design/VISIONARY_FILE_2026-12-22.md).

@@ -6,6 +6,28 @@ const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebas
 const { onboardingProfile } = req('./dist/src/auth/firebase-product/profile.js');
 const hash = v => createHash('sha256').update(v).digest('hex');
 
+test('hosted Firestore calls share the workload identity check and recover after credential discovery fails', async () => {
+  let attempts = 0;
+  const first = Promise.withResolvers();
+  const credential = { getAccessToken() {
+    attempts += 1;
+    return attempts === 1 ? first.promise : Promise.resolve({ access_token: 'synthetic', expires_in: 1800 });
+  } };
+  const admin = { getAuth: () => ({ app: { options: { credential } } }) };
+  const service = new FirebaseProductService(admin, new ConfigService({ NODE_ENV: 'production',
+    FIREBASE_PROJECT_KIND: 'production', AUTH_RATE_LIMIT_KEY: 'test-only-account-identity-check-key' }));
+  let databaseCalls = 0;
+  service.db = () => { databaseCalls += 1; throw Error('The database must stay cold'); };
+  const requests = [service.confirmDatabaseIdentity(), service.rateLimit('test', 'learner', 1)];
+  assert.equal(attempts, 1);
+  first.reject(Error('credential details must stay private'));
+  for (const request of requests) await assert.rejects(request, error => error.getStatus() === 503 && !error.message.includes('credential details'));
+  assert.equal(databaseCalls, 0);
+  await Promise.all([service.confirmDatabaseIdentity(), service.confirmDatabaseIdentity()]);
+  await service.confirmDatabaseIdentity();
+  assert.equal(attempts, 2);
+});
+
 function fixture() {
   const rows = new Map(); let queue = Promise.resolve();
   const doc = id => ({ id, get: async () => ({ exists: rows.has(id), data: () => rows.get(id) }), delete: async () => rows.delete(id) });
@@ -73,7 +95,12 @@ test('phone verification cannot claim an email-addressed Family invitation witho
   assert.equal(f.rows.get(`visionary_accounts/${f.identity.uid}`).email, '');
   await f.service.completeOnboarding(f.identity.uid, { full_name: 'Phone fixture', identity: 'professional', age_band: 'adult', preferred_language: 'English' });
   const { BillingService } = req('./dist/src/billing/billing.service.js');
-  const billing = new BillingService({ safely: operation => operation(), db: () => f.db }, {}, f.service);
+  const { BillingRepository } = req('./dist/src/billing/billing.repository.js');
+  // Billing record access is mode-scoped through the repository (BILL-07 /
+  // KAN-108), so bind a real repository over this fixture's database rather than
+  // a hand-written stub: the invitation row below is read through the same
+  // test-namespace path the product uses.
+  const billing = new BillingService(new BillingRepository({ getDatabase: () => f.db }), {}, f.service);
   const token = randomUUID(), key = `visionary_billing_test_invitations/${token}`;
   f.rows.set(key, { email: f.identity.email, status: 'pending', expiresAt: Date.now() + 60000, ownerName: 'Fixture payer' });
   await assert.rejects(billing.familyInvitation(f.identity.uid, token), e => e.getStatus() === 404);
@@ -275,6 +302,72 @@ test('introduction acknowledgement stays on the authenticated account and cannot
   assert.equal(rows.get('visionary_accounts/fixture-adult').onboarding.introduction.status, 'complete');
 });
 
+test('onboarding checkpoints are revisioned, private, and recover before completing a workspace', async () => {
+  const { identity, service } = fixture();
+  const { uid } = identity;
+  await service.signIn('fixture-token', metadata);
+  const details = { identity: 'student', age_band: 'adult', full_name: 'Continuity learner',
+    education_stage: 'competitive', target_exam: 'NEET-UG', preferred_language: 'Hindi' };
+  const first = { commandId: 'review-one', expectedRevision: 0, value: { step: 'review', data: details } };
+  assert.deepEqual(await service.saveOnboardingDraft(uid, first, 0), { revision: 1 });
+  assert.deepEqual(await service.saveOnboardingDraft(uid, first, 0), { revision: 1 });
+  const restored = await service.signIn('new-device', metadata);
+  assert.deepEqual(restored.profile.onboarding_draft, { revision: 1, value: first.value });
+  await assert.rejects(service.saveOnboardingDraft(uid, { ...first, commandId: 'stale-editor' }, 0), e => e.getStatus() === 409);
+  await assert.rejects(service.saveOnboardingDraft(uid, { ...first, expectedRevision: 1 }, 0), e => e.getStatus() === 409);
+  await assert.rejects(service.completeOnboarding(uid, details, 0), e => e.getStatus() === 409);
+  const finish = { expectedDraftRevision: 1 };
+  await assert.rejects(service.completeOnboarding(uid, finish, 0, async () => { throw Error('SQL unavailable'); }), e => e.getStatus() === 503);
+  assert.equal((await service.me(uid)).onboarding_draft.revision, 1);
+  await assert.rejects(service.completeOnboarding(uid, finish, 0, async () => {
+    await service.saveOnboardingDraft(uid, { commandId: 'review-two', expectedRevision: 1,
+      value: { step: 'review', data: { ...details, preferred_language: 'Bengali' } } }, 0);
+  }), e => e.getStatus() === 409);
+  const profile = await service.completeOnboarding(uid, { expectedDraftRevision: 2 }, 0, async () => 'confirmed-workspace');
+  assert.equal(profile.onboarding_complete, true);
+  assert.equal(profile.preferred_language, 'Bengali');
+  assert.equal(profile.onboarding_draft, undefined);
+  const replay = await service.completeOnboarding(uid, { expectedDraftRevision: 2 }, 0, () => assert.fail('Completed profile re-provisioned'));
+  assert.deepEqual(replay, profile);
+});
+
+test('guardian consent reveals the saved Student setup before any workspace authority exists', async () => {
+  const { service, identity } = fixture();
+  const { uid } = identity;
+  let status = 'pending_guardian';
+  service.admission = {
+    enabled: () => true,
+    isReviewer: () => false,
+    register: async () => {},
+    inspect: async () => ({ status, classification: 'minor', linkState: status === 'admitted' ? 'linked' : 'requested' }),
+  };
+  const session = await service.signIn('fixture-token', metadata);
+  const value = { step: 'about', data: { identity: 'student', age_band: 'minor' } };
+  await service.saveOnboardingDraft(uid, { commandId: 'guardian-hold', expectedRevision: 0, value }, 0);
+  await service.requestAdmission(uid, 'learner', 0);
+  assert.equal((await service.me(uid)).onboarding_draft, undefined);
+  status = 'admitted';
+  const restored = (await service.signIn('fresh-session', metadata)).profile;
+  assert.equal(restored.onboarding_complete, false);
+  assert.deepEqual(restored.onboarding_draft, { revision: 1, value });
+  await assert.rejects(service.authenticate(session.cookie, session.device, false), error => error.getStatus() === 403);
+});
+
+test('under-18 setup checkpoints store only age and role and cannot be completed', async () => {
+  const { service, identity } = fixture();
+  await service.signIn('fixture-token', metadata);
+  const data = { age_band: 'minor', identity: 'student' };
+  const draft = { commandId: 'waiting', expectedRevision: 0, value: { step: 'about', data } };
+  await assert.rejects(service.saveOnboardingDraft(identity.uid, { ...draft, value: { ...draft.value, data: {
+    ...data, full_name: 'Private details',
+  } } }, 0), e => e.getStatus() === 400);
+  await service.saveOnboardingDraft(identity.uid, draft, 0);
+  assert.deepEqual((await service.me(identity.uid)).onboarding_draft.value, draft.value);
+  await assert.rejects(service.completeOnboarding(identity.uid, { expectedDraftRevision: 1 }, 0,
+    () => assert.fail('Under-18 setup called provision')), e => e.getStatus() === 409);
+  assert.equal((await service.me(identity.uid)).onboarding_complete, false);
+});
+
 test('onboarding rejects malformed preference shapes and incomplete role details', () => {
   for (const changes of [{ full_name: {} }, { subjects: 'Maths' }, { learning_goals: [5] }, { study_routine: [] }, { education_stage: 'unsupported' }]) assert.throws(() => onboardingProfile({ ...setup, ...changes }), error => error.getStatus() === 400);
   assert.throws(() => onboardingProfile({ full_name: 'Adult', age_band: 'adult', identity: 'student', education_stage: 'school', board: 'State', medium: 'English', grade_level: 'Class 12' }), error => error.getStatus() === 400);
@@ -427,6 +520,46 @@ test('atomic rate budget and profile optimistic conflicts reject repeat abuse/ov
   await assert.rejects(service.updateProfile('fixture-adult', { onboarding_complete: true }), e => e.getStatus() === 400);
 });
 
+test('display-name drafts are private, versioned and applied once with the reviewed name revision', async () => {
+  const { service, rows, identity } = fixture();
+  const { uid } = identity;
+  const edit = (expectedRevision, payload) => ({
+    display_name_edit: { version: 1, commandId: randomUUID(), expectedRevision, payload },
+  });
+  const conflict = error => error.getStatus() === 409;
+  await service.signIn('fixture-token', metadata);
+  const initial = edit(0, { draft: { name: '  A changed name  ', baseRevision: 0 } });
+  await assert.rejects(service.saveDisplayNameEdit(uid, initial, 0), conflict);
+  await service.completeOnboarding(uid, setup);
+
+  const staged = await service.saveDisplayNameEdit(uid, initial, 0);
+  assert.equal(staged.full_name, setup.full_name);
+  assert.deepEqual(staged.display_name_draft, { revision: 1, value: initial.display_name_edit.payload.draft });
+  assert.deepEqual((await service.me(uid)).display_name_draft, staged.display_name_draft);
+  assert.deepEqual(await service.saveDisplayNameEdit(uid, initial, 0), staged);
+  const tampered = structuredClone(initial);
+  tampered.display_name_edit.payload.draft.name = 'Different payload';
+  await assert.rejects(service.saveDisplayNameEdit(uid, tampered, 0), conflict);
+  await assert.rejects(service.saveDisplayNameEdit(uid, edit(0, { draft: null }), 0), conflict);
+  await assert.rejects(service.saveDisplayNameEdit(uid, edit(1, { apply: true }), 1), error => error.getStatus() === 401);
+  await assert.rejects(service.saveDisplayNameEdit(uid, { ...edit(1, { apply: true }), full_name: 'Bypass' }, 0), error => error.getStatus() === 400);
+
+  // Earlier clients can still save the name. A draft against the earlier
+  // revision remains reviewable, including when the approved name returns.
+  await service.updateProfile(uid, { full_name: 'Updated elsewhere' }, 0);
+  await service.updateProfile(uid, { full_name: setup.full_name }, 0);
+  await assert.rejects(service.saveDisplayNameEdit(uid, edit(1, { apply: true }), 0), conflict);
+  const rebased = await service.saveDisplayNameEdit(uid, edit(1, { draft: { name: '  A changed name  ', baseRevision: 2 } }), 0);
+  assert.equal(rebased.display_name_draft.revision, 2);
+  const apply = edit(2, { apply: true });
+  const [saved, replay] = await Promise.all([service.saveDisplayNameEdit(uid, apply, 0), service.saveDisplayNameEdit(uid, apply, 0)]);
+  assert.deepEqual(saved, replay);
+  assert.equal(saved.full_name, 'A changed name');
+  assert.equal(saved.display_name_revision, 3);
+  assert.deepEqual(saved.display_name_draft, { revision: 3, value: null });
+  assert.equal(rows.get('visionary_accounts/' + uid).profile.full_name, saved.full_name);
+});
+
 test('HTTP boundary requires exact origin and CSRF, and issues HttpOnly bound cookies', async () => {
   const { Module } = req('@nestjs/common'), { NestFactory } = req('@nestjs/core');
   const cookieParser = req('cookie-parser');
@@ -539,7 +672,8 @@ test('product invitation HTTP acceptance rejects forged identity and passes only
     invitations: { accept: async (...args) => { accepted.push(args); return { id: 'fixture-invitation', workspaceId: 'fixture-workspace', membershipRole: 'MEMBER', replay: false }; } },
   };
   class TestModule {}
-  Module({ controllers: [ProductInvitationController], providers: [
+  const { FirebaseProductController } = req('./dist/src/auth/firebase-product/firebase-product.controller.js');
+  Module({ controllers: [ProductInvitationController, FirebaseProductController], providers: [
     { provide: FirebaseProductService, useValue: f.service },
     { provide: ConfigService, useValue: config },
     { provide: ProductInvitationService, useValue: product },
@@ -549,12 +683,18 @@ test('product invitation HTTP acceptance rejects forged identity and passes only
   await app.listen(0, '127.0.0.1');
   try {
     const csrf = 'b'.repeat(64);
-    const url = (await app.getUrl()) + '/account/invitations/';
+    const base = await app.getUrl();
+    const url = base + '/account/invitations/';
     const headers = {
       Origin: 'http://localhost:5173', 'X-CSRF-Token': csrf, 'X-Visionary-Account': f.identity.uid,
       Cookie: 'visionary-session=' + session.cookie + '; visionary-device=' + session.device + '; visionary-csrf=' + csrf,
       'Content-Type': 'application/json',
     };
+    const readFeatures = (extra = {}) => fetch(base + '/auth/me?passive=1&workspaceFeatures=1', { headers: { ...headers, ...extra } });
+    assert.equal((await readFeatures({ 'X-Visionary-Account': 'different' })).status, 409);
+    const disabledRead = await readFeatures();
+    assert.equal(disabledRead.headers.get('cache-control'), 'no-store');
+    assert.deepEqual((await disabledRead.json()).workspace_features, { accept_invitation: false });
     const call = (body, extra, route = 'accept') => fetch(url + route, { method: 'POST', headers: { ...headers, ...extra }, body: JSON.stringify(body) });
     const token = 'A'.repeat(43);
     assert.equal((await call({ token }, { 'X-CSRF-Token': 'wrong' })).status, 403);
@@ -579,6 +719,7 @@ test('product invitation HTTP acceptance rejects forged identity and passes only
     f.service.rateLimit = rateLimit;
     adult = false;
     assert.equal((await call({ token })).status, 403);
+    assert.equal((await (await readFeatures()).json()).workspace_features.accept_invitation, false);
     adult = true;
     assert.equal(providerCalls, 0);
     assert.deepEqual(accepted, []);
@@ -587,6 +728,7 @@ test('product invitation HTTP acceptance rejects forged identity and passes only
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await response.json(), { invitationId: 'fixture-invitation', workspaceId: 'fixture-workspace', role: 'MEMBER', replay: false });
     assert.deepEqual(accepted, [[f.identity.uid, token, 'verified-now@example.test']]);
+    assert.equal((await (await readFeatures()).json()).workspace_features.accept_invitation, true);
     const lookup = { workspaceId: 'fixture-workspace', email: ' Fixture@Example.test ' };
     assert.equal((await call({ ...lookup, uid: 'other' }, {}, 'pending')).status, 400);
     assert.equal((await call(lookup, { 'X-CSRF-Token': 'wrong' }, 'pending')).status, 403);

@@ -12,6 +12,21 @@ const attr = (node, name) => node.attributes.properties.find(p => ts.isJsxAttrib
 const parse = (file, text) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, /\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 const position = (sf, node) => { const p = sf.getLineAndCharacterOfPosition(node.getStart(sf)); return { line: p.line + 1, column: p.character + 1 }; };
 
+function moduleImport(node, sf) {
+  if (!ts.isCallExpression(node)) return;
+  if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+    const target = literal(node.arguments[0]);
+    if (!target) throw new Error(`Nonliteral dynamic import needs an explicit audit adapter: ${sf.fileName}`);
+    return target;
+  }
+  if (node.expression.getText(sf) !== 'import.meta.glob') return;
+  const target = literal(node.arguments[0]);
+  if (!/^\/src\/[\w/-]+\.[jt]sx?$/.test(target ?? '') || node.arguments.length !== 1) {
+    throw new Error(`Only an exact routed module can use the single-module glob adapter: ${sf.fileName}`);
+  }
+  return '@/' + target.slice(5).replace(/\.[jt]sx?$/, '');
+}
+
 export function typeValues(text, name) {
   const sf = parse('types.ts', text); let values;
   walk(sf, node => {
@@ -29,16 +44,13 @@ export function inspectSource(file, text) {
   if (sf.parseDiagnostics.length) throw new Error(`Cannot audit invalid syntax: ${file}`);
   walk(sf, node => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) imports.push(literal(node.moduleSpecifier));
-    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      const target = literal(node.arguments[0]);
-      if (!target) throw new Error(`Nonliteral dynamic import needs an explicit audit adapter: ${file}`);
-      imports.push(target);
-    }
+    const target = moduleImport(node, sf);
+    if (target) imports.push(target);
     if (!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) return;
     const tag = node.tagName.getText(sf), attributes = node.attributes.properties.filter(ts.isJsxAttribute);
     const events = attributes.filter(p => /^on[A-Z]/.test(p.name.getText(sf))).map(p => ({ event: p.name.getText(sf), expression: p.initializer?.getText(sf) || '' }));
     const role = literal(attr(node, 'role')?.initializer);
-    const implicit = /^(button|a|input|select|textarea|form|summary)$/.test(tag) || /(Button|Trigger|Item|Input|Select|Slider|Switch|Checkbox|Textarea|RadioGroup|Toggle|Link|NavLink)$/.test(tag);
+    const implicit = /^(button|a|input|select|textarea|form|summary|ProductAction)$/.test(tag) || /(Button|Trigger|Item|Input|Select|Slider|Switch|Checkbox|Textarea|RadioGroup|Toggle|Link|NavLink)$/.test(tag);
     const accessibleControl = /^(button|link|tab|menuitem|checkbox|switch|slider|combobox|textbox|radio)$/.test(role || '');
     if (!events.length && !implicit && !accessibleControl && !attr(node, 'contentEditable') && !(/^(audio|video)$/.test(tag) && attr(node, 'controls'))) return;
     const at = position(sf, node), destination = literal(attr(node, 'to')?.initializer) ?? literal(attr(node, 'href')?.initializer);
@@ -52,11 +64,17 @@ export function inspectSource(file, text) {
 }
 
 export function extractRoutes(text) {
-  const sf = parse('App.jsx', text), imports = new Map(), routes = [];
+  const sf = parse('App.jsx', text), imports = new Map(), redirects = new Map(), routes = [];
   walk(sf, n => {
     if (ts.isVariableDeclaration(n) && n.initializer) walk(n.initializer, c => {
-      if (ts.isCallExpression(c) && c.expression.kind === ts.SyntaxKind.ImportKeyword && literal(c.arguments[0])) imports.set(n.name.getText(sf), literal(c.arguments[0]));
+      const target = moduleImport(c, sf);
+      if (target) imports.set(n.name.getText(sf), target);
     });
+    if (ts.isFunctionDeclaration(n) && n.name && n.body?.statements.length === 1) {
+      const statement = n.body.statements[0];
+      const result = ts.isReturnStatement(statement) && statement.expression && opening(statement.expression);
+      if (result?.tagName?.getText(sf) === 'Navigate') redirects.set(n.name.text, result);
+    }
     if (ts.isImportDeclaration(n) && n.importClause?.name) imports.set(n.importClause.name.text, literal(n.moduleSpecifier));
   });
   const values = node => {
@@ -78,8 +96,15 @@ export function extractRoutes(text) {
   walk(sf, n => {
     if (!ts.isJsxOpeningElement(n) && !ts.isJsxSelfClosingElement(n) || n.tagName.getText(sf) !== 'Route') return;
     if (!attr(n, 'path') && !attr(n, 'index')) return;
-    const expression = attr(n, 'element')?.initializer?.expression;
-    const element = expression && opening(expression), component = element?.tagName.getText(sf);
+    // The element attribute may be a DEV-conditional ternary (FHE-20 route-table
+    // split): the production build renders null and the shell intercepts by
+    // pathname, so the reviewed component is the whenTrue branch.
+    const initializer = attr(n, 'element')?.initializer;
+    const inner = initializer && ts.isJsxExpression(initializer) ? initializer.expression : initializer;
+    const elementNode = inner && ts.isConditionalExpression(inner) ? inner.whenTrue : inner;
+    const routed = elementNode && opening(elementNode);
+    const element = redirects.get(routed?.tagName.getText(sf)) ?? routed;
+    const component = element?.tagName.getText(sf);
     if (!component) throw new Error('Route element requires explicit review');
     const parentSegments = [];
     for (let a = n.parent; a; a = a.parent) if (ts.isJsxElement(a) && a.openingElement !== n && a.openingElement.tagName.getText(sf) === 'Route') {
@@ -89,9 +114,21 @@ export function extractRoutes(text) {
       const full = value.startsWith('/') ? value : [...parentSegments, value].filter(Boolean).join('/');
       const route = full === '*' ? '*' : ('/' + full).replace(/\/+/g, '/').replace(/\/$/, '') || '/';
       const index = !!attr(n, 'index');
+      // A route declared behind `import.meta.env.DEV && …` (directly or through
+      // a mapped block) never mounts in the optimized production build: the
+      // static DEV replacement drops the branch before any element renders.
+      let devGated = false;
+      for (let a = n.parent; a && !devGated; a = a.parent) {
+        if (ts.isBinaryExpression(a) && a.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && a.left.getText(sf) === 'import.meta.env.DEV') devGated = true;
+      }
+      const to = component === 'Navigate' ? attr(element, 'to')?.initializer : null;
+      const call = to && ts.isJsxExpression(to) ? to.expression : null;
+      // authLink retains the literal route and appends the validated workspace handoff.
+      const redirect = call && ts.isCallExpression(call) && call.expression.getText(sf) === 'authLink'
+        ? literal(call.arguments[0]) : literal(to);
       routes.push({ id: `${route}${index ? '#index' : ''}`, path: route, index, component,
-        componentImport: imports.get(component) ?? null, redirect: component === 'Navigate' ? literal(attr(element, 'to')?.initializer) : null,
-        environment: component === 'DemoPreview' ? 'development-only' : 'production-source', ...position(sf, n) });
+        componentImport: imports.get(component) ?? null, redirect: component === 'Navigate' ? redirect : null,
+        environment: devGated || component === 'DemoPreview' ? 'development-only' : 'production-source', ...position(sf, n) });
     }
   });
   if (new Set(routes.map(r => r.id)).size !== routes.length) throw new Error('Duplicate route identity');
@@ -126,6 +163,49 @@ export function inspectControllers(moduleText, read) {
   return endpoints.sort((a, b) => `${a.path} ${a.method}`.localeCompare(`${b.path} ${b.method}`));
 }
 
+export function inspectServiceAttached(file, text) {
+  const sf = parse(file, text), endpoints = [];
+  let installed = false;
+  walk(sf, node => {
+    if (!ts.isFunctionDeclaration(node) || node.name?.text !== 'installMeetingsSignaling' || !node.body) return;
+    installed = true;
+    const constants = new Map();
+    walk(node.body, child => {
+      if (ts.isVariableDeclaration(child) && ts.isIdentifier(child.name) && child.initializer && ts.isStringLiteralLike(child.initializer)) constants.set(child.name.text, child.initializer.text);
+    });
+    const resolve = expression => {
+      if (ts.isStringLiteralLike(expression)) return expression.text;
+      if (ts.isParenthesizedExpression(expression)) return resolve(expression.expression);
+      if (ts.isIdentifier(expression)) return constants.get(expression.text);
+      if (ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+        const left = resolve(expression.left), right = resolve(expression.right);
+        return left !== undefined && right !== undefined ? left + right : undefined;
+      }
+      return undefined;
+    };
+    walk(node.body, child => {
+      if (!ts.isCallExpression(child) || !ts.isPropertyAccessExpression(child.expression)) return;
+      const receiver = child.expression.expression.getText(sf);
+      const verb = child.expression.name.text.toUpperCase();
+      if (receiver !== 'app' || !['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(verb)) return;
+      const route = resolve(child.arguments[0]);
+      if (!route?.startsWith('/api/')) throw new Error(`Unresolved service-attached endpoint: ${file}`);
+      let handler = 'attached';
+      let found;
+      const callback = child.arguments[1];
+      if (callback) walk(callback, inner => {
+        if (found || !ts.isCallExpression(inner) || !ts.isPropertyAccessExpression(inner.expression)) return;
+        const service = inner.expression.expression.getText(sf), name = inner.expression.name.text;
+        if ((service === 'meetings' || service === 'signaling') && /^[A-Za-z]\w*$/.test(name)) found = name;
+      });
+      if (found) handler = found;
+      endpoints.push({ method: verb, path: route, controller: 'WorkspaceMeetingsService', handler, file, ...position(sf, child) });
+    });
+  });
+  if (!installed) throw new Error(`Unresolved service-attached installer: ${file}`);
+  return endpoints;
+}
+
 export function collectSurface(root) {
   const files = new Map();
   const visit = dir => { for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -135,7 +215,8 @@ export function collectSurface(root) {
   visit('frontend/src');
   const resolve = (from, specifier) => {
     if (!specifier.startsWith('.') && !specifier.startsWith('@/')) return null;
-    const base = normalize(specifier.startsWith('@/') ? 'frontend/src/' + specifier.slice(2) : path.posix.join(path.posix.dirname(from), specifier));
+    const local = specifier.replace(/\?url(?:&no-inline)?$/, '');
+    const base = normalize(local.startsWith('@/') ? 'frontend/src/' + local.slice(2) : path.posix.join(path.posix.dirname(from), local));
     const target = [base, ...['.js', '.jsx', '.ts', '.tsx', '/index.js', '/index.jsx', '/index.ts'].map(ext => base + ext)].find(p => files.has(p));
     if (!target && !/\.(css|json|svg|png|jpe?g|webp|avif|gif|woff2?|mp4)$/.test(base)) throw new Error(`Unresolved local source import ${from} → ${specifier}`);
     return target ?? null;
@@ -154,10 +235,17 @@ export function collectSurface(root) {
     route.sourceFiles = closure(seeds);
   }
   const modulePath = 'backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts';
-  const endpoints = inspectControllers(fs.readFileSync(path.join(root, modulePath), 'utf8'), specifier => {
+  const moduleText = fs.readFileSync(path.join(root, modulePath), 'utf8');
+  const controllerEndpoints = inspectControllers(moduleText, specifier => {
     const file = normalize(path.posix.join(path.posix.dirname(modulePath), specifier + '.ts'));
     return { file, text: fs.readFileSync(path.join(root, file), 'utf8') };
   });
+  const serviceAttached = [];
+  if (/\bWorkspaceMeetingsService\b/.test(moduleText)) {
+    const file = 'backend/upstream/backend/src/workspace-apps/workspace-meetings.signaling.ts';
+    serviceAttached.push(...inspectServiceAttached(file, fs.readFileSync(path.join(root, file), 'utf8')));
+  }
+  const endpoints = [...controllerEndpoints, ...serviceAttached].sort((a, b) => `${a.path} ${a.method}`.localeCompare(`${b.path} ${b.method}`));
   const controls = [...files.values()].flatMap(f => f.controls).map(c => ({ ...c, routeIds: routes.filter(r => r.sourceFiles.includes(c.file) || c.file === 'frontend/src/App.jsx').map(r => r.id) }));
   const entrypoint = 'backend/upstream/backend/src/main-auth.ts';
   if (!/NestFactory\.create\(FirebaseProductModule/.test(fs.readFileSync(path.join(root, entrypoint), 'utf8'))) throw new Error('Selected backend entrypoint changed; review the audit adapter.');
@@ -165,7 +253,7 @@ export function collectSurface(root) {
   const backendFiles = [...new Set([entrypoint, modulePath, ...endpoints.map(e => e.file)])].sort();
   const dimensions = { roles: typeValues(read('frontend/src/domain/workspace.ts'), 'Role'),
     interfaceLocales: typeValues(read('frontend/src/domain/workspace.ts'), 'Locale'),
-    presentationStages: typeValues(read('frontend/src/services/stagePresentation.ts'), 'LearningStage') };
+    presentationStages: typeValues(read('frontend/src/lib/stageProfile.ts'), 'LearningStage') };
   const languageConfig = parse('languages.jsx', read('frontend/src/components/onboarding/stepConfigs.jsx'));
   walk(languageConfig, n => {
     if (!ts.isVariableDeclaration(n) || n.name.getText(languageConfig) !== 'LANGUAGES') return;

@@ -1,0 +1,537 @@
+{
+  "schemaVersion": 1,
+  "releases": [
+    {
+      "id": "cisce-class9-2027-en-r2",
+      "kind": "school",
+      "board": "CISCE",
+      "state": null,
+      "classLevel": "Class 9",
+      "exam": null,
+      "academicYear": "2027 examination",
+      "revision": 2,
+      "medium": "en",
+      "status": "published",
+      "current": true,
+      "subjects": [
+        {
+          "id": "mathematics",
+          "name": "Mathematics",
+          "sortOrder": 1,
+          "source": {
+            "provider": "CISCE",
+            "officialUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+            "kind": "syllabus",
+            "version": "ICSE Year 2027 · February 2025",
+            "verifiedOn": "2026-12-02",
+            "sha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+            "medium": "en"
+          },
+          "books": [
+            {
+              "id": "mathematics-class9-2027",
+              "title": "Mathematics (51) · Class IX · ICSE Year 2027",
+              "sortOrder": 1,
+              "chapters": [
+                {
+                  "id": "class9-pure-arithmetic",
+                  "title": "Pure Arithmetic",
+                  "sortOrder": 1,
+                  "sourceSection": "Class IX · 1",
+                  "topics": [
+                    {
+                      "id": "class9-1-1-rational-and-irrational-numbers",
+                      "title": "Rational and Irrational Numbers",
+                      "pointNumber": "1.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class9-commercial-mathematics",
+                  "title": "Commercial Mathematics",
+                  "sortOrder": 2,
+                  "sourceSection": "Class IX · 2",
+                  "topics": [
+                    {
+                      "id": "class9-2-1-compound-interest",
+                      "title": "Compound Interest",
+                      "pointNumber": "2.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class9-algebra",
+                  "title": "Algebra",
+                  "sortOrder": 3,
+                  "sourceSection": "Class IX · 3",
+                  "topics": [
+                    {
+                      "id": "class9-3-1-expansions",
+                      "title": "Expansions",
+                      "pointNumber": "3.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-3-2-factorisation",
+                      "title": "Factorisation",
+                      "pointNumber": "3.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-3-3-simultaneous-linear-equations-in-two-variables",
+                      "title": "Simultaneous Linear Equations in Two Variables",
+                      "pointNumber": "3.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-3-4-indices-exponents",
+                      "title": "Indices/Exponents",
+                      "pointNumber": "3.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-3-5-logarithms",
+                      "title": "Logarithms",
+                      "pointNumber": "3.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class9-geometry",
+                  "title": "Geometry",
+                  "sortOrder": 4,
+                  "sourceSection": "Class IX · 4",
+                  "topics": [
+                    {
+                      "id": "class9-4-1-triangles",
+                      "title": "Triangles",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-4-2-rectilinear-figures",
+                      "title": "Rectilinear Figures",
+                      "pointNumber": "4.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-4-3-circle",
+                      "title": "Circle",
+                      "pointNumber": "4.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class9-statistics",
+                  "title": "Statistics",
+                  "sortOrder": 5,
+                  "sourceSection": "Class IX · 5",
+                  "topics": [
+                    {
+                      "id": "class9-5-1-raw-arrayed-and-grouped-data",
+                      "title": "Understanding and Recognition of Raw, Arrayed and Grouped Data",
+                      "pointNumber": "5.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-5-2-tabulation-using-tally-marks",
+                      "title": "Tabulation of Raw Data Using Tally-Marks",
+                      "pointNumber": "5.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-5-3-discrete-and-continuous-variables",
+                      "title": "Understanding and Recognition of Discrete and Continuous Variables",
+                      "pointNumber": "5.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-5-4-mean-median-of-ungrouped-data",
+                      "title": "Mean, Median of Ungrouped Data",
+                      "pointNumber": "5.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-5-5-grouped-data-class-intervals-and-frequency",
+                      "title": "Class Intervals, Class Boundaries and Limits, Frequency, Frequency Table, Class Size for Grouped Data",
+                      "pointNumber": "5.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-5-6-grouped-frequency-distributions",
+                      "title": "Grouped Frequency Distributions: The Need to and How to Convert Discontinuous Intervals to Continuous Intervals",
+                      "pointNumber": "5.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-5-7-drawing-a-frequency-polygon",
+                      "title": "Drawing a Frequency Polygon",
+                      "pointNumber": "5.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class9-mensuration",
+                  "title": "Mensuration",
+                  "sortOrder": 6,
+                  "sourceSection": "Class IX · 6",
+                  "topics": [
+                    {
+                      "id": "class9-6-1-area-and-perimeter-of-triangles-and-quadrilaterals",
+                      "title": "Area and Perimeter of Triangle (Including Heron’s Formula), All Types of Quadrilaterals",
+                      "pointNumber": "6.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-6-2-circle-area-and-circumference",
+                      "title": "Circle: Area and Circumference",
+                      "pointNumber": "6.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-6-3-surface-area-and-volume-of-cube-and-cuboid",
+                      "title": "Surface Area and Volume of 3-D Solids: Cube and Cuboid",
+                      "pointNumber": "6.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class9-trigonometry",
+                  "title": "Trigonometry",
+                  "sortOrder": 7,
+                  "sourceSection": "Class IX · 7",
+                  "topics": [
+                    {
+                      "id": "class9-7-1-trigonometric-ratios",
+                      "title": "Trigonometric Ratios: Sine, Cosine, Tangent of an Angle and Their Reciprocals",
+                      "pointNumber": "7.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-7-2-trigonometric-ratios-of-standard-angles",
+                      "title": "Trigonometric Ratios of Standard Angles – 0, 30, 45, 60, 90 Degrees",
+                      "pointNumber": "7.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-7-3-simple-2-d-problems",
+                      "title": "Simple 2-D Problems Involving One Right-Angled Triangle",
+                      "pointNumber": "7.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-7-4-trigonometric-ratios-of-complementary-angles",
+                      "title": "Trigonometric Ratios of Complementary Angles and Their Direct Application",
+                      "pointNumber": "7.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class9-coordinate-geometry",
+                  "title": "Coordinate Geometry",
+                  "sortOrder": 8,
+                  "sourceSection": "Class IX · 8",
+                  "topics": [
+                    {
+                      "id": "class9-8-1-dependent-and-independent-variables",
+                      "title": "Dependent and Independent Variables",
+                      "pointNumber": "8.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-8-2-ordered-pairs-and-cartesian-plane",
+                      "title": "Ordered Pairs, Coordinates of Points and Plotting Them in the Cartesian Plane",
+                      "pointNumber": "8.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-8-3-simultaneous-linear-equations-graphically",
+                      "title": "Solution of Simultaneous Linear Equations Graphically",
+                      "pointNumber": "8.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class9-8-4-distance-formula",
+                      "title": "Distance Formula",
+                      "pointNumber": "8.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cisce-class10-2027-en-r2",
+      "kind": "school",
+      "board": "CISCE",
+      "state": null,
+      "classLevel": "Class 10",
+      "exam": null,
+      "academicYear": "2027 examination",
+      "revision": 2,
+      "medium": "en",
+      "status": "published",
+      "current": true,
+      "subjects": [
+        {
+          "id": "mathematics",
+          "name": "Mathematics",
+          "sortOrder": 1,
+          "source": {
+            "provider": "CISCE",
+            "officialUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+            "kind": "syllabus",
+            "version": "ICSE Year 2027 · February 2025",
+            "verifiedOn": "2026-12-02",
+            "sha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+            "medium": "en"
+          },
+          "books": [
+            {
+              "id": "mathematics-class10-2027",
+              "title": "Mathematics (51) · Class X · ICSE Year 2027",
+              "sortOrder": 1,
+              "chapters": [
+                {
+                  "id": "class10-commercial-mathematics",
+                  "title": "Commercial Mathematics",
+                  "sortOrder": 1,
+                  "sourceSection": "Class X · 1",
+                  "topics": [
+                    {
+                      "id": "class10-1-1-goods-and-services-tax-gst",
+                      "title": "Goods and Services Tax (GST)",
+                      "pointNumber": "1.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-1-2-banking",
+                      "title": "Banking",
+                      "pointNumber": "1.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-1-3-shares-and-dividends",
+                      "title": "Shares and Dividends",
+                      "pointNumber": "1.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class10-algebra",
+                  "title": "Algebra",
+                  "sortOrder": 2,
+                  "sourceSection": "Class X · 2",
+                  "topics": [
+                    {
+                      "id": "class10-2-1-linear-inequations",
+                      "title": "Linear Inequations",
+                      "pointNumber": "2.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-2-2-quadratic-equations-in-one-variable",
+                      "title": "Quadratic Equations in One Variable",
+                      "pointNumber": "2.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-2-3-ratio-and-proportion",
+                      "title": "Ratio and Proportion",
+                      "pointNumber": "2.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-2-4-factorisation-of-polynomials",
+                      "title": "Factorisation of Polynomials",
+                      "pointNumber": "2.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-2-5-matrices",
+                      "title": "Matrices",
+                      "pointNumber": "2.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-2-6-arithmetic-and-geometric-progression",
+                      "title": "Arithmetic and Geometric Progression",
+                      "pointNumber": "2.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-2-7-co-ordinate-geometry",
+                      "title": "Co-ordinate Geometry",
+                      "pointNumber": "2.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class10-geometry",
+                  "title": "Geometry",
+                  "sortOrder": 3,
+                  "sourceSection": "Class X · 3",
+                  "topics": [
+                    {
+                      "id": "class10-3-1-similarity",
+                      "title": "Similarity",
+                      "pointNumber": "3.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-3-2-loci",
+                      "title": "Loci",
+                      "pointNumber": "3.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-3-3-circles",
+                      "title": "Circles",
+                      "pointNumber": "3.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-3-4-constructions",
+                      "title": "Constructions",
+                      "pointNumber": "3.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class10-mensuration",
+                  "title": "Mensuration",
+                  "sortOrder": 4,
+                  "sourceSection": "Class X · 4",
+                  "topics": [
+                    {
+                      "id": "class10-4-1-area-and-volume-of-solids",
+                      "title": "Area and Volume of Solids – Cylinder, Cone and Sphere",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class10-trigonometry",
+                  "title": "Trigonometry",
+                  "sortOrder": 5,
+                  "sourceSection": "Class X · 5",
+                  "topics": [
+                    {
+                      "id": "class10-5-1-using-trigonometric-identities",
+                      "title": "Using Identities to Solve/Prove Simple Algebraic Trigonometric Expressions",
+                      "pointNumber": "5.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-5-2-heights-and-distances",
+                      "title": "Heights and Distances",
+                      "pointNumber": "5.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class10-statistics",
+                  "title": "Statistics",
+                  "sortOrder": 6,
+                  "sourceSection": "Class X · 6",
+                  "topics": [
+                    {
+                      "id": "class10-6-1-measures-of-central-tendency",
+                      "title": "Computation of Measures of Central Tendency",
+                      "pointNumber": "6.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "class10-6-2-histograms-and-less-than-ogive",
+                      "title": "Graphical Representation: Histograms and Less than Ogive",
+                      "pointNumber": "6.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "class10-probability",
+                  "title": "Probability",
+                  "sortOrder": 7,
+                  "sourceSection": "Class X · 7",
+                  "topics": [
+                    {
+                      "id": "class10-7-1-random-experiments-sample-space-and-events",
+                      "title": "Random Experiments, Sample Space, Events, Definition of Probability, Simple Problems on Single Events",
+                      "pointNumber": "7.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

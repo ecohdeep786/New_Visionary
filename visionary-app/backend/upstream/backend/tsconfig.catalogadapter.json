@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": ".",
+    "noEmit": false,
+    "declaration": false,
+    "sourceMap": false,
+    "incremental": false,
+    "strictNullChecks": true,
+    "noImplicitAny": true
+  },
+  "include": ["src/catalogadapter/**/*.ts"]
+}

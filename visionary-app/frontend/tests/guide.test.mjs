@@ -1,6 +1,6 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import * as service from '../src/services/workspaceService.ts';
+import * as service from '../legacy/services/workspaceService.ts';
 import {getJourney,listJourneys} from '../src/services/journeys.ts';
 import {previewPolicy} from '../src/api/previewPermissions.js';
 

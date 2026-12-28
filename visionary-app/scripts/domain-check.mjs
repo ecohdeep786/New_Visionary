@@ -18,12 +18,21 @@ run([cli, 'validate'], backend);
 run([cli, 'generate'], backend);
 run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.workspace.json'], backend);
 run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.data.json'], backend);
+// SQL contracts import production readiness and the runtime services on clean checkouts.
+run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.product.json'], backend);
 run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.invitations.json'], backend);
+run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/data-content/content.test.mjs')]);
+run([join(root, 'scripts/ingestion-check.mjs')]);
+run([join(root, 'scripts/publication-check.mjs')]);
+run([join(root, 'scripts/catalogadapter-check.mjs')]);
 run([join(root, 'scripts/domain-ddl.mjs')]);
 const tests = readdirSync(join(root, 'backend/tests/contracts/data-01')).filter((f) => f.endsWith('.test.mjs'));
 run(['--test', '--test-reporter=tap', ...tests.map((f) => join(root, 'backend/tests/contracts/data-01', f))]);
 const migrationTests = readdirSync(join(root, 'backend/tests/contracts/data-02')).filter((f) => f.endsWith('.test.mjs'));
-run(['--test', '--test-reporter=tap', ...migrationTests.map((f) => join(root, 'backend/tests/contracts/data-02', f))]);
+// Each file can replay the whole migration chain against the same PostgreSQL server.
+// Bound file-level concurrency without changing the transaction budgets or race tests.
+run(['--test', '--test-concurrency=2', '--test-reporter=tap', ...migrationTests.map((f) => join(root, 'backend/tests/contracts/data-02', f)),
+  join(root, 'backend/tests/contracts/learning/personal-curriculum.migration.test.mjs')]);
 run([join(root, 'scripts/provision-check.mjs')]);
 const invitationTests = readdirSync(join(root, 'backend/tests/contracts/data-04')).filter(f => f.endsWith('.test.mjs'));
 run(['--test', '--test-reporter=tap', ...invitationTests.map(f => join(root, 'backend/tests/contracts/data-04', f))]);
@@ -31,7 +40,9 @@ run(['--test', '--test-reporter=tap', ...invitationTests.map(f => join(root, 'ba
 run([join(root, 'scripts/privacycore-check.mjs')]);
 run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/data-05/consent.test.mjs')]);
 
-run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/data-files/download.test.mjs'), join(root, 'backend/tests/contracts/data-files/download.sql.test.mjs')]);
+run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/data-files/download.test.mjs'),
+  join(root, 'backend/tests/contracts/data-files/download.sql.test.mjs'), join(root, 'backend/tests/contracts/data-files/upload.test.mjs'),
+  join(root, 'backend/tests/contracts/data-files/manifest.test.mjs'), join(root, 'backend/tests/contracts/data-files/cloud-inspection.test.mjs')]);
 
 run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/data-06/workspace-commands.sql.test.mjs')]);
 const overviewTests = readdirSync(join(root, 'backend/tests/contracts/data-07')).filter(f => f.endsWith('.test.mjs'));
@@ -41,3 +52,12 @@ run(['--test', '--test-reporter=tap', ...concurrencyTests.map(f => join(root, 'b
 
 const admissionTests = readdirSync(join(root, 'backend/tests/contracts/data-09')).filter(f => f.endsWith('.test.mjs'));
 run(['--test', '--test-reporter=tap', ...admissionTests.map(f => join(root, 'backend/tests/contracts/data-09', f))]);
+
+run(['--test', '--test-reporter=tap',
+  join(root, 'backend/tests/contracts/data-jobs/outbox.test.mjs'),
+  join(root, 'backend/tests/contracts/data-jobs/outbox.sql.test.mjs'),
+  join(root, 'backend/tests/contracts/data-jobs/jobs.test.mjs'),
+  join(root, 'backend/tests/contracts/data-jobs/jobs.sql.test.mjs'),
+  join(root, 'backend/tests/contracts/data-jobs/admission.test.mjs'),
+]);
+run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/projects/private-projects.test.mjs')]);

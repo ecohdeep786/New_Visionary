@@ -1,0 +1,48 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index f61491bcf..5e58b7552 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -462,6 +462,7 @@ enum JobStatus {
+ /// session — the single join key to Firestore accounts. SQL stores no password
+ /// hashes, payment secrets, or billing authority.
+ model Person {
++  earlierClassroomSubmissions EarlierClassroomSubmission[]
+   curriculumDrafts CurriculumDraft[]
+   resources Resource[]
+   requestedOrganizationSeats BillingSeatRequest[]
+@@ -507,6 +508,7 @@ model Person {
+ /// A workspace owned by one UID and shared with members via memberships.
+ /// The owning UID is authoritative; memberships carry per-member roles/purposes.
+ model Workspace {
++  earlierClassroomSubmissions EarlierClassroomSubmission[]
+   curriculumDrafts CurriculumDraft[]
+   resources Resource[]
+   planDeferrals PlanDeferral[]
+@@ -2051,6 +2053,27 @@ model ClassroomResponseDraft {
+   @@map("classwork_response_drafts")
+ }
+ 
++model EarlierClassroomSubmission {
++  id                String    @id @db.Uuid
++  uid               String
++  workspaceId       String    @map("workspace_id")
++  sourceId          String    @map("source_id") @db.Uuid
++  classroomId       String    @map("classroom_id") @db.Uuid
++  assignmentId      String    @map("assignment_id") @db.Uuid
++  assignmentVersion Int       @map("assignment_version")
++  title             String
++  fingerprint       String
++  snapshot          Json
++  importedAt        DateTime  @default(dbgenerated("clock_timestamp()")) @map("imported_at") @db.Timestamptz(6)
++  confirmedAt       DateTime? @map("confirmed_at") @db.Timestamptz(6)
++  person            Person    @relation(fields: [uid], references: [uid], onDelete: Cascade)
++  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++  @@unique([uid, workspaceId, sourceId], map: "earlier_classroom_submissions_source_key")
++  @@unique([uid, workspaceId, assignmentId], map: "earlier_classroom_submissions_assignment_key")
++  @@index([uid, workspaceId, importedAt(sort: Desc), id(sort: Desc)], map: "earlier_classroom_submissions_owner_idx")
++  @@map("earlier_classroom_submissions")
++}
++
+ model ClassworkStudy {
+   submissionId      String @map("submission_id") @db.Uuid
+   assignmentId      String @map("assignment_id") @db.Uuid

@@ -40,11 +40,14 @@ const req = createRequire(resolve(backendRoot, 'package.json'));
 const { DownloadGateway, ExportService, DownloadPolicyError } = req('./dist/src/file/download.service.js');
 const { InMemoryDownloadStore } = req('./dist/src/file/download-store.js');
 
+const withExportAccess = async (_uid, files, commit) => commit(files.map(file => 'permission-' + file.objectId));
+
 /** In-memory resolver: only generations published as READY by the owner are deliverable. */
 function makeResolver(ready = new Map()) {
   const objects = ready;
   return {
     objects,
+    withExportAccess,
     requireReady: async (ownerUid, objectId, generation) => {
       const key = `${objectId}#${generation}`;
       const obj = objects.get(key);
@@ -233,7 +236,7 @@ test('exports enforce object and aggregate byte bounds before creation or delive
   const store=new InMemoryDownloadStore();
   const policy={...req('./dist/src/file/download-types.js').DEFAULT_DOWNLOAD_POLICY,maxDeliverableBytes:4};
   let resolves=0,delivered=0;
-  const resolver={async requireReady(ownerUid,objectId,generation){
+  const resolver={withExportAccess,async requireReady(ownerUid,objectId,generation){
     resolves++;
     const size=Number(objectId.slice(-1));
     return {objectId,generation,digest:'a'.repeat(64),size,type:'application/octet-stream',bytes:new Uint8Array(size)};
@@ -256,7 +259,7 @@ test('exports enforce object and aggregate byte bounds before creation or delive
 
 test('changed resolver sizes cannot escape pinned export bounds in buffered or callback reads',async()=>{
   const store=new InMemoryDownloadStore();let changed=false,delivered=0;
-  const resolver={async requireReady(ownerUid,objectId,generation){
+  const resolver={withExportAccess,async requireReady(ownerUid,objectId,generation){
     const size=changed?8:4;
     return {objectId,generation,digest:'b'.repeat(64),size,type:'application/octet-stream',bytes:new Uint8Array(size)};
   }};

@@ -13,8 +13,8 @@ const code = expected => e => e.code === expected;
 let env, service, target;
 before(async () => {
   env = await stagingDatabase();
-  assert.deepEqual(registry().map(m => m.version), [1, 2, 3, 4, 5, 6]);
-  assert.equal((await new MigrationRunner(env.store(), registry()).applyAll()).applied, 6);
+  const migrations = registry();
+  assert.equal((await new MigrationRunner(env.store(), migrations).applyAll()).applied, migrations.length);
   await env.grantRuntime();
   target = { role: env.runtimeRole, schema: env.schema, database: new URL(env.config.runtimeUrl).pathname.slice(1) };
   service = new InvitationService(new PostgresInvitationStore(env.runtime, target));
@@ -72,6 +72,22 @@ test('two concurrent reissues have exactly one pending winner and retain closed 
   assert.equal(result.filter(r => r.status === 'rejected' && r.reason.code === 'conflict').length, 1);
   const saved = await rows(x); assert.equal(saved.length, 2);
   assert.equal(saved.filter(r => r.status === 'REVOKED').length, 1); assert.equal(saved.filter(r => r.status === 'PENDING').length, 1);
+});
+test('a pending invitation issued before removal cannot restore the revoked membership', async () => {
+  const x = await setup(), old = await issue(x);
+  const pending = await env.db.invitation.findUniqueOrThrow({ where: { id: old.invitationId } });
+  // The removal writer stores the database's local wall time in a timestamp
+  // column. Keep the exact issue instant, even when PostgreSQL runs outside UTC.
+  await env.db.$executeRaw`INSERT INTO audit_events
+    (id, uid, "actorUid", "workspaceId", operation, "actorType", "resourceType", "resourceId", outcome, "createdAt")
+    VALUES (${randomUUID()}, ${x.user}, ${x.owner}, ${x.ws}, 'workspace.membership.revoked',
+      'user', 'membership', ${randomUUID()}, 'SUCCESS', ${pending.issuedAt.toISOString()}::timestamptz::timestamp)`;
+  await assert.rejects(service.accept(x.user, old.token, 'repeat@example.invalid'), code('revoked'));
+  assert.equal(await membership(x), null);
+  await service.revoke(x.owner, old.invitationId);
+  const next = await issue(x);
+  await service.accept(x.user, next.token, 'repeat@example.invalid');
+  assert.equal((await membership(x)).role, 'MEMBER');
 });
 test('physical partial uniqueness rejects a second active delivery across PENDING and ISSUED', async () => {
   const x = await setup(), old = await issue(x);

@@ -46,15 +46,17 @@ export function assessTeachingCheckCommand(body: unknown) {
   const invalid = () => { throw new BadRequestException('Assess a current check with one available answer from this workspace and source revision.'); };
   if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid();
   const value = body as Record<string, unknown>;
-  if (Object.keys(value).some(key => !['version', 'commandId', 'expectedRevision', 'workspaceId', 'sourceVersion', 'criteriaVersion', 'checkId', 'selection'].includes(key)) ||
+  if (Object.keys(value).some(key => !['version', 'commandId', 'expectedRevision', 'expectedResumeRevision', 'workspaceId', 'sourceVersion', 'criteriaVersion', 'checkId', 'selection'].includes(key)) ||
     value.version !== 1 || typeof value.commandId !== 'string' || !learningId.test(value.commandId) ||
     !bounded(value.expectedRevision, 0, Number.MAX_SAFE_INTEGER) ||
+    value.expectedResumeRevision !== undefined && !bounded(value.expectedResumeRevision, 1, Number.MAX_SAFE_INTEGER - 1) ||
     !reference(value.workspaceId) || !reference(value.sourceVersion) || !reference(value.criteriaVersion) ||
     !reference(value.checkId) || !bounded(value.selection, 0, 7))
     return invalid();
   return { version: 1, commandId: value.commandId, expectedRevision: value.expectedRevision,
     workspaceId: value.workspaceId, sourceVersion: value.sourceVersion, criteriaVersion: value.criteriaVersion,
-    checkId: value.checkId, selection: value.selection };
+    checkId: value.checkId, selection: value.selection,
+    ...(typeof value.expectedResumeRevision === 'number' && { expectedResumeRevision: value.expectedResumeRevision }) };
 }
 
 export function cancelLearningSessionCommand(body: unknown) {

@@ -1,13 +1,13 @@
 import {connectedContext} from './fixtures/connectedContext.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import * as pipeline from '../src/services/learningPipelineService.ts';
-import { getDailyPlan, configureDailyPlanClock, deferPlanStep } from '../src/services/dailyPlanService.ts';
-import { getHome } from '../src/services/homeService.ts';
-import { configureMentorClock } from '../src/services/mentorStateService.ts';
-import { SAMPLE_SELECTION } from '../src/services/contentRepository.ts';
-import { seedConnectedFixtures } from '../src/api/demoFixtures.js';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import * as pipeline from '../legacy/services/learningPipelineService.ts';
+import { getDailyPlan, configureDailyPlanClock, deferPlanStep } from '../legacy/services/dailyPlanService.ts';
+import { getHome } from '../legacy/services/homeService.ts';
+import { configureMentorClock } from '../legacy/services/mentorStateService.ts';
+import { SAMPLE_SELECTION } from '../legacy/services/contentRepository.ts';
+import { seedConnectedFixtures } from './fixtures/demoFixtures.js';
 
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) };
@@ -51,7 +51,7 @@ test('the daily plan sequences classwork and the open unit from real evidence wi
  assert.equal(plan.steps.every(step => step.reason && step.source), true);
 });
 
-test('a due review appears once its unit is finished and keeps an honest, evidence-backed wording', async () => {
+test('an unverified preview unit does not create a trusted due-review step', async () => {
  const request = ctx('adult');
  const unit = await runSampleUnit(request);
  let practiced = await pipeline.nextLearningQuestion(request, unit.id);
@@ -61,10 +61,8 @@ test('a due review appears once its unit is finished and keeps an honest, eviden
  pipeline.recordProjectSave(request, workspace.snapshot(request).artifacts[0]);
  moveTo('2026-10-01T12:00:00Z');
  const plan = getDailyPlan(request);
- assert.deepEqual(plan.steps.map(step => step.kind), ['review']);
- assert.equal(plan.steps[0].title, `Review: ${unit.title}`);
- assert.match(plan.steps[0].detail, /not a claim about your ability/);
- assert.equal(plan.steps[0].action.path, '/dashboard/practice');
+ assert.deepEqual(plan.steps, []);
+ assert.equal(pipeline.getLearningReviewQueue(request)[0].dueAt, undefined);
 });
 
 test('work verified earlier today closes the day instead of reopening it', async () => {

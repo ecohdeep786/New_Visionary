@@ -1,5 +1,6 @@
 import { Injectable, ConflictException, NotFoundException, ForbiddenException, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { activeDeliveryGrant } from '../consent/delivery-grant';
 import { PrismaService } from '../prisma/prisma.service';
 import { createHash } from 'node:crypto';
 import { CONSENT_PURPOSES, MAX_CONSENT_EXPIRY_SECONDS, isConsentVersion, type ConsentPurpose } from '../consent/consent-types';
@@ -29,7 +30,10 @@ export class WorkspaceRepository {
   }
 
   private async assertConsentRuntime(tx: Store) {
-    if (!this.consentRuntime) return;
+    if (this.consentRuntime) await WorkspaceRepository.assertRuntimeIdentity(tx, this.consentRuntime);
+  }
+
+  static async assertRuntimeIdentity(tx: Pick<Store, '$queryRawUnsafe'>, expected: { role: string; schema: string; database: string }) {
     const rows = await tx.$queryRawUnsafe<Array<{ role: string; schema: string; database: string; privileged: boolean; delegated: boolean; owns_or_controls: boolean }>>(`
       SELECT current_user AS role, current_schema() AS schema, current_database() AS database,
         r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolbypassrls AS privileged,
@@ -42,7 +46,7 @@ export class WorkspaceRepository {
               WHEN c.relkind IN ('r','p') THEN has_table_privilege(d.oid,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
               WHEN c.relkind='S' THEN has_sequence_privilege(d.oid,c.oid,'USAGE,UPDATE') ELSE FALSE END)))) AS owns_or_controls
         FROM pg_roles r WHERE r.rolname=current_user`);
-    const row = rows[0], expected = this.consentRuntime;
+    const row = rows[0];
     if (!row || row.role !== expected.role || row.schema !== expected.schema || row.database !== expected.database ||
         row.privileged || row.delegated || row.owns_or_controls) throw new ServiceUnavailableException('Consent runtime identity is unavailable.');
   }
@@ -92,7 +96,7 @@ export class WorkspaceRepository {
    * account lock as revokeConsent prevents a checked delivery from committing
    * after a concurrent revocation. Never perform provider/network I/O here. */
   async withConsentDelivery<T>(uid: string, purpose: string, resourceId: string | undefined,
-    consentVersion: string | undefined, commit: (tx: Store) => Promise<T>): Promise<T> {
+    consentVersion: string | undefined, commit: (tx: Store, grantId: string) => Promise<T>): Promise<T> {
     if (typeof uid !== 'string' || !uid.trim()) throw new ForbiddenException('A consent subject is required.');
     if (!purpose || !consentVersion) throw new ForbiddenException('An explicit purpose and policy version are required.');
     return this.prisma.$transaction(async tx => {
@@ -102,29 +106,15 @@ export class WorkspaceRepository {
       const accounts = await tx.$queryRaw<Array<{ uid: string }>>`SELECT "uid" FROM "persons" WHERE "uid" = ${uid} FOR UPDATE`;
       if (!accounts.length) throw new ForbiddenException('Consent subject is unavailable.');
       const authorized = async () => {
-        const grants = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT grant_row.id
-      FROM consent_grants AS grant_row
-      WHERE grant_row.uid = ${uid}
-        AND grant_row.purpose = ${purpose}
-        AND grant_row."resourceId" IS NOT DISTINCT FROM ${resourceId ?? null}::text
-        AND grant_row."consentVersion" = ${consentVersion}
-        AND grant_row."revokedAt" IS NULL
-        AND grant_row."grantedAt" <= timezone('UTC', clock_timestamp())
-        AND (grant_row."expiresAt" IS NULL OR grant_row."expiresAt" > timezone('UTC', clock_timestamp()))
-        AND NOT EXISTS (
-          SELECT 1 FROM deletion_tombstones AS tombstone
-          WHERE tombstone.uid = grant_row.uid AND tombstone."resourceType" = 'person'
-        )
-      LIMIT 1
-    `;
-        if (!grants.length) throw new ForbiddenException('Required consent is unavailable or revoked.');
+        const grant = await activeDeliveryGrant(tx, uid, purpose, resourceId ?? null, consentVersion);
+        if (!grant) throw new ForbiddenException('Required consent is unavailable or revoked.');
+        return grant;
       };
-      await authorized();
-      const result = await commit(tx);
+      const grantId = await authorized();
+      const result = await commit(tx, grantId);
       // Database writes can wait too. Expiry during the callback must roll
       // back its writes rather than commit a delivery using an earlier lease.
-      await authorized();
+      if (await authorized() !== grantId) throw new ForbiddenException('Required consent has changed.');
       return result;
     });
   }
@@ -137,12 +127,17 @@ export class WorkspaceRepository {
       await this.assertConsentRuntime(tx);
       const accounts = await tx.$queryRaw<Array<{ uid: string }>>`SELECT "uid" FROM "persons" WHERE "uid" = ${uid} FOR UPDATE`;
       if (!accounts.length) throw new ForbiddenException('Consent grant is unavailable.');
-      const grant = await tx.consentGrant.findFirst({ where: { id: grantId, uid } });
+      const grant = await tx.consentGrant.findFirst({
+        where: { id: grantId, uid },
+        select: { purpose: true, resourceId: true, consentVersion: true, revokedAt: true },
+      });
       if (!grant) throw new ForbiddenException('Consent grant is unavailable.');
       if (grant.revokedAt) return { id: grantId, revokedAt: grant.revokedAt.toISOString() };
 
       const [clock] = await tx.$queryRaw<Array<{ now: Date }>>`SELECT clock_timestamp() AS now`;
-      await tx.consentGrant.update({ where: { id: grantId, uid, revokedAt: null }, data: { revokedAt: clock.now } });
+      await tx.consentGrant.update({
+        where: { id: grantId, uid, revokedAt: null }, data: { revokedAt: clock.now }, select: { id: true },
+      });
       // Persist revocation on the affected shares so later consent cannot reactivate them.
       await tx.shareGrant.updateMany({
         where: {
@@ -156,10 +151,10 @@ export class WorkspaceRepository {
       });
       const result = { id: grantId, revokedAt: clock.now.toISOString() };
       await tx.auditEvent.create({ data: { uid, actorUid: uid, actorType: 'user', operation: 'consent.revoked',
-        resourceType: 'consentGrant', resourceId: grantId, outcome: 'SUCCESS' } });
+        resourceType: 'consentGrant', resourceId: grantId, outcome: 'SUCCESS' }, select: { id: true } });
       await tx.outboxEvent.create({ data: { uid, topic: 'consent.revoked', payload: {
         ...result, purpose: grant.purpose, resourceId: grant.resourceId, consentVersion: grant.consentVersion,
-      } } });
+      } }, select: { id: true } });
       return result;
     });
   }
@@ -171,7 +166,9 @@ export class WorkspaceRepository {
       await this.assertConsentRuntime(tx);
       const accounts = await tx.$queryRaw<Array<{ uid: string }>>`SELECT "uid" FROM "persons" WHERE "uid" = ${uid} FOR UPDATE`;
       if (!accounts.length) return { grants: [], next: null };
-      if (await tx.deletionTombstone.findFirst({ where: { uid, resourceType: 'person' } })) throw new ForbiddenException('Consent subject is unavailable.');
+      if (await tx.deletionTombstone.findFirst({ where: { uid, resourceType: 'person' }, select: { id: true } })) {
+        throw new ForbiddenException('Consent subject is unavailable.');
+      }
       const [clock] = await tx.$queryRaw<Array<{ now: Date }>>`SELECT clock_timestamp() AS now`;
       const rows = await tx.consentGrant.findMany({ where: { uid, ...(after ? { id: { gt: after } } : {}) },
         orderBy: { id: 'asc' }, take: 21, select: { id: true, purpose: true, resourceId: true, consentVersion: true,
@@ -221,7 +218,8 @@ export class WorkspaceRepository {
   }
 
   async checkCommandConflict(commandId: string, payloadDigest: string, uid: string, kind: string): Promise<'new' | 'duplicate'> {
-    const existing = await this.prisma.commandResult.findUnique({ where: { commandId } });
+    const existing = await this.prisma.commandResult.findUnique({ where: { commandId },
+      select: { uid: true, kind: true, payloadDigest: true } });
     if (!existing) return 'new';
     this.checkReceipt(existing, uid, kind, payloadDigest);
     return 'duplicate';
@@ -247,7 +245,8 @@ export class WorkspaceRepository {
         // Serialize commands/events for this UID through its canonical anchor.
         // A later event cannot allocate its sequence cursor before this commits.
         await tx.person.update({ where: { uid }, data: { updatedAt: new Date() } });
-        const prior = await tx.commandResult.findUnique({ where: { commandId: input.commandId } });
+        const prior = await tx.commandResult.findUnique({ where: { commandId: input.commandId },
+          select: { uid: true, kind: true, payloadDigest: true, status: true, workspaceId: true, resultJson: true } });
         if (prior) {
           this.checkReceipt(prior, uid, 'workspace:create', hash);
           if (prior.status !== 'COMMITTED' || !prior.workspaceId || !prior.resultJson) throw new ConflictException('Command is not a committed workspace result.');
@@ -257,7 +256,7 @@ export class WorkspaceRepository {
         const created = await tx.workspace.create({ data: { uid, ...fields } });
         const result = { id: created.id, uid, name: created.name, slug: created.slug, isPersonal: created.isPersonal };
         await tx.workspaceMembership.create({ data: { uid, workspaceId: created.id, role: 'OWNER', source: 'direct' } });
-        await tx.commandResult.create({ data: { uid, commandId: input.commandId, kind: 'workspace:create', payloadDigest: hash,
+        await tx.commandResult.create({ select: { id: true }, data: { uid, commandId: input.commandId, kind: 'workspace:create', payloadDigest: hash,
           workspaceId: created.id, status: 'COMMITTED', committedAt: new Date(), revision: 1, resultJson: result } });
         await tx.outboxEvent.create({ data: { uid, workspaceId: created.id, topic: 'workspace.created', payload: result } });
         await tx.auditEvent.create({ data: { uid, workspaceId: created.id, operation: 'workspace.create', actorType: 'user',

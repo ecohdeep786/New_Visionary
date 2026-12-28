@@ -1,0 +1,29 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 1f0d406b..cdcf14ba 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -160,7 +160,6 @@ model ChapterMaster {
+ // ─── Topic Master Data ─────────────────────────────────────────────────────────
+ 
+ model TopicMaster {
+-  organizationAssignments OrganizationCurriculumAssignment[]
+   id          String          @id @default(cuid())
+   chapterId   String
+   chapter     ChapterMaster   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+@@ -199,7 +198,6 @@ model SubtopicMaster {
+ // Versioned, sourced curriculum releases. Legacy rows remain separate until
+ // reviewed; only published current releases enter the personal learner API.
+ model CurriculumRelease {
+-  organizationAssignments OrganizationCurriculumAssignment[]
+   id             String    @id
+   selectionKey   String
+   kind           String
+@@ -732,8 +730,6 @@ model OrganizationCurriculumAssignment {
+   withdrawnAt     DateTime? @db.Timestamptz(3) @map("withdrawn_at")
+   cohort          OrganizationCohort @relation(fields: [cohortId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+   approval        InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction)
+-  release         CurriculumRelease @relation(fields: [releaseId], references: [id], onDelete: Restrict)
+-  topic           TopicMaster @relation(fields: [topicId], references: [id], onDelete: Restrict)
+ 
+   @@index([workspaceId, assignedAt(sort: Desc), id(sort: Desc)], map: "organization_curriculum_workspace_page")
+   @@index([cohortId, assignedAt(sort: Desc), id(sort: Desc)], map: "organization_curriculum_cohort_page")

@@ -63,7 +63,7 @@ try {
   assert.doesNotMatch(await text(), /Your account profile is saved online/);
   await page.reload({ waitUntil: 'networkidle0' }); assert.equal(new URL(page.url()).pathname, '/dashboard/home');
   results.push({ scenario: 'onboarding-persists-and-dashboard-resumes', passed: true }); console.log('PASS: onboarding-persists-and-dashboard-resumes');
-  await see('Welcome to Visionary'); await click('Continue'); await see('Find your next step'); await click('Continue'); await see('You’re in control'); await click('Start exploring');
+  await see('Welcome to Visionary'); await click('Continue');
   await page.waitForFunction(() => !document.getElementById('getting-started-title'));
   await page.reload({ waitUntil: 'networkidle0' }); assert.equal(await page.$('#getting-started-title'), null);
   results.push({ scenario: 'introduction-acknowledgement-persists-on-account', passed: true }); console.log('PASS: introduction-acknowledgement-persists-on-account');
@@ -86,7 +86,7 @@ try {
     for (let attempt = 0; attempt < 4; attempt++) {
       try {
         await page.waitForFunction(() => [...document.querySelectorAll('button')].some(element => element.getAttribute('aria-label') === 'Open account menu' && !element.disabled), { timeout: 30000 });
-        await page.click('[aria-label="Open account menu"]');
+        await page.click('[aria-label^="Open account menu"]');
         await page.waitForSelector('[role="menu"]', { timeout: 6000 });
         await page.evaluate(() => { const node = [...document.querySelectorAll('[role="menu"] [role="menuitem"], [role="menu"] button')].find(element => /Sign out/i.test(element.textContent || '')); if (!node) throw new Error('Sign out item not found in account menu'); node.click(); });
         await page.waitForFunction(() => ['/login', '/', '/home'].includes(location.pathname), { timeout: 15000 });

@@ -1,4 +1,4 @@
-import { C, cardGradient, shadow, dot } from "./palette.jsx";
+import { C, cardGradient, shadow, paper, dot } from "./palette.jsx";
 
 const S = {};
 
@@ -7,13 +7,13 @@ const S = {};
 S.learn = { vb: "0 0 96 96", el: (
   <g>
     {cardGradient("g-learn", 96, 96, 20)}
-    <g id="shadows">{shadow(48, 78, 24, 4)}</g>
+    <g id="shadows">{shadow(48, 77, 25, 3.5)}</g>
     <g id="props">
-      <path d="M30 37c6-3 11-3 17-1v26c-6-2-11-2-17 1z" fill={C.white} />
-      <path d="M66 37c-6-3-11-3-17-1v26c6-2 11-2 17 1z" fill={C.blue} />
-      <path d="M56 36v10l4-3.2 4 3.2V36z" fill={C.orange} />
-      <path d="M34 45h9M34 51h7" stroke={C.metalDark} strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M53 47h9M53 53h7" stroke={C.white} strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M25 37c8-3 16-2 23 3 7-5 15-6 23-3v33c-8-3-16-2-23 3-7-5-15-6-23-3Z" fill={C.metalLight} />
+      <path d="M25 34c8-3 16-2 23 3 7-5 15-6 23-3v33c-8-3-16-2-23 3-7-5-15-6-23-3Z" fill={C.white} stroke={C.metalLight} strokeWidth="1.2" />
+      <path d="M48 37v30M31 45c5-1 9 0 12 2M31 52c5-1 9 0 12 2M54 49c5-3 9-3 13-2M54 56c5-3 9-3 13-2" fill="none" stroke={C.metalDark} strokeWidth="2" strokeLinecap="round" />
+      <path d="M56 32v13l5-3 5 3V32" fill={C.blue} />
+      <path d="M56 32h10" stroke={C.blueLight} strokeWidth="1.5" strokeLinecap="round" />
     </g>
   </g>
 ) };
@@ -21,12 +21,12 @@ S.learn = { vb: "0 0 96 96", el: (
 S.ask = { vb: "0 0 96 96", el: (
   <g>
     {cardGradient("g-ask", 96, 96, 20)}
-    <g id="shadows">{shadow(48, 78, 24, 4)}</g>
+    <g id="shadows">{shadow(48, 76, 23, 3.5)}</g>
     <g id="props">
-      <path d="M30 28h36a10 10 0 0 1 10 10v10a10 10 0 0 1-10 10H44l-12 9 3-9h-5a10 10 0 0 1-10-10V38a10 10 0 0 1 10-10z" fill={C.blue} />
-      {dot(40, 43, 2.8, C.white)}{dot(48, 43, 2.8, C.white)}{dot(56, 43, 2.8, C.white)}
-      <rect x="58" y="52" width="20" height="14" rx="7" fill={C.white} />
-      {dot(64, 59, 2, C.teal)}{dot(70, 59, 2, C.teal)}{dot(76, 59, 2, C.teal)}
+      <path d="M29 27h38a11 11 0 0 1 11 11v12a11 11 0 0 1-11 11H48L34 70l4-9h-9a11 11 0 0 1-11-11V38a11 11 0 0 1 11-11Z" fill={C.metalLight} />
+      <path d="M29 24h38a11 11 0 0 1 11 11v12a11 11 0 0 1-11 11H48L34 67l4-9h-9a11 11 0 0 1-11-11V35a11 11 0 0 1 11-11Z" fill={C.blue} />
+      <path d="M29 24h29" fill="none" stroke={C.blueLight} strokeWidth="2" strokeLinecap="round" />
+      <text x="48" y="49" textAnchor="middle" fill={C.white} fontSize="29" fontWeight="600">?</text>
     </g>
   </g>
 ) };
@@ -34,18 +34,14 @@ S.ask = { vb: "0 0 96 96", el: (
 S.practice = { vb: "0 0 96 96", el: (
   <g>
     {cardGradient("g-practice", 96, 96, 20)}
-    <g id="shadows">{shadow(48, 78, 24, 4)}</g>
+    <g id="shadows">{shadow(48, 77, 24, 3.5)}</g>
     <g id="props">
-      <defs>
-        <radialGradient id="g-pr-circle" cx="40%" cy="32%" r="75%">
-          <stop offset="0%" stopColor={C.blueLight} />
-          <stop offset="100%" stopColor={C.blue} />
-        </radialGradient>
-      </defs>
-      <circle cx="46" cy="47" r="21" fill="url(#g-pr-circle)" />
-      <circle cx="46" cy="47" r="13.5" fill={C.white} />
-      <circle cx="46" cy="47" r="6.5" fill={C.orange} />
-      <path d="M60 61l12 12" stroke={C.charcoal} strokeWidth="7" strokeLinecap="round" />
+      <circle cx="48" cy="49" r="24" fill={C.metalLight} />
+      <circle cx="48" cy="46" r="24" fill={C.blue} />
+      <circle cx="48" cy="46" r="16" fill={C.white} />
+      <circle cx="48" cy="46" r="9" fill="none" stroke={C.blue} strokeWidth="2.5" />
+      <path d="m39 46 6 6 13-14" fill="none" stroke={C.blue} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M34 31a22 22 0 0 1 17-7" fill="none" stroke={C.blueLight} strokeWidth="2" strokeLinecap="round" />
     </g>
   </g>
 ) };
@@ -53,12 +49,12 @@ S.practice = { vb: "0 0 96 96", el: (
 S.build = { vb: "0 0 96 96", el: (
   <g>
     {cardGradient("g-build", 96, 96, 20)}
-    <g id="shadows">{shadow(48, 78, 24, 4)}</g>
+    <g id="shadows">{shadow(48, 77, 24, 3.5)}</g>
     <g id="props">
-      <rect x="27" y="26" width="42" height="15" rx="7.5" fill={C.blue} />
-      <path d="M35 30.5l6 4-6 4" fill="none" stroke={C.white} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="27" y="46" width="24" height="15" rx="7.5" fill={C.amber} />
-      <rect x="56" y="46" width="13" height="15" rx="6.5" fill={C.green} />
+      {paper(24, 24, 48, 41, 10)}
+      <path d="m40 37-6 6 6 6M56 37l6 6-6 6" fill="none" stroke={C.blue} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="28" y="69" width="19" height="6" rx="3" fill={C.teal} />
+      <rect x="51" y="69" width="17" height="6" rx="3" fill={C.orange} />
     </g>
   </g>
 ) };
@@ -105,12 +101,14 @@ S.languages = { vb: "0 0 96 96", el: (
 S.research = { vb: "0 0 96 96", el: (
   <g>
     {cardGradient("g-research", 96, 96, 20)}
-    <g id="shadows">{shadow(48, 78, 24, 4)}</g>
+    <g id="shadows">{shadow(48, 77, 24, 3.5)}</g>
     <g id="props">
-      <circle cx="44" cy="43" r="16" fill={C.white} stroke={C.charcoal} strokeWidth="4.5" />
-      <path d="M37 45c2.4-3 4.8-3 7 0s4.6 3 7 0" fill="none" stroke={C.teal} strokeWidth="2.6" strokeLinecap="round" />
-      {dot(39, 39, 1.8, C.amber)}
-      <path d="M56 55l12 12" stroke={C.charcoal} strokeWidth="7" strokeLinecap="round" />
+      <circle cx="43" cy="43" r="19" fill={C.metalLight} />
+      <circle cx="43" cy="40" r="19" fill={C.white} stroke={C.charcoal} strokeWidth="2.5" />
+      <path d="M33 44c3-5 6-5 9 0s6 5 11 0" fill="none" stroke={C.teal} strokeWidth="2.5" strokeLinecap="round" />
+      {dot(37, 34, 2.2, C.orange)}
+      <path d="m57 54 14 14" stroke={C.charcoal} strokeWidth="6" strokeLinecap="round" />
+      <path d="m59 55 8 8" stroke={C.metalDark} strokeWidth="2" strokeLinecap="round" />
     </g>
   </g>
 ) };
@@ -172,18 +170,14 @@ S.lock = { vb: "0 0 96 96", el: (
 S.document = { vb: "0 0 96 96", el: (
   <g>
     {cardGradient("g-document", 96, 96, 20)}
-    <g id="shadows">{shadow(48, 78, 24, 4)}</g>
+    <g id="shadows">{shadow(48, 78, 23, 3.5)}</g>
     <g id="props">
-      <defs>
-        <linearGradient id="g-doc-fill" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor={C.white} /><stop offset="100%" stopColor={C.greyLight} />
-        </linearGradient>
-      </defs>
-      <rect x="30" y="23" width="36" height="46" rx="9" fill="url(#g-doc-fill)" stroke={C.metalLight} strokeWidth="1.4" />
-      <rect x="36" y="33" width="18" height="3.2" rx="1.6" fill={C.blue} />
-      <rect x="36" y="41" width="24" height="3.2" rx="1.6" fill={C.metalDark} />
-      <rect x="36" y="49" width="21" height="3.2" rx="1.6" fill={C.metalDark} />
-      <rect x="36" y="57" width="14" height="3.2" rx="1.6" fill={C.sky} />
+      <path d="M32 23h22l12 12v34a8 8 0 0 1-8 8H32a8 8 0 0 1-8-8V31a8 8 0 0 1 8-8Z" fill={C.metalLight} />
+      <path d="M32 20h22l12 12v34a8 8 0 0 1-8 8H32a8 8 0 0 1-8-8V28a8 8 0 0 1 8-8Z" fill={C.white} stroke={C.metalLight} strokeWidth="1.2" />
+      <path d="M54 20v12h12" fill={C.greyLight} stroke={C.metalLight} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M33 38h15M33 46h23M33 54h19M33 62h13" fill="none" stroke={C.metalDark} strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M33 38h15" stroke={C.blue} strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M33 62h13" stroke={C.teal} strokeWidth="2.4" strokeLinecap="round" />
     </g>
   </g>
 ) };
@@ -226,21 +220,15 @@ S.accessibility = { vb: "0 0 96 96", el: (
 S.compass = { vb: "0 0 96 96", el: (
   <g>
     {cardGradient("g-compass", 96, 96, 20)}
-    <g id="shadows">{shadow(48, 78, 24, 4)}</g>
+    <g id="shadows">{shadow(48, 77, 24, 3.5)}</g>
     <g id="props">
-      <defs>
-        <radialGradient id="g-cp" cx="50%" cy="48%" r="75%">
-          <stop offset="0%" stopColor={C.white} /><stop offset="100%" stopColor={C.greyLight} />
-        </radialGradient>
-        <radialGradient id="g-cp-n" cx="50%" cy="42%" r="60%">
-          <stop offset="0%" stopColor={C.orange} /><stop offset="100%" stopColor={C.amber} />
-        </radialGradient>
-      </defs>
-      <circle cx="48" cy="47" r="20" fill="url(#g-cp)" stroke={C.metalDark} strokeWidth="3.5" />
-      <path d="M48 33l5.5 14L48 61l-5.5-14z" fill="url(#g-cp-n)" />
-      <path d="M48 33l-5.5 14L48 61l0-14z" fill={C.charcoal} />
-      {dot(48, 47, 2.6, C.white)}
-      <path d="M48 24.5v-3M48 72.5v-3M70.5 47h3M22.5 47h3" stroke={C.metalDark} strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="48" cy="49" r="23" fill={C.metalLight} />
+      <circle cx="48" cy="46" r="23" fill={C.white} stroke={C.metalDark} strokeWidth="2.5" />
+      <path d="M48 20v4M48 68v4M22 46h4M70 46h4" stroke={C.metalDark} strokeWidth="2.4" strokeLinecap="round" />
+      <path d="m48 28 8 18-8 18-8-18Z" fill={C.blue} />
+      <path d="M48 46v18l-8-18Z" fill={C.charcoal} />
+      {dot(48, 46, 3, C.white)}
+      <path d="M34 34a20 20 0 0 1 12-9" fill="none" stroke={C.cardDark} strokeWidth="2" strokeLinecap="round" />
     </g>
   </g>
 ) };
@@ -372,16 +360,14 @@ S.mail = { vb: "0 0 96 96", el: (
 S.handshake = { vb: "0 0 96 96", el: (
   <g>
     {cardGradient("g-handshake", 96, 96, 20)}
-    <g id="shadows">{shadow(48, 78, 24, 4)}</g>
+    <g id="shadows">{shadow(48, 77, 25, 3.5)}</g>
     <g id="character">
-      <defs>
-        <linearGradient id="g-hs-l" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor={C.blueLight}/><stop offset="100%" stopColor={C.blue}/></linearGradient>
-        <linearGradient id="g-hs-r" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor={C.magentaLight}/><stop offset="100%" stopColor={C.magenta}/></linearGradient>
-        <radialGradient id="g-hs-c" cx="50%" cy="50%" r="65%"><stop offset="0%" stopColor={C.tealLight}/><stop offset="100%" stopColor={C.teal}/></radialGradient>
-      </defs>
-      <path d="M18 64q12-14 28-13" fill="none" stroke="url(#g-hs-l)" strokeWidth="11" strokeLinecap="round" />
-      <path d="M78 64q-12-14-28-13" fill="none" stroke="url(#g-hs-r)" strokeWidth="11" strokeLinecap="round" />
-      <circle cx="48" cy="51" r="9" fill="url(#g-hs-c)" stroke={C.card} strokeWidth="3.4" />
+      <path d="m16 42 17-10 14 11-9 17-23-6Z" fill={C.blue} />
+      <path d="m80 42-17-10-14 11 9 17 23-6Z" fill={C.teal} />
+      <path d="m31 39 12 5 7-4c3-2 7-1 9 1l7 7-15 15c-4 4-9 4-13 1L25 52c-4-4-3-11 1-14Z" fill={C.white} stroke={C.metalDark} strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="m38 50 8 8c3 3 7 3 10 0l8-8M35 56l5 5M43 55l6 6M49 55l6 6" fill="none" stroke={C.metalDark} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m38 50 8 8c3 3 7 3 10 0l8-8" fill="none" stroke={C.blue} strokeWidth="2.4" strokeLinecap="round" />
+      <path d="m31 39 9 4" stroke={C.cardDark} strokeWidth="2" strokeLinecap="round" />
     </g>
   </g>
 ) };

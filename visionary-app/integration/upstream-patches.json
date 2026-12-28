@@ -236,6 +236,1264 @@
           "afterSha256": "34d9e02de2d778a07a6abc5ba62fcb67bca0d3b83b2ade2418d2ff06df23e5f5"
         }
       ]
+    },
+    {
+      "id": "2026-11-15-nest-cli-privacy-assets",
+      "date": "2026-11-15",
+      "decision": "FAP-69 v7 integrated journey gate (commit af83f470 on dev)",
+      "reason": "The approved privacy policy asset (privacycore/*.json) was never copied into the backend build, so GET /api/account/privacy/policy returned 503 in every realm. The reviewed FAP-69 v7 fix adds the Nest CLI assets copy so the approved policy JSON ships in dist. No dependency, schema or credential change.",
+      "diff": "integration/upstream-patches/2026-11-15-nest-cli-privacy-assets.patch",
+      "diffSha256": "546ec073e92802a3a52dfb8752421fd2bc6a6c0dc5061a7c96728bf1493c301f",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/nest-cli.json",
+          "beforeSha256": "84dc81177a0db2270bd71242b910f07982c56eec68285694c9cbffc3911912ba",
+          "afterSha256": "a0862ff3824fdb9219ab9e399138cb8ec6d9ba1d19c9457f239ec0753135959f"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-20-job-01-outbox-delivery",
+      "date": "2026-11-20",
+      "decision": "KAN-53, D-056 backend delivery and D-095 independent review.",
+      "reason": "Track delivery leases, retries and settlement in a new PostgreSQL ledger without changing the source outbox event.",
+      "diff": "integration/upstream-patches/2026-11-20-job-01-outbox-delivery.patch",
+      "diffSha256": "ce31371db87ca8acbe624e8c085941e9993a1511ec614fe38b89c3f1e4f4c627",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "34d9e02de2d778a07a6abc5ba62fcb67bca0d3b83b2ade2418d2ff06df23e5f5",
+          "afterSha256": "8426f305e23875f408d7dc0978f3016db4fb1f0dcdc3afd9ea416350bb1b48bd"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-20-job-01-consent-worker",
+      "date": "2026-11-20",
+      "decision": "KAN-53 backend delivery and D-095 independent review.",
+      "reason": "Bind pending jobs to their consent grant and retain the receiver completion receipt atomically in PostgreSQL.",
+      "diff": "integration/upstream-patches/2026-11-20-job-01-consent-worker.patch",
+      "diffSha256": "c22c3d6c98f3d0fd5687f816ee9bdc8451944158fe9f68c78b684f7f485f246d",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "8426f305e23875f408d7dc0978f3016db4fb1f0dcdc3afd9ea416350bb1b48bd",
+          "afterSha256": "f73b3c0bce0e9ba051d25a8aa3ae5e421cc3276555a010f59235153a4cd01315"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-21-job-02-workload-jobs",
+      "date": "2026-11-21",
+      "decision": "KAN-54 backend delivery and D-095 independent review.",
+      "reason": "Add the PostgreSQL-owned workload job lifecycle and store revisions for fenced recovery.",
+      "diff": "integration/upstream-patches/2026-11-21-job-02-workload-jobs.patch",
+      "diffSha256": "e53ca602cb6a434f51301d49ace5ec175baae8561b15d4189061dc444a66a38c",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "f73b3c0bce0e9ba051d25a8aa3ae5e421cc3276555a010f59235153a4cd01315",
+          "afterSha256": "b27f4617060e84411dc190f14b13903dfe7dff80a654b6ed34e17d0905f5c5f0"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-21-job-03-admission-events",
+      "date": "2026-11-21",
+      "decision": "KAN-55 backend delivery and D-095 independent review.",
+      "reason": "Model durable admission policy, provider usage, fair queue turns and the redacted workload job journal.",
+      "diff": "integration/upstream-patches/2026-11-21-job-03-admission-events.patch",
+      "diffSha256": "2d916ab8dc792de2a16f79e113a6eff46a13bfe5794daa867b89c982d401a3f0",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "b27f4617060e84411dc190f14b13903dfe7dff80a654b6ed34e17d0905f5c5f0",
+          "afterSha256": "908066b9229de81bb3667539dde30beef4a75096eb443bd2b187171248b98b31"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-29-fhe-07-learning-library",
+      "date": "2026-11-29",
+      "decision": "Owner-authorized FHE-07 catalog backend on the draft integration branch.",
+      "reason": "Model workspace publication grants, canonical content records, version-bound navigation and publisher audit history.",
+      "diff": "integration/upstream-patches/2026-11-29-fhe-07-learning-library.patch",
+      "diffSha256": "437cb7b465e727df83b720f967990f6cbedf661869e5feefa7aa66d76f0a53ab",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "908066b9229de81bb3667539dde30beef4a75096eb443bd2b187171248b98b31",
+          "afterSha256": "1ecfdb80f7505b8ced783896f45f2164ce020cec764906de5ae7e73541335a85"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-29-fhe-07-library-reading-order",
+      "date": "2026-11-29",
+      "decision": "FHE-07 browser review on the owner-authorized draft.",
+      "reason": "Preserve authored reading order across catalog pages, including installed editions.",
+      "diff": "integration/upstream-patches/2026-11-29-fhe-07-library-reading-order.patch",
+      "diffSha256": "c45cd30e4e3578e9fb5806c156fe35e0e759be51a8a9ef88597d454544a4d233",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "1ecfdb80f7505b8ced783896f45f2164ce020cec764906de5ae7e73541335a85",
+          "afterSha256": "3df7b773e2d6c676db14ff8a42c6822cc77d991b90931b52d3b7c56f7aac5e67"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-library-publication-revisions",
+      "date": "2026-11-30",
+      "decision": "Owner-authorized Learning library backend on the original FHE-07 draft.",
+      "reason": "Retain approved catalog revisions, the selected publication per node and scoped publisher command receipts.",
+      "diff": "integration/upstream-patches/2026-11-30-library-publication-revisions.patch",
+      "diffSha256": "02279c04c5ae2ed1693e27277132454f751df47eef30b4bb9bb71207b143c625",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "3df7b773e2d6c676db14ff8a42c6822cc77d991b90931b52d3b7c56f7aac5e67",
+          "afterSha256": "a684b5d9424f786a6ce92426453aaab40a5742fdd299f9a7fb9316f0de40461b"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-library-entry-revision",
+      "date": "2026-11-30",
+      "decision": "Owner-authorized Learning library backend on the original FHE-07 draft.",
+      "reason": "Bind each navigation entry to its reviewed catalog revision.",
+      "diff": "integration/upstream-patches/2026-11-30-library-entry-revision.patch",
+      "diffSha256": "4f0e270cd993db8c1860fa653f6167c059e35a7e5043f1af7fbf518d6b16106b",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "a684b5d9424f786a6ce92426453aaab40a5742fdd299f9a7fb9316f0de40461b",
+          "afterSha256": "5ffd6b0e715839eefde0f402c9f793a92d0e3afaa88ef5463dd0de814370e8bf"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-library-navigation",
+      "date": "2026-11-30",
+      "decision": "Owner-authorized Learning library backend on the original FHE-07 draft.",
+      "reason": "Keep workspace-reviewed navigation titles and reading order independent of publisher grants.",
+      "diff": "integration/upstream-patches/2026-11-30-library-navigation.patch",
+      "diffSha256": "8324e400085b7b7a3efd798424d60a0be1bdf1a1af5d36ca3adcbb0b932e68bd",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "5ffd6b0e715839eefde0f402c9f793a92d0e3afaa88ef5463dd0de814370e8bf",
+          "afterSha256": "d551f14b6979ef06e2298658fe2e1dc9c088d0c47af87470cae25d1c69f562d8"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-library-topic-readings",
+      "date": "2026-11-30",
+      "decision": "Owner-authorized Learning library backend on the FHE-07 implementation branch.",
+      "reason": "Bind an independently reviewed source passage to its exact topic and immutable publication.",
+      "diff": "integration/upstream-patches/2026-11-30-library-topic-readings.patch",
+      "diffSha256": "f486e1b56365297e67cb36ffb9ff9693f0722258ba5a3a5b42ccdaefc1c11b61",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "d551f14b6979ef06e2298658fe2e1dc9c088d0c47af87470cae25d1c69f562d8",
+          "afterSha256": "3945fee3a81e1e8caa94e0e97de063ca1ab2c4849a31e85e80cfbd342c71bf8b"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-21-file-01-private-upload",
+      "date": "2026-11-21",
+      "decision": "KAN-56 backend delivery and D-095 independent review.",
+      "reason": "Add authoritative private file upload state and immutable quarantine chunk receipts.",
+      "diff": "integration/upstream-patches/2026-11-21-file-01-private-upload.patch",
+      "diffSha256": "6e1413ed1ab0035688052b6f5917a755de18449ffa5b9cbc04fa5db73ca93578",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "3945fee3a81e1e8caa94e0e97de063ca1ab2c4849a31e85e80cfbd342c71bf8b",
+          "afterSha256": "5f245f5ea81d591c0b5ce4facf55de3fe26c9f8d4ab3272df13e962aea0d5be6"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-file-02-originals",
+      "date": "2026-11-30",
+      "decision": "KAN-57 private original retention and delivery review.",
+      "reason": "Record immutable private file versions, scoped reference receipts, and their retirement.",
+      "diff": "integration/upstream-patches/2026-11-30-file-02-originals.patch",
+      "diffSha256": "eab72096845206dd1c7768b137fb374c26dfad856dfc377000c3926d3a5c2bcf",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "5f245f5ea81d591c0b5ce4facf55de3fe26c9f8d4ab3272df13e962aea0d5be6",
+          "afterSha256": "ea935dcf80c826c84cb199e941f19e9cc853e8a0c0910eec423ea606ceec5854"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-build-private-projects",
+      "date": "2026-11-30",
+      "decision": "KAN-75 private Build project authority and D-095 review.",
+      "reason": "Record owner-scoped Build projects and their immutable revision history.",
+      "diff": "integration/upstream-patches/2026-11-30-build-private-projects.patch",
+      "diffSha256": "c3e70d6864585a0607bec692239b530aeb47941f35bf92900040709934320ea6",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "ea935dcf80c826c84cb199e941f19e9cc853e8a0c0910eec423ea606ceec5854",
+          "afterSha256": "1e2d5c3aee9c6ddae4b299f90bef6faf6accabf75376ee084ced494ef6a15699"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-project-file-uploads",
+      "date": "2026-11-30",
+      "decision": "KAN-56 project upload authorization.",
+      "reason": "Bind each project upload command to one file, project, owner and workspace.",
+      "diff": "integration/upstream-patches/2026-11-30-project-file-uploads.patch",
+      "diffSha256": "7b23a29fc90ed72c79d78aa8d576044e751a51e2f54256f7b19eca356b239451",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "1e2d5c3aee9c6ddae4b299f90bef6faf6accabf75376ee084ced494ef6a15699",
+          "afterSha256": "2015a4b3ab2fbc9aeddee1374f4f4e50ec7f60f53d242f1e939cbc36af6b8665"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-project-upload-inspections",
+      "date": "2026-11-30",
+      "decision": "KAN-56 durable private project inspection.",
+      "reason": "Record bounded scanner attempts and recover abandoned leases after verified uploads.",
+      "diff": "integration/upstream-patches/2026-11-30-project-upload-inspections.patch",
+      "diffSha256": "17dfd999b20b574c15f4cf6f03ebefe89a535a49da9216050632cc4aeaa41060",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "2015a4b3ab2fbc9aeddee1374f4f4e50ec7f60f53d242f1e939cbc36af6b8665",
+          "afterSha256": "54cff277fddfa59d431c86086e4d53ecece99e4364da5556babf8f4be9ba4a61"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-build-revision-files",
+      "date": "2026-11-30",
+      "decision": "KAN-57 immutable saved project files.",
+      "reason": "Bind a saved version to its exact private file generations and retain them while the version exists.",
+      "diff": "integration/upstream-patches/2026-11-30-build-revision-files.patch",
+      "diffSha256": "c9c82b5753a469f62b07776202ffb25452b996361a4ab3a3507224019e6c344a",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "54cff277fddfa59d431c86086e4d53ecece99e4364da5556babf8f4be9ba4a61",
+          "afterSha256": "ed94dc60cbdf06748fb43a272687446ab0d2f49d89cf1b0e5fc736d7e1d9cc92"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-30-curriculum-ingestion",
+      "date": "2026-11-30",
+      "decision": "KAN-209 durable curriculum ingestion checkpoints.",
+      "reason": "Persist per-attempt curriculum ingestion state and event cursors while keeping stage outputs in private object storage.",
+      "diff": "integration/upstream-patches/2026-11-30-curriculum-ingestion.patch",
+      "diffSha256": "dda33282ae853e865c32f4fadd5eb31bb1c34a5698c03805e529b9546e33a03d",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "ed94dc60cbdf06748fb43a272687446ab0d2f49d89cf1b0e5fc736d7e1d9cc92",
+          "afterSha256": "58610b4500a4a404f2c78b5cbed7817760186dfb114f2409d7c3b3bf178c6964"
+        }
+      ]
+    },
+    {
+      "id": "2026-11-08-release-06-advisory-pins",
+      "date": "2026-11-08",
+      "decision": "D-113 (KAN-129 / RELEASE-06 release-path security review: non-breaking advisory fixes)",
+      "reason": "RELEASE-06 executed the advisory-database review. Non-breaking npm audit fix raises the critical proxy-addr IP-spoofing advisory (GHSA-jqcg-44mw-7w3h - the Express IP-trust evaluation behind the product trustedProxyHops device attribution) plus nodemailer, ws, qs and semver within their declared semver ranges; lockfile-only, no package.json range change. Re-proven after the bump: backend build, all lane acceptance suites, npm test 672/672, npm run check, npm run data:check. The residual critical (tar via the deprecated bull chain) needs a breaking bullmq migration and remains an owner decision.",
+      "diff": "integration/upstream-patches/2026-11-08-release-06-advisory-pins.patch",
+      "diffSha256": "d1c470bbecce196c4b42a273d94decf596a180a9ae0aac68d91c75871f52a1f7",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/package-lock.json",
+          "beforeSha256": "adf2864153b92e52cf3afbfa8f09a553d5b2e672567ad62deb706ab9166f261b",
+          "afterSha256": "32843f483c0384b828ed3e77880f185fea1c6ae733a9d961b0569e764b9de1d9"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-03-personal-curriculum",
+      "date": "2026-12-04",
+      "decision": "Founder-directed curriculum structure and development Google Cloud implementation; separate exact-source review remains required.",
+      "reason": "Add immutable source-backed revision-2 outlines, server-resolved personal curriculum access, bounded owner-scoped reads, idempotent preparation, a server-owned saved place per account and personal workspace, accessible production UI, and fresh/upgrade migration coverage. No production release or complete-coverage claim is inferred.",
+      "diff": "integration/upstream-patches/2026-12-03-personal-curriculum.patch",
+      "diffSha256": "66a6de6898915ded447c97c659de9daea658a19b50f2c433c1ddd0a7fd738a3c",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "58610b4500a4a404f2c78b5cbed7817760186dfb114f2409d7c3b3bf178c6964",
+          "afterSha256": "762c247f827fe149f49239037111741cd972312d45deccfcec4380d3026f3a08"
+        },
+        {
+          "source": "backend",
+          "path": "backend/prisma/seed.ts",
+          "beforeSha256": "1236241983f04330f4c5859b0a22f2e9ff36961af3d48f5cb37d90b873ab834e",
+          "afterSha256": "0a6d69234c79a4c21c857bb7d938cc38c8df0d6a77ea220c9f80a878e6188f53"
+        },
+        {
+          "source": "backend",
+          "path": "backend/scripts/migrate-and-seed.sh",
+          "beforeSha256": "9022ea0a71b4754929f93b3a897a1cef234c9ce891d54afa6258102499ada002",
+          "afterSha256": "8022666dbeeb70fec07faf280322174934833474c0f1f962f6b1edb713f303eb"
+        },
+        {
+          "source": "backend",
+          "path": "backend/src/subjects/subjects.service.ts",
+          "beforeSha256": "eadeb7657361cabe56644ee39fea7d74c63c62ab80a66210fee606ba6c8d489d",
+          "afterSha256": "bd791bb8cec63b854b06bcdcb762edb47e5bbfc3daaaccce7bf075daf99454fe"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-07-continuity-kernel",
+      "date": "2026-12-07",
+      "decision": "Visionary Apple-Ready Master Blueprint, WP-01.",
+      "reason": "Add server-owned activity, immutable position checkpoints, scoped drafts and additive command receipt metadata.",
+      "diff": "integration/upstream-patches/2026-12-07-continuity-kernel.patch",
+      "diffSha256": "096beba728a693a2b3da606d9a841387a43f29b965af0ecc815e50b2d6da6b9b",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "762c247f827fe149f49239037111741cd972312d45deccfcec4380d3026f3a08",
+          "afterSha256": "c9b1595218954b95772f3d0841fc8f7564f34fb642beea959149560adb0b41ea"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-library-reading-positions",
+      "date": "2026-12-08",
+      "decision": "Visionary Apple-Ready Master Blueprint, WP-02.",
+      "reason": "Add private reading positions and immutable command receipts in the same SQL database as the published library.",
+      "diff": "integration/upstream-patches/2026-12-08-library-reading-positions.patch",
+      "diffSha256": "adc0fb7d435d917040ac3647f904351d5501350726def0940664edc5c91e3651",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "c9b1595218954b95772f3d0841fc8f7564f34fb642beea959149560adb0b41ea",
+          "afterSha256": "8843ec51d2217cdc7ccfeded99b9c215f97a1c210fe6a7d31a9c7f9460be45bd"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-backend-lint-toolchain",
+      "date": "2026-12-08",
+      "decision": "Visionary master blueprint, required backend lint verification in section 0.4.",
+      "reason": "Install the ESLint and TypeScript parser versions used in this repository so the existing Nest lint command runs in a clean checkout. These are development dependencies.",
+      "diff": "integration/upstream-patches/2026-12-08-backend-lint-toolchain.patch",
+      "diffSha256": "310313515e035695fcd18fa0c30b36c52b21f4f9316350fd43db975ad1fda3d1",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/package.json",
+          "beforeSha256": "1af824286b4a3264acbeb572980be2002f9011eabe78ef5d21f8fcb5fc3f6224",
+          "afterSha256": "6a50e66adfa117f44018a8617930aba2b94e63463ac3800380a60a410f8dc432"
+        },
+        {
+          "source": "backend",
+          "path": "backend/package-lock.json",
+          "beforeSha256": "32843f483c0384b828ed3e77880f185fea1c6ae733a9d961b0569e764b9de1d9",
+          "afterSha256": "1133dd8fa3709b8aca676b18178bc550c8805c5459b8d13c476f686eaf87761d"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-account-workspace-preference",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, sections 4.9 and 6.11.",
+      "reason": "Persist the last workspace and its revision for a verified account, with foreign keys for account deletion and workspace removal.",
+      "diff": "integration/upstream-patches/2026-12-08-account-workspace-preference.patch",
+      "diffSha256": "3686d17f021e990d695bd61c7945f3a08c6d7d3255575432ab2a5324a54a9522",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "8843ec51d2217cdc7ccfeded99b9c215f97a1c210fe6a7d31a9c7f9460be45bd",
+          "afterSha256": "30d30a3cfa5fc4ba56b56955c3befa2f062b67dce1a689b037be12c6a88e038c"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-local-learning-migration",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, Phase 2 and sections 8 and 9.",
+      "reason": "Add private device-transfer sessions, batch receipts and mappings for consented learner drafts.",
+      "diff": "integration/upstream-patches/2026-12-08-local-learning-migration.patch",
+      "diffSha256": "677a59a9f19ed23d0eaa7d79d0fa3f273df28f92dc4b8320d9784bcb63ea7fd3",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "30d30a3cfa5fc4ba56b56955c3befa2f062b67dce1a689b037be12c6a88e038c",
+          "afterSha256": "1d1c325441eca71577257601466836f1b6ae8a18933aa7a4eba10d0bf2869183"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-guide-continuity",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, section 6.4 and WP-03.",
+      "reason": "Persist private Guide conversations, drafts, turns and observable runs in the workspace schema.",
+      "diff": "integration/upstream-patches/2026-12-08-guide-continuity.patch",
+      "diffSha256": "2b7bc23d21584b5ac747a11582d5cd834c6ab14d647ee227b654640137325064",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "1d1c325441eca71577257601466836f1b6ae8a18933aa7a4eba10d0bf2869183",
+          "afterSha256": "b4fec2011fb6f46cc1acfb0b91e3b07f8896446ae9c9103e8fcd78ad67e410a7"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-project-source-drafts",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, section 6.5 and WP-04.",
+      "reason": "Persist revision-bound private project source drafts and immutable source snapshots.",
+      "diff": "integration/upstream-patches/2026-12-08-project-source-drafts.patch",
+      "diffSha256": "e0f0646d1f87d7ad90291178dbd4d870e156285e165c2120fa9a1c1451c5c575",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "b4fec2011fb6f46cc1acfb0b91e3b07f8896446ae9c9103e8fcd78ad67e410a7",
+          "afterSha256": "d5c27d2617c313c3319fc7d084cf1692d8bba5c32be482f5ba12392ddeb05245"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-build-runs",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, section 6.5 and WP-04.",
+      "reason": "Persist revision-bound Build runs, fenced worker state and resumable events.",
+      "diff": "integration/upstream-patches/2026-12-08-build-runs.patch",
+      "diffSha256": "d65243c51c7cce702538735f2a586297fe480f40b2570ee9f54a3ed5f00f7211",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "d5c27d2617c313c3319fc7d084cf1692d8bba5c32be482f5ba12392ddeb05245",
+          "afterSha256": "512a0c13b27bfc7238e66acac1c2bbff785ae0d843eb7e5c91070f58101df055"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-build-deployments",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, section 6.5 and WP-04.",
+      "reason": "Persist immutable Build publication reviews and rollback-aware release history.",
+      "diff": "integration/upstream-patches/2026-12-08-build-deployments.patch",
+      "diffSha256": "d6040a74b1d26dac25af62a277215afec7716647d2f2db9820e079af50b74e1e",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "512a0c13b27bfc7238e66acac1c2bbff785ae0d843eb7e5c91070f58101df055",
+          "afterSha256": "ff19854654998becd956d68a251520249a2494e10835d94a80304e2c35a7b2b8"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-classroom-classwork",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, section 6.6 and WP-05.",
+      "reason": "Persist scoped classroom enrollment, versioned assignments and submissions, and released reviews.",
+      "diff": "integration/upstream-patches/2026-12-08-classroom-classwork.patch",
+      "diffSha256": "5c2a4ce2a3c1bb3b0da27dc24a65188d106aa0403e24105d6db8400d4a47bad9",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "ff19854654998becd956d68a251520249a2494e10835d94a80304e2c35a7b2b8",
+          "afterSha256": "c7a74e01485de69426ce438ec128680fc71dba3cf14a496a2e12411e03072345"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-classroom-study-gradebook",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.6 and WP-05.",
+      "reason": "Persist assignment-pinned learner study and teacher gradebook preferences.",
+      "diff": "integration/upstream-patches/2026-12-09-classroom-study-gradebook.patch",
+      "diffSha256": "c6f7ffdc6f8b914846705e7c0507ae4274be96f7e41ab8151162d050ebd1ae8d",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "c7a74e01485de69426ce438ec128680fc71dba3cf14a496a2e12411e03072345",
+          "afterSha256": "3c23ebcb87361dd59111e41be5eb60a14ef50f4455dab6e756c0983ec2e229e7"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-classroom-curriculum",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.6 and WP-05.",
+      "reason": "Persist released curriculum references in classroom assignment drafts and versions.",
+      "diff": "integration/upstream-patches/2026-12-09-classroom-curriculum.patch",
+      "diffSha256": "bea0193a0120fc725f8ce0cdd895d160dfbcb6bed5a616ab8092a714faf92c09",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "3c23ebcb87361dd59111e41be5eb60a14ef50f4455dab6e756c0983ec2e229e7",
+          "afterSha256": "1984bc3ad67d50060500fcce3e53cf50be17f526ffdb0bcc14aebef17ad1c056"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-classroom-assessment",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.6 and WP-05.",
+      "reason": "Preserve published assignment deadlines, rubric criteria and released review scores.",
+      "diff": "integration/upstream-patches/2026-12-09-classroom-assessment.patch",
+      "diffSha256": "dc286788060ba8816759ec7a654894ad8586a7bef1729518fb94976be7f16d92",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "1984bc3ad67d50060500fcce3e53cf50be17f526ffdb0bcc14aebef17ad1c056",
+          "afterSha256": "a26c8a850d6aa3da4365a0891439c6c48f612c33c1d439fdedc1fccaa5641821"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-organization-audit",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Persist the organization audit position under its current membership and institution approval.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-audit.patch",
+      "diffSha256": "16adec99a12cfabbc8560735e7337312993d1e27860287815df6df9fcd1b7d2b",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "a26c8a850d6aa3da4365a0891439c6c48f612c33c1d439fdedc1fccaa5641821",
+          "afterSha256": "8811889dea6a180839d437809794684ffd99d0775de51f2e975bf2765390bd11"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-organization-seat-requests",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Persist owner-scoped seat request drafts and the separate billing review queue.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-seat-requests.patch",
+      "diffSha256": "3b70734e51c66965eafd091b64bfad5b1b5c747f4153b7374c155288dd201cd6",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "8811889dea6a180839d437809794684ffd99d0775de51f2e975bf2765390bd11",
+          "afterSha256": "0591870c4f79cea6d95ef65c77cc34ee66f61e7eaafd7d9df7b9004b1f52f178"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-organization-cohorts",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Add approved organization cohorts, member links, server drafts and saved views.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-cohorts.patch",
+      "diffSha256": "0c1839854f7b9c47c96b4c20b40c0c64dcaa2fee83f8db5907149d2269197a54",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "0591870c4f79cea6d95ef65c77cc34ee66f61e7eaafd7d9df7b9004b1f52f178",
+          "afterSha256": "32dba81f8c8d6d87fc13f23c768aa46403ce2e60222caae889b0d69c55c016ec"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-organization-curriculum",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Add approved curriculum assignments pinned to published sources and scope draft and view state to current members.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-curriculum.patch",
+      "diffSha256": "bcbcd527d471e0b57de42624b4bf450207a5578654fefa4f2df98d9b5748f8e7",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "32dba81f8c8d6d87fc13f23c768aa46403ce2e60222caae889b0d69c55c016ec",
+          "afterSha256": "9e14a5487aaf6d2bbb942d9ff848e550622d309672554e528e4c490dcf014b8f"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-organization-curriculum-source-reference",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Keep historical source references independent of curriculum catalogue provisioning, withdrawal and retention.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-curriculum-source-reference.patch",
+      "diffSha256": "ff12290ce9c4646611ad6cd3215608e2eef8831d4afc35177800b1e46b2ba059",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "9e14a5487aaf6d2bbb942d9ff848e550622d309672554e528e4c490dcf014b8f",
+          "afterSha256": "2464dfd24a742fced1a0819381af15970b9c77e6c7e98fb754a985e58a3d09c1"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-organization-analytics",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Persist period-pinned organization reports and revisioned member view positions.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-analytics.patch",
+      "diffSha256": "830bf3b8b1a3b9aa0681f99ddb8d7413a3dfe8f43ce6c70766c3a8c70b2517ea",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "2464dfd24a742fced1a0819381af15970b9c77e6c7e98fb754a985e58a3d09c1",
+          "afterSha256": "60a58cc115d6beef19df3326c9cd9ff45ba10c2a411478f7b877760644379783"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-organization-notifications",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, sections 6.9–6.10 and WP-08–WP-09.",
+      "reason": "Persist organization read receipts and resumable inbox positions.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-notifications.patch",
+      "diffSha256": "5eb830b62d54165eabf6b4688475f33c88b9d7bdba97399d9a9ceb992f6501c1",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "60a58cc115d6beef19df3326c9cd9ff45ba10c2a411478f7b877760644379783",
+          "afterSha256": "cdd085b40a5138477f8c0001cc17e170cdb881e0213f4fa67ce8d2e8eddada83"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-organization-report-exports",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and organization export delivery requirements.",
+      "reason": "Bind durable organization report jobs to their current membership and pinned analytics snapshot.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-report-exports.patch",
+      "diffSha256": "285050c976e696ba6c9e83e34767c6c42f3febb47a96715ba05a81793e464da0",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "cdd085b40a5138477f8c0001cc17e170cdb881e0213f4fa67ce8d2e8eddada83",
+          "afterSha256": "6615665c2104f2c8711a76bb606bbb853281c909ba857441bc0d12a116b83d56"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-guide-conversation-transfer",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-03 and WP-11.",
+      "reason": "Restore reviewed personal device conversations with their historical turns and private question draft.",
+      "diff": "integration/upstream-patches/2026-12-09-guide-conversation-transfer.patch",
+      "diffSha256": "0889ebe0aca7652ce41d792b7060328e8864bbc9f716fc630908c0ea4f5a47de",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "6615665c2104f2c8711a76bb606bbb853281c909ba857441bc0d12a116b83d56",
+          "afterSha256": "7b29e8e6416dcc41d58b9f5712d7394218297a25840825d9d030e352dd5d7fd8"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-classroom-editor-positions",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-05 and AC-23.",
+      "reason": "Store private Classroom editor positions in the same revisions as responses, reviews and study questions.",
+      "diff": "integration/upstream-patches/2026-12-09-classroom-editor-positions.patch",
+      "diffSha256": "a405d6034807610359967269add13350e2d57fc0d4d2a5c2457418e135430ce0",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "7b29e8e6416dcc41d58b9f5712d7394218297a25840825d9d030e352dd5d7fd8",
+          "afterSha256": "54088007fd92319a9ecdc7169acf7cf3ca9f478060855b793b59434c74dc8716"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-guide-saved-view",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-03 and AC-23.",
+      "reason": "Store private Guide history filters, conversation titles and reading positions under the account and workspace.",
+      "diff": "integration/upstream-patches/2026-12-09-guide-saved-view.patch",
+      "diffSha256": "f83ecf2bc0433cb5b78146ef2d212b688e18340b9a21e11e7a1c9d4582e73d82",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "54088007fd92319a9ecdc7169acf7cf3ca9f478060855b793b59434c74dc8716",
+          "afterSha256": "a50a95c962c02f9a79e432ce43df01272a23c93a94b629862c042ac44ebae419"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-project-learning-origin",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-04 and the Learn to Build handoff.",
+      "reason": "Store the verified published lesson source alongside its private project.",
+      "diff": "integration/upstream-patches/2026-12-09-project-learning-origin.patch",
+      "diffSha256": "70568b8a7a9f3196295ba77c2dcd2348443b35cfd5ccd834cca324d152bfb054",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "a50a95c962c02f9a79e432ce43df01272a23c93a94b629862c042ac44ebae419",
+          "afterSha256": "1677facaf5c89c05256ac5391781582978da605f28a01ecc488b30fcabfaf6a2"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-guide-ask-runs",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-03 and §6.13.",
+      "reason": "Record the exact draft revision and leased worker request behind the existing Guide run.",
+      "diff": "integration/upstream-patches/2026-12-09-guide-ask-runs.patch",
+      "diffSha256": "03c9433af2fb5ced6d861d8760c5e2e64ee39a9a2c844f7806ea7a9daae33865",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "1677facaf5c89c05256ac5391781582978da605f28a01ecc488b30fcabfaf6a2",
+          "afterSha256": "f031b0c3273a4da2f80487affbcb9d78aa20e76f8068d0fe56de5c9213501ad4"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-published-topic-studies",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-02 and §6.3.",
+      "reason": "Bind reviewed lessons and exercise banks to exact publications in PostgreSQL.",
+      "diff": "integration/upstream-patches/2026-12-09-published-topic-studies.patch",
+      "diffSha256": "eb614e274db939bd261fde0aaaa2ee566a21e815edc4fd0a4f88a2160fae84cb",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "f031b0c3273a4da2f80487affbcb9d78aa20e76f8068d0fe56de5c9213501ad4",
+          "afterSha256": "5e872890c0646e5bfb8f49d987644607cc2bc2833e41ee8fcd562c82e2ac2a9e"
+        },
+        {
+          "source": "backend",
+          "path": "backend/prisma/seed.ts",
+          "beforeSha256": "0a6d69234c79a4c21c857bb7d938cc38c8df0d6a77ea220c9f80a878e6188f53",
+          "afterSha256": "8ceb261af9b05104bd76aca64a504af62358caa012c35a93c2265bf53b240e14"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-live-voice-transport",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-02/WP-03 and §6.13.",
+      "reason": "Pin the bounded WebSocket library used by the authenticated live voice transport.",
+      "diff": "integration/upstream-patches/2026-12-09-live-voice-transport.patch",
+      "diffSha256": "eb22ba2cd9a08807c90127ff00416834722cac216e682c6ab5aecc9a3ea19f5a",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/package.json",
+          "beforeSha256": "6a50e66adfa117f44018a8617930aba2b94e63463ac3800380a60a410f8dc432",
+          "afterSha256": "bc61cb2e1cd0ccc88bef6f3254436a76d86e43962e2e97c983602d59d0c20024"
+        },
+        {
+          "source": "backend",
+          "path": "backend/package-lock.json",
+          "beforeSha256": "1133dd8fa3709b8aca676b18178bc550c8805c5459b8d13c476f686eaf87761d",
+          "afterSha256": "43a5b7b0437fbcde9fbd71f684cc3cea4c7f388789db9986a664679f26b66982"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-build-copilot-schema",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-04 and §6.13.",
+      "reason": "Add the Build Copilot prompt, leased model queue, immutable patch proposals and worker heartbeat to the pinned schema.",
+      "diff": "integration/upstream-patches/2026-12-09-build-copilot-schema.patch",
+      "diffSha256": "a17b7e8dbfb4a5dd37008fc70dc99d0081d4ccf1313eabe9df568e2df6404147",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "5e872890c0646e5bfb8f49d987644607cc2bc2833e41ee8fcd562c82e2ac2a9e",
+          "afterSha256": "472db64414e555e8299424b1962073f55ce53ea67ca83f693fc69c953acbae2f"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-interactive-build-apps-schema",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-04 and §6.5.",
+      "reason": "Add saved interactive app state and append-only command receipts for pinned runs and numbered releases.",
+      "diff": "integration/upstream-patches/2026-12-09-interactive-build-apps-schema.patch",
+      "diffSha256": "b3f1b27f7497e918b94b0001841afd95e45cfaa5e68fdee73e0c541c5f12621f",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "472db64414e555e8299424b1962073f55ce53ea67ca83f693fc69c953acbae2f",
+          "afterSha256": "ad5475c698eb779345741f2fb3807171077e7d658e34676664f71ee74ecd4b1a"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-guide-voice-clips-schema",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-03 and §6.4.",
+      "reason": "Add leased Guide clip transcription, reviewed transcript state and a worker heartbeat.",
+      "diff": "integration/upstream-patches/2026-12-09-guide-voice-clips-schema.patch",
+      "diffSha256": "e5999488b47a83df66e814d2a2fe27ea2666c4100aea79eb0b3476f4aafc4306",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "ad5475c698eb779345741f2fb3807171077e7d658e34676664f71ee74ecd4b1a",
+          "afterSha256": "0e54f27af65c6cff7a4123bf52907febf5097ec375f6fccfbe510e5ba8339019"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-earlier-seat-request-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-08 and WP-11.",
+      "reason": "Record typed, immutable earlier seat request history scoped to the verified organization owner.",
+      "diff": "integration/upstream-patches/2026-12-10-earlier-seat-request-schema.patch",
+      "diffSha256": "92004add594df29e6fc9524981804b5282f8be0c6f3e6095a97766a8ccaece84",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "0e54f27af65c6cff7a4123bf52907febf5097ec375f6fccfbe510e5ba8339019",
+          "afterSha256": "0d300cf6a9aec4fcfa9c00d0d5a32b802a95b6d4d1f671983b868eeddbef9992"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-teacher-preparation-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, §5.4 and WP-05.",
+      "reason": "Add scoped teaching resources and private, revisioned lesson drafts with editor position and an optional pinned curriculum reference.",
+      "diff": "integration/upstream-patches/2026-12-10-teacher-preparation-schema.patch",
+      "diffSha256": "0dc42d7ad9826a2388cdaf08f61d1e27ab23f8a0bf153967b73178e1bb503db4",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "0d300cf6a9aec4fcfa9c00d0d5a32b802a95b6d4d1f671983b868eeddbef9992",
+          "afterSha256": "523f41540fd4136f01081f4692ce3be9f71bbad5c674f51814a96bfb6d4d469f"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-plan-deferrals-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, §3.1, WP-11 and Appendix C.",
+      "reason": "Store personal daily-plan deferrals by account, workspace, UTC day and reminder without modifying the underlying work.",
+      "diff": "integration/upstream-patches/2026-12-10-plan-deferrals-schema.patch",
+      "diffSha256": "6d1ecf1f0e7fdcdec3fa0684c277a44aba496532754734a445b41da057f29df6",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "523f41540fd4136f01081f4692ce3be9f71bbad5c674f51814a96bfb6d4d469f",
+          "afterSha256": "d1141a04b8fdbf6f8ddb3d847da6848bfdf994443bfe2806c588898fa7602ed8"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-learning-stage-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-11 and Appendix C.",
+      "reason": "Store earlier learning-stage history and revision-checked personal drafts in the owning account and workspace.",
+      "diff": "integration/upstream-patches/2026-12-10-learning-stage-schema.patch",
+      "diffSha256": "24b78595f2dd01783545b9f628a06750c06908fe64635fccd902a5db19d06752",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "d1141a04b8fdbf6f8ddb3d847da6848bfdf994443bfe2806c588898fa7602ed8",
+          "afterSha256": "3caa5887465cfb0eafebe7a287811fbc70a93b25158d2430c40c967bd5b3c7a3"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-stage-transition-confirmation-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-11 and Appendix C.",
+      "reason": "Keep restored stage transitions immutable and publish them to Profile and account exports after the reviewed transfer commits.",
+      "diff": "integration/upstream-patches/2026-12-10-stage-transition-confirmation-schema.patch",
+      "diffSha256": "e3e40a262540a7187f8a04b578a8072024b0cc8b67885cea8ae922f76da05a40",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "3caa5887465cfb0eafebe7a287811fbc70a93b25158d2430c40c967bd5b3c7a3",
+          "afterSha256": "5e635c0ac06158305d1a62c0883aac27c66967c34caab8f340023038af319dfd"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-earlier-curriculum-draft-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-11 and Appendix C.",
+      "reason": "Keep the earlier learner-authored outline separate from current private draft labels and released curriculum.",
+      "diff": "integration/upstream-patches/2026-12-10-earlier-curriculum-draft-schema.patch",
+      "diffSha256": "62218a4963066cc11e271aa4b97a5802fd7091e5d00a823370208b2b12408788",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "5e635c0ac06158305d1a62c0883aac27c66967c34caab8f340023038af319dfd",
+          "afterSha256": "4d03ff75d995741ee69904120cc401fbe566c5fd89a98c9a22884cf0c749b93c"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-classroom-written-questions-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-05 and WP-11.",
+      "reason": "Preserve teacher-authored questions, private learner drafts and submitted responses on their assignment editions.",
+      "diff": "integration/upstream-patches/2026-12-10-classroom-written-questions-schema.patch",
+      "diffSha256": "af699767a0b4ac045ac7a5e676963daaea524b62ebbb896b79489701f7e5047b",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "4d03ff75d995741ee69904120cc401fbe566c5fd89a98c9a22884cf0c749b93c",
+          "afterSha256": "3365adfde1ddaa661d2720ba87df50b93a8c0cd8ac9733e43c9a692c9da0eab6"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-earlier-career-direction-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-07 and WP-11.",
+      "reason": "Preserve confirmed personal Career and Teacher Growth drafts and their earlier source separately from the current goal.",
+      "diff": "integration/upstream-patches/2026-12-10-earlier-career-direction-schema.patch",
+      "diffSha256": "f525824b09bf6028caf3a7c1d93b8038d63d2de06db5f73598b6fcf3ce3fb941",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "3365adfde1ddaa661d2720ba87df50b93a8c0cd8ac9733e43c9a692c9da0eab6",
+          "afterSha256": "72ab46308c6bacaf5d853f62cf6f92cf01d61bb03e7df2d2e7f77af27da75de0"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-earlier-classroom-submissions-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-05 and WP-11.",
+      "reason": "Restore earlier Classroom submissions to the owning account and workspace through the reviewed transfer contract.",
+      "diff": "integration/upstream-patches/2026-12-10-earlier-classroom-submissions-schema.patch",
+      "diffSha256": "41561c63de436e40b3df3600a914ac22ea161c4956cc560726132f0905d41678",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "72ab46308c6bacaf5d853f62cf6f92cf01d61bb03e7df2d2e7f77af27da75de0",
+          "afterSha256": "749e74805ab489938059aff6e76cc95469dd22a6b8c2768619a975c3465d2f7a"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-12-backend-es2022-target",
+      "date": "2026-12-12",
+      "decision": "Visionary master blueprint, backend toolchain.",
+      "reason": "Compile the pinned backend with the ES2022 library it already assumes (Object.hasOwn, structuredClone, Array.at) and that tsconfig.product.json already selects, so the base Nest build and typecheck succeed from a clean checkout.",
+      "diff": "integration/upstream-patches/2026-12-12-backend-es2022-target.patch",
+      "diffSha256": "d0afd2a7a6ea3cfd9c2c6e842827e3fdc5680e5b565ffe5bcb52b012e6385669",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/tsconfig.json",
+          "beforeSha256": "d2873891e0f9bb53fa15f01276e98af4bd9b4089a3270b580fe8862ac672efd0",
+          "afterSha256": "fa7bd7b2860eef58d699d10d9f8051f05d3ba86c8ca8fc616b7e67ced63b3e07"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-18-classroom-join-requests-and-photos",
+      "date": "2026-12-18",
+      "decision": "Record the live worktree schema for the existing classroom join-request and profile-photo migrations 20261214000080 and 20261215000081.",
+      "reason": "Keep the imported schema traceable for eight-digit join codes, pending or active enrolment, device and display fields, the class status index and profile photos. No migration or schema change is performed by this record.",
+      "diff": "integration/upstream-patches/2026-12-18-classroom-join-requests-and-photos.patch",
+      "diffSha256": "ace6508e2d6544d6094ecf7310141a864ff26152d5ef09a672d620a7e3a45ef6",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "749e74805ab489938059aff6e76cc95469dd22a6b8c2768619a975c3465d2f7a",
+          "afterSha256": "0fd45b787633cae74b913aec577eead50ef92b76f57c3a45007623b024643662"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-19-teacher-classroom-design",
+      "date": "2026-12-19",
+      "decision": "Teacher-first Classroom flow implementation in docs/visionary/design/TEACHER_EXPERIENCE_2026-12-19.md.",
+      "reason": "Track migrations 20261219000082 through 20261219000086 for teacher-selected covers, class code state and the workspace owner's private comment bank.",
+      "diff": "integration/upstream-patches/2026-12-19-teacher-classroom-design.patch",
+      "diffSha256": "41c81c6dcc880f6490604281807011b912f79157c179df4f3bcbf51018d8ba48",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "0fd45b787633cae74b913aec577eead50ef92b76f57c3a45007623b024643662",
+          "afterSha256": "289bd3606ee35f02da11a228ee29794db86a07f0bfa6f582605c0ed75f685736"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-19-teacher-announcements",
+      "date": "2026-12-19",
+      "decision": "Teacher Classroom communication flows in docs/visionary/design/TEACHER_EXPERIENCE_2026-12-19.md.",
+      "reason": "Record migration 20261219000087 for class announcements, publication times, teacher replies and feed order.",
+      "diff": "integration/upstream-patches/2026-12-19-teacher-announcements.patch",
+      "diffSha256": "e70da8c1251a0692af792391b65ea0f5537b025bc8b004ed9f2868a42986469e",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "289bd3606ee35f02da11a228ee29794db86a07f0bfa6f582605c0ed75f685736",
+          "afterSha256": "b00a8fc4a4365da507389a880decceffa0dfbf2221338e2272c01daf56491243"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-20-teacher-delivery",
+      "date": "2026-12-20",
+      "decision": "Teacher assignment and class management in docs/visionary/design/TEACHER_DELIVERY_2026-12-20.md.",
+      "reason": "Record migrations 20261220000088 through 20261220000091 for published attachments, distribution, outstanding work, class order, submission alerts and reversible archiving.",
+      "diff": "integration/upstream-patches/2026-12-20-teacher-delivery.patch",
+      "diffSha256": "3338dc4b446c1f5ff5440a686e76fa02dab394610fdecfe2abd9d55632f86b48",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "b00a8fc4a4365da507389a880decceffa0dfbf2221338e2272c01daf56491243",
+          "afterSha256": "38440e4fbb5c700c5a011c145fdd3ede81e6593fab4fb8a3f1bbadada980e89f"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-20-domain-schema-replay",
+      "date": "2026-12-20",
+      "decision": "Match the Prisma domain model to the canonical PostgreSQL migrations through version 91. Keep the migration history and stored data intact.",
+      "reason": "Model retained tables and preference columns, include published studies in the domain check and preserve the original foreign key actions, names and generated mentoring revision.",
+      "diff": "integration/upstream-patches/2026-12-20-domain-schema-replay.patch",
+      "diffSha256": "efb275b04742af5b4898fefbb916f6dc691e9b4390ac1daec4ef6aaa44a54f0a",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "38440e4fbb5c700c5a011c145fdd3ede81e6593fab4fb8a3f1bbadada980e89f",
+          "afterSha256": "6f3375cbd0c73a0cd0db787e947429d9d4865bdcc26376f2376efcb12259802d"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-workspace-files",
+      "date": "2026-12-21",
+      "decision": "Founder-authorized Workspace Files slice, native Workspace Apps foundation and additive PostgreSQL/Prisma migrations (21 December 2026).",
+      "reason": "Add Workspace Files and Workspace Apps models for files, native resources, revisions, comments, calendar, tasks, form responses, messaging, meetings and site publications; register the new controllers and additive migrations 20261221000092_workspace_files and 20261221000093_workspace_apps. Existing tables remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-workspace-files.patch",
+      "diffSha256": "7dc329925fae15a235d6fc5140af11fb11aac45892347ba1bec294bab601b5ea",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "6f3375cbd0c73a0cd0db787e947429d9d4865bdcc26376f2376efcb12259802d",
+          "afterSha256": "2046ce4fc132a84e4f05e0f8ee4f774383c9f2fa4cb1f9fe4817658676cfb19e"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-workspace-file-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Files slice with the end-to-end Mobile/Web flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add the nullable folder colour column to WorkspaceItem for the folder colour flow, paired with the additive canonical migration 20261221000094_workspace_file_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-workspace-file-flows.patch",
+      "diffSha256": "a0487c209500de6a304bcbba43dd26a2827128a898eb424a452977379cca400b",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "2046ce4fc132a84e4f05e0f8ee4f774383c9f2fa4cb1f9fe4817658676cfb19e",
+          "afterSha256": "9aa012b64268a9b7fe9cd360a97483b29bd4dba335ef7f78cddec0b103b867bb"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-calendar-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Apps end-to-end flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add the nullable event color column to WorkspaceCalendarEvent for custom event colors, paired with additive canonical migration 20261221000095_calendar_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-calendar-flows.patch",
+      "diffSha256": "7295681cbf9ce6ff2cbe156a01213681d9f27c5ffdb3a9109a59ff21e3aeb350",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "9aa012b64268a9b7fe9cd360a97483b29bd4dba335ef7f78cddec0b103b867bb",
+          "afterSha256": "e5dfb92bb8123602a6241c819dcd1d52cf9514e038382f248f0a08b40bd29723"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-task-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Apps end-to-end flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add nullable/defaulted starred boolean and labels jsonb columns to WorkspaceTask for stars and labels, paired with additive canonical migration 20261221000096_task_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-task-flows.patch",
+      "diffSha256": "ebc52f62adf1c91180c8bafb8bf3415accd0d3d743a51ef8b17ef5abf208e0d7",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "e5dfb92bb8123602a6241c819dcd1d52cf9514e038382f248f0a08b40bd29723",
+          "afterSha256": "15c5ffb3060a7232aa6af8c2668f2469e02e9b5297a6abea1702d0ae2bc118b7"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-message-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Apps end-to-end flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add defaulted description text to WorkspaceConversation and starred boolean to WorkspaceConversationMember for Messages conversation descriptions and per-member stars, paired with additive canonical migration 20261221000097_message_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-message-flows.patch",
+      "diffSha256": "9b844e24dc4793f3652b1c0903886e3cfa6a0ead19c20de858ab63fd897427b3",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "15c5ffb3060a7232aa6af8c2668f2469e02e9b5297a6abea1702d0ae2bc118b7",
+          "afterSha256": "8741c062196013860506698d53c9595200d3244912b59af0321a21fbf838f675"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-meeting-flows",
+      "date": "2026-12-21",
+      "decision": "Continue the founder-authorized Workspace Apps end-to-end flow pass in the visionary-live-product continuation worktree.",
+      "reason": "Add handRaised boolean to WorkspaceMeetingParticipant and WorkspaceMeetingMessage model for room chat while media transport remains blocked, paired with additive canonical migration 20261221000098_meeting_flows. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-21-meeting-flows.patch",
+      "diffSha256": "983e2cd425ebca6802798e46e76dade030913921e9ba9a0df118d0b013819367",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "8741c062196013860506698d53c9595200d3244912b59af0321a21fbf838f675",
+          "afterSha256": "cafb8b9ced34ddc62328ea87d0222a844028d2473172b4b6c222037ca284f484"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-22-file-access-recovery",
+      "date": "2026-12-22",
+      "decision": "File review in codex/file-review. Local integration only. Hosted migration is pending approval.",
+      "reason": "Record File access, private cleanup and personal visibility in migrations 99 through 101.",
+      "diff": "integration/upstream-patches/2026-12-22-file-access-recovery.patch",
+      "diffSha256": "076fee1242bbc20b3838c9f8105f3ec72f096b3f36a2da29aad45a56682f7823",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "cafb8b9ced34ddc62328ea87d0222a844028d2473172b4b6c222037ca284f484",
+          "afterSha256": "c7823524bb1af5afd870de550f2205cd1ecfb92799cebe7b31206d1ca0ccda6c"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-22-file-grant-expiry",
+      "date": "2026-12-22",
+      "decision": "File grant review in codex/file-home. Additive local schema only. Hosted migration remains subject to approval.",
+      "reason": "Represent the optional named File share deadline in migration 102. Direct grants, inherited access and signed-in links retain independent effective rights.",
+      "diff": "integration/upstream-patches/2026-12-22-file-grant-expiry.patch",
+      "diffSha256": "0bcb95617fcce98336749d86daea2581b8c06422c0d9ad5f9852b2c31cd0f144",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "c7823524bb1af5afd870de550f2205cd1ecfb92799cebe7b31206d1ca0ccda6c",
+          "afterSha256": "81bd731da6404c313de68c0afcb61495e3006994bf633ab407ea8031cd269b23"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-25-workspace-app-depth",
+      "date": "2026-12-25",
+      "decision": "Continue the founder-authorized Workspace Apps production integration in visionary-live-product. Additive local schema and form-response email only. Hosted migration and email delivery remain subject to approval.",
+      "reason": "Record the Workspace Apps depth changes: comment assignment/mentions/reactions, task all-day/attachments/starred fields, conversation preferences/unread/forwarding/message stars/pins/thread follows, form response review/feedback release, and the form response copy email. Paired with additive migrations 103 through 106. Existing columns and migration history remain unchanged.",
+      "diff": "integration/upstream-patches/2026-12-25-workspace-app-depth.patch",
+      "diffSha256": "a740fcf7039759468c5d987a77cc280b87baffdc01d60d510ca2e2eb72d2d1c6",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "81bd731da6404c313de68c0afcb61495e3006994bf633ab407ea8031cd269b23",
+          "afterSha256": "ec6bebb04057f30965a004be9a99d49f6b1b8163f786decf9aa4293a20aef3b3"
+        },
+        {
+          "source": "backend",
+          "path": "backend/src/email/email.service.ts",
+          "beforeSha256": "e055bd9e9906f2cfc18f5797e33a83b69a4e0fd45d42665e242b15bedf96a28c",
+          "afterSha256": "51ca8f72499391d6225af562c0d12999524f0b0cce3532b56e2b59246d92dc42"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-26-workspace-relation-metadata",
+      "date": "2026-12-26",
+      "decision": "D-056. Reconcile the dev data check with the existing versioned migrations 105 and 106.",
+      "reason": "Map the forwarding relation, four existing message constraint names and descending response index in Prisma. No database or migration changes.",
+      "diff": "integration/upstream-patches/2026-12-26-workspace-relation-metadata.patch",
+      "diffSha256": "7db52c9cb4b9ea929560107170b2769f39dc63bfdcba6e8972b12e744fd29551",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "ec6bebb04057f30965a004be9a99d49f6b1b8163f786decf9aa4293a20aef3b3",
+          "afterSha256": "45481357e0a20498b3970fdf07bd94859dd66900728262408fd75825ebfffba5"
+        }
+      ]
     }
   ]
 }

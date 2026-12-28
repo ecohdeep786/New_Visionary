@@ -1,0 +1,57 @@
+diff --git a/visionary-app/backend/upstream/backend/package-lock.json b/visionary-app/backend/upstream/backend/package-lock.json
+index 23cf1438..6b779e54 100644
+--- a/visionary-app/backend/upstream/backend/package-lock.json
++++ b/visionary-app/backend/upstream/backend/package-lock.json
+@@ -35,7 +35,8 @@
+         "pdf-parse": "^1.1.1",
+         "prisma": "^5.15.0",
+         "reflect-metadata": "^0.2.0",
+-        "rxjs": "^7.8.1"
++        "rxjs": "^7.8.1",
++        "ws": "8.23.1"
+       },
+       "devDependencies": {
+         "@eslint/js": "9.39.4",
+@@ -48,6 +49,7 @@
+         "@types/passport-google-oauth20": "^2.0.14",
+         "@types/passport-jwt": "^4.0.1",
+         "@types/pdf-parse": "^1.1.4",
++        "@types/ws": "8.18.1",
+         "@typescript-eslint/parser": "8.57.2",
+         "eslint": "9.39.4",
+         "ts-node": "^10.9.2",
+@@ -9090,9 +9092,9 @@
+       "license": "ISC"
+     },
+     "node_modules/ws": {
+-      "version": "8.22.1",
+-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.22.1.tgz",
+-      "integrity": "sha512-oyL6OPYme/CmiFvNuGzeoxCJ4nOrZE2O1FwM9MWM1AsGri6nLXB2pg+lNA8aLeXMSav0J6eIVS1j6vUPzUtK9g==",
++      "version": "8.23.1",
++      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
++      "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==",
+       "license": "MIT",
+       "engines": {
+         "node": ">=10.0.0"
+diff --git a/visionary-app/backend/upstream/backend/package.json b/visionary-app/backend/upstream/backend/package.json
+index fc75bd53..e94e20c0 100644
+--- a/visionary-app/backend/upstream/backend/package.json
++++ b/visionary-app/backend/upstream/backend/package.json
+@@ -41,7 +41,8 @@
+     "pdf-parse": "^1.1.1",
+     "prisma": "^5.15.0",
+     "reflect-metadata": "^0.2.0",
+-    "rxjs": "^7.8.1"
++    "rxjs": "^7.8.1",
++    "ws": "8.23.1"
+   },
+   "prisma": {
+     "seed": "ts-node prisma/seed.ts"
+@@ -60,6 +61,7 @@
+     "@types/passport-google-oauth20": "^2.0.14",
+     "@types/passport-jwt": "^4.0.1",
+     "@types/pdf-parse": "^1.1.4",
++    "@types/ws": "8.18.1",
+     "@typescript-eslint/parser": "8.57.2",
+     "eslint": "9.39.4",
+     "ts-node": "^10.9.2",

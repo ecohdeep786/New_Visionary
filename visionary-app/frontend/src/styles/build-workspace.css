@@ -1,0 +1,301 @@
+/* Build agent workspace. One prompt, one reviewable flow, one obvious next action.
+   Reference basis: Apple HIG /layout, /buttons and frontier agent review surfaces
+   (Codex, Claude Code, Antigravity, Skydive). Principles only; no assets copied. */
+
+.v-build-editor {
+  gap: var(--v-space-5);
+}
+
+/* The project header is a quiet app bar: back, identity, one save action. */
+.v-build-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-space-2) var(--v-space-5);
+  padding-bottom: var(--v-space-4);
+  border-bottom: 1px solid var(--v-border);
+}
+.v-build-header > .v-action-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 40px;
+  padding-block: 6px;
+  color: var(--v-muted);
+  font-weight: 500;
+}
+.v-build-header > .v-action-link:hover {color: var(--v-action)}
+.v-build-identity {min-width: 0}
+.v-build-title {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  padding: 2px 4px;
+  margin-inline: -4px;
+  color: var(--v-text);
+  font-size: var(--v-type-page) !important;
+  font-weight: 700 !important;
+  line-height: var(--v-page-leading) !important;
+  letter-spacing: -.022em !important;
+}
+.v-build-title:focus-visible {outline: 2px solid var(--v-action); outline-offset: 2px}
+.v-build-title:disabled {color: var(--v-text); opacity: 1}
+.v-build-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--v-space-3);
+}
+.v-build-meta {
+  color: var(--v-muted);
+  font-size: var(--v-type-label);
+  line-height: var(--v-label-leading);
+  white-space: nowrap;
+}
+
+/* Saving state is meta information, not a competing action. */
+.v-build-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--v-space-2) var(--v-space-4);
+  color: var(--v-muted);
+  font-size: var(--v-type-label);
+  line-height: var(--v-label-leading);
+}
+.v-build-status .v-button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--v-action-on-soft);
+  font-size: var(--v-type-label);
+}
+.v-build-status .v-button:hover:not(:disabled) {background: var(--v-soft); border-color: transparent}
+
+/* The agent and the work share one page: conversation left, artifact right. */
+.v-build-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--v-space-5);
+}
+.v-build-agent, .v-build-flow {min-width: 0}
+.v-build-flow {display: grid; gap: var(--v-space-5)}
+@media (min-width: 1100px) {
+  .v-build-workspace:has(> .v-build-agent) {grid-template-columns: minmax(320px, 25rem) minmax(0, 1fr)}
+}
+
+/* Agent console: a composer first, a plan second, changes only when ready. */
+.v-build-agent .build-copilot-panel {
+  padding: var(--v-space-5);
+  border-radius: var(--v-radius-panel);
+  background: var(--v-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .03);
+}
+.v-build-agent .build-copilot-panel h2 {
+  font-size: var(--v-type-section);
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.v-build-composer {
+  display: grid;
+  gap: var(--v-space-3);
+  margin-top: var(--v-space-4);
+}
+.v-build-composer label {
+  color: var(--v-text);
+  font-size: var(--v-type-label);
+  font-weight: 500;
+}
+.v-build-composer textarea {
+  min-height: 132px;
+  resize: vertical;
+  border-radius: 16px;
+  border-color: transparent;
+  background: var(--v-canvas);
+  line-height: 1.6;
+}
+.v-build-composer textarea:hover:not(:disabled) {border-color: var(--v-border)}
+.v-build-composer textarea:focus-visible {
+  outline: none;
+  border-color: var(--v-action);
+  background: var(--v-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--v-action) 16%, transparent);
+}
+.v-build-composer .v-muted {font-size: var(--v-type-secondary); line-height: var(--v-secondary-leading)}
+
+.build-copilot-result {
+  margin-top: var(--v-space-5);
+  padding-top: var(--v-space-4);
+  border-top: 1px solid var(--v-border);
+}
+.v-build-plan {display: grid; gap: var(--v-space-3)}
+.v-build-plan h3, .v-build-changes h3 {
+  font-size: var(--v-type-item);
+  font-weight: 500;
+  letter-spacing: -.004em;
+}
+.v-build-plan > p {color: var(--v-text); line-height: 1.6}
+.v-build-plan ol {
+  display: grid;
+  gap: var(--v-space-3);
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  list-style: decimal;
+}
+.v-build-plan li {color: var(--v-text); line-height: 1.55}
+.v-build-plan li strong {font-weight: 500}
+.v-build-plan li .v-muted {margin-top: 2px; font-size: var(--v-type-secondary); line-height: 1.5}
+.v-build-changes {display: grid; gap: var(--v-space-3); margin-top: var(--v-space-4)}
+.v-build-change-list {display: grid; gap: var(--v-space-2)}
+.build-copilot-change {
+  border: 1px solid var(--v-border);
+  border-radius: 12px;
+  background: var(--v-surface);
+  padding: 10px 12px;
+  font-size: .875rem;
+}
+.build-copilot-change summary {
+  display: flex;
+  align-items: center;
+  gap: var(--v-space-2);
+  min-height: 2rem;
+  cursor: pointer;
+}
+.build-copilot-change summary code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: .8125rem;
+}
+.build-copilot-change summary span {
+  margin-inline-start: auto;
+  color: var(--v-muted);
+  font-size: var(--v-type-secondary);
+  white-space: nowrap;
+}
+.build-copilot-diff {display: grid; gap: var(--v-space-2); margin-top: var(--v-space-2)}
+.build-copilot-diff pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--v-canvas);
+  padding: 10px 12px;
+  border-radius: 10px;
+  max-height: 16rem;
+  overflow: auto;
+  font-size: .8125rem;
+  line-height: 1.55;
+}
+.build-copilot-diff del, .build-copilot-diff ins {text-decoration: none}
+.build-copilot-diff del {color: var(--v-error)}
+.build-copilot-diff ins {color: var(--v-success)}
+
+/* The working document is the brief; the preview is a quiet mirror of it. */
+.v-build-brief {
+  display: grid;
+  gap: var(--v-space-5);
+  padding: var(--v-space-5);
+  border-radius: var(--v-radius-panel);
+  background: var(--v-surface);
+}
+.v-build-brief-copy {display: grid; gap: var(--v-space-3); min-width: 0}
+.v-build-brief-copy label {
+  color: var(--v-text);
+  font-size: var(--v-type-label);
+  font-weight: 500;
+}
+.v-build-brief textarea {
+  min-height: 300px;
+  resize: vertical;
+  border-radius: 16px;
+  border-color: transparent;
+  background: var(--v-canvas);
+  line-height: 1.7;
+}
+.v-build-brief textarea:hover:not(:disabled) {border-color: var(--v-border)}
+.v-build-brief textarea:focus-visible {
+  outline: none;
+  border-color: var(--v-action);
+  background: var(--v-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--v-action) 16%, transparent);
+}
+.v-build-preview {min-width: 0; border-top: 1px solid var(--v-border); padding-top: var(--v-space-4)}
+.v-build-preview h2 {
+  font-size: var(--v-type-section);
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.v-build-preview h3 {margin-top: var(--v-space-3); font-size: var(--v-type-item); font-weight: 500}
+.v-build-preview p {
+  margin-top: var(--v-space-2);
+  color: var(--v-text);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .v-build-brief {grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start}
+  .v-build-preview {border-top: 0; border-inline-start: 1px solid var(--v-border); padding-top: 0; padding-inline-start: var(--v-space-5)}
+}
+
+/* Source, run and release surfaces keep the same calm card grammar. */
+.v-build-flow .project-source-panel,
+.v-build-flow .v-project-run,
+.v-build-flow .v-project-deployments {
+  padding: var(--v-space-5);
+  border-radius: var(--v-radius-panel);
+}
+.v-build-flow .project-source-header h2,
+.v-build-flow .v-project-run h2,
+.v-build-flow .v-project-deployments h2 {
+  font-size: var(--v-type-section);
+  font-weight: 500;
+  letter-spacing: -.01em;
+}
+.v-build-flow .v-muted {font-size: var(--v-type-secondary); line-height: var(--v-secondary-leading)}
+.v-build-flow .project-source-tree {background: var(--v-canvas)}
+.v-build-flow .project-source-code {
+  background: var(--v-canvas);
+  border-color: transparent;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: .875rem;
+  line-height: 1.6;
+}
+.v-build-flow .project-source-code:focus-visible {
+  outline: none;
+  border-color: var(--v-action);
+  background: var(--v-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--v-action) 16%, transparent);
+}
+.v-build-flow .v-project-run-output iframe,
+.v-build-flow .v-project-run-output ol {border-color: var(--v-border); background: var(--v-canvas)}
+.v-build-flow .v-project-run-output ol {background: var(--v-surface)}
+
+/* Evidence and history sit below the active work, still one calm column. */
+.v-build-details {display: grid; gap: var(--v-space-5)}
+.v-build-details-grid {display: grid; gap: var(--v-space-5); align-items: start}
+@media (min-width: 1100px) {
+  .v-build-details-grid {grid-template-columns: repeat(2, minmax(0, 1fr))}
+}
+.v-build-details .v-card {padding: var(--v-space-5); border-radius: var(--v-radius-panel)}
+.v-build-details .v-card h2 {font-size: var(--v-type-section); font-weight: 500; letter-spacing: -.01em}
+
+/* The collection start is a calm composer, not a marketing hero. */
+.v-project-create {display: grid; gap: var(--v-space-4); padding: var(--v-space-5)}
+.v-project-create > label {display: grid; gap: var(--v-space-2); color: var(--v-text); font-size: var(--v-type-label); font-weight: 500}
+.v-project-create .v-field {border-radius: 14px; border-color: transparent; background: var(--v-canvas)}
+.v-project-create .v-field:hover {border-color: var(--v-border)}
+.v-project-create .v-field:focus-visible {outline: none; border-color: var(--v-action); background: var(--v-surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--v-action) 16%, transparent)}
+.v-project-empty {min-height: 0; padding: 44px 24px; text-align: center}
+.v-project-empty .v-empty-illustration-square {width: 84px; height: 84px}
+.v-project-empty h2 {font-size: var(--v-type-section); font-weight: 500; letter-spacing: -.01em}
+.v-project-empty .v-muted {margin-inline: auto}
+
+@media (max-width: 767px) {
+  .v-build-header {grid-template-columns: minmax(0, 1fr); align-items: start}
+  .v-build-header-actions {justify-content: flex-start}
+  .v-build-title {font-size: var(--v-type-page); line-height: var(--v-page-leading)}
+}

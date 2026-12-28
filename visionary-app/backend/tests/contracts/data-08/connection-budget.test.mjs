@@ -40,3 +40,11 @@ test('capacity preflight bounds transactions and redacts transport errors', asyn
   await assert.rejects(verifyPostgresConnectionBudget(db, plan()), e => e.message === 'DATABASE_CAPACITY_UNAVAILABLE');
   assert.deepEqual(options, { isolationLevel: 'RepeatableRead', maxWait: 2000, timeout: 5000 });
 });
+
+test('the dedicated project role has its own pool allowance across overlapping product revisions', () => {
+  const p=plan();
+  p.workloads.push({role:'project_runtime', maxInstances:2,revisionOverlap:2,poolsPerInstance:[3],roleConnectionLimit:12});
+  assert.equal(connectionBudget(p).plannedConnections,60);
+  p.workloads[1].roleConnectionLimit=11;
+  assert.throws(()=>connectionBudget(p));
+});

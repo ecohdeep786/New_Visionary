@@ -1,0 +1,26 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index b19da9fd..2bb750b4 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -1137,6 +1137,7 @@ model BuildRevision {
+ }
+
+ model ProjectFileUpload {
++  inspection  ProjectUploadInspection?
+   uploadId    String @id @map("upload_id")
+   projectId   String @map("project_id")
+   ownerUid    String @map("owner_uid")
+@@ -1147,3 +1148,13 @@ model ProjectFileUpload {
+   @@unique([projectId, commandId])
+   @@map("project_file_uploads")
+ }
++
++model ProjectUploadInspection {
++  uploadId    String @id @map("upload_id")
++  state       String
++  attempt     Int
++  leaseToken  String? @db.Uuid @map("lease_token")
++  availableAt DateTime? @db.Timestamptz(6) @map("available_at")
++  upload      ProjectFileUpload @relation(fields:[uploadId],references:[uploadId],onDelete:Cascade,onUpdate:NoAction)
++  @@map("project_upload_inspections")
++}

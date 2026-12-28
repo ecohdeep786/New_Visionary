@@ -1,6 +1,11 @@
 import { useId, useState } from 'react';
 import ChoiceGrid from './ChoiceGrid';
-import { BOARDS, CLASSES, INDIAN_STATES, LANGUAGES, COMPETITIVE_TARGETS, TEACHER_CATEGORIES, ORG_TYPES } from './stepConfigs';
+import { schoolLevelsFor } from '@/lib/productSetup';
+import { BOARDS, INDIAN_STATES, LANGUAGES, UI_LANGUAGE_NOTE, COMPETITIVE_TARGETS, TEACHER_CATEGORIES, ORG_TYPES } from './stepConfigs';
+
+const schoolBoards = [...BOARDS, { id: 'NIOS', label: 'National Institute of Open Schooling (NIOS)' },
+  { id: 'Assam State Open School', label: 'Assam State Open School' },
+  { id: 'BOSSE', label: 'Board of Open Schooling and Skill Education (BOSSE)' }];
 
 function Select({ label, value, onChange, options, placeholder = 'Choose an option' }) {
   const id = useId();
@@ -18,14 +23,21 @@ function Subjects({ value, onChange }) {
   const [text, setText] = useState(() => (value || []).join(', '));
   return <Text label="Subjects or interests (optional)" value={text} maximum={500} placeholder="For example, mathematics, design" onChange={next => { setText(next); onChange([...new Set(next.split(',').map(item => item.trim().slice(0, 100)).filter(Boolean))].slice(0, 20)); }} />;
 }
-export default function ProductSetupFields({ step, data, updateData, live }) {
-  const language = <Select label="Preferred learning language" value={data.preferred_language || data.medium || 'English'} options={LANGUAGES} onChange={value => updateData('preferred_language', value)} />;
+export default function ProductSetupFields({ step, data, updateData, verifiedAge, guardianAction }) {
+  // FAP-72: the full list is a saved content-interest preference, never a UI
+  // switch — the honest note sits under it so no language is implied switchable.
+  const language = <div><Select label="Preferred learning language" value={data.preferred_language || data.medium || 'English'} options={LANGUAGES} onChange={value => updateData('preferred_language', value)} /><p className="mt-1 text-xs leading-5 text-[#6e6e73]">{UI_LANGUAGE_NOTE}</p></div>;
   const subjectField = (field = 'subjects') => <Subjects value={data[field]} onChange={value => updateData(field, value)} />;
   return <div className="space-y-6">
     {step.id === 'about' && <>
-      <Text label="What should we call you?" value={data.full_name} onChange={value => updateData('full_name', value)} maximum={80} placeholder="Your name" />
-      <Select label="Your age range" value={data.age_band} onChange={value => updateData('age_band', value)} options={[{ id: 'adult', label: '18 or older' }, { id: 'minor', label: 'Under 18' }]} />
-      {data.age_band === 'minor' && (live || data.identity !== 'student') ? <p role="status" className="rounded-2xl bg-[#f5f5f7] p-4 text-sm leading-6">Under-18 setup needs a verified guardian connection. It is not available yet. Your account and draft are kept; you can return when guardian setup is available.</p> : <p className="text-xs leading-5 text-[#6e6e73]">This is a self-declared age range. It does not verify your identity.</p>}
+      {(data.age_band !== 'minor' || verifiedAge) &&
+        <Text label="What should we call you?" value={data.full_name} onChange={value => updateData('full_name', value)} maximum={80} placeholder="Your name" />}
+      {verifiedAge ? <p className="text-sm leading-6">Verified age range · {verifiedAge === 'minor' ? 'Under 18' : '18 or older'}</p>
+        : <Select label="Your age range" value={data.age_band} onChange={value => updateData('age_band', value)} options={[{ id: 'adult', label: '18 or older' }, { id: 'minor', label: 'Under 18' }]} />}
+      {data.age_band === 'minor' && !verifiedAge && <div className="rounded-2xl bg-[#f5f5f7] p-4 text-sm leading-6">
+        <p>Under-18 workspace setup requires a verified guardian connection.</p>
+        {guardianAction || <p>Guardian verification is currently unavailable.</p>}
+      </div>}
     </>}
     {step.id === 'focus' && <>
       <ChoiceGrid options={[{ id: 'school', label: 'School', desc: 'Classes and school subjects' }, { id: 'higher_ed', label: 'Higher education', desc: 'College, university or diploma' }, { id: 'competitive', label: 'Exam preparation', desc: 'A specific entrance or competitive exam' }, { id: 'professional', label: 'Independent learning', desc: 'Skills, interests and personal projects' }]} value={data.education_stage} onChange={value => updateData('education_stage', value)} dense />
@@ -33,9 +45,9 @@ export default function ProductSetupFields({ step, data, updateData, live }) {
     </>}
     {step.id === 'context' && <>
       {data.education_stage === 'school' && <>
-        <Select label="School board" value={data.board} options={BOARDS} onChange={value => { updateData('board', value); if (value !== 'State') updateData('state', null); }} />
+        <Select label="School board" value={data.board} options={schoolBoards} onChange={value => updateData('board', value)} />
         {data.board === 'State' && <Select label="State or union territory" value={data.state} options={INDIAN_STATES} onChange={value => updateData('state', value)} />}
-        <Select label="Class" value={data.grade_level} options={CLASSES} onChange={value => updateData('grade_level', value)} />
+        <Select label="Class" value={data.grade_level} options={schoolLevelsFor(data.board)} onChange={value => updateData('grade_level', value)} />
       </>}
       {data.education_stage === 'competitive' && <Select label="Exam" value={data.target_exam} options={[...COMPETITIVE_TARGETS, { id: 'Other', label: 'Another examination' }]} onChange={value => updateData('target_exam', value)} />}
       {data.education_stage === 'higher_ed' && <Text label="Course or degree (optional)" value={data.degree_program} onChange={value => updateData('degree_program', value)} placeholder="For example, B.Sc. Computer Science" />}
@@ -51,8 +63,8 @@ export default function ProductSetupFields({ step, data, updateData, live }) {
       {language}
       {data.identity === 'professional' && <Text label="A skill or goal (optional)" value={data.career_goal} onChange={value => updateData('career_goal', value)} maximum={2000} placeholder="For example, develop my design skills" />}
       {data.identity === 'teacher' && subjectField('teacher_subjects')}
-      {data.identity === 'parent' && <p className="rounded-2xl bg-[#f5f5f7] p-4 text-sm leading-6 text-[#6e6e73]">You’ll connect a child’s account after setup. You control your account; an approved connection determines which learning summaries you can see.</p>}
-      {data.identity === 'organization' && <p className="text-xs leading-6 text-[#6e6e73]">This saves your starting preferences. Verification, people and shared content are set up separately.</p>}
+      {data.identity === 'parent' && <p className="text-sm leading-6 text-[#515154]">Sharing a learner’s progress requires a verified relationship and their consent.</p>}
+      {data.identity === 'organization' && <p className="text-sm leading-6 text-[#515154]">You’ll start in your personal workspace. Your team’s workspace requires approval.</p>}
     </>}
   </div>;
 }

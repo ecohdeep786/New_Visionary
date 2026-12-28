@@ -4,7 +4,7 @@
 
 ## Student school setup
 
-At `0af1d14416ac59b6f0d08ae4cbccc656993cd2bd`, the student onboarding form offers 437 board, state and class combinations. CBSE, CISCE, IB, Cambridge and the 32 State options each offer Classes 1–12. The 288 choices in Classes 1–8 have no indexed syllabus. The five additional open-school choices appear below.
+At `70a8d80b2788291ac068ce45f0eaca7ac22da016`, the student onboarding form offers 437 board, state and class combinations. CBSE, CISCE, IB, Cambridge and the 32 State options each offer Classes 1–12. The 288 choices in Classes 1–8 have no indexed syllabus. The five additional open-school choices appear below.
 
 | Open school | Selectable classes | Authority ID | Authority state |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ A later profile or board change needs a reviewed mapping under [KAN-159](https:/
 
 ## Admission and account boundaries
 
-The original coverage endpoint limits its checks to adults. The reference product separately supports guardian-first admission when enabled. A minor needs current age evidence, a reviewed guardian relationship and confirmed consent. Recheck eligibility on expiry or withdrawal. A profile declaration cannot establish age, enrollment or a linked role. Guardian reports require a separate grant.
+The offline inspector limits outline checks to adults. The reference product separately supports guardian-first admission when enabled. A minor needs current age evidence, a reviewed guardian relationship and confirmed consent. Recheck eligibility on expiry or withdrawal. A profile declaration cannot establish age, enrollment or a linked role. Guardian reports require a separate grant.
 
 Admission cases cover learners, guardians and adults. The service distinguishes blocked, pending_guardian and admitted. A guardian link can be absent, requested, approved, linked, revoked or marked renewal_required. Only the service can decide current access.
 
@@ -155,12 +155,13 @@ The offline inspector always returns `runtimeAuthorization: false`. The backend 
 
 Run `npm run coverage:check` to validate the candidate and generated report. Run `node scripts/coverage-matrix.mjs --verify-product <path-to-visionary-app>` against the active setup checkout to verify 18 setup and authority files plus the five curriculum and admission files. The checker recounts the catalog and compares each selectable authority and class without executing product code. After review, regenerate this report from `integration/contracts/launch-coverage.v1.json` with `npm run coverage:write`.
 
-The checker pins the following seven sources from the original candidate independently of the matrix. Review any changed producers, consumers and authority checks before integration with newer onboarding and account code.
+The checker pins these sources independently of the matrix. Review changes to the class generator, setup controls and authority checks before refreshing any digest.
 
-- `integration/contracts/product-surface-review.json` — normalized SHA-256 `78ced2baab2b3f0080a95e992cb88b8d97856460de2ce2a6f074efde699a634e`
-- `frontend/src/components/onboarding/stepConfigs.jsx` — normalized SHA-256 `d3ce5bda017e38e61697bc099d67f2cc2f081c4c912b43f52378f454d0e6b564`
-- `frontend/src/components/onboarding/ProductSetupFields.jsx` — normalized SHA-256 `0b423579460b86c9d1c32c8d269c8dfd0546f741be2758b12d614190d2e82475`
+- `integration/contracts/product-surface-review.json` — normalized SHA-256 `45e5ee8bead03d8a18e313fa6a06e0cfea9f2ec3d82376ce7c1ff5f955869d09`
+- `frontend/src/components/onboarding/stepConfigs.jsx` — normalized SHA-256 `c297d210326dac44c68f8c63358735ab4cf93e8ca1c9a14b33d4fc0189761211`
+- `frontend/src/components/onboarding/ProductSetupFields.jsx` — normalized SHA-256 `ba9a585221b6219c60711b2ffec19fae5bdb8df07784afc3c9b0b2a710efb7ff`
+- `frontend/src/lib/productSetup.js` — normalized SHA-256 `0d9fd913a0258266c3f3b916986fb58379fc18c0a3696106c099b43ed9140479`
 - `frontend/src/domain/workspace.ts` — normalized SHA-256 `cd820b052fc31c17c1f86f2c0919d259cb2b6019f0517f8d9f5100ca9eddb87d`
-- `frontend/tests/curriculum-category-acceptance.test.mjs` — normalized SHA-256 `8c7380c8b01a5aefb016fe527461a610740b5c8c186f37b60c4255ccf112d303`
-- `backend/upstream/backend/src/auth/firebase-product/profile.ts` — normalized SHA-256 `15f841620d57d5dc7d7e1afc494ec1e7e700c7369d15ff771bc924af21466782`
-- `frontend/src/lib/onboardingLearningContext.js` — normalized SHA-256 `db69839445a86dcc7d084acb9beb9f6de79a804f87c44bad6d5775e1bd7c4d06`
+- `frontend/tests/curriculum-category-acceptance.test.mjs` — normalized SHA-256 `d9859e80b220efe3d85346f612757865870957d30aa2a0337aa7574b0eef36ff`
+- `backend/upstream/backend/src/auth/firebase-product/profile.ts` — normalized SHA-256 `e11e62ffe00a9e6527f641ce49f5fe4ae51eff6e31f1742ea12a241e41c6b52a`
+- `frontend/src/lib/onboardingLearningContext.js` — normalized SHA-256 `75fc286f81fd12f03f76be7ce1b2c6f79e964ec58e479b7cf0aa8a9fea0c4b80`

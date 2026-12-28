@@ -1,7 +1,10 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import { inspectLocalMigration, planLocalMigrationMapping } from '../src/services/localMigrationService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import { inspectLocalMigration, planLocalMigrationMapping } from '../legacy/services/legacyMigrationPreview.ts';
+import { currentDeviceLessonReview, reviewDeviceLessons,
+ removeConfirmedDeviceLessons, reviewDeviceProjects, removeConfirmedDeviceProjects, reviewDeviceGuide, removeConfirmedDeviceGuide, exportEarlierDeviceGuide } from '../src/services/localMigrationService.ts';
+import { assertLegacyLearningAvailable, quarantineDeviceCopy, quarantineDeviceLessons } from '../src/services/legacyStorageGuard.ts';
 
 const memory = new Map();
 let writes = 0;
@@ -16,6 +19,79 @@ globalThis.window = { dispatchEvent() {} };
 globalThis.CustomEvent ??= class { constructor(type) { this.type = type; } };
 const ctx = (personId = 'demo-adult', role = 'student', signal) => ({ personId, workspaceId: `${personId}:${role}`, role, locale: 'en', signal });
 const edit = (key, change) => { const value = JSON.parse(memory.get(key)); change(value); memory.set(key, JSON.stringify(value)); };
+
+test('the transfer reader excludes other identities and a changed device copy survives cleanup', () => {
+ const key = 'visionary_learning_pipeline_v1';
+ const source = 'demo-adult:student';
+ const neighbor = 'demo-teacher:teacher';
+ const draft = { id: 'lesson-1', conceptId: 'fractions', title: 'Fraction practice', stage: 'practice', locale: 'en',
+  updatedAt: '2026-11-30T10:00:00.000Z', practiceRound: 2 };
+ const foreign = { ...draft, id: 'other', title: 'Another person’s draft' };
+ const original = { version: 1, spaces: { [source]: { units: [draft] }, [neighbor]: { units: [foreign] } } };
+ memory.set(key, JSON.stringify(original));
+ const review = reviewDeviceLessons('demo-adult', 'student');
+ assert.deepEqual(review.rows, [draft]);
+ assert.equal(review.blocked, 0);
+ edit(key, value => { value.spaces[source].units[0].title = 'A newer draft'; });
+ assert.equal(removeConfirmedDeviceLessons(review, [draft.id]), false);
+ assert.equal(JSON.parse(memory.get(key)).spaces[source].units[0].title, 'A newer draft');
+ memory.set(key, JSON.stringify(original));
+ assert.equal(removeConfirmedDeviceLessons(review, [foreign.id]), false);
+ assert.equal(removeConfirmedDeviceLessons(review, [draft.id]), true);
+ assert.deepEqual(JSON.parse(memory.get(key)).spaces, { [neighbor]: { units: [foreign] } });
+});
+
+test('quarantine blocks old lesson access for only the account with a confirmed transfer', () => {
+ quarantineDeviceLessons('transfer-finished-user');
+ assert.throws(() => assertLegacyLearningAvailable('transfer-finished-user'), /saved to your account/);
+ assert.doesNotThrow(() => assertLegacyLearningAvailable('another-account'));
+});
+
+test('a failed cleanup can close the reviewed store for this account and tab without reading its data again', async () => {
+ const uid = 'quarantine-copy-test';
+ const scope = uid + ':student';
+ const snapshot = 'visionary_learning_pipeline_v1';
+ edit('visionary_workspace_v2', db => {
+  db.people.push({ id: uid, roles: ['student'] });
+  db.workspaces.push({ id: scope, personId: uid, role: 'student' });
+ });
+ memory.set(snapshot, JSON.stringify({ version: 1, spaces: { [scope]: { units: [
+  { id: 'test-lesson', conceptId: 'cells', title: 'Cells', stage: 'check', locale: 'en', updatedAt: '2026-12-08T08:00:00.000Z', practiceRound: 0 },
+ ] } } }));
+ const original = memory.get(snapshot);
+ const review = reviewDeviceLessons(uid, 'student');
+ assert.equal(review.rows.length, 1);
+ const local = globalThis.localStorage;
+ const session = globalThis.sessionStorage;
+ const markers = new Map();
+ const reads = [];
+ globalThis.sessionStorage = {
+  getItem: key => markers.get(key) ?? null,
+  setItem: (key, value) => markers.set(key, value),
+ };
+ globalThis.localStorage = {
+  ...local,
+  getItem: key => { reads.push(key); return local.getItem(key); },
+  removeItem: () => { throw new Error('Storage unavailable'); },
+ };
+ try {
+  assert.equal(removeConfirmedDeviceLessons(review, ['test-lesson']), false);
+  quarantineDeviceCopy(scope, 'learningUnits');
+  reads.length = 0;
+  assert.equal(currentDeviceLessonReview(review), false);
+  assert.deepEqual(reviewDeviceLessons(uid, 'student').rows, []);
+  assert.deepEqual(reads, []);
+  assert.equal(memory.get(snapshot), original);
+  const reopened = await import('../src/services/legacyStorageGuard.ts?reopened');
+  assert.equal(reopened.deviceCopyQuarantined(scope, 'learningUnits'), true);
+  assert.equal(reopened.deviceCopyQuarantined(scope, 'projectDrafts'), false);
+  assert.equal(reopened.deviceCopyQuarantined('different-signed-in-user:student', 'learningUnits'), false);
+  assert.deepEqual([...markers.values()], ['1']);
+ } finally {
+  globalThis.localStorage = local;
+  globalThis.sessionStorage = session;
+ }
+});
 
 beforeEach(() => { memory.clear(); writes = 0; workspace.configureMock({ latency: 0, fault: 'none' }); workspace.seedDemo('adult'); });
 
@@ -169,4 +245,88 @@ test('unreadable auxiliary stores retain original bytes and cannot become owners
  const before=new Map(memory),preview=inspectLocalMigration(ctx());assert.equal(preview.readyForOwnerMapping,false);
  assert.equal(preview.auxiliaryOwnership.filter(row=>row.unreadable).length,3);assert.deepEqual(memory,before);
  assert.throws(()=>planLocalMigrationMapping(ctx(),'server-owner',[]),/unresolved/);
+});
+
+test('project review preserves the exact older base and keeps unresolved or changed local records', () => {
+ const origin = workspace.saveArtifact(ctx(), { title:'Original version', body:'Earlier body' });
+ const base = workspace.artifactRevision(origin);
+ const current = workspace.saveArtifact(ctx(), { id:origin.id, title:'Later local save', body:'Newer local body' });
+ assert.equal(current.id, origin.id);
+ const key = 'visionary_artifact_editor_v1';
+ const owner = 'demo-adult:student';
+ const other = 'demo-teacher:teacher';
+ const id = origin.id + ':tab:' + '12345678-1234-4234-8234-123456789abc';
+ const raw = { artifactId:origin.id, title:'Recovered unsaved edits', body:'Unfinished body',
+   milestones:[true,false,false], status:'in-progress', responses:{}, savedAt:'2026-12-04T12:00:00.000Z', baseRevision:base };
+ const saved = { version:1, spaces:{[owner]:{[id]:raw,'wrong-artifact':{...raw,artifactId:'wrong-artifact'}},[other]:{[id]:raw}} };
+ memory.set(key, JSON.stringify(saved));
+ const priorWrites = writes;
+ const review = reviewDeviceProjects('demo-adult','student');
+ assert.equal(writes, priorWrites);
+ assert.equal(review.blocked, 1);
+ assert.equal(review.rows.length, 1);
+ assert.equal(review.rows[0].base.payload.title, 'Original version');
+ assert.equal(review.rows[0].draft.title, 'Recovered unsaved edits');
+ assert.equal(review.rows[0].originalTitle, 'Later local save');
+ edit(key, data => { data.spaces[owner][id].body += ' changed'; });
+ assert.equal(removeConfirmedDeviceProjects(review,[id]), false);
+ memory.set(key,JSON.stringify(saved));
+ assert.equal(removeConfirmedDeviceProjects(review,[id]), true);
+ assert.deepEqual(JSON.parse(memory.get(key)).spaces,{[owner]:{'wrong-artifact': saved.spaces[owner]['wrong-artifact']},[other]:{[id]:raw}});
+});
+
+test('an unpinned older project stays a draft and its device-only notes are retained', () => {
+ const artifact = workspace.saveArtifact(ctx(),{title:'Earlier untitled import',body:'Saved locally'});
+ const key = 'visionary_artifact_editor_v1';
+ const draft = { artifactId:artifact.id,title:'',body:'Uncommitted draft',milestones:[false,false,false],
+   status:'draft',responses:{question:'My original reflection'},savedAt:'2026-12-04T12:00:00.000Z' };
+ memory.set(key,JSON.stringify({version:1,spaces:{'demo-adult:student':{[artifact.id]:draft}}}));
+ const review = reviewDeviceProjects('demo-adult','student');
+ assert.equal(review.rows[0].base,null);
+ assert.deepEqual(review.retained,[artifact.id]);
+ assert.equal(removeConfirmedDeviceProjects(review,[artifact.id]),true);
+ assert.deepEqual(JSON.parse(memory.get(key)).spaces['demo-adult:student'][artifact.id],draft);
+});
+
+
+test('Ask transfer reviews only owned conversations and quarantines earlier links after confirmation', () => {
+ const key = 'visionary_workspace_v2';
+ const owner = 'demo-adult:student';
+ const date = '2026-12-01T11:00:00.000Z';
+ const source = { id: 'ask-old', title: 'Soil observations', draft: 'How does mulch change moisture?', updatedAt: date,
+   useForPersonalization: false, messages: [
+     { id: 'm1', role: 'user', at: date, blocks: [{ type: 'text', text: 'What should I record?' }] },
+     { id: 'm2', role: 'guide', at: date, status: 'ready', blocks: [
+       { type: 'text', text: 'Compare the soil moisture.' },
+       { type: 'action', label: 'Open the activity', path: '/dashboard/classes?private=earlier' },
+     ] },
+   ] };
+ const ambiguous = { ...source, id: 'unresolved', ownerUid: 'someone-else' };
+ edit(key, db => {
+   db.data[owner].conversations = [source, ambiguous];
+   db.data[owner].activeConversationId = source.id;
+   db.data['demo-teacher:teacher'] = { conversations: [{ ...source, title: 'Private colleague title' }] };
+ });
+ const initial = memory.get(key);
+ const before = writes;
+ const review = reviewDeviceGuide('demo-adult', 'student');
+ assert.equal(writes, before);
+ assert.equal(review.blocked, 1);
+ assert.deepEqual(review.rows, [{ id: source.id, title: source.title, createdAt: date, updatedAt: date, draft: source.draft,
+   turns: [{ role: 'user', text: 'What should I record?', createdAt: date },
+     { role: 'guide', text: 'Compare the soil moisture.\n\nOpen the activity', createdAt: date }] }]);
+ assert.deepEqual(review.retained, [source.id]);
+ edit(key, db => { db.data[owner].conversations[0].draft = 'Newer text'; });
+ assert.equal(removeConfirmedDeviceGuide(review, [source.id]), false);
+ memory.set(key, initial);
+ assert.equal(removeConfirmedDeviceGuide(review, [ambiguous.id]), false);
+ assert.equal(removeConfirmedDeviceGuide(review, [source.id]), true);
+ const retained = JSON.parse(memory.get(key));
+ assert.deepEqual(retained.data[owner].conversations, [ambiguous]);
+ assert.deepEqual(retained.data[owner].guideConversationQuarantine, [source]);
+ const nextReview = reviewDeviceGuide('demo-adult', 'student');
+ assert.equal(nextReview.archived, 1);
+ assert.deepEqual(exportEarlierDeviceGuide(nextReview), { version: 1, conversations: [source] });
+ assert.equal(retained.data[owner].activeConversationId, undefined);
+ assert.equal(retained.data['demo-teacher:teacher'].conversations[0].title, 'Private colleague title');
 });

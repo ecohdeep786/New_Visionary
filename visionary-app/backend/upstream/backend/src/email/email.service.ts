@@ -64,6 +64,17 @@ export class EmailService {
     this.logger.log(`OTP sent to ${email}`);
   }
 
+  async sendFormResponseCopy(email: string, formTitle: string, answersSummary: string) {
+    const from = this.config.get("SMTP_FROM") || "Visionary <noreply@visionary.com>";
+    await this.transporter.sendMail({
+      from,
+      to: email,
+      subject: `Your response to ${String(formTitle || 'a form').slice(0, 120)}`,
+      text: String(answersSummary || '').slice(0, 20000),
+    });
+    this.logger.log(`Form response copy sent to ${email}`);
+  }
+
   async sendDeletionConfirmation(email: string, name: string) {
     const from = this.config.get("SMTP_FROM") || "Visionary <noreply@visionary.com>";
     const frontendUrl = this.config.get("FRONTEND_URL") || "http://localhost:3000";

@@ -10,9 +10,10 @@ test('JSX control inventory sees implicit, accessible and callback controls with
   <summary>Details</summary><Menu.Trigger/><Menu.Item/><div role="button"/>
   <Choice onValueChange={value=>{
     save(value);
-  }}/><input {...props}/><div>Text</div></>;`;
+  }}/><input {...props}/><ProductAction to="/dashboard/home">Home</ProductAction><div>Text</div></>;`;
   const scan = inspectSource('fixture.jsx', source);
-  assert.equal(scan.controls.length, 8);
+  assert.equal(scan.controls.length, 9);
+  assert.equal(scan.controls[8].destination, '/dashboard/home');
   assert.deepEqual(scan.controls[0].events, [{ event: 'onClick', expression: '{save}' }]);
   assert.equal(scan.controls[1].destination, '/next');
   assert.deepEqual(scan.controls[6].calls, ['save']);
@@ -76,11 +77,62 @@ test('the checked inventory includes every current declaration without granting 
   assert.deepEqual(surface.review.interfaceLocales, ['en', 'hi', 'bn']);
   assert.ok(surface.review.operations.some(o => o.id === 'ask-guide-model-turn' && o.state === 'missing'));
   assert.ok(surface.review.operations.some(o => o.id === 'account-records-ui-binding' && o.state === 'missing'));
-  assert.ok(surface.endpoints.every(e => e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));
+  for (const [panel, routes] of Object.entries({
+    ApprovedPrivacyPolicy: ['GET /api/account/privacy/policy'],
+    ConnectedConsents: ['GET /api/account/privacy/consents', 'POST /api/account/privacy/consents/revoke'],
+    FileVersionHistory: ['GET /api/workspaces/:workspaceId/files/items/:itemId/versions',
+      'POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage',
+      'POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore'],
+  })) {
+    const controls = surface.controls.filter(control => control.file.endsWith('/' + panel + '.jsx'));
+    assert.ok(controls.length, panel);
+    for (const control of controls) {
+      assert.equal(control.state, 'connected', panel);
+      for (const route of routes) assert.ok(control.endpointEvidence.includes(route), route);
+    }
+  }
+  const projectRoot = '/api/workspaces/:workspaceId/projects';
+  const projectRoutes = surface.endpoints.filter(e => e.path === projectRoot || e.path.startsWith(projectRoot + '/'));
+  const build = surface.review.operations.find(o => o.id === 'learn-to-build-private-project');
+  assert.equal(build.state, 'connected');
+  assert.equal(build.execution, 'server');
+  const files = surface.review.operations.find(o => o.id === 'private-project-file-transfer');
+  const downloads = surface.review.operations.find(o => o.id === 'private-project-saved-file-download');
+  const sources = surface.review.operations.find(o => o.id === 'private-project-source-drafts');
+  const runs = surface.review.operations.find(o => o.id === 'private-project-runs');
+  const apps = surface.review.operations.find(o => o.id === 'private-project-apps');
+  const copilot = surface.review.operations.find(o => o.id === 'private-project-copilot');
+  const deployments = surface.review.operations.find(o => o.id === 'private-project-deployments');
+  assert.deepEqual(downloads.endpoints, ['GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId']);
+  assert.equal(sources.state, 'connected');
+  assert.deepEqual(projectRoutes.map(e => e.method + ' ' + e.path).sort(),
+    [...new Set([...build.endpoints, ...files.endpoints, ...downloads.endpoints, ...sources.endpoints, ...runs.endpoints,
+      ...apps.endpoints, ...copilot.endpoints, ...deployments.endpoints])].sort());
+  assert.equal(runs.execution, 'server');
+  assert.equal(apps.execution, 'server');
+  assert.equal(copilot.execution, 'server');
+  assert.equal(deployments.execution, 'server');
+  assert.equal(build.endpoints.length, 6);
+  assert.equal(files.endpoints.length, 6);
+  const classroom = surface.review.operations.find(o => o.id === 'classroom-assignment-submission');
+  assert.equal(classroom.state, 'connected');
+  assert.equal(classroom.execution, 'server');
+  const classroomRoutes = surface.endpoints.filter(e => /^\/api\/workspaces\/:workspaceId\/(classes|classroom|learners|assignments|submissions)(\/|$)/.test(e.path));
+  assert.deepEqual(classroomRoutes.map(e => e.method + ' ' + e.path).sort(), classroom.endpoints.toSorted());
+  const transfer = surface.review.operations.find(o => o.id === 'device-learning-transfer');
+  assert.equal(transfer.state, 'connected');
+  assert.equal(transfer.execution, 'server');
+  const transferRoutes = surface.endpoints.filter(e => e.path.startsWith('/api/account/migration/local/'));
+  assert.deepEqual(transferRoutes.map(e => e.method + ' ' + e.path).sort(), transfer.endpoints.toSorted());
+  assert.ok(surface.endpoints.every(e => projectRoutes.includes(e) || classroomRoutes.includes(e) || transferRoutes.includes(e) ||
+    e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));
   // Learning endpoints are permitted only inside separately reviewed, connected learning operations.
-  const learning = surface.endpoints.filter(e => e.path.startsWith('/api/account/learning/'));
+  const learning = surface.endpoints.filter(e => e.path.startsWith('/api/account/learning/') && e.path !== '/api/account/learning/examples');
+  assert.ok(surface.endpoints.some(e => e.path === '/api/account/learning/examples' && e.method === 'POST'));
   const reviewedLearning = surface.review.operations.filter(o => o.endpoints.some(endpoint => endpoint.includes('/api/account/learning/')));
   assert.ok(reviewedLearning.length > 0);
   assert.ok(reviewedLearning.every(o => o.state === 'connected' && o.execution === 'server'));
-  assert.deepEqual(learning.map(e => `${e.method} ${e.path}`).toSorted(), reviewedLearning.flatMap(o => o.endpoints).toSorted());
+  const reviewedLearningRoutes = new Set(reviewedLearning.flatMap(o => o.endpoints)
+    .filter(endpoint => endpoint.includes('/api/account/learning/')));
+  assert.deepEqual(learning.map(e => `${e.method} ${e.path}`).toSorted(), [...reviewedLearningRoutes].sort());
 });

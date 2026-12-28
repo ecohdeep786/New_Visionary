@@ -1,0 +1,59 @@
+All tabs
+Ignore diacritics (e.g. ä = a, E = É, אַ = א)
+Use regular expressions (e.g. \n for newline, \t for tab)
+Left-to-right text
+Right-to-left text
+Left-to-right text applied
+Right-to-left text applied
+Recolour
+No recolour
+Light 1
+Light 2
+Light 3
+Dark 1
+Dark 2
+Dark 3
+Per-side borders
+Inside horizontal
+Inside vertical
+Distribute rows
+Distribute columns
+Rows distributed
+Columns distributed
+Drawing tools
+Shape options
+Arrow
+Freehand
+Line colour
+Line weight
+Add a shape or text box to start
+Drawing inserted
+Bar
+Pie
+Chart inserted
+Chart data
+Colour
+Copy as Markdown
+Paste from Markdown
+Copied as Markdown
+Markdown pasted
+Markdown (.md)
+Microsoft Word (.docx)
+PDF document (.pdf)
+OpenDocument format (.odt)
+Plain text (.txt)
+Rich Text Format (.rtf)
+Web page (.html, zipped)
+EPUB publication (.epub)
+Add subtab
+Choose emoji
+Clear emoji
+Hide outline
+Show outline
+Pick an emoji to show next to this tab.
+Tab emoji cleared
+Tab emoji updated
+Tab link copied
+Empty trash?
+All documents in Trash will be permanently deleted. This cannot be undone.
+Trash emptied.

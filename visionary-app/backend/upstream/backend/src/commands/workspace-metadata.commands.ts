@@ -57,7 +57,8 @@ export class WorkspaceMetadataCommands {
         if(!workspaces.length || workspaces[0].uid!==uid)throw new CommandPolicyError('unauthorized');
         if(await tx.deletionTombstone.findFirst({where:{OR:[{uid,resourceType:'person'},{resourceType:'workspace',resourceId:c.workspaceId}]}}))throw new CommandPolicyError('unauthorized');
         // Reauthorize BEFORE replay. Retained receipts never recover lost rights.
-        const prior=await tx.commandResult.findUnique({where:{commandId:c.commandId}});
+        const prior=await tx.commandResult.findUnique({where:{commandId:c.commandId},
+          select:{uid:true,workspaceId:true,kind:true,payloadDigest:true,status:true,resultJson:true,revision:true,committedAt:true}});
         if(prior) {
           if(prior.uid!==uid)throw new CommandPolicyError('unauthorized');
           if(prior.workspaceId!==c.workspaceId || prior.kind!==c.operation || prior.payloadDigest!==hash || prior.status!=='COMMITTED' || !prior.resultJson || !prior.committedAt)throw new CommandPolicyError('conflict');
@@ -74,7 +75,7 @@ export class WorkspaceMetadataCommands {
         await tx.auditEvent.create({data:{uid,workspaceId:c.workspaceId,actorType:'user',actorUid:uid,operation:c.operation,resourceType:'workspace',resourceId:c.workspaceId,outcome:'SUCCESS',createdAt:clock.now}});
         await tx.outboxEvent.create({data:{uid,workspaceId:c.workspaceId,topic:'workspace.metadata.changed',payload:{commandId:c.commandId,operation:c.operation,revision},createdAt:clock.now}});
         const [committed]=await tx.$queryRaw<Array<{now:Date}>>`SELECT clock_timestamp() AS now`;
-        await tx.commandResult.create({data:{uid,workspaceId:c.workspaceId,commandId:c.commandId,kind:c.operation,payloadDigest:hash,status:'COMMITTED',resultJson:result,revision,attemptedAt:clock.now,committedAt:committed.now}});
+        await tx.commandResult.create({select:{id:true},data:{uid,workspaceId:c.workspaceId,commandId:c.commandId,kind:c.operation,payloadDigest:hash,status:'COMMITTED',resultJson:result,revision,attemptedAt:clock.now,committedAt:committed.now}});
         return {commandId:c.commandId,workspaceId:c.workspaceId,operation:c.operation,revision,result,committedAt:committed.now.toISOString(),replayed:false};
       },{maxWait:5000,timeout:10000});
     } catch(error) {

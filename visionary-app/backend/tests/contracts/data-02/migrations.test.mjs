@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -8,7 +9,7 @@ const local=createRequire(import.meta.url);
 const {stagingDatabase,req,backend}=local('./postgres-fixture.cjs');
 const {MigrationRunner}=req('./dist/src/data/migration-runner.js');
 const {PostgresMigrationStore}=req('./dist/src/data/migration-store.js');
-const {canonicalMigrations,registerMigration,splitSql}=req('./dist/src/data/migration-registry.js');
+const {assertTransactionalStatement,canonicalMigrations,registerMigration,splitSql}=req('./dist/src/data/migration-registry.js');
 const {WorkspaceRepository}=req('./dist/src/workspaces/workspace.repository.js');
 // These historical rollback/drift scenarios intentionally pin the immutable v1
 // baseline before adding their own synthetic v2/v3. DATA-04 tests apply the full
@@ -17,6 +18,17 @@ const canonical=()=>canonicalMigrations(backend).slice(0,1);
 const extra=(base,overrides={})=>registerMigration({version:2,name:'synthetic-additive',requires:[1],statements:['ALTER TABLE "workspaces" ADD COLUMN "syntheticOnly" TEXT'],down:['ALTER TABLE "workspaces" DROP COLUMN "syntheticOnly"'],reversible:true,...overrides});
 const fixture=async fn=>{const f=await stagingDatabase();try{await fn(f);}finally{await f.close();}};
 const column=async(f,name)=>(await f.db.$queryRawUnsafe('SELECT column_name FROM information_schema.columns WHERE table_schema=$1 AND column_name=$2',f.schema,name)).length;
+
+test('view migrations require invoker privileges and one transactional statement',()=>{
+  assert.doesNotThrow(()=>assertTransactionalStatement('CREATE VIEW scoped_feed WITH (security_invoker=true) AS SELECT id FROM audit_events'));
+  assert.doesNotThrow(()=>assertTransactionalStatement('CREATE OR REPLACE VIEW scoped_feed WITH (security_invoker=true) AS SELECT id FROM audit_events'));
+  for(const statement of ['CREATE VIEW broad_feed AS SELECT id FROM audit_events',
+    'CREATE OR REPLACE VIEW broad_feed AS SELECT id FROM audit_events',
+    'CREATE VIEW broad_feed WITH (security_invoker=false) AS SELECT id FROM audit_events',
+    'CREATE VIEW scoped_feed WITH (security_invoker=true) AS SELECT id FROM audit_events; COMMIT']){
+    assert.throws(()=>assertTransactionalStatement(statement),/UNSUPPORTED_MIGRATION_STATEMENT/);
+  }
+});
 
 test('historical v1 registry executes its ten domain tables with real repository compatibility',()=>fixture(async f=>{
   const registry=canonical(),s=f.store(),r=new MigrationRunner(s,registry);
@@ -49,6 +61,38 @@ test('accepted empty-staging versions 1-3 upgrade additively without changing hi
   assert.equal((await upgrade.verify()).consistent,true);
 }));
 
+test('stage transition confirmation backfill binds prior receipts to the exact owner, workspace and original', () => fixture(async f => {
+  const registry = canonicalMigrations(backend).filter(migration => migration.version <= 75);
+  const store = f.store();
+  await new MigrationRunner(store, registry.filter(migration => migration.version < 75)).applyAll();
+  const uid = 'earlier-stage-owner';
+  const member = await f.db.person.create({ data: { uid } });
+  const personal = await f.db.workspace.create({ data: { uid: member.uid, name: 'Earlier home', slug: 'earlier-home', isPersonal: true } });
+  const shared = await f.db.workspace.create({ data: { uid: member.uid, name: 'Earlier school', slug: 'earlier-school' } });
+  const recordedAt = new Date('2026-11-02T08:00:00.000Z');
+  const completedAt = new Date('2026-12-09T09:00:00.000Z');
+  const sourceIds = ['accepted-class-change', 'pending-class-change', 'foreign-workspace', 'changed-original', 'missing-batch'];
+  const transitionIds = sourceIds.map(() => randomUUID());
+  for (const [index, sourceId] of sourceIds.entries()) {
+    const id = transitionIds[index], transferId = randomUUID();
+    await f.db.$executeRaw`INSERT INTO stage_transitions(id,uid,workspace_id,recorded_at,original)
+      VALUES (${id}::uuid,${uid},${personal.id},${recordedAt},${JSON.stringify({ id: sourceId })}::jsonb)`;
+    await f.db.localMigration.create({ data: { id: transferId, uid, workspaceId: index === 2 ? shared.id : personal.id,
+      sourceWorkspaceId: uid + ':student', role: 'student', sourceDigest: 'sha256:' + String(index).repeat(64), commandId: randomUUID(),
+      manifest: [], ...(index !== 1 && { completedAt, commitCommandId: randomUUID(), receiptDigest: 'sha256:' + 'a'.repeat(64) }) } });
+    await f.db.localMigrationBatch.create({ data: { migrationId: transferId, batchIndex: 0, commandId: randomUUID(),
+      appliedAt: index === 4 ? null : completedAt } });
+    await f.db.localMigrationItem.create({ data: { migrationId: transferId, batchIndex: 0, kind: 'stageRecords',
+      sourceId: index === 3 ? 'other-source' : sourceId, objectId: id, fingerprint: 'sha256:' + 'b'.repeat(64) } });
+  }
+  const runner = new MigrationRunner(store, registry);
+  assert.equal((await runner.applyAll()).applied, 1);
+  assert.deepEqual(await f.db.stageTransitionConfirmation.findMany(), [{ transitionId: transitionIds[0], confirmedAt: completedAt }]);
+  assert.equal(await f.db.stageTransition.count(), sourceIds.length);
+  assert.equal((await runner.applyAll()).applied, 0);
+  assert.equal((await runner.verify()).consistent, true);
+}));
+
 test('downloads do not bypass the retained-data migration gate or mutate existing rows and receipts',()=>fixture(async f=>{
   const registry=canonicalMigrations(backend),store=f.store();
   await new MigrationRunner(store,registry.slice(0,3)).applyAll();
@@ -73,6 +117,44 @@ test('accepted empty-staging versions 1-4 upgrade to resource revision storage w
   assert.equal((await f.db.$queryRawUnsafe("SELECT tablename FROM pg_tables WHERE schemaname=$1 AND tablename='workspace_command_revisions'",f.schema)).length,1);
   assert.equal((await runner.verify()).consistent,true);
   assert.equal((await runner.applyAll()).applied,0);
+}));
+
+test('continuity and reading positions upgrade a populated domain ledger and retain an earlier command receipt',()=>fixture(async f=>{
+  const registry=canonicalMigrations(backend),store=f.store();
+  const predecessor=registry.filter(migration=>migration.version<25);
+  await new MigrationRunner(store,predecessor).applyAll();
+  const uid='retained-continuity-owner',commandId='retained-continuity-receipt';
+  await f.db.person.create({data:{uid}});
+  await f.db.commandResult.create({data:{uid,commandId,kind:'previous-command',payloadDigest:'retained-fixture',
+    status:'COMMITTED',revision:2},select:{id:true}});
+  const receipts=await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" ORDER BY version');
+  const runner=new MigrationRunner(store,registry.filter(migration=>migration.version<=25));
+  assert.equal((await runner.applyAll()).applied,1);
+  assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" WHERE version<25 ORDER BY version'),receipts);
+  const command=await f.db.commandResult.findUnique({where:{commandId}});
+  assert.equal(command.revision,2);
+  assert.equal(command.expectedRevision,null);
+  assert.equal(await f.db.activity.count(),0);
+  assert.equal((await runner.applyAll()).applied,0);
+  assert.equal((await runner.verify()).consistent,true);
+  const continuityReceipts=await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" ORDER BY version');
+  const readingRunner=new MigrationRunner(store,registry.filter(migration=>migration.version<=26));
+  const defaults=`ALTER DEFAULT PRIVILEGES FOR ROLE "${f.migrationRole}" IN SCHEMA "${f.schema}"`;
+  await f.admin.$executeRawUnsafe(`${defaults} GRANT UPDATE ON TABLES TO "${f.runtimeRole}"`);
+  await assert.rejects(readingRunner.applyAll(),/PRIVATE_READING_POSITION_RUNTIME_GRANTS_DENIED/);
+  assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" ORDER BY version'),continuityReceipts);
+  await f.admin.$executeRawUnsafe(`${defaults} REVOKE UPDATE ON TABLES FROM "${f.runtimeRole}"`);
+  assert.equal((await readingRunner.applyAll()).applied,1);
+  assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" WHERE version<26 ORDER BY version'),continuityReceipts);
+  assert.deepEqual(await f.db.commandResult.findUnique({where:{commandId}}),command);
+  assert.equal((await f.db.$queryRawUnsafe('SELECT count(*) AS count FROM library_reading_positions'))[0].count,0n);
+  assert.equal((await readingRunner.applyAll()).applied,0);
+  assert.equal((await readingRunner.verify()).consistent,true);
+  const preferences=new MigrationRunner(store,registry.filter(migration=>migration.version<=27));
+  assert.equal((await preferences.applyAll()).applied,1);
+  assert.equal(await f.db.accountPreference.count(),0);
+  assert.equal((await preferences.applyAll()).applied,0);
+  assert.equal((await preferences.verify()).consistent,true);
 }));
 
 test('actual runtime permits domain DML and denies DDL and migration receipts',()=>fixture(async f=>{
@@ -239,4 +321,56 @@ test('NOINHERIT delegated role cannot bypass runtime control-table or DDL checks
     await f.admin.$executeRawUnsafe('REVOKE ALL ON SCHEMA "'+f.schema+'" FROM "'+delegated+'"');
     await f.admin.$executeRawUnsafe('DROP ROLE "'+delegated+'"');
   }
+}));
+
+test('File expiry preserves existing shares and permits only the reviewed upgrade from version 101',()=>fixture(async f=>{
+  const registry=canonicalMigrations(backend);
+  const before=registry.filter(m=>m.version<=101);
+  const expiry=registry.find(m=>m.version===102);
+  await new MigrationRunner(f.store(),before).applyAll();
+  const {uid}=await f.db.person.create({data:{uid:'retained_file_owner'}});
+  const recipient=await f.db.person.create({data:{uid:'retained_file_recipient'}});
+  const workspace=await f.db.workspace.create({data:{uid,name:'File upgrade',slug:uid}});
+  const item=randomUUID(), share=randomUUID();
+  await f.db.$executeRaw`INSERT INTO workspace_items(id,owner_uid,workspace_id,kind,name,created_by,updated_by)
+    VALUES (${item}::uuid,${uid},${workspace.id},'folder','Lessons',${uid},${uid})`;
+  await f.db.$executeRaw`INSERT INTO workspace_item_shares(id,item_id,recipient_uid,recipient_email,capability,created_by)
+    VALUES (${share}::uuid,${item}::uuid,${recipient.uid},'reader@example.test','viewer',${uid})`;
+
+  const changed=registerMigration({...expiry,statements:[...expiry.statements,'ALTER TABLE workspace_items ADD COLUMN unexpected TEXT']});
+  await assert.rejects(new MigrationRunner(f.store(),[...before,changed]).applyAll(),/NON_EMPTY_STAGING_DENIED/);
+  const runner=new MigrationRunner(f.store(),[...before,expiry]);
+  assert.equal((await runner.applyAll()).applied,1);
+  const [row]=await f.db.$queryRaw`SELECT item_id,recipient_uid,capability,expires_at,revoked_at
+    FROM workspace_item_shares WHERE id=${share}::uuid`;
+  assert.deepEqual(row,{item_id:item,recipient_uid:recipient.uid,capability:'viewer',expires_at:null,revoked_at:null});
+  assert.equal((await runner.applyAll()).applied,0);
+  assert.equal((await runner.verify()).consistent,true);
+}));
+
+test('teacher delivery preserves existing classes and drafts and admits only the recorded migration statements',()=>fixture(async f=>{
+  const registry=canonicalMigrations(backend);
+  const before=registry.filter(m=>m.version<=78);
+  await new MigrationRunner(f.store(),before).applyAll();
+  const {uid}=await f.db.person.create({data:{uid:'retained_classroom_teacher'}});
+  const workspace=await f.db.workspace.create({data:{uid,name:'Retained classes',slug:uid}});
+  const classroom=randomUUID(), assignment=randomUUID();
+  await f.db.$executeRaw`INSERT INTO classrooms(id,workspace_id,teacher_uid,name,subject,join_code)
+    VALUES (${classroom}::uuid,${workspace.id},${uid},'Class 12','Physics',${randomUUID()}::uuid)`;
+  await f.db.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points)
+    VALUES (${assignment}::uuid,${classroom}::uuid,'Current','Check the circuit.',10)`;
+
+  const next=registry.find(m=>m.version===79);
+  const changed=registerMigration({...next,statements:[...next.statements,'ALTER TABLE classrooms ADD COLUMN unexpected TEXT']});
+  await assert.rejects(new MigrationRunner(f.store(),[...before,changed]).applyAll(),/NON_EMPTY_STAGING_DENIED/);
+  const runner=new MigrationRunner(f.store(),registry);
+  assert.equal((await runner.applyAll()).applied,registry.length-before.length);
+  const [row]=await f.db.$queryRaw`SELECT c.name,c.join_code,c.cover_design,c.archived,c.code_enabled,
+    a.title,a.instructions,a.materials,a.plan FROM classrooms c JOIN assignments a ON a.classroom_id=c.id
+    WHERE c.id=${classroom}::uuid AND a.id=${assignment}::uuid`;
+  assert.match(row.join_code,/^[0-9]{8}$/);
+  assert.deepEqual(row,{name:'Class 12',join_code:row.join_code,cover_design:'auto',archived:false,code_enabled:true,
+    title:'Current',instructions:'Check the circuit.',materials:[],plan:{recipients:[],topic:'',dueTime:null,releaseAt:null}});
+  assert.equal((await runner.applyAll()).applied,0);
+  assert.equal((await runner.verify()).consistent,true);
 }));

@@ -60,14 +60,14 @@ export default function AboutUsHero() {
             beat from heading to subhead, one moderate beat to the quiet
             link, then the wide breath before the card field. */}
         <div className="mx-auto mt-6 max-w-[1120px] text-center">
-          <h1 className="mx-auto max-w-[960px] text-[48px] font-normal leading-[1.06] tracking-[-0.045em] text-[#1d1d1f] sm:text-[64px] lg:text-[76px]">
+          <h1 className="about-hero-title mx-auto max-w-[960px] text-[48px] font-normal leading-[1.06] tracking-[-0.045em] text-[#1d1d1f] sm:text-[64px] lg:text-[76px]">
             Understanding. <span className="accent-gradient">Built in.</span>
           </h1>
           <p className="mx-auto mt-4 max-w-[760px] text-[17px] leading-[25px] text-[#6e6e73]">
-            A learning product for people who want to understand, practise, and apply what they learn.
+            We’re building Visionary to help people learn in India’s languages and use what they learn at school, at home and at work.
           </p>
           <div className="mt-6 flex justify-center">
-            <ArrowLink to="/research">Explore our approach</ArrowLink>
+            <ArrowLink to="/about#mission">Read our mission</ArrowLink>
           </div>
         </div>
       </div>

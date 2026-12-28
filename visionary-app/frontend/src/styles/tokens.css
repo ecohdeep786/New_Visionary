@@ -4,8 +4,10 @@
    600 weight is served from /fonts/ on the same origin.
    The original faces remain unchanged for fixed heroes. Public content
    adds a genuine local 600 face under a CSS alias of the same family.
-   Google Sans Flex is the public-facing font stack; Google Sans
-   is the product/internal stack. Both serve from /fonts/ on the same origin. */
+   Google Sans Flex is the public-facing font stack; Google Sans is the
+   product/internal stack. Both serve from /fonts/ on the same origin.
+   Reference basis: Apple HIG /typography — clear, scalable hierarchy in
+   Visionary's own typefaces; no Apple font files or assets copied. */
 
 @font-face {
   font-family: 'Google Sans Flex';
@@ -57,6 +59,32 @@
   font-display: swap;
 }
 
+/* Prefer small Latin faces. The full faces above cover other scripts. */
+@font-face {
+  font-family: 'Google Sans';
+  src: url('../assets/fonts/GoogleSans-Latin-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-024F,U+0300-036F,U+1D00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-21FF,U+2212,U+2215,U+25CC,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Google Sans';
+  src: url('../assets/fonts/GoogleSans-Latin-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-024F,U+0300-036F,U+1D00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-21FF,U+2212,U+2215,U+25CC,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Google Sans';
+  src: url('../assets/fonts/GoogleSans-Latin-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-024F,U+0300-036F,U+1D00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F,U+2190-21FF,U+2212,U+2215,U+25CC,U+FEFF,U+FFFD;
+}
+
 :root {
   /* Public-family fallbacks stop at the generic: the Google Sans Flex set
      carries 400/500/600/700 already, so any public list resolving to the
@@ -66,7 +94,10 @@
      for the internal product surface only. */
   --font-public: 'Google Sans Flex', sans-serif;
   --font-public-content: 'Google Sans Flex Content', 'Google Sans Flex', sans-serif;
-  --font-product: 'Google Sans', sans-serif;
+  /* The product surface uses the same self-hosted family as the public site so
+     genuine 600 semibold is available for Apple-style titles instead of being
+     synthesized from the static 500/700 faces. */
+  --font-product: 'Google Sans Flex', 'Google Sans', sans-serif;
   --font-brand: var(--font-public);
 }
 
@@ -110,6 +141,39 @@ body:has(.visionary-workspace, [data-font-surface="product"]),
   font-family: var(--font-product);
 }
 
+/* Product-entry recovery uses the same neutral semantics as the workspace. */
+:root,
+[data-font-surface="product"] {
+  --product-canvas: #f5f5f7;
+  --product-surface: #fff;
+  --product-text: #1d1d1f;
+  --product-muted: #68686d;
+  --product-border: #d2d2d7;
+  --product-selection: #e8e8ed;
+  --product-action: #0071e3;
+  --product-action-hover: #0066cc;
+  --product-on-action: #fff;
+  --product-error: #b3261e;
+  --product-error-soft: #fce8e6;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  [data-font-surface="product"] {
+    --product-canvas: #000;
+    --product-surface: #1c1c1e;
+    --product-text: #f5f5f7;
+    --product-muted: #aeaeb2;
+    --product-border: #3a3a3c;
+    --product-selection: #2c2c2e;
+    --product-action: #2997ff;
+    --product-action-hover: #6ab0ff;
+    --product-on-action: #001523;
+    --product-error: #ffb4ab;
+    --product-error-soft: #462926;
+    color-scheme: dark;
+  }
+}
+
 /* ─── Motion law (D1, 2026-10-24) ─────────────────────────────────────────
    One curve, one duration scale, everywhere on the product surface:
 
@@ -124,6 +188,10 @@ body:has(.visionary-workspace, [data-font-surface="product"]),
    • prefers-reduced-motion: reduce collapses motion to static-and-visible.
      The global contract lives in index.css; per-sheet contracts in
      premium.css, workspace.css, workspace-design.css and cast.css.
+   • No animation declaration may carry `!important` outside a
+     prefers-reduced-motion:reduce block — that out-specifies the universal
+     reduced-motion kill and keeps the loop running for users who asked for
+     less motion (FAP-81 escape hatch).
    qa-motion.mjs (npm run qa:motion; in check) enforces these laws. */
 :root {
   --ease-out-apple: cubic-bezier(0.16, 1, 0.3, 1);

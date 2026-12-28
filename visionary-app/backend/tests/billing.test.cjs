@@ -235,6 +235,11 @@ test('native HTTP billing requires session/device, exact Origin/CSRF and expecte
   try {
     const url = await app.getUrl(), csrf = 'a'.repeat(64), cookie = `visionary-session=adult; visionary-device=device; visionary-csrf=${csrf}`;
     assert.equal((await fetch(url + '/api/billing/account')).status, 401);
+    // BILL-08: auth-required purchase — an anonymous or stale-session checkout is refused at the HTTP boundary and never creates a provider subscription.
+    const anonBuy = headers => fetch(url + '/api/billing/checkouts', { method: 'POST', headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json', 'X-Visionary-Account': 'adult', 'X-CSRF-Token': csrf, ...headers }, body: JSON.stringify({ plan: 'personal', interval: 'monthly', commandId: randomUUID(), catalogVersion: CATALOG_VERSION }) });
+    assert.equal((await anonBuy({})).status, 403);
+    assert.equal((await anonBuy({ Cookie: 'visionary-session=adult; visionary-device=stale-device; visionary-csrf=' + csrf })).status, 401);
+    assert.equal(f.creates(), 0);
     assert.equal((await fetch(url + '/api/billing/jobs/reconcile', { method: 'POST' })).status, 403);
     assert.equal((await fetch(url + '/api/billing/jobs/reconcile', { method: 'POST', headers: { 'X-Visionary-Billing-Job': jobToken } })).status, 201);
     assert.equal((await fetch(url + '/api/billing/account', { headers: { Cookie: cookie, 'X-Visionary-Account': 'other' } })).status, 409);
@@ -245,4 +250,224 @@ test('native HTTP billing requires session/device, exact Origin/CSRF and expecte
     const body = JSON.stringify({ event: 'subscription.charged', payload: { subscription: { entity: { id: 'sub_fixture1' } } } });
     const event = await fetch(url + '/api/billing/webhooks/razorpay', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': createHmac('sha256', webhookSecret).update(body).digest('hex'), 'X-Razorpay-Event-Id': 'event_http' }, body }); assert.equal(event.status, 201);
   } finally { await app.close(); }
+});
+
+test('BILL-04: entitlement agrees across display, intent and paid-action admission, revision-stamped', async () => {
+  const f = fixture(), c = await f.create('adult', 'family'); f.pay(c.subscriptionId, 49900);
+  await f.service.sync('adult', true);
+  const account = await f.service.account('adult');
+  assert.equal(account.entitlement.state, 'active');
+  assert.equal(account.entitlement.plan, 'family');
+  assert.equal(account.entitlement.revision, account.revision, 'the entitlement carries the account revision devices agree on');
+  assert.equal(account.plan, 'family');
+  await f.service.inviteFamily('adult', { email: 'member@example.test' });
+});
+
+test('BILL-04: an unknown provider state stays pending, is never advertised and refuses paid actions', async () => {
+  const f = fixture(), c = await f.create(); f.pay(c.subscriptionId);
+  await f.service.sync('adult', true);
+  f.subscriptions.get(c.subscriptionId).status = 'halted';
+  await f.service.sync('adult', true);
+  const account = await f.service.account('adult');
+  assert.equal(account.entitlement.state, 'pending');
+  assert.equal(account.plan, 'start', 'the display never claims the plan the provider has not confirmed');
+  await assert.rejects(f.service.inviteFamily('adult', { email: 'member@example.test' }), e => e.getStatus() === 403);
+});
+
+test('BILL-04: an unfinished checkout attempt is pending, not granted', async () => {
+  const f = fixture();
+  await f.create();
+  const account = await f.service.account('adult');
+  assert.equal(account.entitlement.state, 'pending');
+  assert.equal(account.entitlement.reason, 'awaiting_customer');
+  assert.equal(account.plan, 'start');
+  await assert.rejects(f.service.inviteFamily('adult', { email: 'member@example.test' }), e => e.getStatus() === 403);
+});
+
+test('BILL-04: a provider-confirmed terminal subscription returns to free without deleting receipts', async () => {
+  const f = fixture(), c = await f.create(); f.pay(c.subscriptionId);
+  await f.service.sync('adult', true);
+  Object.assign(f.subscriptions.get(c.subscriptionId), { status: 'cancelled' });
+  await f.service.sync('adult', true); // force: the freshness window must not hide the provider truth
+  await f.service.sync('adult', true);
+  const account = await f.service.account('adult');
+  assert.equal(account.entitlement.state, 'free');
+  assert.equal(account.plan, 'start');
+  assert.equal(account.invoices.length > 0, true, 'receipts are retained');
+});
+
+test('BILL-05: the released lifecycle derives free/active/renewing and never over-advertises', async () => {
+  const { lifecycleOf, releasedCapabilities, GRACE_MS, BILLING_LIFECYCLE_VERSION } = req('./dist/src/billing/billing-lifecycle.js');
+  assert.equal(lifecycleOf({}).state, 'free');
+  const active = lifecycleOf({ subscription: { status: 'active', plan: 'personal', chargeAt: Math.floor(Date.now() / 1000) + 10 * 86400 } });
+  assert.equal(active.state, 'active'); assert.ok(active.renewalAt);
+  const renewing = lifecycleOf({ subscription: { status: 'active', plan: 'personal', chargeAt: Math.floor(Date.now() / 1000) + 3600 } });
+  assert.equal(renewing.state, 'renewing');
+  const cancelling = lifecycleOf({ subscription: { status: 'active', plan: 'personal', chargeAt: Math.floor(Date.now() / 1000) + 3600, cancelAtPeriodEnd: true } });
+  assert.equal(cancelling.state, 'active', 'a cancel-at-period-end subscription keeps its paid period but never claims a renewal');
+  assert.equal(cancelling.renewalAt, null, 'lifecycle renewalAt agrees with the account view for the same condition');
+  assert.equal(lifecycleOf({ subscription: { status: 'cancelled', plan: 'personal' } }).state, 'ended');
+  assert.equal(lifecycleOf({ subscription: { status: 'created', plan: 'personal' } }).state, 'pending_activation');
+  const caps = releasedCapabilities();
+  assert.equal(caps.version, BILLING_LIFECYCLE_VERSION);
+  assert.equal(caps.renewal && caps.failure && caps.grace && caps.recovery && caps.cancel && caps.refund && caps.dispute, true);
+  assert.equal('plan-change' in caps, false); assert.equal('payment-method' in caps, false);
+  void GRACE_MS;
+});
+
+test('BILL-05: a provider charge failure derives grace; recovery clears it; expiry suspends without deleting history', () => {
+  const { lifecycleOf, GRACE_MS } = req('./dist/src/billing/billing-lifecycle.js');
+  const now = Date.now();
+  const grace = lifecycleOf({ subscription: { status: 'halted', plan: 'personal' }, pastDueSince: now - 1000, graceUntil: now + GRACE_MS - 1000 });
+  assert.equal(grace.state, 'grace');
+  assert.ok(grace.graceUntil && grace.pastDueSince, 'grace window is visible');
+  const active = lifecycleOf({ subscription: { status: 'active', plan: 'personal', chargeAt: Math.floor(now / 1000) + 3 * 86400 }, pastDueSince: null, graceUntil: null });
+  assert.equal(active.state, 'active', 'provider recovery clears dunning');
+  const suspended = lifecycleOf({ subscription: { status: 'halted', plan: 'personal' }, pastDueSince: now - 10 * 86400000, graceUntil: now - 1000 });
+  assert.equal(suspended.state, 'suspended');
+  assert.equal(suspended.reason, 'grace_expired');
+  assert.notEqual(suspended.state, 'free', 'history remains attached to the account');
+});
+
+test('BILL-05: unreleased plan-change and payment-method surfaces do not exist', async () => {
+  const source = require('node:fs').readFileSync(path.resolve(__dirname, '../upstream/backend/src/billing/billing.controller.ts'), 'utf8');
+  for (const word of ['change-plan', 'plan-change', 'payment-method', 'paymentmethod', 'update-method']) assert.equal(source.includes(word), false, `unreleased surface present: ${word}`);
+  const caps = req('./dist/src/billing/billing-lifecycle.js').releasedCapabilities();
+  assert.equal(caps.renewal === true && caps.dispute === true, true);
+});
+
+test('BILL-03: failed dispatches climb a rate-aware retry ladder and quarantine at the ceiling', async () => {
+  const f = fixture(), c = await f.create(); f.pay(c.subscriptionId);
+  await f.service.sync('adult', true);
+  const queueKey = 'visionary_billing_test_queue/adult';
+  const request = f.provider.request.bind(f.provider);
+  f.provider.request = async (method, resource, body) => {
+    if (method === 'GET' && resource.startsWith('subscriptions/')) throw new PaymentProviderError(true);
+    return request(method, resource, body);
+  };
+  const ladderMs = [60000, 120000, 300000, 900000, 1800000];
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    await assert.rejects(f.service.sync('adult', true), () => true);
+    const row = f.rows.get(queueKey);
+    assert.equal(row.attempts, attempt, `attempt ${attempt} recorded on the queue document`);
+    if (attempt < 5) {
+      const due = row.nextSyncAt - Date.now(), base = ladderMs[attempt - 1];
+      assert.ok(due > base * 0.85 && due < base * 1.25, `attempt ${attempt} backs off ~${base}ms, saw ${due}ms`);
+    }
+  }
+  const quarantined = f.rows.get(queueKey);
+  assert.equal(quarantined.attempts, 5);
+  assert.ok(quarantined.quarantinedAt > 0, 'ceiling quarantines the account');
+  assert.ok(quarantined.nextSyncAt - Date.now() > 1800000 * 0.85, 'quarantine backs off far');
+});
+
+test('BILL-03: quarantined accounts are skipped by dispatch and a fresh merchant event resets the ladder', async () => {
+  const f = fixture(), c = await f.create(); f.pay(c.subscriptionId);
+  await f.service.sync('adult', true);
+  const queueKey = 'visionary_billing_test_queue/adult';
+  f.rows.set(queueKey, { ...f.rows.get(queueKey), nextSyncAt: Date.now() - 1000, attempts: 5, quarantinedAt: Date.now() - 1 });
+  const result = await f.service.reconcileDue();
+  assert.equal(result.quarantinedSkipped, 1); assert.equal(result.processed, 0);
+  const raw = Buffer.from(JSON.stringify({ event: 'subscription.charged', payload: { subscription: { entity: { id: c.subscriptionId } } } }));
+  await f.service.webhook(raw, createHmac('sha256', webhookSecret).update(raw).digest('hex'), 'event_ladder');
+  const row = f.rows.get(queueKey);
+  assert.equal(row.attempts, 0); assert.equal(row.quarantinedAt, null);
+});
+
+test('BILL-03: dispatch pages through more accounts than one page holds', async () => {
+  const f = fixture();
+  for (let n = 0; n < 25; n++) f.rows.set(`visionary_billing_test_queue/growth${n}`, { uid: `growth${n}`, nextSyncAt: Date.now() - 1000, attempts: 0, quarantinedAt: null });
+  const result = await f.service.reconcileDue();
+  assert.equal(result.processed, 25, 'two pages: 20 + 5');
+  assert.ok(f.rows.has('visionary_accounts/growth24/billing/test'), 'the last paged account was reconciled');
+});
+
+test('BILL-03: backlog observation is private-identity-only and reports redacted counts', async () => {
+  const f = fixture();
+  for (const token of [undefined, 'bad', 'a'.repeat(64)]) await assert.rejects(f.service.backlog(token), e => e.getStatus() === 403);
+  f.rows.set('visionary_billing_test_queue/one', { uid: 'one', nextSyncAt: Date.now() - 1000, attempts: 1, quarantinedAt: null });
+  f.rows.set('visionary_billing_test_queue/two', { uid: 'two', nextSyncAt: Date.now() + 3600000, attempts: 5, quarantinedAt: Date.now() - 1 });
+  const view = await f.service.backlog(jobToken);
+  assert.deepEqual(Object.keys(view).sort(), ['dueAtLeast', 'dueBounded', 'quarantinedAtLeast', 'quarantinedBounded', 'sampledAt']);
+  assert.equal(view.dueAtLeast, 1); assert.equal(view.quarantinedAtLeast, 1);
+  assert.equal(JSON.stringify(view).includes('one'), false, 'no account identifiers in the backlog view');
+});
+
+test('BILL-03: a pre-claim dispatch failure ladders the queue document instead of hot-looping', async () => {
+  const f = fixture(), c = await f.create(); f.pay(c.subscriptionId);
+  await f.service.sync('adult', true);
+  f.rows.set('visionary_accounts/adult', { ...f.rows.get('visionary_accounts/adult'), storageMigration: { status: 'copying' } });
+  f.rows.set('visionary_billing_test_queue/adult', { ...f.rows.get('visionary_billing_test_queue/adult'), nextSyncAt: Date.now() - 1000 });
+  await assert.rejects(f.service.reconcileDue(true), e => e.getStatus() === 503);
+  const row = f.rows.get('visionary_billing_test_queue/adult');
+  assert.equal(row.attempts, 1);
+  assert.ok(row.nextSyncAt > Date.now() + 50000, 'the queue document backs off instead of staying due');
+});
+
+// BILL-08 proof block. Purchases are auth-required, the saved attempt survives an
+// expired session and is re-verified without a second charge, a repeated command is
+// idempotent, Family has exactly one payer, beneficiaries can be revoked, invoice access
+// is payer-only, and family benefits never appear as learning/guardian access.
+test('expired-session recovery re-verifies the saved owner attempt without a second charge', async () => {
+  const f = fixture(), c = await f.create(); assert.equal(f.creates(), 1);
+  const abandoned = await f.service.account('adult'); assert.equal(abandoned.pending.recoverable, true);
+  // The original browser session is gone: a fresh session for the same account cannot
+  // replay ownership of another user's attempt.
+  await assert.rejects(f.service.verify('other', { attemptId: c.attemptId, razorpay_payment_id: 'pay_other', razorpay_subscription_id: c.subscriptionId, razorpay_signature: signature('pay_other|' + c.subscriptionId) }), e => e.getStatus() === 409);
+  // The owner re-authenticates and verifies the SAME saved attempt; no second subscription is created.
+  const inv = f.pay(c.subscriptionId);
+  const recovered = await f.service.verify('adult', { attemptId: c.attemptId, razorpay_payment_id: inv.payment_id, razorpay_subscription_id: c.subscriptionId, razorpay_signature: signature(`${inv.payment_id}|${c.subscriptionId}`) });
+  assert.equal(recovered.plan, 'personal'); assert.equal(recovered.pending, null); assert.equal(f.creates(), 1);
+});
+test('retry of the same checkout command after an ambiguous provider error is idempotent and recovers one subscription', async () => {
+  const f = fixture(), command = randomUUID(); f.failCreation();
+  await assert.rejects(f.create('adult', 'personal', 'monthly', command)); assert.equal(f.creates(), 1);
+  // The provider created a subscription but the response was ambiguous; the saved attempt
+  // keeps the same command identity so a later retry cannot double-create.
+  f.rows.get('visionary_accounts/adult/billing/test').attempt.createdAt -= 31000;
+  const recovered = await f.create('adult', 'personal', 'monthly', command);
+  assert.equal(recovered.subscriptionId, 'sub_fixture1'); assert.equal(f.creates(), 1);
+  const recoveredAgain = await f.create('adult', 'personal', 'monthly', command);
+  assert.equal(recoveredAgain.subscriptionId, 'sub_fixture1'); assert.equal(f.creates(), 1);
+});
+test('only one Family payer holds a subscription; beneficiaries cannot verify, payer-only invoice access holds, and revocation ends the benefit immediately', async () => {
+  const f = fixture(), c = await f.create('owner', 'family'); const inv = f.pay(c.subscriptionId, 49900); await f.service.sync('owner', true);
+  const invite = await f.service.inviteFamily('owner', { email: 'member@example.test' });
+  const joined = await f.service.acceptFamily('member', { invitationId: invite.id });
+  assert.equal(joined.plan, 'family'); assert.equal(joined.entitlement.source, 'family-membership'); assert.equal(joined.family.owner, false);
+  assert.equal(joined.subscription, null);
+  // One payer: the beneficiary has no payer state, cannot start their own purchase, and cannot confirm the payer's attempt.
+  await assert.rejects(f.create('member'), e => e.getStatus() === 409);
+  await assert.rejects(f.service.verify('member', { attemptId: c.attemptId, razorpay_payment_id: 'pay_member', razorpay_subscription_id: c.subscriptionId, razorpay_signature: '0'.repeat(64) }), e => e.getStatus() === 409);
+  // Payer-only invoice access: even an active beneficiary cannot read the payer's invoice; only the payer can.
+  await assert.rejects(f.service.invoice('member', inv.id), e => e.getStatus() === 404);
+  assert.equal((await f.service.invoice('owner', inv.id)).paymentId, inv.payment_id);
+  // Revocation is payer-only and immediate: the removed beneficiary reads Free and its membership is gone.
+  await assert.rejects(f.service.removeFamily('member', { memberUid: 'owner' }));
+  await f.service.removeFamily('owner', { memberUid: 'member' });
+  const ex = await f.service.account('member');
+  assert.equal(ex.plan, 'start');
+  assert.equal(ex.entitlement.state, 'free');
+  assert.equal(ex.entitlement.plan, 'start');
+  assert.equal(ex.entitlement.source, 'free');
+  assert.equal(ex.entitlement.validUntil, null);
+  assert.equal(f.rows.has('visionary_billing_test_memberships/member'), false);
+  await assert.rejects(f.service.invoice('member', inv.id), e => e.getStatus() === 404);
+  assert.equal((await f.service.account('owner')).plan, 'family');
+});
+test('Family membership is a billing-only benefit: it never appears as learning or guardian access, and the billing controller exposes no such surface', async () => {
+  const f = fixture(), c = await f.create('owner', 'family'); f.pay(c.subscriptionId, 49900); await f.service.sync('owner', true);
+  const invite = await f.service.inviteFamily('owner', { email: 'kid@example.test' });
+  const member = await f.service.acceptFamily('kid', { invitationId: invite.id });
+  assert.equal(member.entitlement.source, 'family-membership');
+  const owner = await f.service.account('owner');
+  // Neither a beneficiary nor even the payer carries a learning/guardian capability from billing.
+  for (const surface of [member, owner]) {
+    assert.equal(surface.learningAccess, undefined);
+    assert.equal(surface.guardianAccess, undefined);
+    assert.equal(surface.instructorAccess, undefined);
+  }
+  // The billing controller route surface contains no learning/guardian capability route.
+  const controllerSource = await import('node:fs').then(fs => fs.promises.readFile(path.resolve(__dirname, '../upstream/backend/src/billing/billing.controller.ts'), 'utf8'));
+  assert.equal(/learning|guardian|instructor/i.test(controllerSource), false);
 });

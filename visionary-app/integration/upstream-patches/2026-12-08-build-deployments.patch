@@ -1,0 +1,49 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index af743e6b..0222a99a 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -1435,0 +1436 @@ model BuildRevision {
++  deploymentReviews BuildDeploymentReview[]
+@@ -1463,0 +1465 @@ model ProjectSourceSnapshot {
++  deploymentReviews BuildDeploymentReview[]
+@@ -1515,0 +1518,40 @@ model BuildRunnerHealth {
++model BuildDeploymentReview {
++  projectId            String                @map("project_id")
++  reviewId             String                @map("review_id") @db.Uuid
++  runId                String                @map("run_id") @db.Uuid
++  revisionNo           Int                   @map("revision_no")
++  headRevision         Int                   @map("head_revision")
++  revisionTitle        String                @map("revision_title")
++  sourceDigest         String                @map("source_digest")
++  contentDigest        String                @map("content_digest")
++  artifactDigest       String                @map("artifact_digest")
++  expectedDeploymentId String?               @map("expected_deployment_id") @db.Uuid
++  rollbackOf           String?               @map("rollback_of") @db.Uuid
++  reviewedAt           DateTime              @default(dbgenerated("clock_timestamp()")) @map("reviewed_at") @db.Timestamptz(6)
++  expiresAt            DateTime              @default(dbgenerated("(clock_timestamp() + '00:15:00'::interval)")) @map("expires_at") @db.Timestamptz(6)
++  revision             BuildRevision         @relation(fields: [projectId, revisionNo], references: [projectId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
++  snapshot             ProjectSourceSnapshot @relation(fields: [projectId, sourceDigest], references: [projectId, digest], onDelete: Cascade, onUpdate: NoAction)
++  deployment           BuildDeployment?
++
++  @@id([projectId, reviewId])
++  @@index([projectId, reviewedAt(sort: Desc)], map: "build_deployment_reviews_recent_idx")
++  @@index([projectId, revisionNo], map: "build_deployment_reviews_revision_idx")
++  @@index([projectId, sourceDigest], map: "build_deployment_reviews_source_idx")
++  @@map("build_deployment_reviews")
++}
++
++model BuildDeployment {
++  projectId    String                @map("project_id")
++  deploymentId String                @map("deployment_id") @db.Uuid
++  reviewId     String                @map("review_id") @db.Uuid
++  ordinal      Int
++  artifactHtml String                @map("artifact_html")
++  deployedAt   DateTime              @default(dbgenerated("clock_timestamp()")) @map("deployed_at") @db.Timestamptz(6)
++  review       BuildDeploymentReview @relation(fields: [projectId, reviewId], references: [projectId, reviewId], onDelete: Cascade, onUpdate: NoAction)
++
++  @@id([projectId, deploymentId])
++  @@unique([projectId, reviewId])
++  @@unique([projectId, ordinal])
++  @@map("build_deployments")
++}
++

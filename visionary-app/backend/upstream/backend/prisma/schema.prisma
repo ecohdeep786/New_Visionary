@@ -74,6 +74,7 @@ model BoardMaster {
   createdAt DateTime        @default(now())
 
   subjects  SubjectMaster[]
+  curriculumReleases CurriculumRelease[]
 
   @@map("board_master")
 }
@@ -88,6 +89,7 @@ model GradeMaster {
   createdAt DateTime        @default(now())
 
   subjects  SubjectMaster[]
+  curriculumReleases CurriculumRelease[]
 
   @@map("grade_master")
 }
@@ -97,8 +99,8 @@ model GradeMaster {
 model SubjectMaster {
   id        String       @id @default(cuid())
   name      String
-  gradeId   String
-  grade     GradeMaster  @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  gradeId   String?
+  grade     GradeMaster? @relation(fields: [gradeId], references: [id], onDelete: Cascade)
   boardId   String?      // null = common for all boards
   board     BoardMaster? @relation(fields: [boardId], references: [id], onDelete: SetNull)
   icon      String?      // e.g. "/assets/Science-icon.png"
@@ -106,9 +108,16 @@ model SubjectMaster {
   sortOrder Int          @default(0)
   createdAt DateTime     @default(now())
 
+  curriculumReleaseId String?
+  curriculumRelease CurriculumRelease? @relation(fields: [curriculumReleaseId], references: [id], onDelete: Restrict)
+  sourceId  String?
+  source    CurriculumSource? @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+
   books         BookMaster[]
   subjectTracks SubjectTrack[]
 
+  @@unique([curriculumReleaseId, name])
+  @@index([sourceId])
   @@map("subject_master")
 }
 
@@ -138,6 +147,7 @@ model ChapterMaster {
   book      BookMaster @relation(fields: [bookId], references: [id], onDelete: Cascade)
   sortOrder Int        @default(0)
   part      Int?       // null = no part; 1/2/3... = which tab this chapter belongs to
+  sourceSection String? // official unit/theme; never an invented navigation level
   isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
 
@@ -153,7 +163,7 @@ model TopicMaster {
   id          String          @id @default(cuid())
   chapterId   String
   chapter     ChapterMaster   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
-  pointNumber String          // e.g. "7.1", "7.2"
+  pointNumber String          // Visionary positional outline reference; not necessarily official source or assessment numbering.
   title       String
   status      String          @default("active")
   sortOrder   Int             @default(0)
@@ -171,15 +181,115 @@ model SubtopicMaster {
   id          String      @id @default(cuid())
   topicId     String
   topic       TopicMaster @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  pointNumber String      // e.g. "7.1.1", "7.1.2"
+  pointNumber String      // Visionary positional outline reference; not necessarily official source or assessment numbering.
   title       String
   status      String      @default("active")
   sortOrder   Int         @default(0)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
+  prerequisites ConceptPrerequisite[] @relation("ConceptPrerequisites")
+  dependents    ConceptPrerequisite[] @relation("ConceptDependents")
+  examRules     CurriculumExamRule[]
+
   @@map("subtopic_master")
 }
+
+// Versioned, sourced curriculum releases. Legacy rows remain separate until
+// reviewed; only published current releases enter the personal learner API.
+model CurriculumRelease {
+  id             String    @id
+  selectionKey   String
+  kind           String
+  academicYear   String
+  revision       Int       @default(1)
+  medium         String
+  exam           String?
+  state          String?
+  status         String    @default("candidate")
+  isCurrent      Boolean   @default(false)
+  manifestDigest String    @unique
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  boardId        String?
+  board          BoardMaster? @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  gradeId        String?
+  grade          GradeMaster? @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+
+  subjects            SubjectMaster[]
+  examRules           CurriculumExamRule[]
+  preparationRequests CurriculumPreparationRequest[]
+
+  @@unique([selectionKey, academicYear, revision])
+  @@index([selectionKey, status, isCurrent])
+  @@index([boardId, gradeId, medium])
+  @@map("curriculum_releases")
+}
+
+model CurriculumSource {
+  id           String   @id
+  provider     String
+  officialUrl  String   @db.Text
+  kind         String
+  version      String
+  medium       String
+  verifiedOn   DateTime @db.Date
+  sha256       String
+  createdAt    DateTime @default(now())
+
+  subjects SubjectMaster[]
+
+  @@unique([officialUrl, sha256, provider, kind, version, medium, verifiedOn], name: "curriculum_sources_identity_key")
+  @@map("curriculum_sources")
+}
+
+model ConceptPrerequisite {
+  conceptId      String
+  prerequisiteId String
+  createdAt      DateTime @default(now())
+  concept        SubtopicMaster @relation("ConceptPrerequisites", fields: [conceptId], references: [id], onDelete: Cascade)
+  prerequisite   SubtopicMaster @relation("ConceptDependents", fields: [prerequisiteId], references: [id], onDelete: Restrict)
+
+  @@id([conceptId, prerequisiteId])
+  @@index([prerequisiteId])
+  @@map("concept_prerequisites")
+}
+
+// Exam releases reference shared concepts instead of duplicating NCERT nodes.
+model CurriculumExamRule {
+  id            String   @id @default(cuid())
+  releaseId     String
+  conceptId     String
+  disposition   String
+  weightage     Decimal? @db.Decimal(5, 2)
+  sourceSection String?
+  createdAt     DateTime @default(now())
+  release       CurriculumRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  concept       SubtopicMaster @relation(fields: [conceptId], references: [id], onDelete: Restrict)
+
+  @@unique([releaseId, conceptId])
+  @@map("curriculum_exam_rules")
+}
+
+model CurriculumPreparationRequest {
+  id           String    @id @default(cuid())
+  uid          String
+  workspaceId  String
+  selectionKey String
+  context      Json
+  status       String    @default("open")
+  requestedAt  DateTime  @default(now())
+  resolvedAt   DateTime?
+  releaseId    String?
+  release      CurriculumRelease? @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+
+  @@unique([uid, workspaceId, selectionKey])
+  @@index([status, requestedAt])
+  @@index([releaseId])
+  @@map("curriculum_preparation_requests")
+}
+
 
 // ─── Subject Track ─────────────────────────────────────────────────────────────
 
@@ -341,6 +451,26 @@ enum JobStatus {
 /// session — the single join key to Firestore accounts. SQL stores no password
 /// hashes, payment secrets, or billing authority.
 model Person {
+  earlierClassroomSubmissions EarlierClassroomSubmission[]
+  curriculumDrafts CurriculumDraft[]
+  resources Resource[]
+  requestedOrganizationSeats BillingSeatRequest[]
+  earlierOrganizationSeatRequests EarlierBillingSeatRequest[]
+  classrooms Classroom[]
+  classroomEnrollments ClassroomEnrollment[]
+  classroomCommands ClassroomCommand[]
+  classroomGradebookPreferences ClassroomGradebookPreference[]
+  teacherCommentBanks TeacherCommentBank[]
+  guideConversations GuideConversation[]
+  guideWorkspaceViews GuideWorkspaceView[]
+  preferences AccountPreference?
+  planDeferrals PlanDeferral[]
+  stageProfileDrafts StageProfileDraft[]
+  stageTransitions StageTransition[]
+  localMigrations LocalMigration[]
+  activities Activity[]
+  libraryReadingPositions LibraryReadingPosition[]
+  buildProjects BuildProject[]
   uid            String              @id
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
@@ -351,6 +481,8 @@ model Person {
   deletionTombstones DeletionTombstone[]
   shareGrants    ShareGrant[]
   consentGrants  ConsentGrant[]
+  workloadJobs   WorkloadJob[]
+  fileUploads    FileUpload[]
   downloadGrants DownloadGrant[]
   downloadExports DownloadExport[]
   commandResults CommandResult[]
@@ -359,6 +491,27 @@ model Person {
   admissionAssurance AdmissionAssurance?
   admissionAsChild GuardianAdmissionLink? @relation("AdmissionChild")
   admissionAsGuardian GuardianAdmissionLink[] @relation("AdmissionGuardian")
+  accountUpdateCommands   AccountUpdateCommand[]
+  accountUpdatePositions  AccountUpdatePosition[]
+  careerCommands          CareerCommand[]
+  careerGoals             CareerGoal[]
+  earlierClassroomStudies EarlierClassroomStudy[]
+  earlierMentorRecords    EarlierMentorRecord[]
+  linksAsGuardian         GuardianLink[]           @relation("GuardianPerson")
+  linksAsLearner          GuardianLink[]           @relation("LearnerPerson")
+  guardianReportPositions GuardianReportPosition[]
+  mentorHistorySettings   MentorHistorySetting[]
+  notifications           Notification[]
+  portfolioShares         PortfolioShare[]
+  supportCaseIntakes      SupportCaseIntake[]
+  supportCases            SupportCase[]
+  workspaceItems          WorkspaceItem[]           @relation("WorkspaceItemOwner")
+  workspaceItemStars      WorkspaceItemStar[]
+  workspaceItemShares     WorkspaceItemShare[]      @relation("WorkspaceItemShareRecipient")
+  workspaceFileRequests   WorkspaceFileRequest[]
+  workspaceFileOpens      WorkspaceFileOpen[]
+  workspaceFileDismissals WorkspaceFileDismissal[]
+  workspaceFileUploads    WorkspaceFileUpload[]
 
   @@map("persons")
 }
@@ -366,6 +519,28 @@ model Person {
 /// A workspace owned by one UID and shared with members via memberships.
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
+  earlierClassroomSubmissions EarlierClassroomSubmission[]
+  curriculumDrafts CurriculumDraft[]
+  resources Resource[]
+  planDeferrals PlanDeferral[]
+  stageProfileDrafts StageProfileDraft[]
+  stageTransitions StageTransition[]
+  earlierSeatRequests EarlierBillingSeatRequest[]
+  organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
+  organizationCohorts OrganizationCohort[]
+  billingSeatRequests BillingSeatRequest[]
+  classrooms Classroom[]
+  classroomEnrollments ClassroomEnrollment[]
+  classroomCommands ClassroomCommand[]
+  classroomGradebookPreferences ClassroomGradebookPreference[]
+  teacherCommentBanks TeacherCommentBank[]
+  guideConversations GuideConversation[]
+  guideWorkspaceViews GuideWorkspaceView[]
+  lastActiveFor AccountPreference[]
+  localMigrations LocalMigration[]
+  libraryReadingPositions LibraryReadingPosition[]
+  activities Activity[]
+  buildProjects BuildProject[]
   id          String                @id @default(cuid())
   uid         String                // owner UID — links to Firestore person via Person.uid
   name        String
@@ -383,15 +558,229 @@ model Workspace {
   outboxEvents OutboxEvent[]
   auditEvents AuditEvent[]
   commandRevision WorkspaceCommandRevision?
+  libraryGrants LibraryGrant[]
+  libraryNavigation LibraryNavigation[]
+  libraryPublicationHeads LibraryPublicationHead[]
+  careerCommands          CareerCommand[]
+  careerGoals             CareerGoal[]
+  earlierClassroomStudies EarlierClassroomStudy[]
+  earlierMentorRecords    EarlierMentorRecord[]
+  linksAsGuardian         GuardianLink[]           @relation("GuardianWorkspace")
+  linksAsLearner          GuardianLink[]           @relation("LearnerWorkspace")
+  guardianReportPositions GuardianReportPosition[]
+  mentorHistorySettings   MentorHistorySetting[]
+  notifications           Notification[]
+  supportCaseIntakes      SupportCaseIntake[]
+  supportCases            SupportCase[]
+  workspaceItems          WorkspaceItem[]
+  workspaceFileUploads    WorkspaceFileUpload[]
+  workspaceFileDismissals WorkspaceFileDismissal[]
 
   @@index([uid])
 
   @@map("workspaces")
 }
 
+model PlanDeferral {
+  id          String    @id @db.Uuid
+  uid         String
+  workspaceId String    @map("workspace_id")
+  day         DateTime  @db.Date
+  stepKey     String    @map("step_key")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person      Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([uid, workspaceId, day, stepKey])
+  @@map("plan_deferrals")
+}
+
+model StageProfileDraft {
+  id              String    @id @db.Uuid
+  uid             String
+  workspaceId     String    @map("workspace_id")
+  original        Json
+  fields          Json
+  revision        Int       @default(1)
+  lastCommandId   String?   @db.Uuid @map("last_command_id")
+  lastFingerprint String?   @map("last_fingerprint")
+  updatedAt       DateTime  @default(now()) @db.Timestamptz(3) @map("updated_at")
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person          Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([uid, workspaceId])
+  @@map("stage_profile_drafts")
+}
+
+model StageTransition {
+  id          String    @id @db.Uuid
+  uid         String
+  workspaceId String    @map("workspace_id")
+  recordedAt  DateTime  @db.Timestamptz(3) @map("recorded_at")
+  original    Json
+  confirmation StageTransitionConfirmation?
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person      Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([uid, workspaceId, recordedAt(sort: Desc), id(sort: Desc)], map: "stage_transitions_owner_history_idx")
+  @@map("stage_transitions")
+}
+
+model StageTransitionConfirmation {
+  transitionId String @id @db.Uuid @map("transition_id")
+  confirmedAt  DateTime @db.Timestamptz(3) @map("confirmed_at")
+  transition   StageTransition @relation(fields: [transitionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("stage_transition_confirmations")
+}
+
+model CurriculumDraft {
+  id              String    @id @db.Uuid
+  uid             String
+  workspaceId     String    @map("workspace_id")
+  original        Json
+  labels          Json
+  revision        Int       @default(1)
+  confirmedAt     DateTime? @db.Timestamptz(3) @map("confirmed_at")
+  updatedAt       DateTime  @default(now()) @db.Timestamptz(3) @map("updated_at")
+  lastCommandId   String?   @db.Uuid @map("last_command_id")
+  lastFingerprint String?   @map("last_fingerprint")
+  person          Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([uid, workspaceId, id], map: "curriculum_drafts_owner_idx")
+  @@map("curriculum_drafts")
+}
+
+model AccountPreference {
+  uid             String     @id
+  lastWorkspaceId String?
+  revision        Int        @default(0)
+  updatedAt       DateTime   @default(now()) @updatedAt
+  person          Person     @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  lastWorkspace   Workspace? @relation(fields: [lastWorkspaceId], references: [id], onDelete: SetNull)
+  interfaceLocale String?
+  theme           String    @default("system")
+  accent          String?
+  reducedMotion   Boolean   @default(false)
+  largerText      Boolean   @default(false)
+  settingsSection String?
+  profileSection  String?
+  planSection     String?
+  lastActivityId  String?
+  lastActivity    Activity? @relation(fields: [lastActivityId], references: [id], onUpdate: NoAction)
+
+  @@index([lastWorkspaceId])
+  @@map("account_preferences")
+}
+
+/// One consented transfer manifest. Content stays in the owning domain.
+model Resource {
+  id          String @id @db.Uuid
+  uid         String
+  workspaceId String @map("workspace_id")
+  kind        String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  owner       Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  draft       ResourceDraft?
+  careerDirection CareerDirectionDraft?
+
+  @@index([uid, workspaceId, id], map: "resources_owner_workspace")
+  @@map("resources")
+}
+
+model ResourceDraft {
+  resourceId     String @id @db.Uuid @map("resource_id")
+  revision       Int @default(1)
+  title          String
+  instructions   String
+  checks         Json @default("[]")
+  curriculumLink Json? @map("curriculum_link")
+  editorPosition Json? @map("editor_position")
+  updatedAt      DateTime @default(now()) @db.Timestamptz(3) @map("updated_at")
+  resource       Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("resource_drafts")
+}
+
+model CareerDirectionDraft {
+  resourceId  String @id @db.Uuid @map("resource_id")
+  revision    Int @default(1)
+  original    Json
+  fingerprint String
+  data        Json
+  confirmedAt DateTime? @db.Timestamptz(3) @map("confirmed_at")
+  convertedAt DateTime? @db.Timestamptz(3) @map("converted_at")
+  updatedAt   DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("updated_at")
+  resource    Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("career_direction_drafts")
+}
+
+model LocalMigration {
+  id                String   @id
+  uid               String
+  workspaceId       String
+  sourceWorkspaceId String
+  role              String
+  sourceDigest      String
+  commandId         String
+  manifest          Json
+  commitCommandId   String?
+  receiptDigest     String?
+  createdAt         DateTime @default(now()) @db.Timestamp(3)
+  completedAt       DateTime? @db.Timestamp(3)
+  person            Person @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  batches           LocalMigrationBatch[]
+  items             LocalMigrationItem[]
+
+  @@unique([uid, sourceDigest])
+  @@unique([uid, commandId])
+  @@index([uid, workspaceId, createdAt])
+  @@map("local_migrations")
+}
+
+model LocalMigrationBatch {
+  migrationId String
+  batchIndex  Int
+  commandId   String
+  appliedAt   DateTime? @db.Timestamp(3)
+  migration   LocalMigration @relation(fields: [migrationId], references: [id], onDelete: Cascade)
+  items       LocalMigrationItem[]
+
+  @@id([migrationId, batchIndex])
+  @@unique([migrationId, commandId])
+  @@map("local_migration_batches")
+}
+
+model LocalMigrationItem {
+  migrationId String
+  batchIndex  Int
+  sourceId    String
+  kind        String
+  objectId    String
+  fingerprint String
+  migration   LocalMigration @relation(fields: [migrationId], references: [id], onDelete: Cascade)
+  batch       LocalMigrationBatch @relation(fields: [migrationId, batchIndex], references: [migrationId, batchIndex], onDelete: Cascade)
+
+  @@id([migrationId, kind, sourceId])
+  @@index([migrationId, batchIndex])
+  @@map("local_migration_items")
+}
+
 /// Explicit membership linking a person to a workspace with a role/purpose.
 /// Unique constraint prevents duplicate membership; source/version are tracked.
 model WorkspaceMembership {
+  organizationReportExports OrganizationReportExport[]
+  organizationNotificationReads OrganizationNotificationRead[]
+  organizationNotificationPositions OrganizationNotificationPosition[]
+  organizationAnalyticsPositions OrganizationAnalyticsPosition[]
+  organizationCurriculumEditors OrganizationCurriculumEditor[]
+  organizationCohortMembers OrganizationCohortMember[]
+  organizationCohortEditors OrganizationCohortEditor[]
+  billingSeatDraft BillingSeatDraft?
+  organizationAuditPosition OrganizationAuditPosition?
   id            String        @id @default(cuid())
   uid           String
   workspaceId   String
@@ -405,6 +794,7 @@ model WorkspaceMembership {
 
   person      Person      @relation(fields: [uid], references: [uid], onDelete: Cascade)
   workspace   Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspacePreference WorkspacePreference?
 
   @@unique([uid, workspaceId])
   @@index([workspaceId])
@@ -448,6 +838,18 @@ model Invitation {
 }
 
 model InstitutionApproval {
+  earlierSeatRequests EarlierBillingSeatRequest[]
+  organizationNotificationReads OrganizationNotificationRead[]
+  organizationNotificationPositions OrganizationNotificationPosition[]
+  organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
+  organizationAnalyticsPositions OrganizationAnalyticsPosition[]
+  organizationCurriculumAssignments OrganizationCurriculumAssignment[]
+  organizationCurriculumEditors OrganizationCurriculumEditor[]
+  organizationCohorts OrganizationCohort[]
+  organizationCohortEditors OrganizationCohortEditor[]
+  billingSeatDrafts BillingSeatDraft[]
+  billingSeatRequests BillingSeatRequest[]
+  auditPositions OrganizationAuditPosition[]
   id               String   @id
   workspaceId      String
   administratorUid String
@@ -464,6 +866,230 @@ model InstitutionApproval {
   @@unique([id, workspaceId])
   @@index([workspaceId, expiresAt])
   @@map("institution_approvals")
+}
+
+model OrganizationCohort {
+  analyticsSnapshots OrganizationAnalyticsSnapshot[]
+  curriculumAssignments OrganizationCurriculumAssignment[]
+  id          String    @id @db.Uuid
+  workspaceId String    @map("workspace_id")
+  approvalId  String    @map("approval_id")
+  name        String
+  purpose     String
+  revision    Int       @default(1)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt   DateTime  @default(now()) @db.Timestamptz(3) @map("updated_at")
+  archivedAt  DateTime? @db.Timestamptz(3) @map("archived_at")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval    InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction, onUpdate: NoAction)
+  members     OrganizationCohortMember[]
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId, createdAt(sort: Desc), id(sort: Desc)], map: "organization_cohorts_workspace_page")
+  @@map("organization_cohorts")
+}
+
+model OrganizationCohortMember {
+  cohortId    String   @db.Uuid @map("cohort_id")
+  workspaceId String   @map("workspace_id")
+  memberUid   String   @map("member_uid")
+  addedAt     DateTime @default(now()) @db.Timestamptz(3) @map("added_at")
+  cohort      OrganizationCohort @relation(fields: [cohortId, workspaceId], references: [id, workspaceId], onDelete: Cascade, onUpdate: NoAction)
+  membership  WorkspaceMembership @relation(fields: [memberUid, workspaceId], references: [uid, workspaceId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([cohortId, memberUid])
+  @@index([memberUid, workspaceId], map: "organization_cohort_members_membership")
+  @@map("organization_cohort_members")
+}
+
+model OrganizationAnalyticsSnapshot {
+  id              String    @id @db.Uuid
+  workspaceId     String    @map("workspace_id")
+  approvalId      String    @map("approval_id")
+  cohortId        String?   @db.Uuid @map("cohort_id")
+  cohortName      String?   @map("cohort_name")
+  periodDays      Int       @map("period_days")
+  source          String
+  periodStart     DateTime  @db.Timestamptz(3) @map("period_start")
+  capturedAt      DateTime  @db.Timestamptz(3) @map("captured_at")
+  sourceRevision  String    @map("source_revision")
+  metrics         Json
+  activity        Json
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval        InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction, onUpdate: NoAction)
+  cohort          OrganizationCohort? @relation(fields: [cohortId, workspaceId], references: [id, workspaceId], onDelete: Cascade, onUpdate: NoAction)
+  positions       OrganizationAnalyticsPosition[] @relation("AnalyticsSelectedSnapshot")
+  historyPositions OrganizationAnalyticsPosition[] @relation("AnalyticsHistoryAnchor")
+  reportExports   OrganizationReportExport[]
+
+  @@unique([id, workspaceId, approvalId, sourceRevision], map: "organization_analytics_snapshot_export_reference")
+  @@index([workspaceId, approvalId, capturedAt(sort: Desc), id(sort: Desc)], map: "organization_analytics_snapshot_page")
+  @@map("organization_analytics_snapshots")
+}
+
+model OrganizationReportExport {
+  id             String   @id
+  snapshotId     String   @db.Uuid @map("snapshot_id")
+  workspaceId    String   @map("workspace_id")
+  approvalId     String   @map("approval_id")
+  sourceRevision String   @map("source_revision")
+  membershipId   String   @map("membership_id")
+  state          String   @default("queued")
+  requestedAt    DateTime @default(now()) @db.Timestamptz(3) @map("requested_at")
+  updatedAt      DateTime @default(now()) @db.Timestamptz(3) @map("updated_at")
+  deadlineAt     DateTime @default(dbgenerated("(CURRENT_TIMESTAMP + '00:30:00'::interval)")) @db.Timestamptz(3) @map("deadline_at")
+  dueAt          DateTime? @default(now()) @db.Timestamptz(3) @map("due_at")
+  lease          String?  @db.Uuid
+  attempt        Int      @default(0)
+  generation     String?
+  digest         String?
+  byteSize       Int?     @map("byte_size")
+  downloadUntil  DateTime? @db.Timestamptz(3) @map("download_until")
+  membership     WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  snapshot       OrganizationAnalyticsSnapshot @relation(fields: [snapshotId, workspaceId, approvalId, sourceRevision], references: [id, workspaceId, approvalId, sourceRevision], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([membershipId, approvalId, snapshotId, requestedAt(sort: Desc), id(sort: Desc)], map: "organization_report_export_member_history")
+  @@index([snapshotId], map: "organization_report_export_snapshot")
+  @@map("organization_report_exports")
+}
+
+model OrganizationAnalyticsPosition {
+  membershipId  String  @map("membership_id")
+  approvalId    String  @map("approval_id")
+  revision      Int
+  snapshotId    String? @db.Uuid @map("snapshot_id")
+  detail        String
+  historyAfter  String? @db.Uuid @map("history_after")
+  activityAfter DateTime? @db.Date @map("activity_after")
+  membership    WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval      InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  snapshot      OrganizationAnalyticsSnapshot? @relation("AnalyticsSelectedSnapshot", fields: [snapshotId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  historyAnchor OrganizationAnalyticsSnapshot? @relation("AnalyticsHistoryAnchor", fields: [historyAfter], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([membershipId, approvalId])
+  @@map("organization_analytics_positions")
+}
+
+model OrganizationCurriculumAssignment {
+  id              String    @id @db.Uuid
+  workspaceId     String    @map("workspace_id")
+  cohortId        String    @db.Uuid @map("cohort_id")
+  approvalId      String    @map("approval_id")
+  cohortRevision  Int       @map("cohort_revision")
+  releaseId       String    @map("release_id")
+  topicId         String    @map("topic_id")
+  sourceDigest    String    @map("source_digest")
+  topicTitle      String    @map("topic_title")
+  releaseRevision Int       @map("release_revision")
+  revision        Int       @default(1)
+  assignedAt      DateTime  @default(now()) @db.Timestamptz(3) @map("assigned_at")
+  withdrawnAt     DateTime? @db.Timestamptz(3) @map("withdrawn_at")
+  cohort          OrganizationCohort @relation(fields: [cohortId, workspaceId], references: [id, workspaceId], onDelete: Cascade, onUpdate: NoAction)
+  approval        InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction, onUpdate: NoAction, map: "organization_curriculum_assignmen_approval_id_workspace_id_fkey")
+
+  @@index([workspaceId, assignedAt(sort: Desc), id(sort: Desc)], map: "organization_curriculum_workspace_page")
+  @@index([cohortId, assignedAt(sort: Desc), id(sort: Desc)], map: "organization_curriculum_cohort_page")
+  @@map("organization_curriculum_assignments")
+}
+
+model OrganizationCurriculumEditor {
+  membershipId  String @map("membership_id")
+  approvalId    String @map("approval_id")
+  draftRevision Int    @default(0) @map("draft_revision")
+  draft         Json?
+  viewRevision  Int    @default(0) @map("view_revision")
+  view          Json?
+  membership    WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval      InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  draftSavedAt DateTime? @db.Timestamptz(3) @map("draft_saved_at")
+
+  @@id([membershipId, approvalId])
+  @@map("organization_curriculum_editors")
+}
+
+model OrganizationCohortEditor {
+  membershipId      String  @map("membership_id")
+  approvalId        String  @map("approval_id")
+  draftRevision     Int     @default(0) @map("draft_revision")
+  draftName         String  @default("") @map("draft_name")
+  draftPurpose      String  @default("") @map("draft_purpose")
+  draftCohortId     String? @db.Uuid @map("draft_cohort_id")
+  draftBaseRevision Int?    @map("draft_base_revision")
+  viewRevision      Int     @default(0) @map("view_revision")
+  viewStatus        String  @default("active") @map("view_status")
+  viewSearch        String  @default("") @map("view_search")
+  viewAfter         String? @db.Uuid @map("view_after")
+  viewCohortId      String? @db.Uuid @map("view_cohort_id")
+  membership        WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval          InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  draftSavedAt DateTime? @db.Timestamptz(3) @map("draft_saved_at")
+
+  @@id([membershipId, approvalId])
+  @@map("organization_cohort_editors")
+}
+
+model OrganizationAuditPosition {
+  membershipId String @id @map("membership_id")
+  approvalId   String @map("approval_id")
+  revision     Int
+  periodDays   Int    @map("period_days")
+  source       String
+  pageCursor   String? @map("page_cursor")
+  eventId      String? @map("event_id")
+  updatedAt    DateTime @default(now()) @map("updated_at")
+  membership   WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval     InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("organization_audit_positions")
+}
+
+model BillingSeatDraft {
+  membershipId String @id @map("membership_id")
+  approvalId   String @map("approval_id")
+  revision     Int
+  seatCount    String @map("seat_count")
+  purpose      String
+  updatedAt    DateTime @default(now()) @db.Timestamptz(3) @map("updated_at")
+  membership   WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval     InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("billing_seat_drafts")
+}
+
+model BillingSeatRequest {
+  id           String @id @db.Uuid
+  workspaceId  String @map("workspace_id")
+  approvalId   String @map("approval_id")
+  requestedBy  String? @map("requested_by")
+  seats        Int
+  purpose      String
+  submittedAt  DateTime @default(now()) @db.Timestamptz(3) @map("submitted_at")
+  withdrawnAt  DateTime? @db.Timestamptz(3) @map("withdrawn_at")
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval     InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction, onUpdate: NoAction)
+  requester    Person? @relation(fields: [requestedBy], references: [uid], onDelete: SetNull, onUpdate: NoAction)
+
+  @@map("billing_seat_requests")
+}
+
+model EarlierBillingSeatRequest {
+  id            String @id @db.Uuid
+  workspaceId   String @map("workspace_id")
+  approvalId    String @map("approval_id")
+  requestedBy   String @map("requested_by")
+  seats         Int
+  purpose       String
+  earlierStatus String @map("earlier_status")
+  requestedAt   DateTime @db.Timestamptz(3) @map("requested_at")
+  statusAt      DateTime? @db.Timestamptz(3) @map("status_at")
+  recordedAt    DateTime @default(now()) @db.Timestamptz(3) @map("recorded_at")
+  fingerprint   String
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval      InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction, onUpdate: NoAction)
+  requester     Person @relation(fields: [requestedBy], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([workspaceId, requestedBy, requestedAt(sort: Desc), id(sort: Desc)], map: "billing_earlier_seat_requests_history")
+  @@map("billing_earlier_seat_requests")
 }
 
 enum InvitationStatus {
@@ -489,6 +1115,7 @@ model ConsentGrant {
   consentVersion  String
 
   person          Person   @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  jobs            ConsentJob[]
 
   @@unique([uid, purpose, resourceId, consentVersion])
   @@index([uid])
@@ -536,7 +1163,10 @@ model CommandResult {
   error        String?       // error class/message on failure
   attemptedAt  DateTime      @default(now())
   committedAt  DateTime?     // null until the command commits successfully
-  revision     Int           @default(1)  // expected revision for conditional writes
+  revision     Int           @default(1)  // committed result revision
+  objectType   String?
+  objectId     String?
+  expectedRevision Int?
 
   person       Person        @relation(fields: [uid], references: [uid], onDelete: Cascade)
   workspace    Workspace?    @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
@@ -545,6 +1175,174 @@ model CommandResult {
   @@index([kind])
   @@index([committedAt])
   @@map("command_results")
+}
+
+model GuideConversation {
+  id             String     @id
+  uid            String
+  workspaceId    String
+  title          String?
+  titleRevision  Int        @default(0)
+  deviceFingerprint String?
+  contextKind    String?
+  contextId      String?
+  sourceRevision String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @default(now())
+  archivedAt     DateTime?
+  person         Person     @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  draft          GuideDraft?
+  turns          GuideTurn[]
+  deviceTurns    GuideDeviceTurn[]
+  runs           GuideRun[]
+  transcriptions GuideTranscription[]
+
+  @@unique([id, deviceFingerprint], map: "guide_conversations_device_identity_key")
+  @@index([uid, workspaceId, updatedAt, id], map: "guide_conversations_owner_history_idx")
+  @@map("guide_conversations")
+}
+
+model GuideWorkspaceView {
+  uid         String
+  workspaceId String
+  revision    Int
+  position    Json
+  updatedAt   DateTime @default(now())
+  person      Person @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([uid, workspaceId])
+  @@index([workspaceId], map: "guide_workspace_views_workspace_idx")
+  @@map("guide_workspace_views")
+}
+
+model GuideDraft {
+  conversationId String    @id
+  text           String
+  revision       Int
+  selectionStart Int
+  selectionEnd   Int
+  scrollTop      Int
+  updatedAt      DateTime  @default(now())
+  conversation   GuideConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("guide_drafts")
+}
+
+model GuideTranscription {
+  conversationId String   @map("conversation_id")
+  id             String   @db.Uuid
+  requestId      String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid @map("request_id")
+  sourceRevision String?  @map("source_revision")
+  adapterVersion String   @map("adapter_version")
+  consent        String
+  audioDigest    String   @map("audio_digest")
+  audio          Bytes?
+  modelProfile   Json?    @map("model_profile")
+  transcript     String?
+  status         String   @default("queued")
+  attempt        Int      @default(0)
+  leaseToken     String?  @db.Uuid @map("lease_token")
+  leaseUntil     DateTime? @db.Timestamptz(6) @map("lease_until")
+  createdAt      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("updated_at")
+  conversation   GuideConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([conversationId, id])
+  @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)], map: "guide_transcriptions_latest")
+  @@map("guide_transcriptions")
+}
+
+model GuideTranscriptionWorkerHealth {
+  id             Boolean  @id
+  state          String
+  adapterVersion String?  @map("adapter_version")
+  checkedAt      DateTime @db.Timestamptz(6) @map("checked_at")
+
+  @@map("guide_transcription_worker_health")
+}
+
+model GuideRun {
+  id             String   @id
+  conversationId String
+  status         String
+  adapterVersion String
+  draftRevision  Int?
+  requestDigest  String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now())
+  conversation   GuideConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  events         GuideRunEvent[]
+  turns          GuideTurn[]
+  askJob         GuideAskJob?
+
+  @@unique([conversationId, id])
+  @@index([conversationId, createdAt, id])
+  @@map("guide_runs")
+}
+
+model GuideAskJob {
+  runId           String   @id @map("run_id")
+  request         Json
+  attempt         Int      @default(0)
+  leaseToken      String?  @db.Uuid @map("lease_token")
+  leaseUntil      DateTime? @db.Timestamptz(6) @map("lease_until")
+  enqueuedAt      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("enqueued_at")
+  requestedAt     DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("requested_at")
+  cancelRequested Boolean  @default(false) @map("cancel_requested")
+  run             GuideRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([requestedAt, runId], map: "guide_ask_jobs_claim_idx")
+  @@map("guide_ask_jobs")
+}
+
+model GuideAskWorkerHealth {
+  id             Boolean  @id
+  adapterVersion String   @map("adapter_version")
+  checkedAt      DateTime @db.Timestamptz(6) @map("checked_at")
+
+  @@map("guide_ask_worker_health")
+}
+
+model GuideTurn {
+  conversationId String
+  sequence       Int
+  role           String
+  text           String
+  sources        Json     @default("[]")
+  cards          Json?
+  runId          String?
+  createdAt      DateTime @default(now())
+  conversation   GuideConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  run            GuideRun? @relation(fields: [conversationId, runId], references: [conversationId, id], onDelete: Cascade)
+
+  @@id([conversationId, sequence])
+  @@map("guide_turns")
+}
+
+model GuideDeviceTurn {
+  conversationId    String
+  deviceFingerprint String
+  sequence          Int
+  role              String
+  text              String
+  createdAt         DateTime
+  conversation      GuideConversation @relation(fields: [conversationId, deviceFingerprint], references: [id, deviceFingerprint], onDelete: Cascade, onUpdate: NoAction, map: "guide_device_turns_import_fkey")
+
+  @@id([conversationId, sequence])
+  @@map("guide_device_turns")
+}
+
+model GuideRunEvent {
+  runId       String
+  sequence    Int
+  state       String
+  createdAt   DateTime @default(now())
+  run         GuideRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, sequence])
+  @@map("guide_run_events")
 }
 
 enum CommandStatus {
@@ -576,7 +1374,10 @@ model OutboxEvent {
   person        Person      @relation(fields: [uid], references: [uid], onDelete: Cascade)
   workspace     Workspace?  @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
 
+  delivery      OutboxDelivery?
+
   @@index([uid, cursor])
+  @@index([topic, cursor])
   @@index([status])
   @@index([createdAt])
   @@index([workspaceId])
@@ -589,12 +1390,237 @@ enum OutboxStatus {
   FAILED
 }
 
+model OutboxDelivery {
+  cursor      BigInt               @id
+  status      OutboxDeliveryStatus @default(PENDING)
+  attempts    Int                  @default(0)
+  availableAt DateTime             @default(now())
+  claimedAt   DateTime?
+  lastError   String?
+  effectAppliedAt DateTime?
+  event       OutboxEvent          @relation(fields: [cursor], references: [cursor], onDelete: Cascade)
+
+  @@index([status, availableAt, cursor])
+  @@map("outbox_deliveries")
+}
+
+enum OutboxDeliveryStatus {
+  PENDING
+  LEASED
+  DONE
+  FAILED
+}
+
+model ConsentJob {
+  id          String          @id @db.Uuid
+  grantId     String
+  workload    String
+  state       ConsentJobState @default(PENDING)
+  createdAt   DateTime        @default(now())
+  cancelledAt DateTime?
+  grant       ConsentGrant    @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@index([grantId, state])
+  @@index([workload, state, createdAt])
+  @@map("consent_jobs")
+}
+
+enum ConsentJobState {
+  PENDING
+  CANCELLED
+}
+
+model WorkloadJob {
+  id                String           @id
+  uid               String
+  workspaceId       String?
+  queue             String
+  provider          String?
+  kind              String
+  state             WorkloadJobState @default(PENDING)
+  attempt           Int              @default(0)
+  maxAttempts       Int
+  revision          Int              @default(0)
+  createdAt         DateTime         @default(now()) @db.Timestamptz(3)
+  claimedUntil      DateTime?        @db.Timestamptz(3)
+  leaseToken        String?
+  attemptToken      String?
+  runBy             DateTime?        @db.Timestamptz(3)
+  nextAttemptAt     DateTime?        @db.Timestamptz(3)
+  completedAt       DateTime?        @db.Timestamptz(3)
+  cancellationToken String?
+  lastError         String?
+  cleanupAttempts   Int              @default(0)
+  cleanupError      String?
+  person            Person           @relation(fields: [uid], references: [uid], onDelete: Restrict)
+  events            WorkloadJobEvent[]
+
+  @@index([queue, createdAt, id], map: "workload_jobs_queue_idx")
+  @@index([state, claimedUntil, id], map: "workload_jobs_lease_idx")
+  @@index([state, runBy, id], map: "workload_jobs_deadline_idx")
+  @@index([uid, state], map: "workload_jobs_owner_state_idx")
+  @@index([workspaceId, state], map: "workload_jobs_workspace_state_idx")
+  @@index([queue, state], map: "workload_jobs_queue_state_idx")
+  @@map("workload_jobs")
+}
+
+model WorkloadJobEvent {
+  jobId     String
+  cursor    Int
+  state     WorkloadJobState
+  attempt   Int
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  job       WorkloadJob      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@id([jobId, cursor])
+  @@map("workload_job_events")
+}
+
+model WorkloadAdmissionPolicy {
+  id           Int @id
+  perUser      Int
+  perWorkspace Int
+  perQueue     Int
+  fleet        Int
+
+  @@map("workload_admission_policy")
+}
+
+model WorkloadProviderLimit {
+  provider      String @id
+  dailyAttempts Int
+  usage         WorkloadProviderUsage[]
+
+  @@map("workload_provider_limits")
+}
+
+model WorkloadProviderUsage {
+  provider String
+  day      DateTime              @db.Date
+  used     Int
+  policy   WorkloadProviderLimit @relation(fields: [provider], references: [provider], onDelete: Restrict)
+
+  @@id([provider, day])
+  @@map("workload_provider_usage")
+}
+
+model WorkloadQueueTurn {
+  queue String @id
+  turn  BigInt
+
+  @@index([turn], map: "workload_queue_turn_idx")
+  @@map("workload_queue_turns")
+}
+
+enum WorkloadJobState {
+  PENDING
+  CLAIMED
+  RUNNING
+  DONE
+  FAILED
+  CANCELLED
+  QUARANTINED
+}
+
+// ─── Private upload quarantine (FILE-01) ───────────────────────────────────────
+enum FileUploadState {
+  INTENT
+  UPLOADING
+  SCANNING
+  READY
+  REJECTED
+  CANCELLED
+}
+
+model FileUpload {
+  id                   String          @id
+  uid                  String
+  workspaceId          String?
+  name                 String
+  declaredType         String
+  declaredSize         Int
+  expectedDigest       String
+  state                FileUploadState @default(INTENT)
+  revision             Int             @default(0)
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  expiresAt            DateTime        @db.Timestamptz(3)
+  bytesReceived        Int             @default(0)
+  chunkBytes           Int
+  digest               String?
+  sniffedType          String?
+  scanResult           String?
+  rejectionReason      String?
+  parserOutputBytes    Int             @default(0)
+  archiveEntries       Int             @default(0)
+  maxParserOutputBytes Int
+  maxArchiveEntries    Int
+  person               Person          @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  chunks               FileUploadChunk[]
+  projectUploads       ProjectFileUpload[]
+
+  @@unique([id, uid, workspaceId], map: "file_uploads_identity")
+
+  @@index([uid, state], map: "file_uploads_uid_state_idx")
+  @@map("file_uploads")
+}
+
+model FileUploadChunk {
+  uploadId   String
+  offset     Int
+  size       Int
+  digest     String
+  objectName String     @unique
+  generation String?
+  upload     FileUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@id([uploadId, offset])
+  @@map("file_upload_chunks")
+}
+
 // ─── Audit (PRIV-01/PRIV-03) ────────────────────────────────────────────────────
 
 /// Immutable audit events for security-sensitive operations. Retains the
 /// owning UID and workspace scope; private details are redacted. IP addresses
 /// have their last octet zeroed for IPv4.
+model OrganizationNotificationRead {
+  membershipId String @map("membership_id")
+  approvalId String @map("approval_id")
+  eventId String @map("event_id")
+  readAt DateTime @default(now()) @db.Timestamptz(3) @map("read_at")
+  membership WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  event AuditEvent @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([membershipId, approvalId, eventId])
+  @@index([eventId], map: "organization_notification_reads_event")
+  @@index([approvalId], map: "organization_notification_reads_approval")
+  @@map("organization_notification_reads")
+}
+
+model OrganizationNotificationPosition {
+  membershipId String @map("membership_id")
+  approvalId String @map("approval_id")
+  revision Int
+  filter String
+  afterId String? @map("after_id")
+  selectedId String? @map("selected_id")
+  scrollTop Int @default(0) @map("scroll_top")
+  membership WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  approval InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  after AuditEvent? @relation("OrganizationNotificationPage", fields: [afterId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  selected AuditEvent? @relation("OrganizationNotificationSelection", fields: [selectedId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@id([membershipId, approvalId])
+  @@index([approvalId], map: "organization_notification_positions_approval")
+  @@index([afterId], map: "organization_notification_positions_after")
+  @@index([selectedId], map: "organization_notification_positions_selected")
+  @@map("organization_notification_positions")
+}
+
 model AuditEvent {
+  organizationNotificationReads OrganizationNotificationRead[]
+  organizationNotificationPages OrganizationNotificationPosition[] @relation("OrganizationNotificationPage")
+  organizationNotificationSelections OrganizationNotificationPosition[] @relation("OrganizationNotificationSelection")
   id          String       @id @default(cuid())
   uid         String
   workspaceId String?
@@ -727,4 +1753,1924 @@ model GuardianAdmissionLink {
   guardian Person @relation("AdmissionGuardian", fields: [guardianUid], references: [uid], onDelete: Cascade)
   @@index([guardianUid])
   @@map("guardian_admission_links")
+}
+
+model LibraryContentNode {
+  id      String @id
+  record  Json
+  entries LibraryEntry[]
+  releases LibraryCatalogRelease[]
+  head     LibraryPublicationHead?
+  @@map("library_content_nodes")
+}
+
+model LibraryPublication {
+  id      String @id
+  record  Json
+  entries LibraryEntry[]
+  grants  LibraryGrant[]
+  events  LibraryPublicationEvent[]
+  head    LibraryPublicationHead?
+  commands LibraryPublicationCommand[]
+  @@map("library_publications")
+}
+
+model LibraryEntry {
+  publicationId String @map("publication_id")
+  digest        String
+  id            String
+  parentId      String? @map("parent_id")
+  kind          String
+  title         String
+  contentId     String @map("content_id")
+  contentRevision Int? @map("content_revision")
+  position      Int @default(0)
+  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  content       LibraryContentNode @relation(fields: [contentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  parent        LibraryEntry? @relation("LibraryTree", fields: [publicationId, digest, parentId], references: [publicationId, digest, id], onDelete: NoAction, onUpdate: NoAction)
+  children      LibraryEntry[] @relation("LibraryTree")
+  readings      LibraryTopicReading[]
+  @@id([publicationId, digest, id])
+  @@index([publicationId, digest, parentId, id], map: "library_entry_children")
+  @@map("library_entries")
+}
+
+model LibraryReadingPosition {
+  uid         String
+  workspaceId String   @map("workspace_id")
+  locale      String
+  revision    Int
+  position    Json
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  person      Person   @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  commands    LibraryReadingCommand[]
+
+  @@id([uid, workspaceId, locale])
+  @@index([workspaceId], map: "library_reading_positions_workspace_idx")
+  @@map("library_reading_positions")
+}
+
+model LibraryReadingCommand {
+  commandId   String   @id @map("command_id")
+  uid         String
+  workspaceId String   @map("workspace_id")
+  locale      String
+  digest      String
+  revision    Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  position    LibraryReadingPosition @relation(fields: [uid, workspaceId, locale], references: [uid, workspaceId, locale], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([uid, workspaceId, locale], map: "library_reading_commands_position_idx")
+  @@map("library_reading_commands")
+}
+
+model LibraryTopicReading {
+  publicationId String @map("publication_id")
+  digest        String
+  topicId       String @map("topic_id")
+  id            String
+  position      Int
+  reviewerUid   String @map("reviewer_uid")
+  record        Json
+  withdrawn     Boolean @default(false)
+  topic         LibraryEntry @relation(fields: [publicationId, digest, topicId], references: [publicationId, digest, id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([publicationId, digest, topicId, id])
+  @@index([publicationId, digest, topicId, position, id], map: "library_topic_reading_order")
+  @@map("library_topic_readings")
+}
+
+model LibraryGrant {
+  workspaceId   String @map("workspace_id")
+  publicationId String @map("publication_id")
+  digest        String
+  rightsRef     String @map("rights_ref")
+  roles         String[]
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([workspaceId, publicationId, digest])
+  @@map("library_grants")
+}
+
+model LibraryPublicationEvent {
+  seq           BigInt @id @default(autoincrement())
+  publicationId String @map("publication_id")
+  event         Json
+  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@index([publicationId, seq], map: "library_publication_event_page")
+  @@map("library_publication_events")
+}
+
+model LibraryCatalogRelease {
+  contentId String @map("content_id")
+  revision  Int
+  record    Json
+  content   LibraryContentNode @relation(fields: [contentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([contentId, revision])
+  @@map("library_catalog_releases")
+}
+
+model LibraryPublicationHead {
+  nodeKey       String @id @map("node_key")
+  ownerUid      String @map("owner_uid")
+  workspaceId   String? @map("workspace_id")
+  revision      BigInt
+  publicationId String? @unique @map("publication_id")
+  content       LibraryContentNode @relation(fields: [nodeKey], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  workspace     Workspace? @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  publication   LibraryPublication? @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@map("library_publication_heads")
+}
+
+model LibraryPublicationCommand {
+  actorUid      String @map("actor_uid")
+  commandId     String @map("command_id")
+  payloadDigest String @map("payload_digest")
+  publicationId String @map("publication_id")
+  response      Json
+  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([actorUid, commandId])
+  @@map("library_publication_commands")
+}
+
+model LibraryNavigation {
+  workspaceId String @map("workspace_id")
+  id          String
+  parentId    String? @map("parent_id")
+  kind        String
+  title       String
+  position    Int
+  revision    Int
+  available   Boolean
+  approvalRef String @map("approval_ref")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([workspaceId, id])
+  @@map("library_navigation")
+}
+
+model FileOriginalObject {
+  id          String @id
+  uid         String
+  workspaceId String? @map("workspace_id")
+  manifests   FileOriginalManifest[]
+
+  @@map("file_original_objects")
+}
+
+model FileOriginalManifest {
+  objectId          String    @map("object_id")
+  generation        Int
+  uploadId          String    @unique @map("upload_id")
+  uploadRevision    Int       @map("upload_revision")
+  bucket            String
+  digest            String
+  size              Int
+  contentType       String    @map("content_type")
+  objectName        String    @unique @map("object_name")
+  storageGeneration String?   @map("storage_generation")
+  scannedAt         DateTime? @map("scanned_at") @db.Timestamptz(6)
+  scannerId         String?   @map("scanner_id")
+  state             String
+  createdAt         DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  touchedAt         DateTime  @default(dbgenerated("clock_timestamp()")) @map("touched_at") @db.Timestamptz(6)
+  cleanupAfter      DateTime? @map("cleanup_after") @db.Timestamptz(6)
+  object            FileOriginalObject @relation(fields: [objectId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  references        FileOriginalReference[]
+  revisionFiles     BuildRevisionFile[]
+  @@unique([objectId, generation, storageGeneration], map: "file_original_physical_generation")
+
+  @@id([objectId,generation])
+  @@index([state,cleanupAfter,touchedAt], map: "file_original_collection")
+  @@map("file_original_manifests")
+}
+
+model FileOriginalReference {
+  objectId   String @map("object_id")
+  generation Int
+  kind       String
+  referenceId String @map("reference_id")
+  attachedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("attached_at") @db.Timestamptz(6)
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(6)
+  manifest   FileOriginalManifest @relation(fields: [objectId,generation], references: [objectId,generation], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([objectId,generation,kind,referenceId])
+  @@map("file_original_references")
+}
+
+model Classroom {
+  id           String @id @db.Uuid
+  workspaceId  String @map("workspace_id")
+  teacherUid   String @map("teacher_uid")
+  name         String
+  subject      String
+  joinCode     String @unique @map("join_code")
+  codeRevision Int @default(0) @map("code_revision")
+  codeEnabled  Boolean @default(true) @map("code_enabled")
+  managementRevision Int @default(0) @map("management_revision")
+  submissionAlerts Boolean @default(true) @map("submission_alerts")
+  archived     Boolean @default(false)
+  sortRank     BigInt @default(0) @map("sort_rank")
+  coverDesign  String @default("auto") @map("cover_design")
+  coverTint    String @default("auto") @map("cover_tint")
+  coverRevision Int @default(0) @map("cover_revision")
+  coverPhoto   String @default("") @map("cover_photo")
+  teacherName  String @default("Teacher") @map("teacher_name")
+  teacherDevice String @default("laptop") @map("teacher_device")
+  teacherPhoto String @default("") @map("teacher_photo")
+  createdAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  teacher      Person @relation(fields: [teacherUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  enrollments  ClassroomEnrollment[]
+  assignments  ClassroomAssignment[]
+  announcements ClassroomAnnouncement[]
+  gradebookPreferences ClassroomGradebookPreference[]
+
+  @@index([workspaceId, teacherUid, id], map: "classrooms_teacher_scope_idx")
+  @@index([workspaceId, teacherUid, archived, sortRank, id], map: "classrooms_directory_idx")
+  @@map("classrooms")
+}
+
+model ClassroomAnnouncement {
+  id             String @id @db.Uuid
+  classroomId    String @map("classroom_id") @db.Uuid
+  message        String
+  publishAt      DateTime @map("publish_at") @db.Timestamptz(6)
+  sortAt         DateTime @map("sort_at") @db.Timestamptz(6)
+  previousSortAt DateTime? @map("previous_sort_at") @db.Timestamptz(6)
+  replies        Json @default("[]")
+  revision       Int @default(1)
+  removed        Boolean @default(false)
+  classroom      Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([classroomId, sortAt, id], map: "classroom_announcements_order_idx")
+  @@map("classroom_announcements")
+}
+
+model ClassroomEnrollment {
+  id                 String @unique @db.Uuid
+  classroomId        String @map("classroom_id") @db.Uuid
+  learnerUid         String @map("learner_uid")
+  learnerWorkspaceId String @map("learner_workspace_id")
+  learnerName        String @map("learner_name")
+  learnerPhoto       String @default("") @map("learner_photo")
+  status             String @default("active")
+  device             String @default("laptop")
+  joinedAt           DateTime @default(dbgenerated("clock_timestamp()")) @map("joined_at") @db.Timestamptz(6)
+  revokedAt          DateTime? @map("revoked_at") @db.Timestamptz(6)
+  classroom          Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  learner            Person @relation(fields: [learnerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  learnerWorkspace   Workspace @relation(fields: [learnerWorkspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  submissions        ClassroomSubmission[]
+  workMarks          ClassroomWorkMark[]
+
+  @@id([classroomId, learnerUid])
+  @@unique([classroomId, learnerUid, learnerWorkspaceId])
+  @@index([learnerWorkspaceId, learnerUid, classroomId], map: "classroom_enrollments_learner_scope_idx")
+  @@index([classroomId, status, id], map: "classroom_enrollments_class_status_idx")
+  @@map("classroom_enrollments")
+}
+
+model ClassroomWorkMark {
+  assignmentId String @map("assignment_id") @db.Uuid
+  enrollmentId String @map("enrollment_id") @db.Uuid
+  status       String?
+  revision     Int
+  assignment   ClassroomAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  enrollment   ClassroomEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([assignmentId, enrollmentId])
+  @@index([enrollmentId], map: "classroom_work_marks_member_idx")
+  @@map("classroom_work_marks")
+}
+
+model ClassroomAssignment {
+  workMarks      ClassroomWorkMark[]
+  id             String @id @db.Uuid
+  classroomId    String @map("classroom_id") @db.Uuid
+  title          String
+  instructions   String
+  materials      Json @default("[]")
+  plan           Json @default("{\"recipients\":[],\"topic\":\"\",\"dueTime\":null,\"releaseAt\":null}")
+  practiceQuestions Json @default("[]") @map("practice_questions")
+  checks         Json @default("[]")
+  curriculumLink Json? @map("curriculum_link")
+  dueDate        DateTime? @map("due_date") @db.Date
+  rubric         Json @default("[]")
+  maxPoints      Int @map("max_points")
+  draftRevision  Int @default(1) @map("draft_revision")
+  currentVersion Int @default(0) @map("current_version")
+  updatedAt      DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  classroom      Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  versions       ClassroomAssignmentVersion[]
+  submissions    ClassroomSubmission[]
+  gradebookPreferences ClassroomGradebookPreference[]
+
+  @@unique([classroomId, id])
+  @@map("assignments")
+}
+
+model ClassroomAssignmentVersion {
+  assignmentId  String @map("assignment_id") @db.Uuid
+  versionNo     Int @map("version_no")
+  draftRevision Int @map("draft_revision")
+  title         String
+  instructions  String
+  materials      Json @default("[]")
+  details       Json @default("{\"topic\":\"\",\"dueTime\":null}")
+  practiceQuestions Json @default("[]") @map("practice_questions")
+  checks        Json @default("[]")
+  curriculumLink Json? @map("curriculum_link")
+  dueDate       DateTime? @map("due_date") @db.Date
+  rubric        Json @default("[]")
+  maxPoints     Int @map("max_points")
+  publishedAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("published_at") @db.Timestamptz(6)
+  assignment    ClassroomAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  submissions   ClassroomSubmission[]
+  revisions     ClassroomSubmissionRevision[]
+  studies       ClassworkStudy[]
+  responseDrafts ClassroomResponseDraft[]
+
+  @@id([assignmentId, versionNo])
+  @@unique([assignmentId, draftRevision])
+  @@map("assignment_versions")
+}
+
+model ClassroomSubmission {
+  id                 String @id @db.Uuid
+  classroomId        String @map("classroom_id") @db.Uuid
+  assignmentId       String @map("assignment_id") @db.Uuid
+  learnerUid         String @map("learner_uid")
+  learnerWorkspaceId String @map("learner_workspace_id")
+  assignmentVersion  Int @map("assignment_version")
+  currentRevision    Int @default(0) @map("current_revision")
+  state              String @default("draft")
+  createdAt          DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  assignment         ClassroomAssignment @relation(fields: [classroomId, assignmentId], references: [classroomId, id], onDelete: Cascade, onUpdate: NoAction)
+  enrollment         ClassroomEnrollment @relation(fields: [classroomId, learnerUid, learnerWorkspaceId], references: [classroomId, learnerUid, learnerWorkspaceId], onDelete: Cascade, onUpdate: NoAction)
+  published          ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
+  revisions          ClassroomSubmissionRevision[]
+  draft              ClassroomWorkDraft?
+  studies            ClassworkStudy[]
+  responseDrafts     ClassroomResponseDraft[]
+
+  @@unique([assignmentId, learnerUid])
+  @@unique([id, assignmentId])
+  @@index([classroomId, learnerUid, learnerWorkspaceId], map: "submissions_scope_idx")
+  @@index([classroomId, state, id], map: "submissions_gradebook_status_idx")
+  @@map("submissions")
+}
+
+model ClassroomWorkDraft {
+  submissionId String @id @map("submission_id") @db.Uuid
+  revision     Int @default(1)
+  answer       String @default("")
+  step         String @default("understand")
+  editorPosition Json? @map("editor_position")
+  updatedAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  submission   ClassroomSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("classwork_drafts")
+}
+
+model ClassroomResponseDraft {
+  submissionId      String @map("submission_id") @db.Uuid
+  assignmentId      String @map("assignment_id") @db.Uuid
+  assignmentVersion Int @map("assignment_version")
+  responses         Json
+  submission        ClassroomSubmission @relation(fields: [submissionId, assignmentId], references: [id, assignmentId], onDelete: Cascade, onUpdate: NoAction)
+  published         ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([submissionId, assignmentVersion])
+  @@map("classwork_response_drafts")
+}
+
+model EarlierClassroomSubmission {
+  id                String    @id @db.Uuid
+  uid               String
+  workspaceId       String    @map("workspace_id")
+  sourceId          String    @map("source_id") @db.Uuid
+  classroomId       String    @map("classroom_id") @db.Uuid
+  assignmentId      String    @map("assignment_id") @db.Uuid
+  assignmentVersion Int       @map("assignment_version")
+  title             String
+  fingerprint       String
+  snapshot          Json
+  importedAt        DateTime  @default(dbgenerated("clock_timestamp()")) @map("imported_at") @db.Timestamptz(6)
+  confirmedAt       DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  person            Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@unique([uid, workspaceId, sourceId], map: "earlier_classroom_submissions_source_key")
+  @@unique([uid, workspaceId, assignmentId], map: "earlier_classroom_submissions_assignment_key")
+  @@index([uid, workspaceId, importedAt(sort: Desc), id(sort: Desc)], map: "earlier_classroom_submissions_owner_idx")
+  @@map("earlier_classroom_submissions")
+}
+
+model ClassworkStudy {
+  submissionId      String @map("submission_id") @db.Uuid
+  assignmentId      String @map("assignment_id") @db.Uuid
+  assignmentVersion Int @map("assignment_version")
+  revision          Int @default(1)
+  question          String @default("")
+  mode              String @default("question")
+  position          Int @default(0)
+  round             Int @default(0)
+  selectedOption    Int? @map("selected_option")
+  editorPosition    Json? @map("editor_position")
+  updatedAt         DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  submission        ClassroomSubmission @relation(fields: [submissionId, assignmentId], references: [id, assignmentId], onDelete: Cascade, onUpdate: NoAction)
+  published         ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
+  attempts          ClassworkStudyAttempt[]
+
+  @@id([submissionId, assignmentVersion])
+  @@map("classwork_studies")
+}
+
+model ClassworkStudyAttempt {
+  submissionId      String @map("submission_id") @db.Uuid
+  assignmentVersion Int @map("assignment_version")
+  position          Int
+  round             Int
+  selectedOption    Int @map("selected_option")
+  correct           Boolean
+  attemptedAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("attempted_at") @db.Timestamptz(6)
+  study             ClassworkStudy @relation(fields: [submissionId, assignmentVersion], references: [submissionId, assignmentVersion], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([submissionId, assignmentVersion, position, round])
+  @@index([submissionId, assignmentVersion, round(sort: Desc)], map: "classwork_study_attempts_recent_idx")
+  @@map("classwork_study_attempts")
+}
+
+model TeacherCommentBank {
+  workspaceId String @map("workspace_id")
+  uid         String
+  comments    Json
+  revision    Int
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person      Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([workspaceId, uid])
+  @@map("teacher_comment_banks")
+}
+
+model ClassroomGradebookPreference {
+  classroomId  String @map("classroom_id") @db.Uuid
+  workspaceId  String @map("workspace_id")
+  uid          String
+  assignmentId String? @map("assignment_id") @db.Uuid
+  status       String @default("all")
+  revision     Int @default(1)
+  updatedAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  classroom    Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person       Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  assignment   ClassroomAssignment? @relation(fields: [classroomId, assignmentId], references: [classroomId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([classroomId, workspaceId, uid])
+  @@map("classroom_gradebook_preferences")
+}
+
+model ClassroomSubmissionRevision {
+  submissionId      String @map("submission_id") @db.Uuid
+  revisionNo        Int @map("revision_no")
+  assignmentId      String @map("assignment_id") @db.Uuid
+  assignmentVersion Int @map("assignment_version")
+  answer            String
+  responses         Json @default("[]")
+  submittedAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("submitted_at") @db.Timestamptz(6)
+  submission        ClassroomSubmission @relation(fields: [submissionId, assignmentId], references: [id, assignmentId], onDelete: Cascade, onUpdate: NoAction)
+  published         ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
+  reviewDraft       ClassroomReviewDraft?
+  review            ClassroomReview?
+  notifications Notification[]
+
+  @@id([submissionId, revisionNo])
+  @@map("submission_revisions")
+}
+
+model ClassroomReviewDraft {
+  submissionId       String @map("submission_id") @db.Uuid
+  submissionRevision Int @map("submission_revision")
+  revision           Int @default(1)
+  feedback           String @default("")
+  points             Int?
+  rubricScores       Json @default("[]") @map("rubric_scores")
+  editorPosition     Json? @map("editor_position")
+  updatedAt          DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  submission         ClassroomSubmissionRevision @relation(fields: [submissionId, submissionRevision], references: [submissionId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([submissionId, submissionRevision])
+  @@map("submission_review_drafts")
+}
+
+model ClassroomReview {
+  submissionId       String @map("submission_id") @db.Uuid
+  submissionRevision Int @map("submission_revision")
+  decision           String
+  feedback           String
+  points             Int?
+  rubricScores       Json @default("[]") @map("rubric_scores")
+  releasedAt         DateTime @default(dbgenerated("clock_timestamp()")) @map("released_at") @db.Timestamptz(6)
+  submission         ClassroomSubmissionRevision @relation(fields: [submissionId, submissionRevision], references: [submissionId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([submissionId, submissionRevision])
+  @@map("submission_reviews")
+}
+
+model ClassroomCommand {
+  uid           String
+  workspaceId   String @map("workspace_id")
+  commandId     String @map("command_id") @db.Uuid
+  requestDigest String @map("request_digest")
+  receipt       Json
+  createdAt     DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  person        Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, workspaceId, commandId])
+  @@map("classroom_commands")
+}
+
+model BuildProject {
+  id              String @id
+  ownerUid        String @map("owner_uid")
+  workspaceId     String @map("workspace_id")
+  createKey       String @map("create_key")
+  initialTitle    String @map("initial_title")
+  title           String
+  status          String @default("draft")
+  currentRevision Int @default(0) @map("current_revision")
+  createdAt       DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("created_at")
+  learningOrigin  Json? @map("learning_origin")
+  owner           Person @relation(fields: [ownerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  revisions       BuildRevision[]
+  uploads         ProjectFileUpload[]
+  sourceDraft     ProjectDraft?
+  sourceSnapshots ProjectSourceSnapshot[]
+  sourceCommands  ProjectDraftCommand[]
+  copilotPrompt   BuildCopilotPrompt?
+  copilotRuns     BuildCopilotRun[]
+  appStates       BuildAppState[]
+  @@unique([id, ownerUid, workspaceId], map: "build_projects_identity")
+  @@unique([ownerUid, workspaceId, createKey])
+  @@index([ownerUid, workspaceId, id], map: "build_projects_owner_list")
+  @@map("build_projects")
+}
+
+model BuildCopilotPrompt {
+  projectId   String @id @map("project_id")
+  revision    Int
+  prompt      String
+  lastCommand String @map("last_command") @db.Uuid
+  updatedAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  project     BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@map("build_copilot_prompts")
+}
+
+model BuildCopilotRun {
+  runId           String @id @map("run_id") @db.Uuid
+  projectId       String @map("project_id")
+  headRevision    Int @map("head_revision")
+  promptRevision  Int @map("prompt_revision")
+  prompt          String
+  sourceDigest    String @map("source_digest")
+  commandDigest   String @map("command_digest")
+  requestDigest   String @map("request_digest")
+  adapterVersion  String @map("adapter_version")
+  status          String @default("queued")
+  revision        Int @default(1)
+  progress        Json?
+  applyCommand    String? @map("apply_command") @db.Uuid
+  appliedRevision Int? @map("applied_revision")
+  appliedDigest   String? @map("applied_digest")
+  createdAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  project         BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  job             BuildCopilotJob?
+  proposal        BuildPatchProposal?
+  @@index([projectId, createdAt(sort: Desc), runId(sort: Desc)], map: "build_copilot_history")
+  @@map("build_copilot_runs")
+}
+
+model BuildCopilotJob {
+  runId       String @id @map("run_id") @db.Uuid
+  request     Json
+  attempt     Int @default(0)
+  leaseToken  String? @map("lease_token") @db.Uuid
+  leaseUntil  DateTime? @map("lease_until") @db.Timestamptz(6)
+  availableAt DateTime @default(dbgenerated("clock_timestamp()")) @map("available_at") @db.Timestamptz(6)
+  run         BuildCopilotRun @relation(fields: [runId], references: [runId], onDelete: Cascade, onUpdate: NoAction)
+  @@index([availableAt, runId], map: "build_copilot_job_queue")
+  @@map("build_copilot_jobs")
+}
+
+model BuildPatchProposal {
+  runId    String @id @map("run_id") @db.Uuid
+  digest   String
+  proposal Json
+  run      BuildCopilotRun @relation(fields: [runId], references: [runId], onDelete: Cascade, onUpdate: NoAction)
+  @@map("build_patch_proposals")
+}
+
+model BuildCopilotWorkerHealth {
+  id             Boolean @id
+  adapterVersion String @map("adapter_version")
+  checkedAt      DateTime @map("checked_at") @db.Timestamptz(6)
+  @@map("build_copilot_worker_health")
+}
+
+model BuildRevision {
+  projectId     String @map("project_id")
+  revisionNo    Int @map("revision_no")
+  baseRevision  Int @map("base_revision")
+  saveKey       String @map("save_key")
+  payloadText   String @map("payload_text")
+  contentDigest String @map("content_digest")
+  restoredFrom  Int? @map("restored_from")
+  savedAt       DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("saved_at")
+  project       BuildProject @relation(fields: [projectId], references:[id], onDelete: Cascade, onUpdate: NoAction)
+  source        BuildRevision? @relation("BuildRestore",fields:[projectId,restoredFrom],references:[projectId,revisionNo],onDelete: NoAction,onUpdate: NoAction)
+  restorations  BuildRevision[] @relation("BuildRestore")
+  filesDigest   String? @map("files_digest")
+  files         BuildRevisionFile[]
+  sourceFiles   BuildRevisionSource?
+  runs          BuildRun[]
+  deploymentReviews BuildDeploymentReview[]
+  portfolioShares PortfolioShare[]
+  @@id([projectId, revisionNo])
+  @@unique([projectId, saveKey])
+  @@map("build_revisions")
+}
+
+model ProjectDraft {
+  projectId       String       @id @map("project_id")
+  baseRevision    Int          @map("base_revision")
+  revision        Int
+  manifestDigest  String       @map("manifest_digest")
+  sourceFiles     Json         @map("source_files")
+  selectedPath    String?      @map("selected_path")
+  selectionStart  Int          @default(0) @map("selection_start")
+  selectionEnd    Int          @default(0) @map("selection_end")
+  scrollTop       Int          @default(0) @map("scroll_top")
+  updatedAt       DateTime     @default(now()) @map("updated_at")
+  project         BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("project_drafts")
+}
+
+model ProjectSourceSnapshot {
+  projectId   String       @map("project_id")
+  digest      String
+  sourceFiles Json         @map("source_files")
+  project     BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  versions    BuildRevisionSource[]
+  runs        BuildRun[]
+  deploymentReviews BuildDeploymentReview[]
+
+  @@id([projectId, digest])
+  @@map("project_source_snapshots")
+}
+
+model BuildRun {
+  projectId    String                @map("project_id")
+  runId        String                @map("run_id") @db.Uuid
+  revisionNo   Int                   @map("revision_no")
+  sourceDigest String                @map("source_digest")
+  contentDigest String               @map("content_digest")
+  status       String                @default("queued")
+  createdAt    DateTime              @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  startedAt    DateTime?             @map("started_at") @db.Timestamptz(6)
+  finishedAt   DateTime?             @map("finished_at") @db.Timestamptz(6)
+  attempt      Int                   @default(0)
+  leaseToken   String?               @map("lease_token") @db.Uuid
+  leaseEndsAt  DateTime?             @map("lease_ends_at") @db.Timestamptz(6)
+  eventNo      Int                   @default(1) @map("event_no")
+  resultCode   String?               @map("result_code")
+  previewHtml  String?               @map("preview_html")
+  revision    BuildRevision         @relation(fields: [projectId, revisionNo], references: [projectId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+  snapshot    ProjectSourceSnapshot @relation(fields: [projectId, sourceDigest], references: [projectId, digest], onDelete: Cascade, onUpdate: NoAction)
+  events      BuildRunEvent[]
+
+  @@id([projectId, runId])
+  @@index([projectId, createdAt(sort: Desc), runId(sort: Desc)], map: "build_runs_project_recent_idx")
+  @@index([projectId, sourceDigest], map: "build_runs_source_idx")
+  @@index([projectId, revisionNo], map: "build_runs_revision_idx")
+  @@map("build_runs")
+}
+
+model BuildRunEvent {
+  projectId String   @map("project_id")
+  runId     String   @map("run_id") @db.Uuid
+  seq       Int
+  kind      String
+  message   String
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  run       BuildRun @relation(fields: [projectId, runId], references: [projectId, runId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([projectId, runId, seq])
+  @@map("build_run_events")
+}
+
+model BuildRunnerHealth {
+  profile String   @id
+  seenAt  DateTime @map("seen_at") @db.Timestamptz(6)
+
+  @@map("build_runner_health")
+}
+
+model BuildDeploymentReview {
+  projectId            String                @map("project_id")
+  reviewId             String                @map("review_id") @db.Uuid
+  runId                String                @map("run_id") @db.Uuid
+  revisionNo           Int                   @map("revision_no")
+  headRevision         Int                   @map("head_revision")
+  revisionTitle        String                @map("revision_title")
+  sourceDigest         String                @map("source_digest")
+  contentDigest        String                @map("content_digest")
+  artifactDigest       String                @map("artifact_digest")
+  expectedDeploymentId String?               @map("expected_deployment_id") @db.Uuid
+  rollbackOf           String?               @map("rollback_of") @db.Uuid
+  reviewedAt           DateTime              @default(dbgenerated("clock_timestamp()")) @map("reviewed_at") @db.Timestamptz(6)
+  expiresAt            DateTime              @default(dbgenerated("(clock_timestamp() + '00:15:00'::interval)")) @map("expires_at") @db.Timestamptz(6)
+  revision             BuildRevision         @relation(fields: [projectId, revisionNo], references: [projectId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+  snapshot             ProjectSourceSnapshot @relation(fields: [projectId, sourceDigest], references: [projectId, digest], onDelete: Cascade, onUpdate: NoAction)
+  deployment           BuildDeployment?
+
+  @@id([projectId, reviewId])
+  @@index([projectId, reviewedAt(sort: Desc)], map: "build_deployment_reviews_recent_idx")
+  @@index([projectId, revisionNo], map: "build_deployment_reviews_revision_idx")
+  @@index([projectId, sourceDigest], map: "build_deployment_reviews_source_idx")
+  @@map("build_deployment_reviews")
+}
+
+model BuildDeployment {
+  projectId    String                @map("project_id")
+  deploymentId String                @map("deployment_id") @db.Uuid
+  reviewId     String                @map("review_id") @db.Uuid
+  ordinal      Int
+  artifactHtml String                @map("artifact_html")
+  deployedAt   DateTime              @default(dbgenerated("clock_timestamp()")) @map("deployed_at") @db.Timestamptz(6)
+  review       BuildDeploymentReview @relation(fields: [projectId, reviewId], references: [projectId, reviewId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([projectId, deploymentId])
+  @@unique([projectId, reviewId])
+  @@unique([projectId, ordinal])
+  @@map("build_deployments")
+}
+
+model BuildAppState {
+  projectId     String   @map("project_id")
+  targetKind    String   @map("target_kind")
+  targetId      String   @db.Uuid @map("target_id")
+  initialDigest String   @map("initial_digest")
+  revision      Int
+  renderedHtml  String   @map("rendered_html")
+  updatedAt     DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("updated_at")
+  project       BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  commands      BuildAppCommand[]
+
+  @@id([projectId, targetKind, targetId])
+  @@map("build_app_states")
+}
+
+model BuildAppCommand {
+  projectId     String @map("project_id")
+  targetKind    String @map("target_kind")
+  targetId      String @db.Uuid @map("target_id")
+  commandId     String @db.Uuid @map("command_id")
+  commandDigest String @map("command_digest")
+  revision      Int
+  state         BuildAppState @relation(fields: [projectId, targetKind, targetId], references: [projectId, targetKind, targetId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([projectId, targetKind, targetId, commandId])
+  @@unique([projectId, targetKind, targetId, revision])
+  @@map("build_app_commands")
+}
+
+model BuildRevisionSource {
+  projectId      String  @map("project_id")
+  revisionNo     Int     @map("revision_no")
+  snapshotDigest String  @map("snapshot_digest")
+  draftRevision  Int?    @map("draft_revision")
+  revision       BuildRevision          @relation(fields: [projectId, revisionNo], references: [projectId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+  snapshot       ProjectSourceSnapshot  @relation(fields: [projectId, snapshotDigest], references: [projectId, digest], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([projectId, revisionNo])
+  @@index([projectId, snapshotDigest], map: "build_revision_sources_snapshot_idx")
+  @@map("build_revision_sources")
+}
+
+model ProjectDraftCommand {
+  projectId      String   @map("project_id")
+  commandId      String   @map("command_id")
+  payloadDigest  String   @map("payload_digest")
+  revision       Int
+  manifestDigest String   @map("manifest_digest")
+  project        BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([projectId, commandId])
+  @@map("project_draft_commands")
+}
+
+model BuildRevisionFile {
+  projectId         String @map("project_id")
+  revisionNo        Int @map("revision_no")
+  objectId          String @map("object_id")
+  generation        Int
+  storageGeneration String @map("storage_generation")
+  fileName          String @map("file_name")
+  revision          BuildRevision @relation(fields:[projectId,revisionNo],references:[projectId,revisionNo],onDelete:Cascade,onUpdate:NoAction)
+  original          FileOriginalManifest @relation(fields:[objectId,generation,storageGeneration],references:[objectId,generation,storageGeneration],onDelete:NoAction,onUpdate:NoAction)
+  @@id([projectId,revisionNo,objectId,generation])
+  @@index([objectId,generation],map:"build_revision_files_retention")
+  @@map("build_revision_files")
+}
+
+model ProjectFileUpload {
+  inspection  ProjectUploadInspection?
+  uploadId    String @id @map("upload_id")
+  projectId   String @map("project_id")
+  ownerUid    String @map("owner_uid")
+  workspaceId String @map("workspace_id")
+  commandId   String @map("command_id")
+  project     BuildProject @relation(fields: [projectId, ownerUid, workspaceId], references: [id, ownerUid, workspaceId], onDelete: Cascade, onUpdate: NoAction)
+  upload      FileUpload @relation(fields: [uploadId, ownerUid, workspaceId], references: [id, uid, workspaceId], onDelete: Cascade, onUpdate: NoAction)
+  @@unique([projectId, commandId])
+  @@map("project_file_uploads")
+}
+
+model ProjectUploadInspection {
+  uploadId    String @id @map("upload_id")
+  state       String
+  attempt     Int
+  leaseToken  String? @db.Uuid @map("lease_token")
+  availableAt DateTime? @db.Timestamptz(6) @map("available_at")
+  upload      ProjectFileUpload @relation(fields:[uploadId],references:[uploadId],onDelete:Cascade,onUpdate:NoAction)
+  @@map("project_upload_inspections")
+}
+
+model CurriculumIngestionJob {
+  id             String @id
+  admissionOrder BigInt @default(autoincrement()) @map("admission_order")
+  inputDigest    String @map("input_digest")
+  status         String
+  record         Json   @db.Json
+  artifacts      Json   @default("{}")
+  result         Json?
+  events         CurriculumIngestionEvent[]
+
+  @@index([inputDigest, admissionOrder(sort: Desc)], map: "curriculum_ingestion_job_order_idx")
+  @@map("curriculum_ingestion_jobs")
+}
+
+model CurriculumIngestionEvent {
+  seq    BigInt                 @id @default(autoincrement())
+  jobId  String                 @map("job_id")
+  record Json
+  job    CurriculumIngestionJob @relation(fields: [jobId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([jobId, seq], map: "curriculum_ingestion_event_cursor_idx")
+  @@map("curriculum_ingestion_events")
+}
+
+enum ActivityStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  WAITING
+  COMPLETED
+  CANCELLED
+}
+
+enum ActivityKind {
+  LEARN
+  PRACTICE
+  BUILD
+  ASK
+  CLASSWORK
+  PREPARE
+  REVIEW
+  GUARDIAN_REPORT
+  CAREER
+  ORGANIZATION
+  SUPPORT
+}
+
+/// Private resume metadata. The referenced domain remains authoritative.
+model Activity {
+  id               String               @id @default(cuid())
+  uid              String
+  workspaceId      String
+  kind             ActivityKind
+  objectType       String
+  objectId         String
+  route            String
+  title            String
+  subtitle         String?
+  status           ActivityStatus       @default(IN_PROGRESS)
+  currentStep      String
+  revision         Int                  @default(0)
+  lastCheckpointId String?
+  lastOpenedAt     DateTime             @default(now())
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  completedAt      DateTime?
+
+  person           Person               @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  checkpoints      ActivityCheckpoint[]
+  draft            ActivityDraft?
+  lastActivityPreferences AccountPreference[]
+
+  @@unique([uid, workspaceId, kind, objectType, objectId])
+  @@index([uid, workspaceId, status, updatedAt, id])
+  @@index([uid, workspaceId, kind, updatedAt, id])
+  @@map("activities")
+}
+
+model ActivityCheckpoint {
+  id         String   @id @default(cuid())
+  activityId String
+  revision   Int
+  stepKey    String
+  position   Json
+  draftRef   String?
+  clientId   String?
+  createdAt  DateTime @default(now())
+
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, revision])
+  @@index([activityId, createdAt])
+  @@map("activity_checkpoints")
+}
+
+model ActivityDraft {
+  id            String   @id @default(cuid())
+  activityId    String   @unique
+  uid           String
+  workspaceId   String
+  kind          String
+  content       Json
+  contentDigest String
+  revision      Int      @default(0)
+  updatedAt     DateTime @updatedAt
+
+  activity      Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([uid, workspaceId, kind])
+  @@map("activity_drafts")
+}
+
+// Account updates and membership preferences
+model AccountUpdateCommand {
+  uid           String
+  commandId     String @db.Uuid @map("command_id")
+  requestDigest String @map("request_digest")
+  receipt       Json
+  person        Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, commandId])
+  @@map("account_update_commands")
+}
+
+model AccountUpdatePosition {
+  uid      String
+  surface  String
+  revision Int
+  position Json
+  person   Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, surface])
+  @@map("account_update_positions")
+}
+
+model WorkspacePreference {
+  membershipId String              @id
+  revision     Int                 @default(1)
+  density      String              @default("comfortable")
+  digest       String              @default("off")
+  draftDensity String?
+  draftDigest  String?
+  updatedAt    DateTime            @default(now())
+  membership   WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("workspace_preferences")
+}
+
+// Career goals and shared work
+model CareerCommand {
+  uid           String
+  workspaceId   String    @map("workspace_id")
+  commandId     String    @db.Uuid @map("command_id")
+  requestDigest String    @map("request_digest")
+  receipt       Json
+  person        Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, workspaceId, commandId])
+  @@map("career_commands")
+}
+
+model CareerGoal {
+  id                      String           @id @db.Uuid
+  uid                     String
+  workspaceId             String           @map("workspace_id")
+  revision                Int
+  data                    Json
+  updatedAt               DateTime         @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("updated_at")
+  // Stored generated column, computed by PostgreSQL in migration 65.
+  mentoringSourceRevision String?          @default(dbgenerated()) @map("mentoring_source_revision")
+  goalKind                String           @default("professional") @map("goal_kind")
+  careerEvidence          CareerEvidence[]
+  person                  Person           @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace               Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  portfolioShares         PortfolioShare[]
+  selfReview              SelfReview?
+
+  @@index([uid, goalKind, workspaceId, updatedAt(sort: Desc), id(sort: Desc)], map: "career_goals_kind_scope_idx")
+  @@index([uid, workspaceId, updatedAt(sort: Desc), id(sort: Desc)], map: "career_goals_scope_idx")
+  @@map("career_goals")
+}
+
+model CareerEvidence {
+  id             String     @id @db.Uuid
+  goalId         String     @db.Uuid @map("goal_id")
+  kind           String
+  sourceId       String     @map("source_id")
+  sourceRevision String     @map("source_revision")
+  title          String
+  note           String
+  createdAt      DateTime   @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("created_at")
+  careerGoal     CareerGoal @relation(fields: [goalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([goalId, createdAt(sort: Desc), id(sort: Desc)], map: "career_evidence_goal_idx")
+  @@map("career_evidence")
+}
+
+model SelfReview {
+  goalId     String     @id @db.Uuid @map("goal_id")
+  revision   Int
+  body       String
+  updatedAt  DateTime   @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("updated_at")
+  careerGoal CareerGoal @relation(fields: [goalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("self_reviews")
+}
+
+model PortfolioShare {
+  id              String        @id @db.Uuid
+  goalId          String        @db.Uuid @map("goal_id")
+  recipientUid    String        @map("recipient_uid")
+  projectId       String        @map("project_id")
+  projectRevision Int           @map("project_revision")
+  snapshotDigest  String        @map("snapshot_digest")
+  snapshot        Json
+  createdAt       DateTime      @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("created_at")
+  revokedAt       DateTime?     @db.Timestamptz(3) @map("revoked_at")
+  careerGoal      CareerGoal    @relation(fields: [goalId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  buildRevision   BuildRevision @relation(fields: [projectId, projectRevision], references: [projectId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+  person          Person        @relation(fields: [recipientUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([goalId, createdAt(sort: Desc), id(sort: Desc)], map: "portfolio_shares_goal_idx")
+  @@map("portfolio_shares")
+}
+
+// Restored learning and mentor history
+model EarlierClassroomStudy {
+  id          String    @id @db.Uuid
+  uid         String
+  workspaceId String    @map("workspace_id")
+  sourceId    String    @map("source_id")
+  fingerprint String
+  snapshot    Json
+  importedAt  DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("imported_at")
+  person      Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([uid, workspaceId, sourceId])
+  @@index([uid, workspaceId, importedAt(sort: Desc), id(sort: Desc)], map: "earlier_classroom_studies_owner_index")
+  @@map("earlier_classroom_studies")
+}
+
+model MentorHistorySetting {
+  uid             String
+  workspaceId     String    @map("workspace_id")
+  restoreEnabled  Boolean   @default(false) @map("restore_enabled")
+  revision        Int
+  memoryClearedAt DateTime? @db.Timestamptz(3) @map("memory_cleared_at")
+  lastCommandId   String    @db.Uuid @map("last_command_id")
+  lastFingerprint String    @map("last_fingerprint")
+  person          Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, workspaceId])
+  @@map("mentor_history_settings")
+}
+
+model EarlierMentorRecord {
+  id           String    @id @db.Uuid
+  uid          String
+  workspaceId  String    @map("workspace_id")
+  sourceId     String    @map("source_id")
+  kind         String
+  recordedAt   DateTime  @db.Timestamptz(3) @map("recorded_at")
+  confirmedAt  DateTime? @db.Timestamptz(3) @map("confirmed_at")
+  record       Json?
+  memoryRecord Json?     @map("memory_record")
+  person       Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([uid, workspaceId, sourceId])
+  @@index([uid, workspaceId, recordedAt(sort: Desc), id(sort: Desc)], map: "earlier_mentor_records_owner_history_idx")
+  @@map("earlier_mentor_records")
+}
+
+// Guardian links and reports
+model GuardianLink {
+  id                      String                   @id @db.Uuid
+  learnerUid              String                   @map("learner_uid")
+  learnerWorkspaceId      String                   @map("learner_workspace")
+  guardianUid             String?                  @map("guardian_uid")
+  guardianWorkspaceId     String?                  @map("guardian_workspace")
+  guardianName            String?                  @map("guardian_name")
+  reviewerUid             String?                  @map("reviewer_uid")
+  proofRef                String?                  @map("proof_ref")
+  verifiedUntil           DateTime?                @db.Timestamptz(6) @map("verified_until")
+  consentedAt             DateTime?                @db.Timestamptz(6) @map("consented_at")
+  consentUntil            DateTime?                @db.Timestamptz(6) @map("consent_until")
+  learnerName             String?                  @map("learner_name")
+  periodFrom              DateTime?                @db.Date @map("period_from")
+  periodTo                DateTime?                @db.Date @map("period_to")
+  revokedAt               DateTime?                @db.Timestamptz(6) @map("revoked_at")
+  revision                Int                      @default(1)
+  createdAt               DateTime                 @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("created_at")
+  guardian                Person?                  @relation("GuardianPerson", fields: [guardianUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  guardianWorkspace       Workspace?               @relation("GuardianWorkspace", fields: [guardianWorkspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  learner                 Person                   @relation("LearnerPerson", fields: [learnerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  learnerWorkspace        Workspace                @relation("LearnerWorkspace", fields: [learnerWorkspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  guardianNotifications   GuardianNotification[]
+  guardianReportSnapshots GuardianReportSnapshot[]
+
+  @@index([guardianUid, guardianWorkspaceId, createdAt(sort: Desc), id(sort: Desc)], map: "guardian_links_guardian_idx")
+  @@index([learnerUid, learnerWorkspaceId, createdAt(sort: Desc), id(sort: Desc)], map: "guardian_links_learner_idx")
+  @@map("guardian_links")
+}
+
+model GuardianNotification {
+  id                     String                  @id @db.Uuid
+  linkId                 String                  @db.Uuid @map("link_id")
+  snapshotId             String?                 @db.Uuid @map("snapshot_id")
+  event                  String
+  createdAt              DateTime                @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("created_at")
+  readAt                 DateTime?               @db.Timestamptz(6) @map("read_at")
+  guardianLink           GuardianLink            @relation(fields: [linkId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  guardianReportSnapshot GuardianReportSnapshot? @relation(fields: [linkId, snapshotId], references: [linkId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([linkId, createdAt(sort: Desc), id(sort: Desc)], map: "guardian_notifications_link_idx")
+  @@map("guardian_notifications")
+}
+
+model GuardianReportSnapshot {
+  id                      String                   @id @db.Uuid
+  linkId                  String                   @db.Uuid @map("link_id")
+  periodFrom              DateTime                 @db.Date @map("period_from")
+  periodTo                DateTime                 @db.Date @map("period_to")
+  lessonCount             Int                      @map("lesson_count")
+  passedCount             Int                      @map("passed_count")
+  reviewCount             Int                      @map("review_count")
+  capturedAt              DateTime                 @db.Timestamptz(6) @map("captured_at")
+  guardianNotifications   GuardianNotification[]
+  guardianQuestions       GuardianQuestion[]
+  guardianReportPositions GuardianReportPosition[]
+  guardianLink            GuardianLink             @relation(fields: [linkId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  guardianReportView      GuardianReportView?
+
+  @@unique([linkId, id])
+  @@unique([linkId, periodFrom, periodTo])
+  @@map("guardian_report_snapshots")
+}
+
+model GuardianReportPosition {
+  uid                    String
+  workspaceId            String                 @map("workspace_id")
+  linkId                 String                 @db.Uuid @map("link_id")
+  snapshotId             String                 @db.Uuid @map("snapshot_id")
+  section                String
+  scrollTop              Int                    @map("scroll_top")
+  prompt                 String?
+  questionId             String?                @db.Uuid @map("question_id")
+  revision               Int                    @default(1)
+  savedAt                DateTime?              @db.Timestamptz(3) @map("saved_at")
+  guardianReportSnapshot GuardianReportSnapshot @relation(fields: [linkId, snapshotId], references: [linkId, id], onDelete: Cascade, onUpdate: NoAction)
+  guardianQuestion       GuardianQuestion?      @relation(fields: [linkId, snapshotId, questionId], references: [linkId, snapshotId, id], onDelete: Cascade, onUpdate: NoAction)
+  person                 Person                 @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace              Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, workspaceId])
+  @@map("guardian_report_positions")
+}
+
+model GuardianReportView {
+  linkId                 String                 @db.Uuid @map("link_id")
+  snapshotId             String                 @db.Uuid @map("snapshot_id")
+  section                String
+  scrollTop              Int                    @map("scroll_top")
+  prompt                 String?
+  questionId             String?                @db.Uuid @map("question_id")
+  guardianReportSnapshot GuardianReportSnapshot @relation(fields: [linkId, snapshotId], references: [linkId, id], onDelete: Cascade, onUpdate: NoAction)
+  guardianQuestion       GuardianQuestion?      @relation(fields: [linkId, snapshotId, questionId], references: [linkId, snapshotId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([linkId, snapshotId])
+  @@map("guardian_report_views")
+}
+
+model GuardianQuestion {
+  id                      String                   @id @db.Uuid
+  linkId                  String                   @db.Uuid @map("link_id")
+  snapshotId              String                   @db.Uuid @map("snapshot_id")
+  prompt                  String
+  askedAt                 DateTime                 @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("asked_at")
+  guardianReportSnapshot  GuardianReportSnapshot   @relation(fields: [linkId, snapshotId], references: [linkId, id], onDelete: Cascade, onUpdate: NoAction)
+  guardianReportPositions GuardianReportPosition[]
+  guardianReportViews     GuardianReportView[]
+
+  @@unique([linkId, snapshotId, id])
+  @@index([linkId, snapshotId, askedAt(sort: Desc), id(sort: Desc)], map: "guardian_questions_snapshot_idx")
+  @@map("guardian_questions")
+}
+
+// Notifications
+model Notification {
+  id                 String                      @id @db.Uuid
+  uid                String
+  workspaceId        String                      @map("workspace_id")
+  submissionId       String                      @db.Uuid @map("submission_id")
+  submissionRevision Int                         @map("submission_revision")
+  kind               String
+  createdAt          DateTime                    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("created_at")
+  notificationRead   NotificationRead?
+  submission         ClassroomSubmissionRevision @relation(fields: [submissionId, submissionRevision], references: [submissionId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+  person             Person                      @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace          Workspace                   @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([id, uid])
+  @@unique([uid, submissionId, submissionRevision, kind])
+  @@index([uid, createdAt(sort: Desc), id(sort: Desc)], map: "notifications_account_idx")
+  @@map("notifications")
+}
+
+model NotificationRead {
+  notificationId String       @db.Uuid @map("notification_id")
+  uid            String
+  readAt         DateTime     @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("read_at")
+  notification   Notification @relation(fields: [notificationId, uid], references: [id, uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([notificationId, uid])
+  @@map("notification_reads")
+}
+
+// Published study material
+model PublishedTopicStudy {
+  topicId       String @map("topic_id")
+  releaseDigest String @map("release_digest")
+  sourceDigest  String @map("source_digest")
+  contentDigest String @map("content_digest")
+  content       Json
+
+  @@id([topicId, releaseDigest])
+  @@map("published_topic_studies")
+}
+
+// Retained support records
+model SupportCaseIntake {
+  uid         String
+  workspaceId String    @map("workspace_id")
+  revision    Int
+  value       Json
+  updatedAt   DateTime  @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("updated_at")
+  person      Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, workspaceId])
+  @@index([workspaceId], map: "support_case_intakes_workspace_idx")
+  @@map("support_case_intakes")
+}
+
+model SupportCase {
+  id              String           @id @db.Uuid
+  uid             String
+  workspaceId     String?          @map("workspace_id")
+  category        String
+  subject         String
+  requestId       String           @unique @db.Uuid @map("request_id")
+  createdAt       DateTime         @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("created_at")
+  updatedAt       DateTime         @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("updated_at")
+  closedAt        DateTime?        @db.Timestamptz(3) @map("closed_at")
+  person          Person           @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace       Workspace?       @relation(fields: [workspaceId], references: [id], onUpdate: NoAction)
+  supportDraft    SupportDraft?
+  supportMessages SupportMessage[]
+
+  @@unique([uid, id])
+  @@index([uid, updatedAt(sort: Desc), id(sort: Desc)], map: "support_cases_account_idx")
+  @@map("support_cases")
+}
+
+model SupportDraft {
+  caseId         String      @id @db.Uuid @map("case_id")
+  text           String
+  revision       Int
+  selectionStart Int         @map("selection_start")
+  selectionEnd   Int         @map("selection_end")
+  scrollTop      Int         @map("scroll_top")
+  updatedAt      DateTime    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("updated_at")
+  supportCase    SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("support_drafts")
+}
+
+model SupportMessage {
+  caseId      String      @db.Uuid @map("case_id")
+  sequence    Int
+  body        String
+  sentAt      DateTime    @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(3) @map("sent_at")
+  supportCase SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([caseId, sequence])
+  @@map("support_messages")
+}
+
+// Workspace Files foundation: folders, files, revisions, per-user stars and explicit shares.
+model WorkspaceItem {
+  id              String                  @id @db.Uuid
+  ownerUid        String                  @map("owner_uid")
+  workspaceId     String                  @map("workspace_id")
+  parentId        String?                 @map("parent_id") @db.Uuid
+  kind            String
+  name            String
+  mimeType        String?                 @map("mime_type")
+  sizeBytes       Int                     @default(0) @map("size_bytes")
+  currentRevision Int                     @default(1) @map("current_revision")
+  digest          String?
+  storageKey      String?                 @map("storage_key")
+  trashedAt       DateTime?               @map("trashed_at") @db.Timestamptz(6)
+  trashedBy       String?                 @map("trashed_by")
+  trashToken      String?                 @map("trash_token") @db.Uuid
+  originKind      String?                 @map("origin_kind")
+  originId        String?                 @map("origin_id")
+  color           String?
+  description     String                  @default("")
+  createdBy       String                  @map("created_by")
+  updatedBy       String                  @map("updated_by")
+  createdAt       DateTime                @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  owner           Person                  @relation("WorkspaceItemOwner", fields: [ownerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace       Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  parent          WorkspaceItem?          @relation("WorkspaceItemTree", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  children        WorkspaceItem[]         @relation("WorkspaceItemTree")
+  revisions        WorkspaceItemRevision[]
+  stars            WorkspaceItemStar[]
+  shares           WorkspaceItemShare[]
+  accessRequests   WorkspaceFileRequest[]
+  opens            WorkspaceFileOpen[]
+  dismissals       WorkspaceFileDismissal[]
+  links            WorkspaceItemLink[]
+  nativeDocument   WorkspaceNativeDocument?
+  contentRevisions WorkspaceResourceRevision[]
+  comments         WorkspaceResourceComment[]
+  tasks            WorkspaceTask[]
+  formResponses    WorkspaceFormResponse[]
+  sitePublications WorkspaceSitePublication[]
+
+  @@index([workspaceId, parentId, trashedAt, kind, name], map: "workspace_items_tree_idx")
+  @@index([workspaceId, updatedAt(sort: Desc), id(sort: Desc)], map: "workspace_items_recent_idx")
+  @@index([ownerUid, workspaceId, trashedAt], map: "workspace_items_owner_scope_idx")
+  @@index([storageKey], map: "workspace_items_storage_key")
+  @@map("workspace_items")
+}
+
+model WorkspaceItemRevision {
+  search     WorkspaceFileSearch?
+  id         String        @id @db.Uuid
+  itemId     String        @map("item_id") @db.Uuid
+  revision   Int
+  kind       String
+  name       String
+  mimeType   String?       @map("mime_type")
+  sizeBytes  Int           @default(0) @map("size_bytes")
+  digest     String?
+  storageKey String?       @map("storage_key")
+  createdBy  String        @map("created_by")
+  createdAt  DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  item       WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([itemId, revision], map: "workspace_item_revisions_item_revision_key")
+  @@index([storageKey], map: "workspace_item_revisions_storage_key")
+  @@map("workspace_item_revisions")
+}
+
+model WorkspaceFileSearch {
+  itemId   String @id @map("item_id") @db.Uuid
+  revision Int
+  excerpt  String
+  source   WorkspaceItemRevision @relation(fields: [itemId, revision], references: [itemId, revision], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([itemId, revision])
+  @@map("workspace_file_search")
+}
+
+model WorkspaceFileOpen {
+  itemId   String        @map("item_id") @db.Uuid
+  uid      String
+  openedAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("opened_at") @db.Timestamptz(6)
+  item     WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person   Person        @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([itemId, uid])
+  @@index([uid, openedAt(sort: Desc)], map: "workspace_file_opens_actor_time")
+  @@map("workspace_file_opens")
+}
+
+model WorkspaceFileDismissal {
+  uid         String
+  workspaceId String        @map("workspace_id")
+  area        String
+  itemId      String        @map("item_id") @db.Uuid
+  createdAt   DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  person      Person        @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  item        WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, workspaceId, area, itemId])
+  @@index([itemId], map: "workspace_file_dismissals_item")
+  @@index([workspaceId], map: "workspace_file_dismissals_workspace")
+  @@map("workspace_file_dismissals")
+}
+
+model WorkspaceFileRequest {
+  id             String        @id @db.Uuid
+  itemId         String        @map("item_id") @db.Uuid
+  recipientUid   String        @map("recipient_uid")
+  recipientEmail String        @map("recipient_email")
+  capability     String
+  createdAt      DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  item           WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  recipient      Person        @relation(fields: [recipientUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([itemId, recipientUid])
+  @@map("workspace_file_requests")
+}
+
+model WorkspaceItemStar {
+  itemId    String        @map("item_id") @db.Uuid
+  uid       String
+  createdAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  item      WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person    Person        @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([itemId, uid])
+  @@index([uid, createdAt(sort: Desc)], map: "workspace_item_stars_user_idx")
+  @@map("workspace_item_stars")
+}
+
+model WorkspaceItemShare {
+  id             String             @id @db.Uuid
+  itemId         String             @map("item_id") @db.Uuid
+  recipientUid   String             @map("recipient_uid")
+  recipientEmail String             @map("recipient_email")
+  capability     String
+  linkId         String?            @map("link_id") @db.Uuid
+  expiresAt      DateTime?          @map("expires_at") @db.Timestamptz(3)
+  createdBy      String             @map("created_by")
+  createdAt      DateTime           @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  revokedAt      DateTime?          @map("revoked_at") @db.Timestamptz(6)
+  revokedBy      String?            @map("revoked_by")
+  item           WorkspaceItem      @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  recipient      Person             @relation("WorkspaceItemShareRecipient", fields: [recipientUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  link           WorkspaceItemLink? @relation(fields: [linkId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([itemId, revokedAt], map: "workspace_item_shares_item_idx")
+  @@index([recipientUid, revokedAt], map: "workspace_item_shares_recipient_idx")
+  @@index([linkId], map: "workspace_item_shares_link_idx")
+  @@map("workspace_item_shares")
+}
+
+model WorkspaceItemLink {
+  id         String              @id @db.Uuid
+  itemId     String              @map("item_id") @db.Uuid
+  tokenHash  String              @unique @map("token_hash")
+  capability String
+  expiresAt  DateTime?           @map("expires_at") @db.Timestamptz(6)
+  createdBy  String              @map("created_by")
+  createdAt  DateTime            @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  revokedAt  DateTime?           @map("revoked_at") @db.Timestamptz(6)
+  revokedBy  String?             @map("revoked_by")
+  item       WorkspaceItem       @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  shares     WorkspaceItemShare[]
+
+  @@index([itemId, revokedAt], map: "workspace_item_links_item_idx")
+  @@index([expiresAt], map: "workspace_item_links_expiry_idx")
+  @@map("workspace_item_links")
+}
+
+model WorkspaceFileUpload {
+  id             String    @id @db.Uuid
+  uid            String
+  workspaceId    String    @map("workspace_id")
+  parentId       String?   @map("parent_id") @db.Uuid
+  targetItemId   String?   @map("target_item_id") @db.Uuid
+  targetRevision Int?      @map("target_revision")
+  name           String
+  declaredType   String    @map("declared_type")
+  declaredSize   Int       @map("declared_size")
+  bytesReceived  Int       @default(0) @map("bytes_received")
+  chunkBytes     Int       @map("chunk_bytes")
+  expectedDigest String    @map("expected_digest")
+  state          String    @default("uploading")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  person         Person    @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([uid, state], map: "workspace_file_uploads_user_state_idx")
+  @@index([workspaceId, expiresAt], map: "workspace_file_uploads_expiry_idx")
+  @@index([expectedDigest, state], map: "workspace_file_uploads_digest")
+  @@map("workspace_file_uploads")
+}
+
+// Deliberately independent of the item and upload foreign-key cascades.
+model WorkspaceFileCleanup {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  backend     String
+  action      String
+  uploadId    String?   @map("upload_id") @db.Uuid
+  storageKey  String?   @map("storage_key")
+  digest      String?
+  mimeType    String?   @map("mime_type")
+  sizeBytes   Int       @map("size_bytes")
+  availableAt DateTime  @default(dbgenerated("clock_timestamp()")) @map("available_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  attempts    Int       @default(0)
+
+  @@unique([uploadId, action])
+  @@index([backend, action, availableAt, id], map: "workspace_file_cleanup_due")
+  @@map("workspace_file_cleanup")
+}
+
+// Workspace Apps: native content, shared revisions/comments and domain records.
+model WorkspaceNativeDocument {
+  itemId    String        @id @map("item_id") @db.Uuid
+  app       String
+  content   Json
+  revision  Int           @default(1)
+  updatedBy String        @map("updated_by")
+  createdAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  item      WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([app], map: "workspace_native_documents_app_idx")
+  @@map("workspace_native_documents")
+}
+
+model WorkspaceResourceRevision {
+  id        String        @id @db.Uuid
+  itemId    String        @map("item_id") @db.Uuid
+  revision  Int
+  content   Json
+  createdBy String        @map("created_by")
+  createdAt DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  item      WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([itemId, revision], map: "workspace_resource_revisions_item_revision_key")
+  @@index([itemId, createdAt(sort: Desc)], map: "workspace_resource_revisions_item_idx")
+  @@map("workspace_resource_revisions")
+}
+
+model WorkspaceResourceComment {
+  id         String                            @id @db.Uuid
+  itemId     String                            @map("item_id") @db.Uuid
+  authorUid  String                            @map("author_uid")
+  blockId    String?                           @map("block_id")
+  kind       String                            @default("comment")
+  body       String
+  parentId   String?                           @map("parent_id") @db.Uuid
+  assigneeUid String?                          @map("assignee_uid")
+  mentions   Json                              @default("[]")
+  resolvedBy String?                           @map("resolved_by")
+  resolvedAt DateTime?                         @map("resolved_at") @db.Timestamptz(6)
+  createdAt  DateTime                          @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime                          @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  item       WorkspaceItem                     @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reactions  WorkspaceResourceCommentReaction[]
+
+  @@index([itemId, createdAt], map: "workspace_resource_comments_item_idx")
+  @@map("workspace_resource_comments")
+}
+
+model WorkspaceResourceCommentReaction {
+  commentId String                   @map("comment_id") @db.Uuid
+  uid       String
+  emoji     String
+  createdAt DateTime                 @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  comment   WorkspaceResourceComment @relation(fields: [commentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([commentId, uid, emoji])
+  @@index([commentId], map: "workspace_resource_comment_reactions_comment_idx")
+  @@map("workspace_resource_comment_reactions")
+}
+
+model WorkspaceCalendarEvent {
+  id                   String                 @id @db.Uuid
+  workspaceId          String                 @map("workspace_id")
+  createdBy            String                 @map("created_by")
+  title                String
+  description          String                 @default("")
+  location             String                 @default("")
+  meetingUrl           String                 @map("meeting_url") @default("")
+  startsAt             DateTime               @map("starts_at") @db.Timestamptz(6)
+  endsAt               DateTime               @map("ends_at") @db.Timestamptz(6)
+  allDay               Boolean                @map("all_day") @default(false)
+  timezone             String                 @default("UTC")
+  recurrence           Json?
+  recurrenceExceptions Json                   @map("recurrence_exceptions") @default("[]")
+  reminderMinutes      Int?                   @map("reminder_minutes")
+  color                String?
+  sourceKind           String?                @map("source_kind")
+  sourceId             String?                @map("source_id")
+  createdAt            DateTime               @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime               @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  attendees            WorkspaceEventAttendee[]
+
+  @@index([workspaceId, startsAt], map: "workspace_calendar_events_workspace_idx")
+  @@index([createdBy, startsAt], map: "workspace_calendar_events_creator_idx")
+  @@map("workspace_calendar_events")
+}
+
+model WorkspaceEventAttendee {
+  eventId   String                 @map("event_id") @db.Uuid
+  uid       String
+  email     String
+  status    String                 @default("invited")
+  createdAt DateTime               @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime               @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  event     WorkspaceCalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([eventId, uid])
+  @@index([uid], map: "workspace_event_attendees_uid_idx")
+  @@map("workspace_event_attendees")
+}
+
+model WorkspaceTask {
+  id            String        @id @db.Uuid
+  listItemId    String        @map("list_item_id") @db.Uuid
+  workspaceId   String        @map("workspace_id")
+  parentId      String?       @map("parent_id") @db.Uuid
+  title         String
+  notes         String        @default("")
+  dueAt         DateTime?     @map("due_at") @db.Timestamptz(6)
+  priority      Int           @default(4)
+  starred       Boolean       @default(false)
+  labels        Json          @default("[]")
+  assignedUid   String?       @map("assigned_uid")
+  assignedEmail String?       @map("assigned_email")
+  completedAt   DateTime?     @map("completed_at") @db.Timestamptz(6)
+  completedBy   String?       @map("completed_by")
+  recurrence    String?
+  position      Int           @default(0)
+  createdBy     String        @map("created_by")
+  updatedBy     String        @map("updated_by")
+  createdAt     DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  allDay        Boolean       @default(false) @map("all_day")
+  attachments   Json          @default("[]")
+  starredAt     DateTime?     @map("starred_at") @db.Timestamptz(6)
+  listItem      WorkspaceItem @relation(fields: [listItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([listItemId, deletedAt, position], map: "workspace_tasks_list_idx")
+  @@index([workspaceId, dueAt], map: "workspace_tasks_workspace_idx")
+  @@index([assignedUid, completedAt], map: "workspace_tasks_assigned_idx")
+  @@map("workspace_tasks")
+}
+
+model WorkspaceFormResponse {
+  id             String        @id @db.Uuid
+  formItemId      String        @map("form_item_id") @db.Uuid
+  respondentUid   String        @map("respondent_uid")
+  respondentEmail String        @map("respondent_email")
+  schemaRevision  Int           @map("schema_revision")
+  schemaSnapshot Json          @map("schema_snapshot")
+  answers          Json
+  score            Float?
+  feedbackReleased Boolean       @default(false) @map("feedback_released")
+  reviewedAt       DateTime?     @map("reviewed_at") @db.Timestamptz(6)
+  reviewedBy       String?       @map("reviewed_by")
+  submittedAt      DateTime      @default(dbgenerated("clock_timestamp()")) @map("submitted_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  formItem         WorkspaceItem @relation(fields: [formItemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([formItemId, respondentUid, submittedAt(sort: Desc)], map: "workspace_form_responses_respondent_idx")
+  @@index([formItemId, submittedAt], map: "workspace_form_responses_form_idx")
+  @@map("workspace_form_responses")
+}
+
+model WorkspaceConversation {
+  id          String                      @id @db.Uuid
+  workspaceId String                      @map("workspace_id")
+  kind        String
+  title       String                      @default("")
+  description String                      @default("")
+  createdBy   String                      @map("created_by")
+  createdAt   DateTime                    @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime                    @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  members     WorkspaceConversationMember[]
+  messages    WorkspaceMessage[]
+
+  @@index([workspaceId, updatedAt(sort: Desc)], map: "workspace_conversations_workspace_idx")
+  @@map("workspace_conversations")
+}
+
+model WorkspaceConversationMember {
+  conversationId String                @map("conversation_id") @db.Uuid
+  uid            String
+  email          String                @default("")
+  role              String                @default("member")
+  muted             Boolean               @default(false)
+  starred           Boolean               @default(false)
+  pinned            Boolean               @default(false)
+  hiddenAt          DateTime?             @map("hidden_at") @db.Timestamptz(6)
+  notificationLevel String                @default("all") @map("notification_level")
+  mutedUntil        DateTime?             @map("muted_until") @db.Timestamptz(6)
+  markedUnreadAt    DateTime?             @map("marked_unread_at") @db.Timestamptz(6)
+  lastReadAt        DateTime?             @map("last_read_at") @db.Timestamptz(6)
+  joinedAt          DateTime              @default(dbgenerated("clock_timestamp()")) @map("joined_at") @db.Timestamptz(6)
+  leftAt            DateTime?             @map("left_at") @db.Timestamptz(6)
+  conversation      WorkspaceConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([conversationId, uid])
+  @@index([uid, leftAt], map: "workspace_conversation_members_uid_idx")
+  @@map("workspace_conversation_members")
+}
+
+model WorkspaceMessage {
+  id             String                     @id @db.Uuid
+  conversationId String                     @map("conversation_id") @db.Uuid
+  authorUid      String                     @map("author_uid")
+  body           String                     @default("")
+  replyToId      String?                    @map("reply_to_id") @db.Uuid
+  attachmentItemId String?                  @map("attachment_item_id") @db.Uuid
+  forwardedFromId String?                  @map("forwarded_from_id") @db.Uuid
+  editedAt       DateTime?                  @map("edited_at") @db.Timestamptz(6)
+  deletedAt      DateTime?                  @map("deleted_at") @db.Timestamptz(6)
+  createdAt      DateTime                   @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  conversation   WorkspaceConversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  forwardedFrom  WorkspaceMessage?          @relation("MessageForwards", fields: [forwardedFromId], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "workspace_messages_forwarded_from_fkey")
+  forwards       WorkspaceMessage[]         @relation("MessageForwards")
+  reactions      WorkspaceMessageReaction[]
+  reports        WorkspaceMessageReport[]
+  attachments    WorkspaceMessageAttachment[]
+  stars          WorkspaceMessageStar[]
+  pin            WorkspaceMessagePin?
+  threadFollows  WorkspaceThreadFollow[]
+
+  @@index([conversationId, createdAt], map: "workspace_messages_conversation_idx")
+  @@map("workspace_messages")
+}
+
+model WorkspaceMessageAttachment {
+  messageId String           @map("message_id") @db.Uuid
+  itemId    String           @map("item_id") @db.Uuid
+  position  Int              @default(0)
+  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "workspace_message_attachments_message_fkey")
+
+  @@id([messageId, itemId])
+  @@index([messageId], map: "workspace_message_attachments_message_idx")
+  @@map("workspace_message_attachments")
+}
+
+model WorkspaceMessageStar {
+  messageId String           @map("message_id") @db.Uuid
+  uid       String
+  createdAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "workspace_message_stars_message_fkey")
+
+  @@id([messageId, uid])
+  @@index([uid], map: "workspace_message_stars_uid_idx")
+  @@map("workspace_message_stars")
+}
+
+model WorkspaceMessagePin {
+  messageId String           @id @map("message_id") @db.Uuid
+  pinnedBy  String           @map("pinned_by")
+  createdAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "workspace_message_pins_message_fkey")
+
+  @@map("workspace_message_pins")
+}
+
+model WorkspaceThreadFollow {
+  messageId  String           @map("message_id") @db.Uuid
+  uid        String
+  following  Boolean          @default(true)
+  lastReadAt DateTime?        @map("last_read_at") @db.Timestamptz(6)
+  updatedAt  DateTime         @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  message    WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "workspace_thread_follows_message_fkey")
+
+  @@id([messageId, uid])
+  @@map("workspace_thread_follows")
+}
+
+model WorkspaceMessageReaction {
+  messageId String           @map("message_id") @db.Uuid
+  uid       String
+  emoji     String
+  createdAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  message   WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([messageId, uid, emoji])
+  @@map("workspace_message_reactions")
+}
+
+model WorkspaceMessageReport {
+  id          String           @id @db.Uuid
+  messageId   String           @map("message_id") @db.Uuid
+  reporterUid String           @map("reporter_uid")
+  reason      String
+  note        String           @default("")
+  status      String           @default("open")
+  createdAt   DateTime         @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  message     WorkspaceMessage @relation(fields: [messageId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([messageId], map: "workspace_message_reports_message_idx")
+  @@map("workspace_message_reports")
+}
+
+model WorkspaceMeeting {
+  id           String                       @id @db.Uuid
+  workspaceId  String                       @map("workspace_id")
+  eventId      String?                      @map("event_id") @db.Uuid
+  hostUid      String                       @map("host_uid")
+  title        String
+  joinCode     String                       @unique @map("join_code")
+  scheduledAt  DateTime?                    @map("scheduled_at") @db.Timestamptz(6)
+  startedAt    DateTime?                    @map("started_at") @db.Timestamptz(6)
+  endedAt      DateTime?                    @map("ended_at") @db.Timestamptz(6)
+  status       String                       @default("scheduled")
+  waitingRoom  Boolean                      @map("waiting_room") @default(true)
+  createdAt    DateTime                     @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime                     @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  participants WorkspaceMeetingParticipant[]
+  messages     WorkspaceMeetingMessage[]
+
+  @@index([workspaceId, scheduledAt], map: "workspace_meetings_workspace_idx")
+  @@map("workspace_meetings")
+}
+
+model WorkspaceMeetingParticipant {
+  meetingId String           @map("meeting_id") @db.Uuid
+  uid       String
+  email     String
+  role      String           @default("participant")
+  state     String           @default("invited")
+  handRaised Boolean         @map("hand_raised") @default(false)
+  updatedAt DateTime         @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  meeting   WorkspaceMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([meetingId, uid])
+  @@index([uid], map: "workspace_meeting_participants_uid_idx")
+  @@map("workspace_meeting_participants")
+}
+
+model WorkspaceMeetingMessage {
+  id        String         @id @db.Uuid
+  meetingId String         @map("meeting_id") @db.Uuid
+  authorUid String         @map("author_uid")
+  email     String         @default("")
+  body      String
+  createdAt DateTime       @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  meeting   WorkspaceMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([meetingId, createdAt], map: "workspace_meeting_messages_meeting_idx")
+  @@map("workspace_meeting_messages")
+}
+
+model WorkspaceSitePublication {
+  id            String        @id @db.Uuid
+  itemId        String        @map("item_id") @db.Uuid
+  revision      Int
+  slug          String
+  snapshot      Json
+  visibility    String        @default("private")
+  allowedUids   Json          @map("allowed_uids") @default("[]")
+  publishedBy   String        @map("published_by")
+  publishedAt   DateTime      @default(dbgenerated("clock_timestamp()")) @map("published_at") @db.Timestamptz(6)
+  unpublishedAt DateTime?     @map("unpublished_at") @db.Timestamptz(6)
+  item          WorkspaceItem @relation(fields: [itemId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([slug, unpublishedAt], map: "workspace_site_publications_slug_idx")
+  @@index([itemId, publishedAt(sort: Desc)], map: "workspace_site_publications_item_idx")
+  @@map("workspace_site_publications")
 }

@@ -1,0 +1,76 @@
+/* A single column for the work teachers return to. Each lesson keeps
+   the same cover, title and edited date on Home and in Prepare. */
+.visionary-workspace[data-role="teacher"] #main {
+  & .v-preparation-list .lesson-library-link { min-block-size: 44px; gap: .5rem; }
+  @media (max-width: 24rem) {
+    & .v-preparation-list .lesson-library-link svg { display: none; }
+  }
+  & .teaching-plans {
+    display: grid;
+    align-content: start;
+    gap: var(--space-section);
+    min-inline-size: 0;
+  }
+  & .teacher-drafts-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 var(--space-inline);
+    min-block-size: 44px;
+    & h2 { margin: 0; }
+    & a { display: inline-flex; align-items: center; gap: .25rem; min-block-size: 44px; }
+  }
+  & .v-preparation-list .drafts-heading {
+    & .drafts-privacy {
+      display: flex;
+      gap: .375rem;
+      align-items: baseline;
+      line-height: 1.5;
+      margin: 0;
+      & svg { flex: none; align-self: start; margin-block-start: .25em; }
+    }
+  }
+  & :is(.teaching-plans,.v-preparation-list) .v-lesson-index.lesson-draft-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+    & > li { min-inline-size: 0; }
+    & .v-preparation-row {
+      display: grid;
+      align-items: center;
+      grid-template-columns: auto minmax(0,1fr) auto;
+      gap: var(--space-group);
+      padding: var(--space-row) 0;
+      margin-inline: 0;
+      min-inline-size: 0;
+      border-radius: 1rem;
+      color: var(--v-text);
+      & .course-plate { width: clamp(3.125rem,6cqi,4rem); height: auto; aspect-ratio: .86; }
+      & .v-preparation-copy {
+        display: grid;
+        gap: .375rem;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+        text-align: start;
+        & [data-type=item] { font-weight: 600; line-height: 1.35; text-wrap: pretty; }
+        & time { font-size: .875rem; line-height: 1.45; }
+      }
+      & > svg { color: var(--v-muted); }
+      &:focus-visible { outline: 2px solid var(--v-action); outline-offset: 4px; }
+      @media (hover: hover) { &:hover { color: var(--v-action); background: transparent; } }
+    }
+  }
+  & .teaching-plans .lesson-draft-list {
+    & .v-preparation-row { column-gap: 1rem; }
+    & li:first-child .v-preparation-row { padding-block-start: var(--space-field); }
+    & .v-preparation-row .course-plate { width: 3rem; }
+  }
+  @media (max-width: 40rem) {
+    & :is(.teaching-plans,.v-preparation-list) .lesson-draft-list .v-preparation-row {
+      column-gap: var(--space-inline);
+      padding-inline: 0;
+    }
+  }
+}

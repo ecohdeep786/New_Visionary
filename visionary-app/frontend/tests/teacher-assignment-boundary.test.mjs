@@ -1,9 +1,9 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {storage,fixture,reset} from './fixtures/classCurriculum.mjs';
-import {appClient} from '../src/api/appClient.js';
-import {saveResource,resourceRevision} from '../src/services/workspaceService.ts';
-const {assignReviewedLesson,changeAssignmentState}=await import(process.env.VISIONARY_TEACHER_SERVICE||'../src/services/classroomService.js');
+import {appClient} from '../legacy/api/appClient.js';
+import {saveResource,resourceRevision} from '../legacy/services/workspaceService.ts';
+const {assignReviewedLesson,changeAssignmentState}=await import(process.env.VISIONARY_TEACHER_SERVICE||'../legacy/services/classroomService.js');
 beforeEach(reset);
 async function setup(){
  const f=await fixture();

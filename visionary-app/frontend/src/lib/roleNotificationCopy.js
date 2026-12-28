@@ -1,5 +1,8 @@
 import {notificationCopy} from './notificationCopy.js';
 const entries=[
+ ['Check Connections for changes to progress sharing.', 'प्रगति साझा करने में हुए बदलाव संपर्क में देखें।', 'অগ্রগতি শেয়ারের পরিবর্তনগুলি সংযোগে দেখুন।'],
+ ['You can still open your saved work from Home.', 'आप होम से अब भी अपना सहेजा हुआ काम खोल सकते हैं।', 'আপনি হোম থেকে এখনও আপনার সংরক্ষিত কাজ খুলতে পারেন।'],
+ ['Notifications are unavailable in this workspace.', 'इस कार्यक्षेत्र में सूचनाएँ उपलब्ध नहीं हैं।', 'এই কর্মক্ষেত্রে বিজ্ঞপ্তি উপলভ্য নেই।'],
  ['Family updates','परिवार के अपडेट','পরিবারের আপডেট'],
  ['Current connection status and a manual summary preview from this device. No email, push message or scheduled digest is sent.','इस उपकरण पर संबंध की वर्तमान स्थिति और सारांश का पूर्वावलोकन। ईमेल, पुश संदेश या निर्धारित सारांश नहीं भेजा जाता।','এই ডিভাইসে সংযোগের বর্তমান অবস্থা ও সারাংশের প্রিভিউ। ইমেল, পুশ বার্তা বা নির্ধারিত সারাংশ পাঠানো হয় না।'],
  ['Digest preferences','सारांश की प्राथमिकताएँ','সারাংশের পছন্দ'],['Preview language','पूर्वावलोकन की भाषा','প্রিভিউয়ের ভাষা'],

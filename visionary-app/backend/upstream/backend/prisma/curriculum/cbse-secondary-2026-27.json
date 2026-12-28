@@ -1,0 +1,3624 @@
+{
+  "schemaVersion": 1,
+  "releases": [
+    {
+      "id": "cbse-class9-2026-27-en-r2",
+      "kind": "school",
+      "board": "CBSE",
+      "state": null,
+      "classLevel": "Class 9",
+      "exam": null,
+      "academicYear": "2026-27",
+      "revision": 2,
+      "medium": "en",
+      "status": "published",
+      "current": true,
+      "subjects": [
+        {
+          "id": "mathematics",
+          "name": "Mathematics",
+          "sortOrder": 1,
+          "source": {
+            "provider": "CBSE",
+            "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1IX_2026-27.pdf",
+            "kind": "syllabus",
+            "version": "2026-27",
+            "verifiedOn": "2026-12-02",
+            "sha256": "932ea66d6fbfcefce8182f28ab921c886187f5dea674321088b5c7230bbe6c32",
+            "medium": "en"
+          },
+          "books": [
+            {
+              "id": "mathematics-textbook-for-class-ix-ncert-publication",
+              "title": "Mathematics - Textbook for class IX - NCERT Publication",
+              "sortOrder": 1,
+              "chapters": [
+                {
+                  "id": "number-system",
+                  "title": "Number System",
+                  "sortOrder": 1,
+                  "sourceSection": "Unit 1: Number System",
+                  "topics": [
+                    {
+                      "id": "number-system-1-1",
+                      "title": "Introduction to Rational Numbers",
+                      "pointNumber": "1.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "number-system-1-2",
+                      "title": "Representation of Rational Numbers on the Number Line",
+                      "pointNumber": "1.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "number-system-1-3",
+                      "title": "Density of Rational Numbers and Its Proof",
+                      "pointNumber": "1.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "number-system-1-4",
+                      "title": "Finding Rational Numbers Between Any Two Rational Numbers",
+                      "pointNumber": "1.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "number-system-1-5",
+                      "title": "Decimal Representation of Rational Numbers",
+                      "pointNumber": "1.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "number-system-1-6",
+                      "title": "Introduction to Irrational Numbers",
+                      "pointNumber": "1.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "number-system-1-7",
+                      "title": "Proof of Irrationality of √2 and √3",
+                      "pointNumber": "1.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "number-system-1-8",
+                      "title": "The Square Root Spiral",
+                      "pointNumber": "1.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "introduction-to-polynomials",
+                  "title": "Introduction to Polynomials",
+                  "sortOrder": 2,
+                  "sourceSection": "Unit II: Algebra",
+                  "topics": [
+                    {
+                      "id": "introduction-to-polynomials-2-1",
+                      "title": "Algebraic Expressions",
+                      "pointNumber": "2.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-polynomials-2-2",
+                      "title": "Definition of a Polynomial",
+                      "pointNumber": "2.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-polynomials-2-3",
+                      "title": "Degree of a Polynomial",
+                      "pointNumber": "2.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-polynomials-2-4",
+                      "title": "Introduction to Linear Polynomials and Applications",
+                      "pointNumber": "2.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-polynomials-2-5",
+                      "title": "Exploring Linear Patterns",
+                      "pointNumber": "2.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-polynomials-2-6",
+                      "title": "Modelling Linear Growth and Linear Decay",
+                      "pointNumber": "2.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-polynomials-2-7",
+                      "title": "Linear Relationships",
+                      "pointNumber": "2.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-polynomials-2-8",
+                      "title": "Visualising Linear Relationships",
+                      "pointNumber": "2.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-polynomials-2-9",
+                      "title": "Slope and y-intercept of a Line y = ax + b",
+                      "pointNumber": "2.9",
+                      "sortOrder": 9,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "sequences-and-progressions",
+                  "title": "Sequences and Progressions",
+                  "sortOrder": 3,
+                  "sourceSection": "Unit II: Algebra",
+                  "topics": [
+                    {
+                      "id": "sequences-and-progressions-3-1",
+                      "title": "Introduction to Sequences",
+                      "pointNumber": "3.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sequences-and-progressions-3-2",
+                      "title": "Explicit or General Rule of a Sequence",
+                      "pointNumber": "3.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sequences-and-progressions-3-3",
+                      "title": "Recursive Rule of a Sequence",
+                      "pointNumber": "3.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sequences-and-progressions-3-4",
+                      "title": "Arithmetic Progressions (AP): nth Term, Visualising an AP, and Practical Contexts Leading to APs",
+                      "pointNumber": "3.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sequences-and-progressions-3-5",
+                      "title": "Sum of the First n Natural Numbers",
+                      "pointNumber": "3.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sequences-and-progressions-3-6",
+                      "title": "Geometric Progressions (GP): nth Term, Visualising a GP, and Practical Contexts Leading to GPs",
+                      "pointNumber": "3.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sequences-and-progressions-3-7",
+                      "title": "Applications of GP in Fractals",
+                      "pointNumber": "3.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sequences-and-progressions-3-8",
+                      "title": "Tower of Hanoi Puzzle",
+                      "pointNumber": "3.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "exploring-algebraic-identities",
+                  "title": "Exploring Algebraic Identities",
+                  "sortOrder": 4,
+                  "sourceSection": "Unit II: Algebra",
+                  "topics": [
+                    {
+                      "id": "exploring-algebraic-identities-4-1",
+                      "title": "Revisiting Algebraic Identities",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "exploring-algebraic-identities-4-2",
+                      "title": "Visualising Identities Using Geometrical Models",
+                      "pointNumber": "4.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "exploring-algebraic-identities-4-3",
+                      "title": "Factorisation of Algebraic Expressions Using Identities",
+                      "pointNumber": "4.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "exploring-algebraic-identities-4-4",
+                      "title": "More Identities and Their Applications",
+                      "pointNumber": "4.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "exploring-algebraic-identities-4-5",
+                      "title": "Visualising Factorisation of Quadratic Expressions Through Algebra Tiles and Without Using Algebra Tiles",
+                      "pointNumber": "4.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "exploring-algebraic-identities-4-6",
+                      "title": "Finding New Identities",
+                      "pointNumber": "4.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "exploring-algebraic-identities-4-7",
+                      "title": "Simplifying Rational Expressions",
+                      "pointNumber": "4.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "linear-equations-in-two-variables",
+                  "title": "Linear Equations in Two Variables",
+                  "sortOrder": 5,
+                  "sourceSection": "Unit II: Algebra",
+                  "topics": [
+                    {
+                      "id": "linear-equations-in-two-variables-5-1",
+                      "title": "Introduction to Linear Equations in Two Variables Through Practical Examples",
+                      "pointNumber": "5.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "linear-equations-in-two-variables-5-2",
+                      "title": "Solution of Linear Equation in Two Variables: Graphical Representation",
+                      "pointNumber": "5.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "linear-equations-in-two-variables-5-3",
+                      "title": "Slope-Intercept Form of Linear Equation in Two Variables",
+                      "pointNumber": "5.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "linear-equations-in-two-variables-5-4",
+                      "title": "Drawing Graphs of Linear Equations When x and y Assume Only Certain Values",
+                      "pointNumber": "5.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "linear-equations-in-two-variables-5-5",
+                      "title": "Pair of Linear Equations in Two Variables",
+                      "pointNumber": "5.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "linear-equations-in-two-variables-5-6",
+                      "title": "Graphical Method for Solving a Pair of Linear Equations",
+                      "pointNumber": "5.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "linear-equations-in-two-variables-5-7",
+                      "title": "Nature of Solutions: Consistency and Inconsistency",
+                      "pointNumber": "5.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "linear-equations-in-two-variables-5-8",
+                      "title": "Algebraic Methods of Solving a Pair of Linear Equations: Substitution and Elimination Method",
+                      "pointNumber": "5.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate-geometry",
+                  "title": "Coordinate Geometry",
+                  "sortOrder": 6,
+                  "sourceSection": "Unit III: Coordinate Geometry",
+                  "topics": [
+                    {
+                      "id": "coordinate-geometry-6-1",
+                      "title": "Brief History of Coordinate Geometry",
+                      "pointNumber": "6.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "coordinate-geometry-6-2",
+                      "title": "The 2-D Cartesian Coordinate System",
+                      "pointNumber": "6.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "coordinate-geometry-6-3",
+                      "title": "Distance Between Two Points in the 2-D Plane",
+                      "pointNumber": "6.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "coordinate-geometry-6-4",
+                      "title": "Midpoint of the Line-Segment Between Two Points in the 2-D Plane",
+                      "pointNumber": "6.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "introduction-to-euclid-s-geometry-axioms-and-postulates",
+                  "title": "Introduction to Euclid’s Geometry: Axioms and Postulates",
+                  "sortOrder": 7,
+                  "sourceSection": "Unit IV: Geometry",
+                  "topics": [
+                    {
+                      "id": "introduction-to-euclid-s-geometry-axioms-and-postulates-7-1",
+                      "title": "History of Geometry",
+                      "pointNumber": "7.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-euclid-s-geometry-axioms-and-postulates-7-2",
+                      "title": "Constructing a Square with a Given Side as Described in the Baudhayana’s Sulbasutras",
+                      "pointNumber": "7.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-euclid-s-geometry-axioms-and-postulates-7-3",
+                      "title": "Discovering Euclid’s Definitions",
+                      "pointNumber": "7.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-euclid-s-geometry-axioms-and-postulates-7-4",
+                      "title": "Axioms: Axioms of Measurement and Rules for Geometric Objects",
+                      "pointNumber": "7.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "lines-and-angles",
+                  "title": "Lines and Angles",
+                  "sortOrder": 8,
+                  "sourceSection": "Unit IV: Geometry",
+                  "topics": [
+                    {
+                      "id": "lines-and-angles-8-1",
+                      "title": "Rays and Angles",
+                      "pointNumber": "8.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "lines-and-angles-8-2",
+                      "title": "Measures of Angles",
+                      "pointNumber": "8.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "lines-and-angles-8-3",
+                      "title": "Intersecting Lines and Angles",
+                      "pointNumber": "8.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "lines-and-angles-8-4",
+                      "title": "Pairs of Angles",
+                      "pointNumber": "8.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "lines-and-angles-8-5",
+                      "title": "Theorems and Examples on Intersecting Lines",
+                      "pointNumber": "8.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "lines-and-angles-8-6",
+                      "title": "Theorems and Examples on Parallel Lines",
+                      "pointNumber": "8.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "triangles-congruence-theorems",
+                  "title": "Triangles: Congruence Theorems",
+                  "sortOrder": 9,
+                  "sourceSection": "Unit IV: Geometry",
+                  "topics": [
+                    {
+                      "id": "triangles-congruence-theorems-9-1",
+                      "title": "Practical Applications of Triangles",
+                      "pointNumber": "9.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "triangles-congruence-theorems-9-2",
+                      "title": "Proofs of Conditions of Congruence of Triangles",
+                      "pointNumber": "9.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "triangles-congruence-theorems-9-3",
+                      "title": "Theorems on Triangles",
+                      "pointNumber": "9.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "triangles-congruence-theorems-9-4",
+                      "title": "Propositions and Their Converse",
+                      "pointNumber": "9.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "triangles-congruence-theorems-9-5",
+                      "title": "Problems Based on Applications of Theorems on Triangles",
+                      "pointNumber": "9.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "4-gons-quadrilaterals",
+                  "title": "4-gons (Quadrilaterals)",
+                  "sortOrder": 10,
+                  "sourceSection": "Unit IV: Geometry",
+                  "topics": [
+                    {
+                      "id": "4-gons-quadrilaterals-10-1",
+                      "title": "Properties of Parallelograms",
+                      "pointNumber": "10.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "4-gons-quadrilaterals-10-2",
+                      "title": "Important Theorems Related to Parallelograms and Their Proof",
+                      "pointNumber": "10.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "4-gons-quadrilaterals-10-3",
+                      "title": "Midpoint Theorem and Its Applications",
+                      "pointNumber": "10.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "4-gons-quadrilaterals-10-4",
+                      "title": "Understanding the Notion of Central Symmetry in the Context of Parallelograms",
+                      "pointNumber": "10.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "circles",
+                  "title": "Circles",
+                  "sortOrder": 11,
+                  "sourceSection": "Unit IV: Geometry",
+                  "topics": [
+                    {
+                      "id": "circles-11-1",
+                      "title": "Practical Applications and Uses of Circles",
+                      "pointNumber": "11.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "circles-11-2",
+                      "title": "Definitions Related to a Circle: Centre, Diameter and Radius",
+                      "pointNumber": "11.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "circles-11-3",
+                      "title": "Chords and the Angles They Subtend",
+                      "pointNumber": "11.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "circles-11-4",
+                      "title": "Midpoints and Perpendicular Bisectors of Chords",
+                      "pointNumber": "11.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "circles-11-5",
+                      "title": "Distance of Chords from the Centre",
+                      "pointNumber": "11.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "circles-11-6",
+                      "title": "Subtended Angles by an Arc",
+                      "pointNumber": "11.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "circles-11-7",
+                      "title": "Cyclicity of Points",
+                      "pointNumber": "11.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "mensuration-area-and-perimeter",
+                  "title": "Area and Perimeter",
+                  "sortOrder": 12,
+                  "sourceSection": "Unit V: Mensuration",
+                  "topics": [
+                    {
+                      "id": "mensuration-area-and-perimeter-12-1",
+                      "title": "Perimeter of Shapes",
+                      "pointNumber": "12.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mensuration-area-and-perimeter-12-2",
+                      "title": "Perimeter of a Circle: Introduction to Pi and Its Irrationality",
+                      "pointNumber": "12.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mensuration-area-and-perimeter-12-3",
+                      "title": "Length of an Arc",
+                      "pointNumber": "12.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mensuration-area-and-perimeter-12-4",
+                      "title": "Area of Shapes: Rectangles, Parallelograms and Triangles",
+                      "pointNumber": "12.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mensuration-area-and-perimeter-12-5",
+                      "title": "Heron’s Formula",
+                      "pointNumber": "12.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mensuration-area-and-perimeter-12-6",
+                      "title": "Squaring a Rectangle: Proof from Baudhayana’s Sulbasutras",
+                      "pointNumber": "12.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mensuration-area-and-perimeter-12-7",
+                      "title": "Area of a Circle: Derivation",
+                      "pointNumber": "12.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mensuration-area-and-perimeter-12-8",
+                      "title": "Area of the Sector of a Circle",
+                      "pointNumber": "12.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mensuration-area-and-perimeter-12-9",
+                      "title": "Brahmagupta’s Formula for Area of a Cyclic 4-gon",
+                      "pointNumber": "12.9",
+                      "sortOrder": 9,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mensuration-area-and-perimeter-12-10",
+                      "title": "Heron’s Formula as a Special Case of Brahmagupta’s Formula",
+                      "pointNumber": "12.10",
+                      "sortOrder": 10,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "mensuration-surface-area-and-volume",
+                  "title": "Surface Area and Volume",
+                  "sortOrder": 13,
+                  "sourceSection": "Unit V: Mensuration",
+                  "topics": [
+                    {
+                      "id": "mensuration-surface-area-and-volume-13-1",
+                      "title": "Surface Areas and Volumes of Spheres (Including Hemispheres) and Right Circular Cones",
+                      "pointNumber": "13.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "statistics",
+                  "title": "Statistics",
+                  "sortOrder": 14,
+                  "sourceSection": "Unit VI: Statistics and Probability",
+                  "topics": [
+                    {
+                      "id": "statistics-14-1",
+                      "title": "Graphical Representation of Data",
+                      "pointNumber": "14.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "statistics-14-2",
+                      "title": "Measures of Central Tendency",
+                      "pointNumber": "14.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "introduction-to-probability",
+                  "title": "Introduction to Probability",
+                  "sortOrder": 15,
+                  "sourceSection": "Unit VI: Statistics and Probability",
+                  "topics": [
+                    {
+                      "id": "introduction-to-probability-15-1",
+                      "title": "Concept of Probability and Randomness",
+                      "pointNumber": "15.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-probability-15-2",
+                      "title": "The Probability Scale",
+                      "pointNumber": "15.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-probability-15-3",
+                      "title": "Empirical Probability: Analysing Statistical Data and Performing Experiments",
+                      "pointNumber": "15.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-probability-15-4",
+                      "title": "Theoretical Probability: Sample Space and Events",
+                      "pointNumber": "15.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-probability-15-5",
+                      "title": "Representing Probability Through Tree Diagrams and Tables",
+                      "pointNumber": "15.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "science",
+          "name": "Science",
+          "sortOrder": 2,
+          "source": {
+            "provider": "CBSE",
+            "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/ScienceSt_SecP1_2026-27.pdf",
+            "kind": "syllabus",
+            "version": "2026-27",
+            "verifiedOn": "2026-12-02",
+            "sha256": "ab19589aede5ad8b0b2f87964914c1a55a987f39032903871baa973c02ed6e24",
+            "medium": "en"
+          },
+          "books": [
+            {
+              "id": "science-textbook-for-class-ix-ncert-publication",
+              "title": "Science-Textbook for class IX-NCERT Publication",
+              "sortOrder": 1,
+              "chapters": [
+                {
+                  "id": "cell",
+                  "title": "Cell",
+                  "sortOrder": 1,
+                  "sourceSection": "Unit I: World of Living",
+                  "topics": [
+                    {
+                      "id": "cell-1-1",
+                      "title": "Discovery of Cell",
+                      "pointNumber": "1.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "cell-1-2",
+                      "title": "Plant and Animal Cells",
+                      "pointNumber": "1.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "cell-1-3",
+                      "title": "Prokaryotic and Eukaryotic Cells",
+                      "pointNumber": "1.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "cell-1-4",
+                      "title": "Cell as a Structural and Functional Unit of Life; Structure and Function of Key Organelles (Nucleus, Mitochondria, Chloroplast, Endoplasmic Reticulum, Vacuoles, Plasma Membrane, Cell Wall)",
+                      "pointNumber": "1.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "cell-1-5",
+                      "title": "Permeability of Cell Membranes",
+                      "pointNumber": "1.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "cell-1-6",
+                      "title": "Cellular Division and Cancer",
+                      "pointNumber": "1.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "cell-1-7",
+                      "title": "Recent Advancement in Cell Biology",
+                      "pointNumber": "1.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "tissues",
+                  "title": "Tissues",
+                  "sortOrder": 2,
+                  "sourceSection": "Unit I: World of Living",
+                  "topics": [
+                    {
+                      "id": "tissues-2-1",
+                      "title": "Tissues: Introduction and Importance",
+                      "pointNumber": "2.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "tissues-2-2",
+                      "title": "Level of Organisation in the Living Organisms",
+                      "pointNumber": "2.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "tissues-2-3",
+                      "title": "Plant and Animal Tissues",
+                      "pointNumber": "2.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "tissues-2-4",
+                      "title": "Types of Plant Tissues",
+                      "pointNumber": "2.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "tissues-2-5",
+                      "title": "Meristematic Tissues (Types and Function of Each)",
+                      "pointNumber": "2.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "tissues-2-6",
+                      "title": "Permanent Tissues (Types, Structure and Function of Each)",
+                      "pointNumber": "2.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "tissues-2-7",
+                      "title": "Animal Tissues",
+                      "pointNumber": "2.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "tissues-2-8",
+                      "title": "Overview: Epithelial, Connective, Muscular and Nervous Tissues — Types, Structure and Function of Each",
+                      "pointNumber": "2.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    },
+                    {
+                      "id": "tissues-2-9",
+                      "title": "Elementary Idea of Musculoskeletal System",
+                      "pointNumber": "2.9",
+                      "sortOrder": 9,
+                      "concepts": []
+                    },
+                    {
+                      "id": "tissues-2-10",
+                      "title": "Care of Musculoskeletal System: Injuries, Postural Care, Nutrition and Exercise",
+                      "pointNumber": "2.10",
+                      "sortOrder": 10,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "reproduction",
+                  "title": "Reproduction",
+                  "sortOrder": 3,
+                  "sourceSection": "Unit I: World of Living",
+                  "topics": [
+                    {
+                      "id": "reproduction-3-1",
+                      "title": "Introduction to Different Forms of Reproduction: Sexual and Asexual",
+                      "pointNumber": "3.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reproduction-3-2",
+                      "title": "Types of Asexual Reproduction with Examples",
+                      "pointNumber": "3.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reproduction-3-3",
+                      "title": "Sexual Reproduction in Flowering Plants (Flower and Its Parts, Pollination, Fertilisation, Seed Dispersal)",
+                      "pointNumber": "3.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reproduction-3-4",
+                      "title": "Sexual Reproduction in Humans: Male and Female Reproductive Systems (Structure and Function, Formation of Gametes, Sperm and Egg, Fertilisation, Pregnancy and Development of Embryo, Menstrual Cycle)",
+                      "pointNumber": "3.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reproduction-3-5",
+                      "title": "Reproductive Health and Hygiene",
+                      "pointNumber": "3.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reproduction-3-6",
+                      "title": "Introduction to Birth Control Methods and Importance",
+                      "pointNumber": "3.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "diversity",
+                  "title": "Diversity",
+                  "sortOrder": 4,
+                  "sourceSection": "Unit I: World of Living",
+                  "topics": [
+                    {
+                      "id": "diversity-4-1",
+                      "title": "Importance of Classification",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "diversity-4-2",
+                      "title": "Five Kingdoms and Their Key Features with Examples",
+                      "pointNumber": "4.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "diversity-4-3",
+                      "title": "Major Division of Animals and Plants",
+                      "pointNumber": "4.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "diversity-4-4",
+                      "title": "Binomial Nomenclature",
+                      "pointNumber": "4.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "diversity-4-5",
+                      "title": "Acellular Entities: Viruses",
+                      "pointNumber": "4.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "exploring-mixtures-and-their-separation",
+                  "title": "Exploring Mixtures and Their Separation",
+                  "sortOrder": 5,
+                  "sourceSection": "Unit II: Matter - Its Nature and Behaviour",
+                  "topics": [
+                    {
+                      "id": "exploring-mixtures-and-their-separation-5-1",
+                      "title": "Homogeneous and Heterogeneous Mixtures",
+                      "pointNumber": "5.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "exploring-mixtures-and-their-separation-5-2",
+                      "title": "Solutions, Suspensions, Colloids and Their Properties",
+                      "pointNumber": "5.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "exploring-mixtures-and-their-separation-5-3",
+                      "title": "Various Ways to Express Concentration of Solutions (Mass by Mass Percentage, Mass by Volume Percentage, Volume by Volume Percentage)",
+                      "pointNumber": "5.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "exploring-mixtures-and-their-separation-5-4",
+                      "title": "Separation Techniques Based on the Physical Properties of Components, Including Crystallisation, Distillation, Paper Chromatography, Sublimation, Centrifugation and Coagulation",
+                      "pointNumber": "5.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "structure-of-an-atom",
+                  "title": "Structure of an Atom",
+                  "sortOrder": 6,
+                  "sourceSection": "Unit II: Matter - Its Nature and Behaviour",
+                  "topics": [
+                    {
+                      "id": "structure-of-an-atom-6-1",
+                      "title": "Atoms Are the Basic Units of Elements",
+                      "pointNumber": "6.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "structure-of-an-atom-6-2",
+                      "title": "Atoms Consist of Subatomic Particles",
+                      "pointNumber": "6.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "structure-of-an-atom-6-3",
+                      "title": "Atomic Models (Thomson’s Model, Rutherford’s Model and Bohr’s Model)",
+                      "pointNumber": "6.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "structure-of-an-atom-6-4",
+                      "title": "Distributions of Electrons in Elements (Up to 18 Elements)",
+                      "pointNumber": "6.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "structure-of-an-atom-6-5",
+                      "title": "Symbols",
+                      "pointNumber": "6.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "structure-of-an-atom-6-6",
+                      "title": "Valency as the Combining Capacity",
+                      "pointNumber": "6.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "structure-of-an-atom-6-7",
+                      "title": "Atomic Number",
+                      "pointNumber": "6.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "structure-of-an-atom-6-8",
+                      "title": "Mass Number",
+                      "pointNumber": "6.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    },
+                    {
+                      "id": "structure-of-an-atom-6-9",
+                      "title": "Isotopes",
+                      "pointNumber": "6.9",
+                      "sortOrder": 9,
+                      "concepts": []
+                    },
+                    {
+                      "id": "structure-of-an-atom-6-10",
+                      "title": "Isobars",
+                      "pointNumber": "6.10",
+                      "sortOrder": 10,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "atoms-and-molecules",
+                  "title": "Atoms and Molecules",
+                  "sortOrder": 7,
+                  "sourceSection": "Unit II: Matter - Its Nature and Behaviour",
+                  "topics": [
+                    {
+                      "id": "atoms-and-molecules-7-1",
+                      "title": "Law of Conservation of Mass",
+                      "pointNumber": "7.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "atoms-and-molecules-7-2",
+                      "title": "Law of Constant Proportion",
+                      "pointNumber": "7.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "atoms-and-molecules-7-3",
+                      "title": "Dalton’s Atomic Theory",
+                      "pointNumber": "7.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "atoms-and-molecules-7-4",
+                      "title": "Molecules of Elements, Molecules of Covalent Compounds and Their Properties",
+                      "pointNumber": "7.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "atoms-and-molecules-7-5",
+                      "title": "Ions, Ionic Compounds and Their Properties",
+                      "pointNumber": "7.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "atoms-and-molecules-7-6",
+                      "title": "Writing Chemical Formulae",
+                      "pointNumber": "7.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "atoms-and-molecules-7-7",
+                      "title": "Molecular Mass",
+                      "pointNumber": "7.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "atoms-and-molecules-7-8",
+                      "title": "Formula Unit Mass",
+                      "pointNumber": "7.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "motion",
+                  "title": "Motion",
+                  "sortOrder": 8,
+                  "sourceSection": "Unit III: Motion, Force, Work and Sound",
+                  "topics": [
+                    {
+                      "id": "motion-8-1",
+                      "title": "Motion: Displacement, Velocity, Acceleration",
+                      "pointNumber": "8.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "motion-8-2",
+                      "title": "Graphical Representation of Motion for an Object Moving in a Straight Line in One Direction (With Constant Velocity and Constant Acceleration)",
+                      "pointNumber": "8.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "motion-8-3",
+                      "title": "Kinematic Equations for Motion in a Straight Line with Constant Acceleration (By Graphical Method)",
+                      "pointNumber": "8.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "motion-8-4",
+                      "title": "Elementary Idea of Uniform Circular Motion",
+                      "pointNumber": "8.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "force-and-laws-of-motion",
+                  "title": "Force and Laws of Motion",
+                  "sortOrder": 9,
+                  "sourceSection": "Unit III: Motion, Force, Work and Sound",
+                  "topics": [
+                    {
+                      "id": "force-and-laws-of-motion-9-1",
+                      "title": "Force; Balanced and Unbalanced Forces",
+                      "pointNumber": "9.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "force-and-laws-of-motion-9-2",
+                      "title": "Force of Friction",
+                      "pointNumber": "9.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "force-and-laws-of-motion-9-3",
+                      "title": "Newton’s First Law of Motion",
+                      "pointNumber": "9.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "force-and-laws-of-motion-9-4",
+                      "title": "Newton’s Second Law of Motion",
+                      "pointNumber": "9.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "force-and-laws-of-motion-9-5",
+                      "title": "Newton’s Third Law of Motion",
+                      "pointNumber": "9.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "work-energy-and-simple-machines",
+                  "title": "Work, Energy and Simple Machines",
+                  "sortOrder": 10,
+                  "sourceSection": "Unit III: Motion, Force, Work and Sound",
+                  "topics": [
+                    {
+                      "id": "work-energy-and-simple-machines-10-1",
+                      "title": "Concept of Work; Work Done by a Constant Force",
+                      "pointNumber": "10.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "work-energy-and-simple-machines-10-2",
+                      "title": "Work-Energy Theorem",
+                      "pointNumber": "10.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "work-energy-and-simple-machines-10-3",
+                      "title": "Mechanical Energy, Kinetic and Potential Energy, and Conversion Between Potential Energy and Kinetic Energy",
+                      "pointNumber": "10.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "work-energy-and-simple-machines-10-4",
+                      "title": "Conservation of Energy",
+                      "pointNumber": "10.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "work-energy-and-simple-machines-10-5",
+                      "title": "Power",
+                      "pointNumber": "10.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "work-energy-and-simple-machines-10-6",
+                      "title": "Simple Machines and Their Mechanical Advantage (Pulley, Inclined Plane, Lever)",
+                      "pointNumber": "10.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "sound",
+                  "title": "Sound",
+                  "sortOrder": 11,
+                  "sourceSection": "Unit III: Motion, Force, Work and Sound",
+                  "topics": [
+                    {
+                      "id": "sound-11-1",
+                      "title": "Production of Sound",
+                      "pointNumber": "11.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sound-11-2",
+                      "title": "Propagation of Sound (As a Longitudinal Wave Through a Medium)",
+                      "pointNumber": "11.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sound-11-3",
+                      "title": "Graphical Representation of Sound Wave",
+                      "pointNumber": "11.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sound-11-4",
+                      "title": "Characteristics of Sound Wave (Wavelength, Frequency, Time Period, Amplitude, Intensity, Speed)",
+                      "pointNumber": "11.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sound-11-5",
+                      "title": "Human Perception of Sound (Pitch, Loudness)",
+                      "pointNumber": "11.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sound-11-6",
+                      "title": "Propagation of Sound in Different Media (Solid, Liquid)",
+                      "pointNumber": "11.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "sound-11-7",
+                      "title": "Reflection of Sound (Echo, Reverberation), Echolocation",
+                      "pointNumber": "11.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "earth-as-a-system-energy-matter-and-life",
+                  "title": "Earth as a System: Energy, Matter & Life",
+                  "sortOrder": 12,
+                  "sourceSection": "Unit IV: Earth as a System",
+                  "topics": [
+                    {
+                      "id": "earth-as-a-system-energy-matter-and-life-12-1",
+                      "title": "Earth as Interconnected System",
+                      "pointNumber": "12.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "earth-as-a-system-energy-matter-and-life-12-2",
+                      "title": "Nature of Solar Energy: Solar Radiation, Electromagnetic Spectrum and Speed of Light",
+                      "pointNumber": "12.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "earth-as-a-system-energy-matter-and-life-12-3",
+                      "title": "Solar Energy Interaction with the Earth’s Surface and Differential Heating of the Earth (The Role of the Atmosphere and the Earth’s Surface)",
+                      "pointNumber": "12.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "earth-as-a-system-energy-matter-and-life-12-4",
+                      "title": "Differential Warming of the Earth Causes Winds",
+                      "pointNumber": "12.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "earth-as-a-system-energy-matter-and-life-12-5",
+                      "title": "Biogeochemical Cycles (Water Cycle, Carbon Cycle, Nitrogen Cycle, Oxygen Cycle)",
+                      "pointNumber": "12.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "earth-as-a-system-energy-matter-and-life-12-6",
+                      "title": "Human Impact on Earth’s System",
+                      "pointNumber": "12.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "social-science",
+          "name": "Social Science",
+          "sortOrder": 3,
+          "source": {
+            "provider": "CBSE",
+            "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1IX_2026-27.pdf",
+            "kind": "syllabus",
+            "version": "2026-27",
+            "verifiedOn": "2026-12-02",
+            "sha256": "c81d9237b8e74d462e57776e162d534ff04feff27ed72eb236621361a9061735",
+            "medium": "en"
+          },
+          "books": [
+            {
+              "id": "social-science-part-1",
+              "title": "Social Science-Part 1",
+              "sortOrder": 1,
+              "chapters": [
+                {
+                  "id": "understanding-social-science",
+                  "title": "Understanding Social Science",
+                  "sortOrder": 1,
+                  "sourceSection": "Part 1, Theme 1",
+                  "topics": [
+                    {
+                      "id": "meaning-scope-and-relevance-of-social-science",
+                      "title": "Meaning, Scope and Relevance of Social Science",
+                      "pointNumber": "1.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "understanding-social-science-from-an-indian-perspective",
+                      "title": "Understanding Social Science from an Indian Perspective",
+                      "pointNumber": "1.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "shaping-of-the-earths-surface",
+                  "title": "Shaping of the Earth's Surface",
+                  "sortOrder": 2,
+                  "sourceSection": "Part 1, Theme 2",
+                  "topics": [
+                    {
+                      "id": "theory-of-plate-tectonics",
+                      "title": "Theory of Plate Tectonics",
+                      "pointNumber": "2.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "interior-of-the-earth",
+                      "title": "Interior of the Earth",
+                      "pointNumber": "2.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "weathering-erosion-and-agents-of-gradation",
+                      "title": "Role of Weathering and Erosion; Agents of Gradation — River, Waves and Currents, Wind, Glaciers, and Underground Water",
+                      "pointNumber": "2.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "landforms-and-disasters",
+                      "title": "Landforms and Disasters: Earthquakes, Landslides, Avalanches, Glacial Lake Outburst Flood (GLOF) and Duststroms",
+                      "pointNumber": "2.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "atmosphere-and-climate",
+                  "title": "Atmosphere and Climate",
+                  "sortOrder": 3,
+                  "sourceSection": "Part 1, Theme 3",
+                  "topics": [
+                    {
+                      "id": "structure-composition-weather-and-climate",
+                      "title": "Structure and Composition; Elements of Weather and Climate",
+                      "pointNumber": "3.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "seasons-of-india-and-monsoons",
+                      "title": "Seasons of India and Monsoons",
+                      "pointNumber": "3.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "climate-change",
+                      "title": "Climate Change",
+                      "pointNumber": "3.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "floods",
+                      "title": "Floods",
+                      "pointNumber": "3.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "carbon-footprint",
+                      "title": "Carbon Footprint",
+                      "pointNumber": "3.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "early-humans-and-beginning-of-civilisation",
+                  "title": "Early Humans and Beginning of Civilisation",
+                  "sortOrder": 4,
+                  "sourceSection": "Part 1, Theme 4",
+                  "topics": [
+                    {
+                      "id": "cultural-development-from-2-million-years-ago",
+                      "title": "Cultural Development from 2 Million Years Ago",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "early-human-history-periodisation-archaeological-ages",
+                      "title": "Early Human History, Periodisation: Archaeological Ages",
+                      "pointNumber": "4.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "who-are-human-ancestors",
+                      "title": "Who Are Human Ancestors?",
+                      "pointNumber": "4.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "palaeolithic-hunter-gatherers-and-use-of-stone-tools",
+                      "title": "Palaeolithic Hunter-Gatherers and Use of Stone Tools",
+                      "pointNumber": "4.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mesolithic-transition-to-food-production",
+                      "title": "Mesolithic Transition to Food Production: Mesolithic Sites and Tools",
+                      "pointNumber": "4.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "neolithic-and-the-beginning-of-farming",
+                      "title": "Neolithic and the Beginning of Farming: Neolithic Revolution, Domestication of Plants and Animals",
+                      "pointNumber": "4.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "harappan-and-contemporary-cultures",
+                      "title": "Harappan and Contemporary Cultures",
+                      "pointNumber": "4.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "mesopotamian-egyptian-and-chinese-civilisation",
+                      "title": "Mesopotamian, Egyptian, and Chinese Civilisation",
+                      "pointNumber": "4.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "state-and-society-upto-1000-ce",
+                  "title": "State and Society (upto 1000 CE)",
+                  "sortOrder": 5,
+                  "sourceSection": "Part 1, Theme 5",
+                  "topics": [
+                    {
+                      "id": "vedic-age",
+                      "title": "Vedic Age — Geography; Texts; Rituals; Political Institutions, and Social Order",
+                      "pointNumber": "5.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "administrative-structure-of-early-empires",
+                      "title": "Administrative Structure of Early Empires",
+                      "pointNumber": "5.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "quest-for-knowledge",
+                      "title": "Quest for Knowledge — Educational Heritage, Institutions, Knowledge Traditions, and Cultural Practices",
+                      "pointNumber": "5.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "traders-trade-routes-guilds-merchants-crafts-and-industries",
+                      "title": "Traders and Trade Routes, Guilds and Merchants, Crafts and Industries",
+                      "pointNumber": "5.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "democracy",
+                  "title": "Democracy",
+                  "sortOrder": 6,
+                  "sourceSection": "Part 1, Theme 6",
+                  "topics": [
+                    {
+                      "id": "meaning-features-and-types-of-democracy",
+                      "title": "Meaning, Features and Types of Democracy",
+                      "pointNumber": "6.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "roots-of-democracy-in-india",
+                      "title": "Roots of Democracy in India",
+                      "pointNumber": "6.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "challenges-to-democracy-in-india",
+                      "title": "Challenges to Democracy in India",
+                      "pointNumber": "6.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "democratic-systems-in-the-world",
+                      "title": "Democratic Systems in the World",
+                      "pointNumber": "6.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "elections",
+                  "title": "Elections",
+                  "sortOrder": 7,
+                  "sourceSection": "Part 1, Theme 7",
+                  "topics": [
+                    {
+                      "id": "factors-of-importance-of-elections",
+                      "title": "Factors of Importance of Elections",
+                      "pointNumber": "7.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "electoral-systems",
+                      "title": "Electoral Systems",
+                      "pointNumber": "7.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "delimitation-commission",
+                      "title": "Delimitation Commission",
+                      "pointNumber": "7.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "election-commission-of-india-and-its-role",
+                      "title": "Election Commission of India and Its Role",
+                      "pointNumber": "7.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "constituency-electoral-rolls-enumerators",
+                      "title": "Constituency, Electoral Rolls, Enumerators",
+                      "pointNumber": "7.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "party-system-in-india",
+                      "title": "Party System in India",
+                      "pointNumber": "7.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "building-blocks-in-economics",
+                  "title": "Building Blocks in Economics",
+                  "sortOrder": 8,
+                  "sourceSection": "Part 1, Theme 8",
+                  "topics": [
+                    {
+                      "id": "scarcity-opportunity-cost-choice-and-economists",
+                      "title": "Scarcity of Resources, Opportunity Cost and the Need for Making Choice. What Do Economists Do?",
+                      "pointNumber": "8.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "what-how-and-for-whom-to-produce",
+                      "title": "What to Produce, How to Produce, and for Whom to Produce?",
+                      "pointNumber": "8.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "market-centrally-planned-and-mixed-economic-systems",
+                      "title": "Difference Between Market, Centrally Planned, and Mixed Economic Systems",
+                      "pointNumber": "8.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "welfare-economy",
+                      "title": "Welfare Economy",
+                      "pointNumber": "8.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "the-price-puzzle-what-drives-the-market",
+                  "title": "The Price Puzzle: What Drives the Market",
+                  "sortOrder": 9,
+                  "sourceSection": "Part 1, Theme 9",
+                  "topics": [
+                    {
+                      "id": "laws-of-demand-and-supply",
+                      "title": "Laws of Demand and Supply",
+                      "pointNumber": "9.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "real-world-deviations-from-textbook-theory",
+                      "title": "Real-World Deviations from Textbook Theory, Such as in Case of Necessities, Luxury Goods, Perishable Items, Expectations",
+                      "pointNumber": "9.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "ceilings-and-market-failures",
+                      "title": "Some Related Concepts — Price Ceilings and Market Failures (Externalities, Information Asymmetry, Public Goods)",
+                      "pointNumber": "9.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "social-science-part-2",
+              "title": "Social Science-Part 2",
+              "sortOrder": 2,
+              "chapters": [
+                {
+                  "id": "oceans-and-life",
+                  "title": "Oceans and Life",
+                  "sortOrder": 1,
+                  "sourceSection": "Part 2, Theme 1",
+                  "topics": [
+                    {
+                      "id": "ocean-relief-and-movement-of-ocean-water",
+                      "title": "Introduction to Ocean Relief, Movement of Ocean Water — Waves, Tides and Currents",
+                      "pointNumber": "1.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "marine-resources-open-seas-navigation-fishing-and-livelihoods",
+                      "title": "Marine Resources and Their Significance; Open Seas, Navigation, Fishing, and Livelihood Concerns and Challenges",
+                      "pointNumber": "1.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "cyclones-and-tsunamis-early-warning-systems",
+                      "title": "Cyclones and Tsunamis — Early Warning Systems",
+                      "pointNumber": "1.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "international-maritime-rules-and-regulations",
+                      "title": "International Maritime Rules and Regulations",
+                      "pointNumber": "1.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "life-on-earth",
+                  "title": "Life on Earth",
+                  "sortOrder": 2,
+                  "sourceSection": "Part 2, Theme 2",
+                  "topics": [
+                    {
+                      "id": "biomes-and-biosphere-reserves-in-india",
+                      "title": "Biomes: Distribution and Characteristics; Biosphere Reserves in India",
+                      "pointNumber": "2.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "forest-ecotourism-forest-dwellers-livelihoods-and-challenges",
+                      "title": "Forest and Ecotourism; Forest Dwellers, Their Livelihoods, and Challenges",
+                      "pointNumber": "2.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "forest-and-wildlife-conservation",
+                      "title": "Forest and Wildlife Conservation",
+                      "pointNumber": "2.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "government-efforts-to-support-forest-dwellers",
+                      "title": "Government Efforts to Support Forest Dwellers",
+                      "pointNumber": "2.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "resistance-and-resilience-1000-ce-1700-ce",
+                  "title": "Resistance and Resilience (1000 CE – 1700 CE)",
+                  "sortOrder": 3,
+                  "sourceSection": "Part 2, Theme 3",
+                  "topics": [
+                    {
+                      "id": "safeguarding-sovereignty",
+                      "title": "Safeguarding Sovereignty: Resistance, Alliances and Confederacies",
+                      "pointNumber": "3.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "development-of-art-architecture-languages-and-literature",
+                      "title": "Development of Art and Architecture, Languages and Literature",
+                      "pointNumber": "3.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "the-bhakti-tradition",
+                      "title": "The Bhakti Tradition",
+                      "pointNumber": "3.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "forts-and-fortifications",
+                      "title": "Forts and Fortifications",
+                      "pointNumber": "3.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "expansion-of-indian-economy-and-state",
+                      "title": "Expansion of Indian Economy and State",
+                      "pointNumber": "3.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "india-and-the-world-i-1900-bce-1200-ce",
+                  "title": "India and the World-I (1900 BCE-1200 CE)",
+                  "sortOrder": 4,
+                  "sourceSection": "Part 2, Theme 4",
+                  "topics": [
+                    {
+                      "id": "trade-and-commerce",
+                      "title": "Trade and Commerce — Trade with Mesopotamia, Greece, Roman Empire, China and Southeast Asia",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "cultural-connections",
+                      "title": "Cultural Connections — Interactions with Greece and Rome, Central Asia, China, and Influence on South East Asia",
+                      "pointNumber": "4.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "indian-knowledge-systems",
+                      "title": "Indian Knowledge Systems — Medicine, Mathematics and Astronomy, Medicine, Religion",
+                      "pointNumber": "4.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "authority",
+                  "title": "Authority",
+                  "sortOrder": 5,
+                  "sourceSection": "Part 2, Theme 5",
+                  "topics": [
+                    {
+                      "id": "the-roots-of-authority",
+                      "title": "The Roots of Authority: In Kautilya and Shukraniti — Danda and Relationship with Nyaya and Bala; the Types of Nyaya and Bala",
+                      "pointNumber": "5.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "constitutional-status-of-justice-and-security-since-ancient-times",
+                      "title": "Constitutional Status of Justice and Security Since Ancient Times",
+                      "pointNumber": "5.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "citizens-elections-and-democratic-institutions",
+                      "title": "Links the Role of Citizens with the Elections and the Democratic Institutions",
+                      "pointNumber": "5.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "types-of-authority",
+                      "title": "Types of Authority — Functional, Sensitive, and Welfare-Oriented",
+                      "pointNumber": "5.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "from-ideas-to-startups",
+                  "title": "From Ideas to Startups",
+                  "sortOrder": 6,
+                  "sourceSection": "Part 2, Theme 6",
+                  "topics": [
+                    {
+                      "id": "entrepreneurship-and-resources-required-to-start-a-business",
+                      "title": "What Is Entrepreneurship and Explain the Resources Required to Start a Business",
+                      "pointNumber": "6.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "case-studies-of-successful-entrepreneurs",
+                      "title": "Case Studies of Successful Entrepreneurs",
+                      "pointNumber": "6.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "creative-destruction-with-examples",
+                      "title": "Creative Destruction with Examples",
+                      "pointNumber": "6.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "start-up-ecosystem-in-india",
+                      "title": "Start-Up Ecosystem in India",
+                      "pointNumber": "6.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "make-in-india-msmes-and-the-unorganised-sector",
+                      "title": "Make in India Initiative, Role of MSMEs and the Unorganised Sector in India's Economic Growth",
+                      "pointNumber": "6.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "stages-of-starting-and-executing-a-business-idea",
+                      "title": "Stages of Starting and Executing a Business Idea Through a Business Plan",
+                      "pointNumber": "6.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "some-basic-accounting-concepts",
+                      "title": "Some Basic Accounting Concepts",
+                      "pointNumber": "6.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "smart-ways-to-manage-your-finances",
+                  "title": "Smart Ways to Manage Your Finances",
+                  "sortOrder": 7,
+                  "sourceSection": "Part 2, Theme 7",
+                  "topics": [
+                    {
+                      "id": "relevance-of-personal-financial-management-in-daily-life",
+                      "title": "Relevance of Personal Financial Management in Daily Life",
+                      "pointNumber": "7.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "inflation-and-its-impact-on-purchasing-power",
+                      "title": "Inflation and Its Impact on Purchasing Power",
+                      "pointNumber": "7.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "simple-vs-compound-interest-rate",
+                      "title": "Simple vs. Compound Interest Rate",
+                      "pointNumber": "7.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "budgeting",
+                      "title": "Budgeting",
+                      "pointNumber": "7.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "savings-and-investment-options",
+                      "title": "Various Savings and Investment Options Like Fixed Deposit, Stocks, Bonds, Mutual Funds, etc.",
+                      "pointNumber": "7.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "risk-and-insurance",
+                      "title": "Risk and Insurance",
+                      "pointNumber": "7.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "personal-income-tax",
+                      "title": "Personal Income Tax",
+                      "pointNumber": "7.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cbse-class10-2026-27-en-r2",
+      "kind": "school",
+      "board": "CBSE",
+      "state": null,
+      "classLevel": "Class 10",
+      "exam": null,
+      "academicYear": "2026-27",
+      "revision": 2,
+      "medium": "en",
+      "status": "published",
+      "current": true,
+      "subjects": [
+        {
+          "id": "mathematics",
+          "name": "Mathematics",
+          "sortOrder": 1,
+          "source": {
+            "provider": "CBSE",
+            "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf",
+            "kind": "syllabus",
+            "version": "2026-27",
+            "verifiedOn": "2026-12-02",
+            "sha256": "d773e7c12b99e0bd498067e2b8268c76d0496bf9cad1c9e41c8652ab68b412a5",
+            "medium": "en"
+          },
+          "books": [
+            {
+              "id": "mathematics-textbook-for-class-x-ncert-publication",
+              "title": "Mathematics - Textbook for class X - NCERT Publication",
+              "sortOrder": 1,
+              "chapters": [
+                {
+                  "id": "real-numbers",
+                  "title": "Real Numbers",
+                  "sortOrder": 1,
+                  "sourceSection": "Unit I: Number Systems",
+                  "topics": [
+                    {
+                      "id": "real-numbers-1-1",
+                      "title": "Fundamental Theorem of Arithmetic: Statements After Reviewing Earlier Work and After Illustrating and Motivating Through Examples",
+                      "pointNumber": "1.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "real-numbers-1-2",
+                      "title": "Proofs of Irrationality of √2, √3 and √5",
+                      "pointNumber": "1.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "polynomials",
+                  "title": "Polynomials",
+                  "sortOrder": 2,
+                  "sourceSection": "Unit II: Algebra",
+                  "topics": [
+                    {
+                      "id": "polynomials-2-1",
+                      "title": "Zeros of a Polynomial",
+                      "pointNumber": "2.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "polynomials-2-2",
+                      "title": "Relationship Between Zeros and Coefficients of Quadratic Polynomials",
+                      "pointNumber": "2.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "pair-of-linear-equations-in-two-variables",
+                  "title": "Pair of Linear Equations in Two Variables",
+                  "sortOrder": 3,
+                  "sourceSection": "Unit II: Algebra",
+                  "topics": [
+                    {
+                      "id": "pair-of-linear-equations-in-two-variables-3-1",
+                      "title": "Pair of Linear Equations in Two Variables and Graphical Method of Their Solution; Consistency/Inconsistency",
+                      "pointNumber": "3.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "pair-of-linear-equations-in-two-variables-3-2",
+                      "title": "Algebraic Conditions for Number of Solutions",
+                      "pointNumber": "3.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "pair-of-linear-equations-in-two-variables-3-3",
+                      "title": "Solution of a Pair of Linear Equations in Two Variables Algebraically by Substitution and by Elimination; Simple Situational Problems",
+                      "pointNumber": "3.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "quadratic-equations",
+                  "title": "Quadratic Equations",
+                  "sortOrder": 4,
+                  "sourceSection": "Unit II: Algebra",
+                  "topics": [
+                    {
+                      "id": "quadratic-equations-4-1",
+                      "title": "Standard Form of a Quadratic Equation ax² + bx + c = 0 (a ≠ 0)",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "quadratic-equations-4-2",
+                      "title": "Solutions of Quadratic Equations (Only Real Roots) by Factorization and by Using Quadratic Formula; Relationship Between Discriminant and Nature of Roots",
+                      "pointNumber": "4.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "quadratic-equations-4-3",
+                      "title": "Situational Problems Based on Quadratic Equations Related to Day-to-Day Activities",
+                      "pointNumber": "4.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "arithmetic-progressions",
+                  "title": "Arithmetic Progressions",
+                  "sortOrder": 5,
+                  "sourceSection": "Unit II: Algebra",
+                  "topics": [
+                    {
+                      "id": "arithmetic-progressions-5-1",
+                      "title": "Motivation for Studying Arithmetic Progression",
+                      "pointNumber": "5.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "arithmetic-progressions-5-2",
+                      "title": "Derivation of the nth Term and Sum of the First n Terms of AP and Their Application in Solving Daily Life Problems",
+                      "pointNumber": "5.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate-geometry",
+                  "title": "Coordinate Geometry",
+                  "sortOrder": 6,
+                  "sourceSection": "Unit III: Coordinate Geometry",
+                  "topics": [
+                    {
+                      "id": "coordinate-geometry-6-1",
+                      "title": "Review: Concepts of Coordinate Geometry",
+                      "pointNumber": "6.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "coordinate-geometry-6-2",
+                      "title": "Distance Formula",
+                      "pointNumber": "6.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "coordinate-geometry-6-3",
+                      "title": "Section Formula (Internal Division)",
+                      "pointNumber": "6.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "triangles",
+                  "title": "Triangles",
+                  "sortOrder": 7,
+                  "sourceSection": "Unit IV: Geometry",
+                  "topics": [
+                    {
+                      "id": "triangles-7-1",
+                      "title": "Definitions, Examples and Counter Examples of Similar Triangles",
+                      "pointNumber": "7.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "triangles-7-2",
+                      "title": "(Prove) If a Line Is Drawn Parallel to One Side of a Triangle to Intersect the Other Two Sides in Distinct Points, the Other Two Sides Are Divided in the Same Ratio",
+                      "pointNumber": "7.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "triangles-7-3",
+                      "title": "State (Without Proof): If a Line Divides Two Sides of a Triangle in the Same Ratio, the Line Is Parallel to the Third Side",
+                      "pointNumber": "7.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "triangles-7-4",
+                      "title": "State (Without Proof): If in Two Triangles the Corresponding Angles Are Equal, Their Corresponding Sides Are Proportional and the Triangles Are Similar",
+                      "pointNumber": "7.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "triangles-7-5",
+                      "title": "State (Without Proof): If the Corresponding Sides of Two Triangles Are Proportional, Their Corresponding Angles Are Equal and the Two Triangles Are Similar",
+                      "pointNumber": "7.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "triangles-7-6",
+                      "title": "State (Without Proof): If One Angle of a Triangle Is Equal to One Angle of Another Triangle and the Sides Including These Angles Are Proportional, the Two Triangles Are Similar",
+                      "pointNumber": "7.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "circles",
+                  "title": "Circles",
+                  "sortOrder": 8,
+                  "sourceSection": "Unit IV: Geometry",
+                  "topics": [
+                    {
+                      "id": "circles-8-1",
+                      "title": "Tangent to a Circle at Point of Contact",
+                      "pointNumber": "8.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "circles-8-2",
+                      "title": "(Prove) The Tangent at Any Point of a Circle Is Perpendicular to the Radius Through the Point of Contact",
+                      "pointNumber": "8.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "circles-8-3",
+                      "title": "(Prove) The Lengths of Tangents Drawn from an External Point to a Circle Are Equal",
+                      "pointNumber": "8.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "introduction-to-trigonometry",
+                  "title": "Introduction to Trigonometry",
+                  "sortOrder": 9,
+                  "sourceSection": "Unit V: Trigonometry",
+                  "topics": [
+                    {
+                      "id": "introduction-to-trigonometry-9-1",
+                      "title": "Trigonometric Ratios of an Acute Angle of a Right-Angled Triangle; Proof of Their Existence (Well Defined)",
+                      "pointNumber": "9.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-trigonometry-9-2",
+                      "title": "Motivate the Ratios Whichever Are Defined at 0° and 90°; Values of the Trigonometric Ratios of 30°, 45° and 60°",
+                      "pointNumber": "9.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "introduction-to-trigonometry-9-3",
+                      "title": "Relationships Between the Ratios",
+                      "pointNumber": "9.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "trigonometric-identities",
+                  "title": "Trigonometric Identities",
+                  "sortOrder": 10,
+                  "sourceSection": "Unit V: Trigonometry",
+                  "topics": [
+                    {
+                      "id": "trigonometric-identities-10-1",
+                      "title": "Proof and Applications of the Identity sin² A + cos² A = 1",
+                      "pointNumber": "10.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "trigonometric-identities-10-2",
+                      "title": "Only Simple Identities to Be Given",
+                      "pointNumber": "10.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "heights-and-distances-angle-of-elevation-angle-of-depression",
+                  "title": "Heights and Distances: Angle of Elevation, Angle of Depression",
+                  "sortOrder": 11,
+                  "sourceSection": "Unit V: Trigonometry",
+                  "topics": [
+                    {
+                      "id": "heights-and-distances-angle-of-elevation-angle-of-depression-11-1",
+                      "title": "Simple Problems on Heights and Distances: No More Than Two Right Triangles; Angles of Elevation/Depression Only 30°, 45° and 60°",
+                      "pointNumber": "11.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "areas-related-to-circles",
+                  "title": "Areas Related to Circles",
+                  "sortOrder": 12,
+                  "sourceSection": "Unit VI: Mensuration",
+                  "topics": [
+                    {
+                      "id": "areas-related-to-circles-12-1",
+                      "title": "Area of Sectors and Segments of a Circle",
+                      "pointNumber": "12.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "areas-related-to-circles-12-2",
+                      "title": "Problems Based on Areas and Perimeter/Circumference of the Above Plane Figures; Area of a Segment Restricted to Central Angles of 60°, 90° and 120°",
+                      "pointNumber": "12.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "surface-areas-and-volumes",
+                  "title": "Surface Areas and Volumes",
+                  "sortOrder": 13,
+                  "sourceSection": "Unit VI: Mensuration",
+                  "topics": [
+                    {
+                      "id": "surface-areas-and-volumes-13-1",
+                      "title": "Surface Areas and Volumes of Combinations of Any Two of the Following: Cubes, Cuboids, Spheres, Hemispheres and Right Circular Cylinders/Cones",
+                      "pointNumber": "13.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "statistics",
+                  "title": "Statistics",
+                  "sortOrder": 14,
+                  "sourceSection": "Unit VII: Statistics and Probability",
+                  "topics": [
+                    {
+                      "id": "statistics-14-1",
+                      "title": "Mean, Median and Mode of Grouped Data (Bimodal Situation to Be Avoided)",
+                      "pointNumber": "14.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "probability",
+                  "title": "Probability",
+                  "sortOrder": 15,
+                  "sourceSection": "Unit VII: Statistics and Probability",
+                  "topics": [
+                    {
+                      "id": "probability-15-1",
+                      "title": "Classical Definition of Probability",
+                      "pointNumber": "15.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "probability-15-2",
+                      "title": "Simple Problems on Finding the Probability of an Event",
+                      "pointNumber": "15.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "science",
+          "name": "Science",
+          "sortOrder": 2,
+          "source": {
+            "provider": "CBSE",
+            "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Science_SecP1_2026-27.pdf",
+            "kind": "syllabus",
+            "version": "2026-27",
+            "verifiedOn": "2026-12-02",
+            "sha256": "1bec4a9e44452b22c9d422d8cb528b4de30598f56c243461845165771df7bc37",
+            "medium": "en"
+          },
+          "books": [
+            {
+              "id": "science-textbook-for-class-x-ncert-publication",
+              "title": "Science-Textbook for class X-NCERT Publication",
+              "sortOrder": 1,
+              "chapters": [
+                {
+                  "id": "chemical-reactions-and-equations",
+                  "title": "Chemical Reactions and Equations",
+                  "sortOrder": 1,
+                  "sourceSection": "Theme: Materials; Unit I: Chemical Substances - Nature and Behaviour",
+                  "topics": [
+                    {
+                      "id": "chemical-reactions-and-equations-1-1",
+                      "title": "Chemical Reactions",
+                      "pointNumber": "1.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "chemical-reactions-and-equations-1-2",
+                      "title": "Chemical Equation",
+                      "pointNumber": "1.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "chemical-reactions-and-equations-1-3",
+                      "title": "Balanced Chemical Equation",
+                      "pointNumber": "1.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "chemical-reactions-and-equations-1-4",
+                      "title": "Types of Chemical Reactions: Combination, Decomposition, Displacement, Double Displacement, Precipitation, Endothermic and Exothermic Reactions",
+                      "pointNumber": "1.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "chemical-reactions-and-equations-1-5",
+                      "title": "Oxidation and Reduction",
+                      "pointNumber": "1.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "periodic-classification-of-elements",
+                  "title": "Periodic Classification of Elements",
+                  "sortOrder": 2,
+                  "sourceSection": "Theme: Materials; Unit I: Chemical Substances - Nature and Behaviour",
+                  "topics": [
+                    {
+                      "id": "periodic-classification-of-elements-2-1",
+                      "title": "Döbereiner’s Triads",
+                      "pointNumber": "2.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "periodic-classification-of-elements-2-2",
+                      "title": "Newlands’ Law of Octaves",
+                      "pointNumber": "2.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "periodic-classification-of-elements-2-3",
+                      "title": "Mendeléev’s Periodic Table",
+                      "pointNumber": "2.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "periodic-classification-of-elements-2-4",
+                      "title": "Modern Periodic Table and the Modern, Metallic and Non-metallic Properties",
+                      "pointNumber": "2.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "acids-bases-and-salts",
+                  "title": "Acids, Bases and Salts",
+                  "sortOrder": 3,
+                  "sourceSection": "Theme: Materials; Unit I: Chemical Substances - Nature and Behaviour",
+                  "topics": [
+                    {
+                      "id": "acids-bases-and-salts-3-1",
+                      "title": "Acids and Bases: Definitions in Terms of Furnishing H+ and OH− Ions",
+                      "pointNumber": "3.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "acids-bases-and-salts-3-2",
+                      "title": "Identification Using Indicators",
+                      "pointNumber": "3.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "acids-bases-and-salts-3-3",
+                      "title": "Chemical Properties, Examples and Uses",
+                      "pointNumber": "3.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "acids-bases-and-salts-3-4",
+                      "title": "Neutralization",
+                      "pointNumber": "3.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "acids-bases-and-salts-3-5",
+                      "title": "Concept of pH Scale (Definition Relating to Logarithm Not Required)",
+                      "pointNumber": "3.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "acids-bases-and-salts-3-6",
+                      "title": "Importance of pH in Everyday Life",
+                      "pointNumber": "3.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "acids-bases-and-salts-3-7",
+                      "title": "Preparation and Uses of Sodium Hydroxide, Bleaching Powder, Baking Soda, Washing Soda and Plaster of Paris",
+                      "pointNumber": "3.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "metals-and-non-metals",
+                  "title": "Metals and Non-metals",
+                  "sortOrder": 4,
+                  "sourceSection": "Theme: Materials; Unit I: Chemical Substances - Nature and Behaviour",
+                  "topics": [
+                    {
+                      "id": "metals-and-non-metals-4-1",
+                      "title": "Properties of Metals and Non-metals",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "metals-and-non-metals-4-2",
+                      "title": "Reactivity Series",
+                      "pointNumber": "4.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "metals-and-non-metals-4-3",
+                      "title": "Formation and Properties of Ionic Compounds",
+                      "pointNumber": "4.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "metals-and-non-metals-4-4",
+                      "title": "Basic Metallurgical Processes",
+                      "pointNumber": "4.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "metals-and-non-metals-4-5",
+                      "title": "Corrosion and Its Prevention",
+                      "pointNumber": "4.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "carbon-and-its-compounds",
+                  "title": "Carbon and Its Compounds",
+                  "sortOrder": 5,
+                  "sourceSection": "Theme: Materials; Unit I: Chemical Substances - Nature and Behaviour",
+                  "topics": [
+                    {
+                      "id": "carbon-and-its-compounds-5-1",
+                      "title": "Covalent Bonds: Formation and Properties of Covalent Compounds",
+                      "pointNumber": "5.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "carbon-and-its-compounds-5-2",
+                      "title": "Versatile Nature of Carbon",
+                      "pointNumber": "5.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "carbon-and-its-compounds-5-3",
+                      "title": "Hydrocarbons: Saturated and Unsaturated",
+                      "pointNumber": "5.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "carbon-and-its-compounds-5-4",
+                      "title": "Homologous Series",
+                      "pointNumber": "5.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "carbon-and-its-compounds-5-5",
+                      "title": "Nomenclature of Alkanes, Alkenes, Alkyne and Carbon Compounds Containing Functional Groups (Halogens, Alcohol, Ketones, Aldehydes)",
+                      "pointNumber": "5.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "carbon-and-its-compounds-5-6",
+                      "title": "Chemical Properties of Carbon Compounds (Combustion, Oxidation, Addition and Substitution Reaction)",
+                      "pointNumber": "5.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "carbon-and-its-compounds-5-7",
+                      "title": "Ethanol and Ethanoic Acid (Only Properties and Uses)",
+                      "pointNumber": "5.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "carbon-and-its-compounds-5-8",
+                      "title": "Soaps and Detergents",
+                      "pointNumber": "5.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "life-processes",
+                  "title": "Life Processes",
+                  "sortOrder": 6,
+                  "sourceSection": "Theme: The World of the Living; Unit II: World of Living",
+                  "topics": [
+                    {
+                      "id": "life-processes-6-1",
+                      "title": "Living Being",
+                      "pointNumber": "6.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "life-processes-6-2",
+                      "title": "Basic Concept of Nutrition, Respiration, Transport and Excretion in Plants and Animals",
+                      "pointNumber": "6.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "control-and-co-ordination-in-animals-and-plants",
+                  "title": "Control and Co-ordination in Animals and Plants",
+                  "sortOrder": 7,
+                  "sourceSection": "Theme: The World of the Living; Unit II: World of Living",
+                  "topics": [
+                    {
+                      "id": "control-and-co-ordination-in-animals-and-plants-7-1",
+                      "title": "Tropic Movements in Plants",
+                      "pointNumber": "7.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "control-and-co-ordination-in-animals-and-plants-7-2",
+                      "title": "Introduction of Plant Hormones",
+                      "pointNumber": "7.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "control-and-co-ordination-in-animals-and-plants-7-3",
+                      "title": "Control and Co-ordination in Animals: Nervous System",
+                      "pointNumber": "7.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "control-and-co-ordination-in-animals-and-plants-7-4",
+                      "title": "Voluntary, Involuntary and Reflex Action",
+                      "pointNumber": "7.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "control-and-co-ordination-in-animals-and-plants-7-5",
+                      "title": "Chemical Co-ordination: Animal Hormones",
+                      "pointNumber": "7.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "reproduction",
+                  "title": "Reproduction",
+                  "sortOrder": 8,
+                  "sourceSection": "Theme: The World of the Living; Unit II: World of Living",
+                  "topics": [
+                    {
+                      "id": "reproduction-8-1",
+                      "title": "Reproduction in Animals and Plants (Asexual and Sexual)",
+                      "pointNumber": "8.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reproduction-8-2",
+                      "title": "Reproductive Health: Need and Methods of Family Planning",
+                      "pointNumber": "8.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reproduction-8-3",
+                      "title": "Safe Sex vs HIV/AIDS",
+                      "pointNumber": "8.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reproduction-8-4",
+                      "title": "Child Bearing and Women’s Health",
+                      "pointNumber": "8.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "heredity",
+                  "title": "Heredity",
+                  "sortOrder": 9,
+                  "sourceSection": "Theme: The World of the Living; Unit II: World of Living",
+                  "topics": [
+                    {
+                      "id": "heredity-9-1",
+                      "title": "Heredity",
+                      "pointNumber": "9.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "heredity-9-2",
+                      "title": "Mendel’s Contribution: Laws for Inheritance of Traits",
+                      "pointNumber": "9.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "heredity-9-3",
+                      "title": "Sex Determination: Brief Introduction",
+                      "pointNumber": "9.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "evolution",
+                  "title": "Evolution",
+                  "sortOrder": 10,
+                  "sourceSection": "Theme: The World of the Living; Unit II: World of Living",
+                  "topics": [
+                    {
+                      "id": "evolution-10-1",
+                      "title": "Acquired and Inherited Traits",
+                      "pointNumber": "10.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "evolution-10-2",
+                      "title": "Speciation",
+                      "pointNumber": "10.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "evolution-10-3",
+                      "title": "Evolution and Classification",
+                      "pointNumber": "10.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "evolution-10-4",
+                      "title": "Tracing Evolutionary Relationships",
+                      "pointNumber": "10.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "evolution-10-5",
+                      "title": "Fossils",
+                      "pointNumber": "10.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "evolution-10-6",
+                      "title": "Evolution by Stages",
+                      "pointNumber": "10.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "evolution-10-7",
+                      "title": "Human Evolution",
+                      "pointNumber": "10.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "reflection-of-light-by-curved-surfaces",
+                  "title": "Reflection of Light by Curved Surfaces",
+                  "sortOrder": 11,
+                  "sourceSection": "Theme: Natural Phenomena; Unit III: Natural Phenomena",
+                  "topics": [
+                    {
+                      "id": "reflection-of-light-by-curved-surfaces-11-1",
+                      "title": "Images Formed by Spherical Mirrors",
+                      "pointNumber": "11.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reflection-of-light-by-curved-surfaces-11-2",
+                      "title": "Centre of Curvature, Principal Axis, Principal Focus and Focal Length",
+                      "pointNumber": "11.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reflection-of-light-by-curved-surfaces-11-3",
+                      "title": "Mirror Formula (Derivation Not Required)",
+                      "pointNumber": "11.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "reflection-of-light-by-curved-surfaces-11-4",
+                      "title": "Magnification",
+                      "pointNumber": "11.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "refraction",
+                  "title": "Refraction",
+                  "sortOrder": 12,
+                  "sourceSection": "Theme: Natural Phenomena; Unit III: Natural Phenomena",
+                  "topics": [
+                    {
+                      "id": "refraction-12-1",
+                      "title": "Laws of Refraction",
+                      "pointNumber": "12.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "refraction-12-2",
+                      "title": "Refractive Index",
+                      "pointNumber": "12.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "refraction-of-light-by-spherical-lens",
+                  "title": "Refraction of Light by Spherical Lens",
+                  "sortOrder": 13,
+                  "sourceSection": "Theme: Natural Phenomena; Unit III: Natural Phenomena",
+                  "topics": [
+                    {
+                      "id": "refraction-of-light-by-spherical-lens-13-1",
+                      "title": "Image Formed by Spherical Lenses",
+                      "pointNumber": "13.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "refraction-of-light-by-spherical-lens-13-2",
+                      "title": "Lens Formula (Derivation Not Required)",
+                      "pointNumber": "13.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "refraction-of-light-by-spherical-lens-13-3",
+                      "title": "Magnification",
+                      "pointNumber": "13.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "refraction-of-light-by-spherical-lens-13-4",
+                      "title": "Power of a Lens",
+                      "pointNumber": "13.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "functioning-of-a-lens-in-human-eye",
+                  "title": "Functioning of a Lens in Human Eye",
+                  "sortOrder": 14,
+                  "sourceSection": "Theme: Natural Phenomena; Unit III: Natural Phenomena",
+                  "topics": [
+                    {
+                      "id": "functioning-of-a-lens-in-human-eye-14-1",
+                      "title": "Defects of Vision and Their Corrections",
+                      "pointNumber": "14.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "functioning-of-a-lens-in-human-eye-14-2",
+                      "title": "Applications of Spherical Mirrors and Lenses",
+                      "pointNumber": "14.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "refraction-of-light-through-a-prism",
+                  "title": "Refraction of Light Through a Prism",
+                  "sortOrder": 15,
+                  "sourceSection": "Theme: Natural Phenomena; Unit III: Natural Phenomena",
+                  "topics": [
+                    {
+                      "id": "refraction-of-light-through-a-prism-15-1",
+                      "title": "Dispersion of Light",
+                      "pointNumber": "15.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "refraction-of-light-through-a-prism-15-2",
+                      "title": "Scattering of Light",
+                      "pointNumber": "15.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "refraction-of-light-through-a-prism-15-3",
+                      "title": "Applications in Daily Life (Excluding Colour of the Sun at Sunrise and Sunset)",
+                      "pointNumber": "15.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "electric-current",
+                  "title": "Electric Current",
+                  "sortOrder": 16,
+                  "sourceSection": "Theme: How Things Work; Unit IV: Effects of Current",
+                  "topics": [
+                    {
+                      "id": "electric-current-16-1",
+                      "title": "Potential Difference",
+                      "pointNumber": "16.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "electric-current-16-2",
+                      "title": "Ohm’s Law",
+                      "pointNumber": "16.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "electric-current-16-3",
+                      "title": "Resistance and Resistivity",
+                      "pointNumber": "16.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "electric-current-16-4",
+                      "title": "Factors on Which the Resistance of a Conductor Depends",
+                      "pointNumber": "16.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "electric-current-16-5",
+                      "title": "Series Combination of Resistors",
+                      "pointNumber": "16.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "electric-current-16-6",
+                      "title": "Parallel Combination of Resistors and Its Applications in Daily Life",
+                      "pointNumber": "16.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "electric-current-16-7",
+                      "title": "Heating Effect of Electric Current and Its Applications in Daily Life",
+                      "pointNumber": "16.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "electric-current-16-8",
+                      "title": "Electric Power",
+                      "pointNumber": "16.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    },
+                    {
+                      "id": "electric-current-16-9",
+                      "title": "Interrelation Between P, V, I and R",
+                      "pointNumber": "16.9",
+                      "sortOrder": 9,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "magnetic-effects-of-current",
+                  "title": "Magnetic Effects of Current",
+                  "sortOrder": 17,
+                  "sourceSection": "Theme: How Things Work; Unit IV: Effects of Current",
+                  "topics": [
+                    {
+                      "id": "magnetic-effects-of-current-17-1",
+                      "title": "Magnetic Field and Field Lines",
+                      "pointNumber": "17.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "magnetic-effects-of-current-17-2",
+                      "title": "Field Due to a Current Carrying Conductor",
+                      "pointNumber": "17.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "magnetic-effects-of-current-17-3",
+                      "title": "Field Due to Current Carrying Coil or Solenoid",
+                      "pointNumber": "17.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "magnetic-effects-of-current-17-4",
+                      "title": "Force on Current Carrying Conductor",
+                      "pointNumber": "17.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "magnetic-effects-of-current-17-5",
+                      "title": "Fleming’s Left Hand Rule",
+                      "pointNumber": "17.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "magnetic-effects-of-current-17-6",
+                      "title": "Direct Current",
+                      "pointNumber": "17.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    },
+                    {
+                      "id": "magnetic-effects-of-current-17-7",
+                      "title": "Alternating Current: Frequency of AC",
+                      "pointNumber": "17.7",
+                      "sortOrder": 7,
+                      "concepts": []
+                    },
+                    {
+                      "id": "magnetic-effects-of-current-17-8",
+                      "title": "Advantage of AC over DC",
+                      "pointNumber": "17.8",
+                      "sortOrder": 8,
+                      "concepts": []
+                    },
+                    {
+                      "id": "magnetic-effects-of-current-17-9",
+                      "title": "Domestic Electric Circuits",
+                      "pointNumber": "17.9",
+                      "sortOrder": 9,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "motor-electromagnetic-induction-electric-generator",
+                  "title": "Motor, Electromagnetic Induction, Electric Generator",
+                  "sortOrder": 18,
+                  "sourceSection": "Theme: How Things Work; Unit IV: Effects of Current",
+                  "topics": [
+                    {
+                      "id": "motor-electromagnetic-induction-electric-generator-18-1",
+                      "title": "Motor",
+                      "pointNumber": "18.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "motor-electromagnetic-induction-electric-generator-18-2",
+                      "title": "Electromagnetic Induction",
+                      "pointNumber": "18.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "motor-electromagnetic-induction-electric-generator-18-3",
+                      "title": "Electric Generator",
+                      "pointNumber": "18.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "our-environment",
+                  "title": "Our Environment",
+                  "sortOrder": 19,
+                  "sourceSection": "Theme: Natural Resources; Unit V: Natural Resources",
+                  "topics": [
+                    {
+                      "id": "our-environment-19-1",
+                      "title": "Eco-system",
+                      "pointNumber": "19.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "our-environment-19-2",
+                      "title": "Environmental Problems",
+                      "pointNumber": "19.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "our-environment-19-3",
+                      "title": "Ozone Depletion",
+                      "pointNumber": "19.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "our-environment-19-4",
+                      "title": "Waste Production and Their Solutions",
+                      "pointNumber": "19.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "our-environment-19-5",
+                      "title": "Biodegradable and Non-biodegradable Substances",
+                      "pointNumber": "19.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "social-science",
+          "name": "Social Science",
+          "sortOrder": 3,
+          "source": {
+            "provider": "CBSE",
+            "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1X_2026-27.pdf",
+            "kind": "syllabus",
+            "version": "2026-27",
+            "verifiedOn": "2026-12-02",
+            "sha256": "99d21fd5e2fdddb990797eec5450c31098438c6a7ecc4406fce401e5e88083eb",
+            "medium": "en"
+          },
+          "books": [
+            {
+              "id": "india-and-the-contemporary-world-ii",
+              "title": "India and the Contemporary World-II",
+              "sortOrder": 1,
+              "chapters": [
+                {
+                  "id": "the-rise-of-nationalism-in-europe",
+                  "title": "The Rise of Nationalism in Europe",
+                  "sortOrder": 1,
+                  "sourceSection": "Section I: Events and Processes",
+                  "topics": []
+                },
+                {
+                  "id": "nationalism-in-india",
+                  "title": "Nationalism in India",
+                  "sortOrder": 2,
+                  "sourceSection": "Section I: Events and Processes",
+                  "topics": []
+                },
+                {
+                  "id": "the-making-of-a-global-world",
+                  "title": "The Making of a Global World",
+                  "sortOrder": 3,
+                  "sourceSection": "Section II: Livelihoods, Economies and Societies",
+                  "topics": [
+                    {
+                      "id": "the-pre-modern-world",
+                      "title": "The Pre-Modern World (Subtopics 1 to 1.3, Through Conquest, Disease and Trade; Board Examination)",
+                      "pointNumber": "3.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "the-nineteenth-century-1815-1914",
+                      "title": "The Nineteenth Century (1815-1914) (Interdisciplinary Project as Part of Multiple Assessments)",
+                      "pointNumber": "3.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "the-inter-war-economy",
+                      "title": "The Inter-War Economy (Interdisciplinary Project as Part of Multiple Assessments)",
+                      "pointNumber": "3.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "rebuilding-of-world-economy-the-post-war-era",
+                      "title": "Rebuilding of World Economy: The Post-War Era (Interdisciplinary Project as Part of Multiple Assessments)",
+                      "pointNumber": "3.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "the-age-of-industrialisation",
+                  "title": "The Age of Industrialisation",
+                  "sortOrder": 4,
+                  "sourceSection": "Section II: Livelihoods, Economies and Societies",
+                  "topics": [
+                    {
+                      "id": "the-age-of-industrialisation-periodic-assessment-only",
+                      "title": "The Age of Industrialisation (Periodic Assessment Only)",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "print-culture-and-the-modern-world",
+                  "title": "Print Culture and the Modern World",
+                  "sortOrder": 5,
+                  "sourceSection": "Section III: Everyday Life, Culture and Politics",
+                  "topics": []
+                }
+              ]
+            },
+            {
+              "id": "contemporary-india-ii",
+              "title": "Contemporary India-II",
+              "sortOrder": 2,
+              "chapters": [
+                {
+                  "id": "resources-and-development",
+                  "title": "Resources and Development",
+                  "sortOrder": 1,
+                  "topics": []
+                },
+                {
+                  "id": "forest-and-wildlife-resources",
+                  "title": "Forest and Wildlife Resources",
+                  "sortOrder": 2,
+                  "topics": []
+                },
+                {
+                  "id": "water-resources",
+                  "title": "Water Resources",
+                  "sortOrder": 3,
+                  "topics": []
+                },
+                {
+                  "id": "agriculture",
+                  "title": "Agriculture",
+                  "sortOrder": 4,
+                  "topics": []
+                },
+                {
+                  "id": "minerals-and-energy-resources",
+                  "title": "Minerals and Energy Resources",
+                  "sortOrder": 5,
+                  "topics": []
+                },
+                {
+                  "id": "manufacturing-industries",
+                  "title": "Manufacturing Industries",
+                  "sortOrder": 6,
+                  "topics": []
+                },
+                {
+                  "id": "lifelines-of-national-economy",
+                  "title": "Lifelines of National Economy",
+                  "sortOrder": 7,
+                  "topics": [
+                    {
+                      "id": "lifelines-of-national-economy-map-pointing-and-project",
+                      "title": "Lifelines of National Economy (Map Pointing Only in the Board Examination; Interdisciplinary Project as Part of Multiple Assessments)",
+                      "pointNumber": "7.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "democratic-politics-ii",
+              "title": "Democratic Politics-II",
+              "sortOrder": 3,
+              "chapters": [
+                {
+                  "id": "power-sharing",
+                  "title": "Power-sharing",
+                  "sortOrder": 1,
+                  "sourceSection": "Unit I",
+                  "topics": []
+                },
+                {
+                  "id": "federalism",
+                  "title": "Federalism",
+                  "sortOrder": 2,
+                  "sourceSection": "Unit I",
+                  "topics": []
+                },
+                {
+                  "id": "gender-religion-and-caste",
+                  "title": "Gender, Religion and Caste",
+                  "sortOrder": 3,
+                  "sourceSection": "Unit II",
+                  "topics": []
+                },
+                {
+                  "id": "political-parties",
+                  "title": "Political Parties",
+                  "sortOrder": 4,
+                  "sourceSection": "Unit III",
+                  "topics": []
+                },
+                {
+                  "id": "outcomes-of-democracy",
+                  "title": "Outcomes of Democracy",
+                  "sortOrder": 5,
+                  "sourceSection": "Unit IV",
+                  "topics": []
+                }
+              ]
+            },
+            {
+              "id": "understanding-economic-development",
+              "title": "Understanding Economic Development",
+              "sortOrder": 4,
+              "chapters": [
+                {
+                  "id": "development",
+                  "title": "Development",
+                  "sortOrder": 1,
+                  "topics": []
+                },
+                {
+                  "id": "sectors-of-the-indian-economy",
+                  "title": "Sectors of the Indian Economy",
+                  "sortOrder": 2,
+                  "topics": []
+                },
+                {
+                  "id": "money-and-credit",
+                  "title": "Money and Credit",
+                  "sortOrder": 3,
+                  "topics": []
+                },
+                {
+                  "id": "globalisation-and-the-indian-economy",
+                  "title": "Globalisation and the Indian Economy",
+                  "sortOrder": 4,
+                  "topics": [
+                    {
+                      "id": "what-is-globalisation",
+                      "title": "What Is Globalisation? (Board Examination)",
+                      "pointNumber": "4.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    },
+                    {
+                      "id": "factors-that-have-enabled-globalisation",
+                      "title": "Factors That Have Enabled Globalisation (Board Examination)",
+                      "pointNumber": "4.2",
+                      "sortOrder": 2,
+                      "concepts": []
+                    },
+                    {
+                      "id": "production-across-the-countries",
+                      "title": "Production Across the Countries (Interdisciplinary Project as Part of Multiple Assessments)",
+                      "pointNumber": "4.3",
+                      "sortOrder": 3,
+                      "concepts": []
+                    },
+                    {
+                      "id": "chinese-toys-in-india",
+                      "title": "Chinese Toys in India (Interdisciplinary Project as Part of Multiple Assessments)",
+                      "pointNumber": "4.4",
+                      "sortOrder": 4,
+                      "concepts": []
+                    },
+                    {
+                      "id": "world-trade-organisation",
+                      "title": "World Trade Organisation (Interdisciplinary Project as Part of Multiple Assessments)",
+                      "pointNumber": "4.5",
+                      "sortOrder": 5,
+                      "concepts": []
+                    },
+                    {
+                      "id": "the-struggle-for-a-fair-globalisation",
+                      "title": "The Struggle for a Fair Globalisation (Interdisciplinary Project as Part of Multiple Assessments)",
+                      "pointNumber": "4.6",
+                      "sortOrder": 6,
+                      "concepts": []
+                    }
+                  ]
+                },
+                {
+                  "id": "consumer-rights",
+                  "title": "Consumer Rights",
+                  "sortOrder": 5,
+                  "topics": [
+                    {
+                      "id": "consumer-rights-social-issues-or-sustainable-development-project-work",
+                      "title": "Consumer Rights OR Social Issues OR Sustainable Development (Project Work)",
+                      "pointNumber": "5.1",
+                      "sortOrder": 1,
+                      "concepts": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

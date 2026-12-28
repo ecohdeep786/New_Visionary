@@ -12,14 +12,8 @@ let env, target, service, reviewerStore;
 const reviewerUid = 'institution-reviewer';
 const approve = (ws, owner) => reviewerStore.approveInstitution({ workspaceId: ws, administratorUid: owner, reviewerUid,
   evidenceRef: 'proof_synthetic_fixture_001', expiresAt: new Date(Date.now() + 86400_000) });
-// Frozen per-run clock, one day before process start, so the 7-day default
-// expiry (at + 7d) always lies in the future against the real DB clock
-// (clock_timestamp) while at stays a 'recent past' reference for revokes. The
-// previous hardcoded 2026-11-02 base turned every default invite into an
-// 'expired' on and after 2026-11-09 (date-rollover time-bomb; identical fix
-// recorded on the BILL-06 61ecc15e, RELEASE-04 20cf2bbf, ACCEPT-07 42b08be6,
-// RELEASE-05 f2a6e4ce and RELEASE-06 40824fe8 branches).
-const at = new Date(Date.now() - 86400_000);
+// Keep callers consistent within a run while real SQL evaluates current time.
+const at = new Date();
 const fresh = db => new InvitationService(new PostgresInvitationStore(db, target), () => at);
 const code = value => error => error.code === value;
 before(async () => {
@@ -202,7 +196,8 @@ test('unknown identity, guessed token, expiration and revoked token cannot grant
   await assert.rejects(service.accept('unprovisioned', i.token, 'synthetic@example.invalid'), code('unauthorized'));
   await assert.rejects(service.accept(x.user, 'not-a-token', 'synthetic@example.invalid'), code('invalid_token'));
   await assert.rejects(service.accept(x.user, 'A'.repeat(43), 'synthetic@example.invalid'), code('invalid_token'));
-  const late = new InvitationService(new PostgresInvitationStore(env.runtime, target), () => new Date('2027-01-01T00:00:00Z'));
+  const afterExpiry = new Date(new Date(i.expiresAt).getTime() + 1);
+  const late = new InvitationService(new PostgresInvitationStore(env.runtime, target), () => afterExpiry);
   await assert.rejects(late.accept(x.user, i.token, 'synthetic@example.invalid'), code('expired'));
   await service.revoke(x.owner, i.invitationId);
   await assert.rejects(service.accept(x.user, i.token, 'synthetic@example.invalid'), code('revoked')); assert.equal(await membership(x), null);
@@ -242,16 +237,27 @@ test('wrong SQL identity and privileged migration client are rejected without wr
 function pauseActual(modelName, method, matches = () => true) {
   let reached, release, paused = false;
   const ready = new Promise(r => { reached = r; }), wait = new Promise(r => { release = r; });
+  const intercept = target => async (...args) => {
+    const result = await target[method](...args);
+    if (!paused && matches(args[0])) {
+      paused = true;
+      reached(result);
+      await wait;
+    }
+    return result;
+  };
   const db = { $transaction: (work, options) => env.runtime.$transaction(tx => work(new Proxy(tx, { get(t, k) {
+    if (modelName === null && k === method) return intercept(t);
     if (k === modelName) return new Proxy(t[k], { get(model, key) {
+      if (key === method) return intercept(model);
       const value = model[key];
-      if (key === method) return async args => { const row = await value.call(model, args); if (!paused && matches(args)) { paused = true; reached(row); await wait; } return row; };
       return typeof value === 'function' ? value.bind(model) : value;
     } });
     const value = t[k]; return typeof value === 'function' ? value.bind(t) : value;
   } })), options) };
   return { db, ready, release };
 }
+const pauseOutbox = () => pauseActual(null, '$executeRaw', template => template[0].startsWith('INSERT INTO outbox_events'));
 test('owner-scoped workspace erasure denies every command/read, not only recipient-scoped markers', async () => {
   const x = await setup(), i = await invite(x);
   await env.db.deletionTombstone.create({ data: { uid: x.owner, resourceType: 'workspace', resourceId: x.ws, reason: 'synthetic owner erasure' } });
@@ -272,7 +278,7 @@ test('database clock rejects expiry during SQL lookup even when injected caller 
 test('expiry during the last outbox write rolls back membership, token, receipt, audit and outbox', { timeout: 15000 }, async () => {
   const x = await setup(), i = await invite(x), expires = new Date(Date.now() + 1800);
   await env.db.invitation.update({ where: { id: i.invitationId }, data: { expiresAt: expires } });
-  const pause = pauseActual('outboxEvent', 'create');
+  const pause = pauseOutbox();
   const pending = fresh(pause.db).accept(x.user, i.token, 'synthetic@example.invalid');
   try { await Promise.race([pause.ready, pending]); await new Promise(r => setTimeout(r, Math.max(0, expires.getTime() - Date.now()) + 80)); } finally { pause.release(); }
   await assert.rejects(pending, code('expired')); assert.equal(await membership(x), null);
@@ -293,17 +299,18 @@ test('canonical UID anchor fences outbox allocation across distinct workspaces u
   const x = await setup(), other = await env.db.workspace.create({ data: { uid: x.owner, slug: randomUUID(), name: 'Synthetic second workspace' } });
   await env.db.workspaceMembership.create({ data: { uid: x.owner, workspaceId: other.id, role: 'OWNER', source: 'direct' } });
   await approve(other.id, x.owner);
-  const pause = pauseActual('outboxEvent', 'create');
+  const pause = pauseOutbox();
   const first = fresh(pause.db).invite(x.owner, x.ws, { role: 'MEMBER', email: 'first@example.invalid' });
-  const row = await Promise.race([pause.ready, first]);
+  const where = { uid: x.owner, topic: 'invitation.issued' };
   let second;
   try {
+    await Promise.race([pause.ready, first.then(() => assert.fail('The first outbox insert was not paused.'))]);
     second = service.invite(x.owner, other.id, { role: 'MEMBER', email: 'second@example.invalid' });
     await new Promise(r => setTimeout(r, 250));
-    assert.equal(await env.db.outboxEvent.count({ where: { uid: x.owner, cursor: { gte: row.cursor } } }), 0);
+    assert.equal(await env.db.outboxEvent.count({ where }), 0);
   } finally { pause.release(); }
   await first; await second;
-  const saved = await env.db.outboxEvent.findMany({ where: { uid: x.owner, cursor: { gte: row.cursor } }, orderBy: { cursor: 'asc' } });
+  const saved = await env.db.outboxEvent.findMany({ where, orderBy: { cursor: 'asc' } });
   assert.equal(saved.length, 2); assert.equal(saved[0].workspaceId, x.ws); assert.equal(saved[1].workspaceId, other.id);
 });
 

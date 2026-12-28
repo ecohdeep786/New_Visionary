@@ -102,10 +102,9 @@ const registerAdult = async (page) => {
   await settle(page, 2200);
   const dialog = page.locator('[role="dialog"]').first();
   if (await dialog.isVisible().catch(() => false)) {
-    for (let i = 0; i < 3; i += 1) {
-      await dialog.getByRole('button', { name: i === 2 ? 'Start exploring' : 'Continue', exact: true }).last().click();
-      await page.waitForTimeout(600);
-    }
+    await dialog.getByRole('button', { name: 'Continue', exact: true }).last().click();
+
+    await page.waitForTimeout(600);
   }
   return email;
 };
@@ -139,7 +138,7 @@ const addRole = async (page, roleLabel) => {
 };
 
 const ROLE_EXPECT = {
-  teacher: { primary: ['Home', 'Prepare', 'Classes', 'Learners', 'Insights'], cta: 'Create a class' },
+  teacher: { primary: ['Home', 'Prepare', 'Classes', 'Students', 'Insights'], cta: 'Create a class' },
   organization: { primary: ['Home', 'People', 'Cohorts', 'Curriculum', 'Insights'], cta: 'Add people' },
   professional: { primary: ['Home', 'Learn', 'Ask', 'Practice', 'Build', 'Career'], cta: 'Set a career goal' },
   parent: { primary: ['Home', 'Children', 'Reports', 'Connections'], cta: 'Connect your child' },

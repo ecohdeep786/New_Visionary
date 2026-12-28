@@ -1,0 +1,50 @@
+Add a subtask
+Add a task
+Add attachment
+Add details
+Add your to-dos and keep track of them across your workspace
+After
+Assign to me
+Assigned to you
+Assignment could not be updated.
+Attachments
+Cancel
+Clean up old tasks
+Close
+Completed tasks deleted
+Create a new list
+Date
+Delete all completed tasks
+Delete list
+Details
+Done
+Email address
+Enter a valid email address.
+Files could not be loaded.
+List could not be deleted.
+List could not be updated.
+List options
+Move list to first position
+Move to {list}
+Never
+No matching people
+No people found.
+occurrences
+Old completed tasks deleted
+On date
+Print list
+Remove {name}
+Rename list
+Repeat end date
+Repeat end occurrences
+Repeats every
+Search for people
+Sort by
+Starred tasks
+Task list is now deleted
+Task options
+Tasks
+The default list can’t be deleted
+Try again
+Unassign
+year

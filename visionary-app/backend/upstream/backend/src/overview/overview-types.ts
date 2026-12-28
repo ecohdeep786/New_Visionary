@@ -36,6 +36,8 @@ export interface WorkspaceProjection {
   name: string;
   slug: string;
   isPersonal: boolean;
+  canLeave?: boolean;
+  membershipRevision?: string;
   role: ProjectionRole;
   source: string;
   sourceVersion: string | null;

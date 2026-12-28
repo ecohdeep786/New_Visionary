@@ -1,8 +1,8 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import * as pipeline from '../src/services/learningPipelineService.ts';
-import * as mentor from '../src/services/mentorStateService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import * as pipeline from '../legacy/services/learningPipelineService.ts';
+import * as mentor from '../legacy/services/mentorStateService.ts';
 import { configureSpeechRuntime, startListening, stopListening, speak, cancelSpeech, getVoiceMode, getVoiceCapabilities, resolveAudioEnabled, setSessionAudioOverride, getSessionAudioOverride } from '../src/services/voiceService.ts';
 
 const memory = new Map();

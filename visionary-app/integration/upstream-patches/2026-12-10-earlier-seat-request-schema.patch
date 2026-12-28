@@ -1,0 +1,31 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 75d7cf9e2..aa7cce5b9 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -465,0 +466 @@ model Person {
++  earlierOrganizationSeatRequests EarlierBillingSeatRequest[]
+@@ -503,0 +505 @@ model Workspace {
++  earlierSeatRequests EarlierBillingSeatRequest[]
+@@ -676,0 +679 @@ model InstitutionApproval {
++  earlierSeatRequests EarlierBillingSeatRequest[]
+@@ -907,0 +911,20 @@ model BillingSeatRequest {
++model EarlierBillingSeatRequest {
++  id            String @id @db.Uuid
++  workspaceId   String @map("workspace_id")
++  approvalId    String @map("approval_id")
++  requestedBy   String @map("requested_by")
++  seats         Int
++  purpose       String
++  earlierStatus String @map("earlier_status")
++  requestedAt   DateTime @db.Timestamptz(3) @map("requested_at")
++  statusAt      DateTime? @db.Timestamptz(3) @map("status_at")
++  recordedAt    DateTime @default(now()) @db.Timestamptz(3) @map("recorded_at")
++  fingerprint   String
++  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++  approval      InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction)
++  requester     Person @relation(fields: [requestedBy], references: [uid], onDelete: Cascade)
++
++  @@index([workspaceId, requestedBy, requestedAt(sort: Desc), id(sort: Desc)], map: "billing_earlier_seat_requests_history")
++  @@map("billing_earlier_seat_requests")
++}
++

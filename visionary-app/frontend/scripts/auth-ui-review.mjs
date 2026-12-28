@@ -93,14 +93,22 @@ async function registerAccount(page, email) {
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('button[type="submit"]:visible').first().click();
   await page.locator('input[type="password"]').first().fill('WrongPassword#1', { timeout: 20000 });
+  await page.getByRole('checkbox', { name: 'Show password' }).check();
+  await page.locator('input[autocomplete="current-password"][type="text"]').waitFor();
   await page.locator('button[type="submit"]:visible').last().click();
-  await page.waitForTimeout(1200);
+  await page.locator('#login-error').waitFor({ timeout: 20000 });
   const wrong = await page.evaluate(() => ({
     errorShown: document.body.innerText.toLowerCase().includes('email or password is incorrect') || document.body.innerText.toLowerCase().includes('could not finish'),
-    passwordCleared: ![...document.querySelectorAll('input[type="password"]')].some((i) => i.value.length > 0),
+    passwordCleared: document.querySelector('input[autocomplete="current-password"][type="password"]')?.value === '',
+    recoveryFocus: document.activeElement?.getAttribute('aria-describedby') === 'login-error',
+    privateRetry: !document.querySelector('.identity-show-password input')?.checked,
   }));
   await shoot(page, 'auth-wrong-password', { surface: 'auth', wrong, errors });
-  check('wrong-password-recovery', wrong.errorShown && wrong.passwordCleared, JSON.stringify(wrong));
+  check('wrong-password-recovery', Object.values(wrong).every(Boolean), JSON.stringify(wrong));
+  await page.locator('input[autocomplete="current-password"]').fill('new attempt');
+  await page.locator('#login-error').waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: /Change email address/ }).click();
+  check('change-sign-in-address', await page.locator('input[type=email]').inputValue() === email, 'address carried back');
 
   /* Duplicate submit guard: click Verify twice rapidly during registration —
    * only one pending registration is created (second click no-ops). */

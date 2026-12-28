@@ -1,3 +1,7 @@
+import { workspaceRequestHeaders } from '../../lib/workspaceProvider.js';
+import { requestReference } from '../../lib/requestReference.js';
+import { retryDeadline } from '../../lib/readRecovery.js';
+
 const delay = (milliseconds, signal) => new Promise((resolve, reject) => {
   signal.throwIfAborted();
   const abort = () => { clearTimeout(timer); reject(signal.reason); };
@@ -11,20 +15,37 @@ export function createAuthTransport({ fetchImpl = (...args) => fetch(...args), t
   let mutation = Promise.resolve();
   async function http(path, options, csrf, signal, csrfRead = false) {
     signal.throwIfAborted(); options.beforeSend?.();
-    const response = await fetchImpl(`${csrfRead ? csrfBasePath : basePath}${path}`, { method: options.method || 'GET', credentials: 'same-origin', cache: 'no-store', signal,
-      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...(options.accountId ? { 'X-Visionary-Account': options.accountId } : {}) },
-      ...(options.body ? { body: JSON.stringify(options.body) } : {}) });
+    const response = await fetchImpl(`${csrfRead ? csrfBasePath : basePath}${path}`, { method: options.method || 'GET', credentials: 'same-origin', cache: 'no-store', signal, ...(options.readResponse && { redirect: 'error' }),
+      headers: { ...workspaceRequestHeaders(csrfRead ? csrfBasePath : basePath, path), ...(options.bytes ? { 'Content-Type': 'application/octet-stream' } : options.body ? { 'Content-Type': 'application/json' } : {}), ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...(options.accountId ? { 'X-Visionary-Account': options.accountId } : {}) },
+      ...(options.bytes ? {body:options.bytes} : options.body ? { body: JSON.stringify(options.body) } : {}) });
     signal.throwIfAborted();
+    if (response.ok && options.readResponse) {
+      const data = await options.readResponse(response, signal);
+      signal.throwIfAborted();
+      return data;
+    }
+    const requestId = requestReference(response.headers?.get?.('X-Request-Id'));
+    const retryAt = response.status === 429 ? retryDeadline(response.headers?.get?.('Retry-After')) : undefined;
+    const reference = { ...(requestId && { requestId }), ...(retryAt && { retryAt }) };
     let result;
     try { result = await response.json(); }
-    catch { signal.throwIfAborted(); throw Object.assign(new Error('Account service returned an unreadable response.'), { status: response.ok ? 503 : response.status }); }
+    catch {
+      signal.throwIfAborted();
+      throw Object.assign(new Error('Account service returned an unreadable response.'), { status: response.ok ? 503 : response.status, ...reference });
+    }
     signal.throwIfAborted();
-    if (!response.ok) throw Object.assign(new Error(typeof result?.message === 'string' ? result.message : 'Account service is unavailable.'), { status: response.status });
+    if (!response.ok) throw Object.assign(new Error(typeof result?.message === 'string' ? result.message : 'Account service is unavailable.'), {
+      status: response.status,
+      ...reference,
+      ...(typeof result?.code === 'string' && { code: result.code }),
+      ...(result?.code === 'file_unavailable' && result.file && { file: result.file }),
+    });
     return result;
   }
   return function request(path, options = {}) {
-    const controller = new AbortController(), signal = controller.signal;
-    const timer = setTimeout(() => controller.abort(new DOMException('Account request timed out.', 'TimeoutError')), timeoutMs);
+    const controller = new AbortController();
+    const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
+    const timer = setTimeout(() => controller.abort(new DOMException('Account request timed out.', 'TimeoutError')), options.readResponse ? 120000 : timeoutMs);
     const run = async () => {
       if (!options.method || options.method === 'GET') {
         try { return await http(path, options, null, signal); }

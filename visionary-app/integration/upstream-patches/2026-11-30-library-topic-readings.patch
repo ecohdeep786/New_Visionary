@@ -1,0 +1,22 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index a6c30c1f..d378fe2d 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -905,0 +906 @@ model LibraryEntry {
++  readings      LibraryTopicReading[]
+@@ -910,0 +912,15 @@ model LibraryEntry {
++model LibraryTopicReading {
++  publicationId String @map("publication_id")
++  digest        String
++  topicId       String @map("topic_id")
++  id            String
++  position      Int
++  reviewerUid   String @map("reviewer_uid")
++  record        Json
++  withdrawn     Boolean @default(false)
++  topic         LibraryEntry @relation(fields: [publicationId, digest, topicId], references: [publicationId, digest, id], onDelete: NoAction, onUpdate: NoAction)
++  @@id([publicationId, digest, topicId, id])
++  @@index([publicationId, digest, topicId, position, id], map: "library_topic_reading_order")
++  @@map("library_topic_readings")
++}
++

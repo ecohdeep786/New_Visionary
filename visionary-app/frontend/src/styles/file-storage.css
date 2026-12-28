@@ -1,0 +1,30 @@
+.v-files-page .files-storage-bar-large { display:flex; gap:0; }
+.v-files-page .files-storage-bar-large span { border-radius:0; }
+.v-files-page .files-storage-hero-percent { font-size:clamp(1.4rem, 1rem + 1vw, 2rem); white-space:nowrap; }
+.v-files-page .files-storage-hero-head { flex-wrap:wrap; align-items:center; }
+.v-files-page .file-space-remaining { color:var(--v-text); font-variant-numeric:tabular-nums; }
+.v-files-page .file-space-remaining span { display:inline-block; color:var(--v-muted); margin-inline-end:.75rem; }
+.v-files-page .files-storage-hero { --versions:#8562cf; --bin:#ce7214; }
+.v-files-page .files-storage-bar-large span:nth-child(2),
+.v-files-page .file-usage div:nth-child(2) dt::before { background:var(--versions); }
+.v-files-page .files-storage-bar-large span:nth-child(3),
+.v-files-page .file-usage div:nth-child(3) dt::before { background:var(--bin); }
+.v-files-page .file-usage dt::before { content:""; display:inline-block; inline-size:.58rem; block-size:.58rem; border-radius:50%; margin-inline-end:7px; background:var(--v-accent, #216dde); }
+.file-space-head, .file-space-controls { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.file-space-head { justify-content:space-between; gap:14px; padding-block:10px 16px; }
+.file-space-controls label { min-width:0; }
+.file-space-controls select, .file-space-controls button {
+  cursor:pointer; max-inline-size:100%; min-block-size:44px; font:inherit;
+  color:var(--v-text); font-size:.9rem; font-weight:500; border-radius:12px;
+  padding-inline:12px; background:var(--v-soft); border:1px solid transparent;
+}
+.file-space-controls button { color:var(--v-action-on-soft); background:transparent; }
+.file-space-controls :is(select,button):focus-visible { outline:2px solid var(--v-accent,#216dde); outline-offset:2px; }
+@media(max-width:600px) {
+  .file-space-controls { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .file-space-controls select { width:100%; }
+}
+@media(forced-colors:active) {
+  .file-space-controls :is(select,button) { border:1px solid ButtonText; }
+  .v-files-page .file-usage dt::before { display:none; }
+}

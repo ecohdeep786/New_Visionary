@@ -29,3 +29,9 @@ CSS handles 44px targets, wrapping, local focus ring including native summaries,
 ## Verification and limits
 
 Inspected current stylesheet consumers and Guide/Home route source locations. Changes are additive; new selectors are not yet consumed until04 implementation. No existing selector changed, no public source modified, and no screenshot-equivalence or runtime accessibility claim. 04 supplies before/after captures;05/06 inspect motion/focus;07 performs width/language/state/public-regression checks. Stage adaptation and Part W remain separate tracked requirements.
+
+## Student and Teacher Home · 23 December 2026
+
+Use restraint throughout Visionary. Each element should help someone recognize the work, understand its state or take the next step. Keep the current title, context and primary action together. Use the same cover and progress language as the destination. Keep controls predictable across roles and let the original bot identify the question shortcut. Avoid decorative props, gradients added for emphasis alone and repeated status messages.
+
+The [current Home review](../../architecture/reviews/HOME_DESIGN_2026-12-23.md) records the behavior, screen sizes, evidence and limits for this pass.

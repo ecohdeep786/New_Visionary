@@ -1,0 +1,12 @@
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+index 329c6bf74..05707e8d5 100644
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -3242,6 +3242,7 @@ model WorkspaceItemShare {
+   recipientEmail String             @map("recipient_email")
+   capability     String
+   linkId         String?            @map("link_id") @db.Uuid
++  expiresAt      DateTime?          @map("expires_at") @db.Timestamptz(3)
+   createdBy      String             @map("created_by")
+   createdAt      DateTime           @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+   revokedAt      DateTime?          @map("revoked_at") @db.Timestamptz(6)

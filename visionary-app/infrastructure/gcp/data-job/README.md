@@ -6,21 +6,38 @@ an independent minimal lock, generates the Prisma client and includes only the
 canonical domain migration. It does not copy legacy migrations/seeds or Firebase
 credentials. CI builds the image, checks offline admission, and executes the
 compiled entrypoint against disposable PostgreSQL over an isolated Unix socket.
-The image test performs staging apply/verify/replay and production-mode
-apply/verify using the real pinned staging receipt, then checks rollback denial.
-It does not prove hosted Cloud SQL acceptance.
+The image test upgrades a disposable staging schema from migration 30 and
+the older release schema from migration 9. The fixtures contain memberships,
+accepted invitations, command receipts and audit history. The staging fixture
+also has saved workspace selection, Guide and Build drafts. The test compares
+the records and prior migration receipts after apply, replay and denied rollback.
+Production-mode verification uses the exact pinned staging receipt from that
+rehearsal. Hosted Cloud SQL still requires its own verification and release approval.
+
+The shared private staging schema also has an established Prisma ledger. Its
+observed baseline is recorded in the [product upgrade evidence](../../../docs/architecture/reviews/VISIONARY_LIVE_PRODUCT_PLAN.md#upgrade-from-the-hosted-prisma-history).
+Use the curriculum job's explicit `migrate` command for that established
+Prisma history. It checks the existing entries against the packaged SQL before
+running Prisma deploy and verifies the completed ledger afterwards. The
+curriculum publisher uses its own command and reviewed source bundle.
 The trusted main workflow publishes its immutable digest in
 `published-data-job.json`; it does not deploy or execute a database job.
 
 `migration-command` accepts `plan`, `apply`, `verify` and `rollback`. Explicit
 configuration selects synthetic, staging or production. Synthetic test URLs retain
 their loopback/database/query guards, and a production process cannot select that
-mode. Hosted mode requires the exact `visionary-research:asia-south1:<instance>`
+mode. Production requires the exact `visionary-research:asia-south1:<instance>`
 Cloud Run Cloud SQL socket, matching database/schema, distinct authenticated SQL
 roles and bounded pools (maximum three connections per identity). Direct public
 database endpoints and URL session/options overrides are rejected. The Cloud SQL
 connector IAM identity and the SQL login roles are separate layers of authority.
 IAM-style role names are supported; actual SQL role and grant checks still apply.
+
+The isolated development project uses `visionary-product-dev-174851:asia-south1:visionary-staging-sql`
+and database `visionary_data_staging_app`. Set the workspace environment ID to the development project ID.
+The migration plan selects Direct VPC egress on the development subnet. A pinned Cloud SQL Auth Proxy sidecar
+connects over private IP and shares a Unix socket with the job. Only the migration container receives the SQL secrets.
+The migration exits the proxy after the ledger check on success or failure. Development receipts cannot authorize production.
 
 The command reads `DATA_MIGRATION_DATABASE_URL` and `DATA_RUNTIME_DATABASE_URL`
 from separately versioned secrets in the job. The product service must receive

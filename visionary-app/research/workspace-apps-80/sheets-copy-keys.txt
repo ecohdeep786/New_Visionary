@@ -1,0 +1,299 @@
+{index} of {count}
+1 px
+2 px
+3 px
+A named range with this name already exists.
+A to Z
+A workbook can have up to 50 named ranges.
+A workbook name is required.
+A workbook needs at least one sheet.
+A workbook needs at least one visible sheet.
+A worksheet with this name already exists.
+Add a note
+Add a range
+Add another rule
+Add at least one list option.
+Add rule
+Add sheet
+Add shortcut here
+Add shortcut to
+All borders
+All sheets
+All Sheets
+Allow blank cells
+Apply
+Apply to range
+Bar colour
+Blue to white to red
+Border colour
+Border style
+Border width
+Borders
+Borders updated.
+Bottom border
+Calendar
+Cancel
+Cells are already merged.
+Cells merged.
+Cells unmerged.
+Chart updated.
+Checkboxes added.
+Checked value
+Choose a border style.
+Choose a column inside the range.
+Choose a different date.
+Choose a folder
+Choose a PNG, JPEG or WebP image.
+Choose a supported chart type.
+Choose a supported condition.
+Choose a value
+Choose an Excel (.xlsx), OpenDocument (.ods), CSV, TSV or text file.
+Choose an Excel or OpenDocument file up to 10 MB.
+Clear borders
+Clear search
+Close
+Colour scale
+Column deleted.
+Condition
+Conditional format rules
+Conditional formatting rule added.
+Conditional formatting rules
+Confirm access changes
+Could not add image.
+Could not complete this action. Try again.
+Could not load conversations.
+Could not move this workbook to the bin.
+Could not send to Chat.
+Count
+Create a filter
+Criteria
+CSV text copy (up to 20 KB)
+Current sheet
+Custom
+Custom border colour
+Custom color
+Custom number format
+Custom validation message
+Data bar
+Data validation
+Data validation rule added.
+Data validation rules
+Date time
+Decrease decimal places
+Decrease font size
+Delete named range
+Done
+Edit chart
+Edit chart: {title}
+Edit named range
+Edit note
+Ends with
+Enter a date after the allowed date.
+Enter a date before the allowed date.
+Enter a date on or after the allowed date.
+Enter a date on or before the allowed date.
+Enter a date outside the allowed range.
+Enter a date within the allowed range.
+Enter a number format pattern.
+Enter a number outside the allowed range.
+Enter a valid cell range or named range.
+Enter a valid cell range such as A1:B5.
+Enter a valid date.
+Enter a valid http, https or mailto link.
+Enter a value for this condition.
+Enter numbers for this condition.
+Enter text that ends with the required words.
+Enter text that starts with the required words.
+Enter the allowed date.
+Excel (.xlsx), OpenDocument (.ods), CSV, TSV or text. The original stays on your device.
+Fill colour
+Filter
+Filter applied to column {column}.
+Filter by condition
+Filter by values
+Filter column {column}
+Filter condition
+Filter value
+Find
+Find values in a range or return a cell by row, column or position.
+Font
+Format as currency
+Format as per cent
+Format pattern
+Format rules
+Formatting cleared.
+Formulas
+Function list
+Green to red
+Header row
+Hidden
+Horizontal align
+Image added.
+Imported spreadsheet
+Increase decimal places
+Increase font size
+Inner borders
+Insert chart
+Insert comment
+Insert link
+Insert note
+Is not between
+Join, split, measure, format, clean, change case, search, replace or match regular expressions.
+Keyboard shortcuts
+Landscape
+Left border
+Link removed.
+Link saved.
+Link suggestions
+Linked to form
+List options
+Match case
+Match entire cell
+Max
+Maximum
+Maximum colour
+Menu results
+Menus
+Merge and align
+Merge cells
+Merge horizontally
+Merge type
+Merge vertically
+Microsoft Excel (.xlsx)
+Midpoint colour
+Min
+Minimum
+Minimum colour
+More formats
+More functions
+Move here
+Move to
+Move to bin
+Name
+Name box
+Named range created.
+Named range deleted.
+Named range updated.
+Named ranges
+Next match
+No conversations found.
+No matches
+No matching folders.
+No named ranges yet.
+No shortcuts found.
+No values to filter.
+Note removed.
+Note saved.
+Number format applied.
+OK
+One option per line
+Open form
+Open form: {title}
+Open linked form
+OpenDocument (.ods)
+Optional help text shown on invalid entries
+Order
+Outer borders
+Paint format
+Paste special
+Preview
+Previous match
+Print
+Print preview
+Quarterly sales
+Range
+Range sorted by column {column}.
+Red to green
+Regular expression
+Remove
+Remove conditional formatting rule
+Remove data validation rule
+Remove image
+Remove link
+Rename
+Rename failed
+Rename sheet
+Replace
+Replace only edits stored values and formulas, not calculated results.
+Reset
+Resize column {column}
+Resize row {row}
+Right border
+Root folder
+Rotate down
+Rotate down (vertical)
+Rotate up
+Rotate up (vertical)
+Row deleted.
+Rule type
+Save
+Scientific
+Scroll sheet tabs left
+Scroll sheet tabs right
+Search conversations
+Search Files, Docs, Calendar and Tasks
+Search folders
+Search in
+Search options
+Search shortcuts
+Search the menus
+Search workspace items
+Searching…
+Select a cell or range.
+Select a range with at least two rows to sort.
+Selection only
+Shared folder
+Sharing permissions will change
+Sharing permissions would change. Review this move in Files before continuing.
+Sheet options
+Sheets
+Shortcut added to Drive.
+Show
+Show gridlines
+Show legend
+Show named ranges
+Single colour
+Sort
+Sort by column
+Sort range
+Sort the rows in a cell range by one column.
+Spreadsheet menus
+Stack vertically
+Starts with
+Strikethrough
+Sum
+Tasks
+Text colour
+Text rotation
+Text style
+Text to find
+Text wrapping
+This item is no longer available.
+This move changes who can open this workbook. Review the confirmed access change to continue.
+This rule is unavailable on the current server.
+This sheet is at the column limit.
+This sheet is at the row limit.
+This validation rule is unavailable on the current server.
+This validation type is unavailable on the current server.
+This workbook is not linked to a form.
+Today, the current date and time, calendar dates, weekdays, workdays, month boundaries and day differences.
+Tool finder (formerly Search the menus)
+Top border
+Totals, averages, counts, products, median, rounding, powers, roots, variance, ranking, percentiles, trigonometry, subtotals and conditional aggregates.
+Try again
+Unchecked value
+Unhide {sheet}
+Unmerge
+Use letters, numbers and underscores for the name. Do not use a cell reference or function name.
+Use selection
+Use spreadsheet number and date pattern tokens such as #,##0.00, 0.00%, yyyy-mm-dd or hh:mm.
+Value
+Version history
+Vertical align
+White to green
+Workbook moved.
+Workbook name
+Workbook renamed.
+Worksheet renamed.
+Workspace Files storage is not connected yet. This action is unavailable until file storage is enabled.
+Z to A
