@@ -68,7 +68,7 @@ function ClassRosterPeek({ row, scope, client }) {
   const enabled = Boolean(scope.personId && scope.workspaceId && row.learners > 0 && !denied(row.error));
   const roster = useQuery({
     ...rosterPreviewQuery(scope, row.classId, client),
-    enabled,
+    enabled: query => enabled && !(query.state.error?.retryAt > Date.now()),
     retry: false,
     retryOnMount: false,
     gcTime: 0,

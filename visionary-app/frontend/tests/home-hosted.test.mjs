@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { StaticRouter } from 'react-router-dom';
 import { screenServer } from './helpers/reactScreen.mjs';
 
@@ -267,6 +267,33 @@ test('Teacher Home drops private roster previews on lost access until a new rost
     else assert.equal(cache.getQueryData(sibling).items[0].name, 'Old Learner');
     cache.setQueryData(roster, preview('Current Learner'));
     assert.ok(draw().includes('Current Learner'));
+    if (key === roster) return;
+
+    // A denied parent clears the roster. An immediate remount must still
+    // respect a retry delay on a first roster read with no cached response.
+    cache.removeQueries({ queryKey: roster });
+    draw();
+    const options = cache.getQueryCache().find({ queryKey: roster }).options;
+    const limited = Object.assign(Error('Wait'), { status: 429, retryAt: Date.now() + 60_000 });
+    let calls = 0;
+    const request = { ...options, queryFn: async () => { calls++; throw limited; } };
+    const first = new QueryObserver(cache, request);
+    const stop = first.subscribe(() => {});
+    await assert.rejects(cache.fetchQuery(request), { status: 429 });
+    await read(key, 403);
+    stop();
+    showClass();
+    draw();
+    const remount = () => new QueryObserver(cache, {
+      ...cache.getQueryCache().find({ queryKey: roster }).options, queryFn: request.queryFn,
+    }).subscribe(() => {});
+    const close = remount();
+    assert.equal(calls, 1, 'roster remounted before the server retry deadline');
+    close();
+    limited.retryAt = Date.now() - 1;
+    const afterDelay = remount();
+    assert.equal(calls, 2, 'a fresh read is allowed once the deadline passes');
+    afterDelay();
   });
 });
 
