@@ -57,6 +57,66 @@ function entry(overrides = {}) {
 
 // ---------------------------------------------------------------------------
 
+test('unknown fields, nested raw material and generated verdicts are not eligible', async () => {
+  const { svc, store } = await makeService();
+  for (const fields of [{ privateExtra: 'private' }, { response: { verdict: 'ok', rawQuery: 'private' } },
+    { response: { verdict: { rawQuery: 'private' } } }, { reviewedRef: '  ' }, { response: { verdict: 'generated' } }]) {
+    await assert.rejects(svc.collect({ operator: OPERATOR, entry: entry(fields) }));
+  }
+  await assert.rejects(svc.collect({ operator: { ...OPERATOR, operatorId: '' }, entry: entry() }));
+  assert.deepEqual(await store.entriesFor('purp_1'), []);
+});
+
+test('only the verdict crosses the store boundary and returned mutations cannot rewrite it', async () => {
+  const { svc, store } = await makeService();
+  const input = entry();
+  const collected = await svc.collect({ operator: OPERATOR, entry: input });
+  input.response.verdict = 'changed';
+  collected.response.verdict = 'changed';
+  const exported = await svc.exportDataset(OPERATOR, 'purp_1');
+  assert.deepEqual(exported[0].response, { verdict: 'correct' });
+  exported[0].response.verdict = 'changed';
+  assert.deepEqual((await store.entriesFor('purp_1'))[0].response, { verdict: 'correct' });
+});
+
+test('withdrawal during a write and narrowed scope during an export both refuse', async () => {
+  const { store, svc } = await makeService();
+  const purpose = await store.purpose('purp_1');
+  const save = store.saveEntry.bind(store);
+  store.saveEntry = async (...args) => { await store.savePurpose({ ...purpose, status: 'revoked' }); return save(...args); };
+  await assert.rejects(svc.collect({ operator: OPERATOR, entry: entry() }));
+  assert.deepEqual(await store.entriesFor('purp_1'), []);
+  await store.savePurpose(purpose);
+  store.saveEntry = save;
+  await svc.collect({ operator: OPERATOR, entry: entry() });
+  const read = store.entriesFor.bind(store);
+  store.entriesFor = async id => {
+    const entries = await read(id);
+    await store.savePurpose({ ...purpose, scopeFilters: { locale: 'hi' } });
+    return entries;
+  };
+  await assert.rejects(svc.exportDataset(OPERATOR, 'purp_1'), { code: 'beyond_approved_scope' });
+  await assert.rejects(svc.exportDataset(OPERATOR, 'purp_1'), { code: 'beyond_approved_scope' });
+});
+
+test('snapshot input before lookup and reject foreign or unscoped stored data', async () => {
+  const { svc, store } = await makeService();
+  const candidate = entry();
+  const saving = svc.collect({ operator: OPERATOR, entry: candidate });
+  candidate.purposeId = 'other';
+  candidate.response.verdict = 'incorrect';
+  const row = await saving;
+  assert.equal(row.purposeId, 'purp_1');
+  assert.equal(row.response.verdict, 'correct');
+  for (const fields of [{ purposeId: 'other' }, { collectedAt: 'private text' },
+    { response: { verdict: 'correct', context: 'private text' } }, { rawQuery: 'private' }]) {
+    store.entriesFor = async () => [{ ...row, ...fields }];
+    await assert.rejects(svc.exportDataset(OPERATOR, 'purp_1'));
+  }
+  await store.savePurpose({ ...await store.purpose('purp_1'), scopeFilters: {} });
+  await assert.rejects(svc.collect({ operator: OPERATOR, entry: entry() }), { code: 'beyond_approved_scope' });
+});
+
 test('the legacy raw-text quality export path is PERMANENTLY disconnected — any requester, any filters', async () => {
   const { svc } = await makeService();
   await assert.rejects(

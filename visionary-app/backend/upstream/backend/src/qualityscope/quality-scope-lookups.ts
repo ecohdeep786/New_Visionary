@@ -2,11 +2,25 @@
 // store (approved purposes, collected entries) implements this at integration;
 // the in-memory implementation is contract-true and fails closed.
 import type { ApprovedPurpose, QualityEntry } from './quality-scope-types';
+import { QualityScopeError } from './quality-scope-types';
+
+/** A persistent store must check the same approval inside its write transaction. */
+export function assertCurrentPurpose(current: ApprovedPurpose | undefined, expected: ApprovedPurpose): void {
+  if (current?.status !== 'active' || expected?.status !== 'active' ||
+      current.purposeId !== expected.purposeId || current.purposeStatement !== expected.purposeStatement) {
+    throw new QualityScopeError('purpose_not_active');
+  }
+  const filters = current.scopeFilters;
+  if (!filters || !expected.scopeFilters || Object.keys(filters).length !== Object.keys(expected.scopeFilters).length ||
+      Object.entries(filters).some(([key, value]) => expected.scopeFilters[key] !== value)) {
+    throw new QualityScopeError('beyond_approved_scope');
+  }
+}
 
 export interface QualityScopeStore {
   savePurpose(purpose: ApprovedPurpose): Promise<void>;
   purpose(purposeId: string): Promise<ApprovedPurpose | undefined>;
-  saveEntry(entry: QualityEntry): Promise<void>;
+  saveEntry(entry: QualityEntry, expected: ApprovedPurpose): Promise<void>;
   entriesFor(purposeId: string): Promise<QualityEntry[]>;
 }
 
@@ -24,11 +38,13 @@ export class InMemoryQualityScopeStore implements QualityScopeStore {
     return found ? { ...found, scopeFilters: { ...found.scopeFilters } } : undefined;
   }
 
-  async saveEntry(entry: QualityEntry): Promise<void> {
-    this.entries = [...this.entries, { ...entry }];
+  async saveEntry(entry: QualityEntry, expected: ApprovedPurpose): Promise<void> {
+    const copy = structuredClone(entry);
+    assertCurrentPurpose(this.purposes.get(copy.purposeId), expected);
+    this.entries.push(copy);
   }
 
   async entriesFor(purposeId: string): Promise<QualityEntry[]> {
-    return this.entries.filter((e) => e.purposeId === purposeId).map((e) => ({ ...e }));
+    return structuredClone(this.entries.filter((e) => e.purposeId === purposeId));
   }
 }
