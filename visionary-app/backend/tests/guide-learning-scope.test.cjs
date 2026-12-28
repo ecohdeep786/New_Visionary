@@ -35,27 +35,40 @@ for (const contextKind of ['lesson', 'curriculum']) {
   const row = { ...context, contextKind, id: 'job', conversationId: 'conversation',
     conversationSource: context.sourceRevision, audioDigest: 'audio', adapterVersion: '1', attempt: 1 };
   test(contextKind + ' requires current ownership and a complete saved context', async () => {
-    const { tx } = fixture(row, { allowed: true, owner: true });
+    const { tx } = fixture(row, { allowed: true, owner: true, personal: true });
     assert.equal(await guideWorkerScope(tx, row, false), true);
     for (const field of ['contextId', 'sourceRevision']) {
       assert.equal(await guideWorkerScope(tx, { ...row, [field]: null }, false), false);
     }
-    const denied = fixture(row, { allowed: false, owner: true });
+    const denied = fixture(row, { allowed: false, owner: true, personal: true });
     assert.equal(await guideWorkerScope(denied.tx, row, false), false);
   });
 
   for (const phase of ['claim', 'finish']) {
-    test(contextKind + ' ownership lost before ' + phase + ' cancels Ask and discards the voice clip', async () => {
-      const { db, writes } = fixture(row, { allowed: true, owner: false });
-      const ask = new AskRunWorker(db, target, {}, false);
-      const clip = new GuideClipWorker(db, target, {}, false);
+    for (const [reason, scope] of [
+      ['ownership lost', { owner: false, personal: true }],
+      ['shared workspace', { owner: true, personal: false }],
+      ['unconfirmed workspace type', { owner: true }],
+    ]) test(contextKind + ' ' + reason + ' before ' + phase + ' cancels Ask and discards the voice clip', async () => {
+      const access = { allowed: true, owner: true, personal: true };
+      const text = fixture(queued({ ...askInput, context: { kind: contextKind, id: 'session', title: 'Study' },
+        sourceRevision: 'release' }), access);
+      const voice = fixture({ ...queuedClip(), contextKind }, access);
+      const ask = new AskRunWorker(text.db, target, {}, false);
+      const clip = new GuideClipWorker(voice.db, target, {}, false);
+      const question = phase === 'finish' && await ask.claim('1');
+      const recording = phase === 'finish' && await clip.claim('1');
+      text.writes.length = voice.writes.length = 0;
+      Object.assign(access, { personal: undefined }, scope);
       if (phase === 'claim') {
         assert.equal(await ask.claim('1'), null);
         assert.equal(await clip.claim('1'), null);
       } else {
-        assert.equal(await ask.finish({ id: row.id, token: 'lease' }, null), false);
-        await clip.finish({ clip: row, token: 'lease' }, null);
+        assert.ok(question && recording);
+        assert.equal(await ask.finish(question, { outcome: 'answered', answer: 'Private', sources: [], cards: [] }), false);
+        await clip.finish(recording, 'Private transcript');
       }
+      const writes = text.writes.concat(voice.writes);
       assert.equal(writes.find(w => w.sql.includes('UPDATE guide_runs'))?.values[0], 'cancelled');
       assert.equal(writes.find(w => w.sql.includes('UPDATE guide_transcriptions'))?.values[0], 'discarded');
       assert.ok(!writes.some(w => /guide_turns|guide_drafts/.test(w.sql)));
@@ -76,7 +89,7 @@ test('voice jobs accept a language tag but reject a coerced locale before dispat
   for (const locale of ['en', 'hi-IN', 'bn', ['en'], { language: 'hi' }, null, '', 'bad tag']) {
     const row = queuedClip();
     row.profile.locale = locale;
-    const { db, writes } = fixture(row, { allowed: true, owner: true });
+    const { db, writes } = fixture(row, { allowed: true, owner: true, personal: true });
     const worker = new GuideClipWorker(db, target, {}, false);
     const claim = await worker.claim('1');
     if (['en', 'hi-IN', 'bn'].includes(locale)) assert.equal(claim.context.locale, locale);
@@ -103,7 +116,7 @@ for (const [change, update] of [
   for (const result of ['Example transcript', null]) test('voice clip checks ' + change +
       ' before ' + (result ? 'delivery' : 'retry'), async () => {
     const row = queuedClip();
-    const { db, writes } = fixture(row, { allowed: true, owner: true });
+    const { db, writes } = fixture(row, { allowed: true, owner: true, personal: true });
     const worker = new GuideClipWorker(db, target, {}, false);
     const claim = await worker.claim('1');
     assert.ok(claim);
@@ -140,7 +153,7 @@ for (const kind of ['lesson','curriculum']) {
     test(kind + ' completion verifies ' + change + ' before either delivery or retry', async () => {
       for (const answered of [true, false]) {
         const row = queued({ ...askInput, context: { kind, id: 'session', title: 'Study' }, sourceRevision: 'release' });
-        const { db, writes } = fixture(row, { allowed: true, owner: true });
+        const { db, writes } = fixture(row, { allowed: true, owner: true, personal: true });
         const worker = new AskRunWorker(db, target, {}, false);
         const claim = await worker.claim('1');
         assert.ok(claim);
