@@ -30,6 +30,7 @@ import json
 import math
 from copy import deepcopy
 from datetime import datetime, timezone
+from threading import Lock
 from typing import Any
 
 BENCH_CONTRACT = "vmm-benchmark.v1"
@@ -100,6 +101,7 @@ class BenchmarkRegistry:
         self._cases: dict[str, dict[str, Any]] = {}
         self._seal: dict[str, Any] | None = None
         self._evaluations: list[dict[str, Any]] = []
+        self._commit_lock = Lock()
 
     # ---- custodian: preregistration ---------------------------------------
 
@@ -193,15 +195,18 @@ class BenchmarkRegistry:
                 raise BenchmarkError("Expected answers must never enter the registry")
             clean.append({
                 "caseId": case_id,
-                "slice": {k: slice_meta[k] for k in sorted(slice_meta)},
+                "slice": deepcopy({k: slice_meta[k] for k in sorted(slice_meta)}),
                 "contentDigest": digest.lower(),
                 "graderRef": _text(case["graderRef"], "grader ref", 120),
             })
         if len({c["caseId"] for c in clean}) != len(clean):
             raise BenchmarkError("Duplicate hidden case ids")
         seal_digest = _digest({"benchmarkId": self.benchmark_id, "cases": sorted(clean, key=lambda c: c["caseId"])})
-        self._cases = {c["caseId"]: c for c in clean}
-        self._seal = {"benchmarkId": self.benchmark_id, "sealDigest": seal_digest, "caseCount": len(clean), "sealedAt": _now()}
+        with self._commit_lock:
+            if self._seal is not None:
+                raise BenchmarkError("Hidden set already sealed")
+            self._cases = {c["caseId"]: c for c in clean}
+            self._seal = {"benchmarkId": self.benchmark_id, "sealDigest": seal_digest, "caseCount": len(clean), "sealedAt": _now()}
         return deepcopy(self._seal)
 
     def cases(self) -> list[dict[str, Any]]:
@@ -222,12 +227,17 @@ class BenchmarkRegistry:
         _text(candidate_id, "candidate id", 80)
         if not results:
             raise BenchmarkError("Empty evaluation results")
-        accepted = 0
+        results = deepcopy(results)
+        case_ids: set[str] = set()
         for result in results:
             if type(result) is not dict or set(result) != {"caseId", "score", "confidence", "abstained", "latencyMs", "costUsd"}:
                 raise BenchmarkError("Result fields must be caseId/score/confidence/abstained/latencyMs/costUsd")
-            if result["caseId"] not in self._cases:
+            case_id = _text(result["caseId"], "case id", 80)
+            if case_id not in self._cases:
                 raise BenchmarkError(f"Unknown hidden case: {result['caseId']}")
+            if case_id in case_ids:
+                raise BenchmarkError("Duplicate case in evaluation")
+            case_ids.add(case_id)
             for name, value in [("score", result["score"]), ("confidence", result["confidence"])]:
                 if type(value) not in (int, float) or not 0.0 <= value <= 1.0:
                     raise BenchmarkError(f"Invalid {name}")
@@ -239,17 +249,21 @@ class BenchmarkRegistry:
                 raise BenchmarkError("Invalid latencyMs")
             if type(result["costUsd"]) not in (int, float) or result["costUsd"] < 0:
                 raise BenchmarkError("Invalid costUsd")
-            accepted += 1
         entry = {
             "candidateId": candidate_id,
             "runner": _text(runner.get("uid"), "runner uid", 80),
             "thresholdsDigest": self._thresholds_digest,
             "sealDigest": self._seal["sealDigest"],
-            "results": deepcopy(results),
+            "results": results,
             "recordedAt": _now(),
         }
-        self._evaluations.append(entry)
-        return {"accepted": accepted, "candidateId": candidate_id}
+        # Separate batches may extend a candidate's evidence, never replace a score.
+        with self._commit_lock:
+            if any(row["caseId"] in case_ids for prior in self._evaluations
+                   if prior["candidateId"] == candidate_id for row in prior["results"]):
+                raise BenchmarkError("Evaluation already recorded for this candidate and case")
+            self._evaluations.append(entry)
+        return {"accepted": len(case_ids), "candidateId": candidate_id}
 
     # ---- custodian: grading ------------------------------------------------
 

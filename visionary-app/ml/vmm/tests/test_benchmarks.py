@@ -91,6 +91,29 @@ class PreregistrationContracts(unittest.TestCase):
 
 
 class HiddenSetContracts(unittest.TestCase):
+    def test_resealing_cannot_replace_cases_before_or_after_evaluation(self):
+        for evaluated in (False, True):
+            with self.subTest(evaluated=evaluated):
+                registry, cases = seeded_registry()
+                original = registry.seal()
+                if evaluated:
+                    registry.record_evaluation(RUNNER, "candidate", [result("c1"), result("c2")])
+                for replacement in (cases, [case("new")]):
+                    with self.assertRaises(BenchmarkError):
+                        registry.seal_hidden_set(CUSTODIAN, replacement)
+                self.assertEqual(registry.seal(), original)
+                self.assertEqual(registry.cases(), cases)
+                if evaluated:
+                    self.assertEqual(registry.grade(CUSTODIAN, "candidate")["overall"]["cases"], 2)
+
+    def test_seal_owns_its_nested_slice_metadata(self):
+        registry = BenchmarkRegistry("nested")
+        registry.preregister(CUSTODIAN, **THRESHOLDS)
+        original = case("c1", transfer={"locales": ["en"]})
+        registry.seal_hidden_set(CUSTODIAN, [original])
+        original["slice"]["transfer"]["locales"].append("other")
+        self.assertEqual(registry.cases()[0]["slice"]["transfer"]["locales"], ["en"])
+
     def test_hidden_cases_hold_no_expected_answers_and_seal_is_deterministic(self):
         registry, cases = seeded_registry()
         for record in registry.cases():
@@ -115,6 +138,27 @@ class HiddenSetContracts(unittest.TestCase):
 
 
 class EvaluationAndGradingContracts(unittest.TestCase):
+    def test_duplicate_cases_refuse_the_whole_batch_without_consuming_first_results(self):
+        registry, _ = seeded_registry()
+        with self.assertRaises(BenchmarkError):
+            registry.record_evaluation(RUNNER, "a", [result("c1"), result("c2"), result("c1")])
+        with self.assertRaises(BenchmarkError):
+            registry.grade(CUSTODIAN, "a")
+        self.assertEqual(registry.record_evaluation(RUNNER, "a", [result("c1")])["accepted"], 1)
+
+    def test_repeat_evidence_cannot_overwrite_a_score_or_consume_new_cases(self):
+        registry, _ = seeded_registry()
+        registry.record_evaluation(RUNNER, "a", [result("c1", score=0.0)])
+        for score in (0.0, 1.0):
+            with self.subTest(score=score), self.assertRaises(BenchmarkError):
+                registry.record_evaluation({**RUNNER, "uid": "other"}, "a", [result("c2"), result("c1", score=score)])
+        original = registry.grade(CUSTODIAN, "a")["overall"]
+        self.assertEqual((original["cases"], original["meanScore"]), (1, 0.0))
+        registry.record_evaluation(RUNNER, "a", [result("c2", score=1.0)])
+        self.assertEqual(registry.grade(CUSTODIAN, "a")["overall"]["meanScore"], 0.5)
+        registry.record_evaluation(RUNNER, "b", [result("c1"), result("c2")])
+        self.assertEqual(registry.grade(CUSTODIAN, "b")["overall"]["cases"], 2)
+
     def test_record_evaluation_refuses_unknown_cases_and_threshold_mismatch(self):
         registry, cases = seeded_registry()
         with self.assertRaises(BenchmarkError):
@@ -175,7 +219,9 @@ class EvaluationAndGradingContracts(unittest.TestCase):
         verdict = registry.grade(CUSTODIAN, "cand")
         # All four cases land in one slice with n=4 >= 2; the single-slice dataset passes.
         self.assertTrue(verdict["engineeringBenchmarkSuccess"])
-        # A second slice with a single case would fail min-cases.
+        # A separate sealed set with one thin slice fails min-cases.
+        registry = BenchmarkRegistry("b4")
+        registry.preregister(CUSTODIAN, **THRESHOLDS)
         registry.seal_hidden_set(CUSTODIAN, [case("c1"), case("c2"), case("c5", role="teacher")])
         registry.record_evaluation(RUNNER, "cand-thin", [result("c1"), result("c2"), result("c5")])
         thin = registry.grade(CUSTODIAN, "cand-thin")
