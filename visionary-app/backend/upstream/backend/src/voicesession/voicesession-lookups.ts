@@ -3,8 +3,14 @@
 // safe-action allowlist, bounded session state, and the privacy policy.
 // The in-memory implementation is contract-true and fails closed.
 import type { VoiceOwner, VoiceTurn, VoiceSession, MicConsent, MicState, SafeActionName } from './voicesession-types';
+import { VoiceSessionError } from './voicesession-types';
+
+function ownerKey(owner: VoiceOwner): string {
+  return JSON.stringify([owner.uid, owner.workspaceId]);
+}
 
 export interface VoiceStore {
+  assertActive(session: VoiceSession): Promise<void>;
   consentFor(owner: VoiceOwner): Promise<MicConsent | undefined>;
   recordConsent(owner: VoiceOwner, consented: boolean, status: MicState): Promise<void>;
   /** True when the AI-18 qualification matrix has covered this locale/route. */
@@ -35,6 +41,7 @@ export class InMemoryVoiceStore implements VoiceStore {
   private interruptions: { ackId: string; sessionId: string; cancelledTurnSeq: number; acknowledgedAt: string }[] = [];
   private projectRevisions = new Map<string, number>();
   private revokedOwners = new Set<string>();
+  private retiredSessions = new Set<string>();
   private maxTurns = 10;
   private maxTokens = 2000;
   private maxConcurrent = 2;
@@ -49,17 +56,41 @@ export class InMemoryVoiceStore implements VoiceStore {
   }
 
   setRevoked(owner: VoiceOwner, revoked: boolean): void {
-    const k = `${owner.uid}|${owner.workspaceId}`;
-    if (revoked) this.revokedOwners.add(k);
+    const k = ownerKey(owner);
+    if (revoked) {
+      this.revokedOwners.add(k);
+      this.retire(owner);
+    }
     else this.revokedOwners.delete(k);
   }
 
+  private retire(owner: VoiceOwner): void {
+    for (const session of this.sessions.values()) {
+      if (ownerKey(session.owner) === ownerKey(owner)) this.retiredSessions.add(session.sessionId);
+    }
+  }
+
+  // Recheck in the same critical section as each write. Granting consent
+  // again allows a new session but cannot revive an earlier recording.
+  private check(session: VoiceSession): void {
+    const key = ownerKey(session.owner);
+    if (this.sessions.get(session.sessionId)?.closed) throw new VoiceSessionError('session_closed');
+    if (this.retiredSessions.has(session.sessionId) || this.revokedOwners.has(key) ||
+        this.consents.get(key)?.consented !== true) throw new VoiceSessionError('revoked');
+    if (!this.qualifiedLocales.has(session.locale)) throw new VoiceSessionError('locale_not_qualified');
+  }
+
+  async assertActive(session: VoiceSession): Promise<void> {
+    this.check(session);
+  }
+
   async consentFor(owner: VoiceOwner): Promise<MicConsent | undefined> {
-    return this.consents.get(`${owner.uid}|${owner.workspaceId}`);
+    return structuredClone(this.consents.get(ownerKey(owner)));
   }
 
   async recordConsent(owner: VoiceOwner, consented: boolean, status: MicState): Promise<void> {
-    this.consents.set(`${owner.uid}|${owner.workspaceId}`, { owner: { ...owner }, consented, status, recordedAt: new Date().toISOString() });
+    if (consented !== true) this.retire(owner);
+    this.consents.set(ownerKey(owner), { owner: { ...owner }, consented: consented === true, status, recordedAt: new Date().toISOString() });
   }
 
   async localeCovered(locale: string): Promise<boolean> {
@@ -83,10 +114,20 @@ export class InMemoryVoiceStore implements VoiceStore {
   }
 
   async openSessions(owner: VoiceOwner): Promise<number> {
-    return this.sessionList.filter((s) => s.owner.uid === owner.uid && s.owner.workspaceId === owner.workspaceId && !s.closed).length;
+    return this.activeCount(owner);
+  }
+
+  private activeCount(owner: VoiceOwner): number {
+    return this.sessionList.filter(s => ownerKey(s.owner) === ownerKey(owner) && !s.closed && !this.retiredSessions.has(s.sessionId)).length;
   }
 
   async saveSession(session: VoiceSession): Promise<void> {
+    if (!session.closed) {
+      this.check(session);
+      if (!this.sessions.has(session.sessionId) && this.activeCount(session.owner) >= this.maxConcurrent) {
+        throw new VoiceSessionError('concurrency_exceeded');
+      }
+    }
     this.sessions.set(session.sessionId, { ...session, owner: { ...session.owner } });
     this.sessionList = [...this.sessionList.filter((s) => s.sessionId !== session.sessionId), { ...session, owner: { ...session.owner } }];
   }
@@ -97,12 +138,22 @@ export class InMemoryVoiceStore implements VoiceStore {
   }
 
   async saveTurn(turn: VoiceTurn): Promise<void> {
+    const session = this.sessions.get(turn.sessionId);
+    if (!session || session.closed) throw new VoiceSessionError('session_closed');
     const list = this.turnsBySession.get(turn.sessionId) ?? [];
+    const previous = list.find(t => t.turnId === turn.turnId);
+    if (previous?.status === 'interrupted') throw new VoiceSessionError('stale_audio');
+    if (turn.status === 'interrupted') {
+      if (previous?.status !== 'transcribing') throw new VoiceSessionError('stale_audio');
+      turn = { ...previous, status: 'interrupted' };
+    } else {
+      this.check(session);
+    }
     this.turnsBySession.set(turn.sessionId, [...list.filter((t) => t.turnId !== turn.turnId), { ...turn }]);
   }
 
   async turns(sessionId: string): Promise<VoiceTurn[]> {
-    return (this.turnsBySession.get(sessionId) ?? []).sort((a, b) => a.seq - b.seq);
+    return (this.turnsBySession.get(sessionId) ?? []).map(t => ({ ...t })).sort((a, b) => a.seq - b.seq);
   }
 
   async recordInterruption(ack: { ackId: string; sessionId: string; cancelledTurnSeq: number; acknowledgedAt: string }): Promise<void> {
@@ -114,6 +165,6 @@ export class InMemoryVoiceStore implements VoiceStore {
   }
 
   async revoked(owner: VoiceOwner): Promise<boolean> {
-    return this.revokedOwners.has(`${owner.uid}|${owner.workspaceId}`);
+    return this.revokedOwners.has(ownerKey(owner));
   }
 }

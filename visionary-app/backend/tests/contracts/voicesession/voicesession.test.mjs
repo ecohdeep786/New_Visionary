@@ -85,6 +85,23 @@ test('INTERRUPTION is acknowledged and cancels the in-flight turn', async () => 
   const ack = await svc.interrupt(OWNER, session.sessionId, turn.turnId);
   assert.equal(ack.cancelledTurnSeq, turn.seq);
   assert.ok(ack.ackId.length > 0);
+  await expectCode(svc.appendAudio(OWNER, session.sessionId, turn.turnId, 1), 'stale_audio');
+  await expectCode(svc.finalizeTranscript(OWNER, session.sessionId, turn.turnId, 'late', false), 'stale_audio');
+});
+
+test('re-created controllers cannot reuse a closed or retired session', async () => {
+  const { store, svc } = await makeHarness();
+  await svc.recordConsent(OWNER, true);
+  const first = await svc.open(OWNER, 'hi-in');
+  await svc.recordConsent(OWNER, false);
+  await svc.recordConsent(OWNER, true);
+  const next = new VoiceSessionService(store);
+  const second = await next.open(OWNER, 'hi-in');
+  assert.notEqual(first.sessionId, second.sessionId);
+  await expectCode(next.beginTurn(OWNER, first.sessionId), 'revoked');
+  const results = await Promise.allSettled([svc.open(OWNER, 'hi-in'), next.open(OWNER, 'hi-in')]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+  assert.equal(await store.openSessions(OWNER), 2);
 });
 
 test('READBACK: uncertain numbers/units require confirmation before input', async () => {
@@ -140,6 +157,47 @@ test('REAUTHORIZE/REVOCATION + WRONG USER + PRIVACY: reconnect re-checks; raw au
   assert.equal(policy.alwaysOnRecording, false);
   assert.equal(policy.voiceCloning, false);
   assert.equal(policy.automaticRawAudioTraining, false);
+});
+
+test('mic withdrawal stops active turns, but stopping and closing remain available', async () => {
+  const { store, svc } = await makeHarness();
+  await svc.recordConsent(OWNER, true);
+  const { sessionId } = await svc.open(OWNER, 'hi-in');
+  const { turnId } = await svc.beginTurn(OWNER, sessionId);
+  await svc.recordConsent(OWNER, false);
+  await expectCode(svc.appendAudio(OWNER, sessionId, turnId, 1), 'revoked');
+  await expectCode(svc.finalizeTranscript(OWNER, sessionId, turnId, 'synthetic', false), 'revoked');
+  await expectCode(svc.safeAction(OWNER, sessionId, 'advance-question', false), 'revoked');
+  assert.equal((await store.turns(sessionId))[0].audioSeqId, 0);
+  await svc.interrupt(OWNER, sessionId, turnId);
+  await svc.recordConsent(OWNER, true);
+  await expectCode(svc.reconnect(OWNER, sessionId), 'revoked');
+  await svc.close(OWNER, sessionId);
+  assert.equal(await store.openSessions(OWNER), 0);
+});
+
+test('revoked users cannot open or add sessions and late transcript writes are refused', async () => {
+  const { store, svc } = await makeHarness();
+  await svc.recordConsent(OWNER, true);
+  const { sessionId } = await svc.open(OWNER, 'hi-in');
+  const { turnId } = await svc.beginTurn(OWNER, sessionId);
+  const save = store.saveTurn.bind(store);
+  store.saveTurn = async turn => { store.setRevoked(OWNER, true); return save(turn); };
+  await expectCode(svc.interimTranscript(OWNER, sessionId, turnId, 'synthetic'), 'revoked');
+  assert.equal((await store.turns(sessionId))[0].interimTranscript, '');
+  await expectCode(svc.beginTurn(OWNER, sessionId), 'revoked');
+  await expectCode(svc.open(OWNER, 'hi-in'), 'revoked');
+  await svc.close(OWNER, sessionId);
+});
+
+test('confirmation is action-specific and withdrawal during revision lookup prevents acceptance', async () => {
+  const { store, svc } = await makeHarness();
+  await svc.recordConsent(OWNER, true);
+  const { sessionId } = await svc.open(OWNER, 'hi-in');
+  const target = { kind: 'build-accept', projectId: 'prj_build_1', revisionNo: 3 };
+  await expectCode(svc.safeAction(OWNER, sessionId, 'share', true, target), 'action_requires_confirm');
+  store.currentRevision = async () => { await svc.recordConsent(OWNER, false); return 3; };
+  await expectCode(svc.safeAction(OWNER, sessionId, 'build-accept', true, target), 'revoked');
 });
 
 test('BOUNDS: max turns and token budget enforced', async () => {

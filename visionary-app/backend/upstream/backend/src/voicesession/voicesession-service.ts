@@ -30,8 +30,6 @@ import { VoiceSessionError } from './voicesession-types';
 import type { VoiceStore } from './voicesession-lookups';
 
 export class VoiceSessionService {
-  private sessionCounter = 0;
-  private turnCounter = 0;
   private readonly policy: PrivacyPolicy = {
     rawAudioRetained: false,
     alwaysOnRecording: false,
@@ -47,18 +45,20 @@ export class VoiceSessionService {
   }
 
   async recordConsent(owner: VoiceOwner, consented: boolean): Promise<void> {
-    await this.store.recordConsent(owner, consented, consented ? 'off' : 'off');
+    await this.store.recordConsent(owner, consented, 'off');
   }
 
   async open(owner: VoiceOwner, locale: string): Promise<VoiceSession> {
+    owner = { ...owner };
     const consent = await this.store.consentFor(owner);
     if (!consent || !consent.consented) throw new VoiceSessionError('mic_consent_missing');
+    if (await this.store.revoked(owner)) throw new VoiceSessionError('revoked');
     if (!(await this.store.localeCovered(locale))) throw new VoiceSessionError('locale_not_qualified');
     const open = await this.store.openSessions(owner);
     if (open >= (await this.store.maxConcurrentSessions())) throw new VoiceSessionError('concurrency_exceeded');
 
     const session: VoiceSession = {
-      sessionId: `vs_${++this.sessionCounter}`,
+      sessionId: `vs_${crypto.randomUUID()}`,
       owner: { ...owner },
       locale,
       coveredLocale: true,
@@ -76,7 +76,7 @@ export class VoiceSessionService {
     const maxTurns = await this.store.maxTurnsPerSession();
     if (session.turns >= maxTurns) throw new VoiceSessionError('max_turns_exceeded');
     const turn: VoiceTurn = {
-      turnId: `vt_${++this.turnCounter}`,
+      turnId: `vt_${crypto.randomUUID()}`,
       sessionId,
       seq: session.turns + 1,
       interimTranscript: '',
@@ -135,7 +135,11 @@ export class VoiceSessionService {
 
   /** Interruption/stop/cancel: acknowledged, cancels the in-flight turn. */
   async interrupt(owner: VoiceOwner, sessionId: string, turnId: string): Promise<InterruptionAck> {
-    const turn = await this.requireOwnedTurn(owner, sessionId, turnId);
+    // Stopping must stay available after microphone withdrawal.
+    const session = await this.requireOwned(owner, sessionId);
+    if (session.closed) throw new VoiceSessionError('session_closed');
+    const turn = (await this.store.turns(sessionId)).find(t => t.turnId === turnId);
+    if (!turn) throw new VoiceSessionError('unknown_turn');
     if (turn.status === 'transcribing') {
       await this.store.saveTurn({ ...turn, status: 'interrupted' });
     }
@@ -149,26 +153,24 @@ export class VoiceSessionService {
    * require an explicit confirm bound to the EXACT project revision.
    */
   async safeAction(owner: VoiceOwner, sessionId: string, action: SafeActionName, confirmed: boolean, target?: ActionTarget): Promise<{ outcome: 'allowed' }> {
+    target = target && { ...target };
     const session = await this.requireOpen(owner, sessionId);
     const allowed = await this.store.allowedActions();
     if (!allowed.has(action)) throw new VoiceSessionError('action_not_allowed');
     const consequential = action === 'build-accept' || action === 'share' || action === 'export';
     if (consequential) {
-      if (!confirmed) throw new VoiceSessionError('action_requires_confirm');
-      if (!target || target.projectId === undefined || target.revisionNo === undefined) throw new VoiceSessionError('action_requires_confirm');
+      if (confirmed !== true || target?.kind !== action || !target.projectId?.trim() ||
+          !Number.isSafeInteger(target.revisionNo) || target.revisionNo < 1) throw new VoiceSessionError('action_requires_confirm');
       const current = await this.store.currentRevision(target.projectId);
       if (current !== target.revisionNo) throw new VoiceSessionError('revision_moved');
     }
-    void session;
+    await this.store.assertActive(session);
     return { outcome: 'allowed' };
   }
 
   /** Reauthorize on reconnect: consent still active + not revoked, else closed. */
   async reconnect(owner: VoiceOwner, sessionId: string): Promise<{ reauthorized: boolean }> {
     await this.requireOpen(owner, sessionId);
-    const consent = await this.store.consentFor(owner);
-    if (!consent || !consent.consented) throw new VoiceSessionError('revoked');
-    if (await this.store.revoked(owner)) throw new VoiceSessionError('revoked');
     return { reauthorized: true };
   }
 
@@ -182,10 +184,12 @@ export class VoiceSessionService {
   private async requireOpen(owner: VoiceOwner, sessionId: string): Promise<VoiceSession> {
     const session = await this.requireOwned(owner, sessionId);
     if (session.closed) throw new VoiceSessionError('session_closed');
+    await this.store.assertActive(session);
     return session;
   }
 
   private async requireOwned(owner: VoiceOwner, sessionId: string): Promise<VoiceSession> {
+    owner = { ...owner };
     const session = await this.store.bySessionId(sessionId);
     if (!session) throw new VoiceSessionError('not_owner');
     if (session.owner.uid !== owner.uid || session.owner.workspaceId !== owner.workspaceId) throw new VoiceSessionError('not_owner');
