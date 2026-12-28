@@ -67,6 +67,13 @@ class FrontierBuildWorkflow:
         return not any(f'"{k}"' in flat for k in ("brief", "explanation", "prompt", "text"))
 
     # -- generate / revise -------------------------------------------------------
+    @staticmethod
+    def _inputs(brief: str, files: list[str]) -> dict[str, Any]:
+        if type(files) is not list or not files or any(type(name) is not str or not name.strip() for name in files):
+            raise BuildWorkflowError("A revision needs named source files")
+        names = sorted(files)
+        return {"briefDigest": _digest(brief), "filesDigest": _digest(names), "files": names}
+
     def generate(self, owner: dict[str, Any], brief: str, files: list[str]) -> dict[str, Any]:
         uid = owner.get("uid")
         if type(uid) is not str or not uid:
@@ -75,9 +82,9 @@ class FrontierBuildWorkflow:
         if not routing["qualifiedProviders"]:
             raise BuildWorkflowError("No qualified provider for the build capability")
         provider = routing["qualifiedProviders"][0]
+        inputs = self._inputs(brief, files)
         self._counter += 1
         artifact_id = f"art_{self._counter}"
-        inputs = {"briefDigest": _digest(brief), "filesDigest": _digest(sorted(files)), "files": sorted(files)}
         revision = {
             "revision": 1,
             "parentRevision": None,
@@ -103,7 +110,7 @@ class FrontierBuildWorkflow:
     def revise(self, owner: dict[str, Any], artifact_id: str, brief: str, files: list[str]) -> dict[str, Any]:
         artifact = self._artifact_for(owner, artifact_id)
         parent = artifact["revisions"][-1]
-        inputs = {"briefDigest": _digest(brief), "filesDigest": _digest(sorted(files)), "files": sorted(files)}
+        inputs = self._inputs(brief, files)
         revision = {
             "revision": parent["revision"] + 1,
             "parentRevision": parent["revision"],
@@ -145,7 +152,8 @@ class FrontierBuildWorkflow:
             raise BuildWorkflowError("An explanation needs text and references")
         for ref in references:
             if (type(ref) is not dict or type(ref.get("revision")) is not int or
-                    ref["revision"] != revision or ref.get("file") not in rev["inputs"]["files"]):
+                    ref["revision"] != revision or type(ref.get("file")) is not str or
+                    not ref["file"].strip() or ref["file"] not in rev["inputs"]["files"]):
                 raise BuildWorkflowError("Explanation must reference the actual revision and its declared files")
         record = {"revision": revision, "references": deepcopy(references), "digest": _digest({"revision": revision, "explanation": explanation}), "at": _now()}
         rev["explanation"] = record

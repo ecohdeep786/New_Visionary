@@ -35,6 +35,19 @@ def qualified_build_registry() -> ProviderQualification:
 
 
 class BuildWorkflowTest(unittest.TestCase):
+    def test_file_declarations_and_explanation_references_require_real_names(self):
+        for invalid in ([None], [" "], [1], ["notes", None], [], "page.html"):
+            workflow = FrontierBuildWorkflow(qualified_build_registry())
+            with self.subTest(generate=invalid), self.assertRaises(BuildWorkflowError):
+                workflow.generate(OWNER, "b", invalid)
+            workflow = FrontierBuildWorkflow(qualified_build_registry())
+            workflow.generate(OWNER, "b", ["index.html"])
+            with self.subTest(revise=invalid), self.assertRaises(BuildWorkflowError):
+                workflow.revise(OWNER, "art_1", "changed", invalid)
+        for ref in ({"revision": 1}, {"revision": 1, "file": True}, {"revision": 1, "file": " "}):
+            with self.subTest(ref=ref), self.assertRaises(BuildWorkflowError):
+                workflow.record_explanation(OWNER, "art_1", 1, "ok", [ref])
+
     def test_only_an_explicit_verdict_with_named_checks_counts(self):
         workflow = FrontierBuildWorkflow(qualified_build_registry())
         workflow.generate(OWNER, "b", ["index.html"])
