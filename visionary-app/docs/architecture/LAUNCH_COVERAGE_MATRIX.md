@@ -157,7 +157,7 @@ Run `npm run coverage:check` to validate the candidate and generated report. Run
 
 The checker pins these sources independently of the matrix. Review changes to the class generator, setup controls and authority checks before refreshing any digest.
 
-- `integration/contracts/product-surface-review.json` — normalized SHA-256 `ee8bedfc1f330e5db1c182135e848ff6f372af2042034214db77d5288eaf3366`
+- `integration/contracts/product-surface-review.json` — normalized SHA-256 `595e249756f3abee4f57c22a55e64d2891b6963e0a03238c487df92fecbcc1b0`
 - `frontend/src/components/onboarding/stepConfigs.jsx` — normalized SHA-256 `c297d210326dac44c68f8c63358735ab4cf93e8ca1c9a14b33d4fc0189761211`
 - `frontend/src/components/onboarding/ProductSetupFields.jsx` — normalized SHA-256 `ba9a585221b6219c60711b2ffec19fae5bdb8df07784afc3c9b0b2a710efb7ff`
 - `frontend/src/lib/productSetup.js` — normalized SHA-256 `0d9fd913a0258266c3f3b916986fb58379fc18c0a3696106c099b43ed9140479`

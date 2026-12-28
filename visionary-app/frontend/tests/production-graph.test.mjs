@@ -155,6 +155,24 @@ test("source scan follows emitted workers and Vite URL imports without hiding un
   assert.equal(result.reachableFromEntry, 3);
 });
 
+test("literal source reads through a test helper count only as engineering usage", t => {
+  const base = mkdtempSync(join(tmpdir(), "graph-reader-"));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const src = join(base, "src"), tests = join(base, "tests");
+  mkdirSync(src);
+  mkdirSync(tests);
+  for (const name of ["main.jsx", "checked.jsx", "unread.jsx"]) writeFileSync(join(src, name), "export {};");
+  writeFileSync(join(tests, "source.test.mjs"), [
+    'const read = path => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");',
+    'read("checked.jsx");',
+  ].join("\n"));
+  writeFileSync(join(tests, "other.test.mjs"), 'read("unread.jsx");');
+  const result = scanSourceOrphans(src, readFileSync, [tests]);
+  assert.deepEqual(result.productDead, [join(src, "checked.jsx")]);
+  assert.deepEqual(result.orphans, [join(src, "unread.jsx")]);
+  assert.equal(result.reachableFromEntry, 1);
+});
+
 test("orphan scan classifies entry-reachable, engineering-only and orphan files", () => {
   const srcDir = new URL("./fixtures/production-graph/", import.meta.url).pathname
     .replace(/^\/([A-Za-z]:)/, "$1");

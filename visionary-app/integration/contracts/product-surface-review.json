@@ -789,18 +789,6 @@
         "PLAT-01"
       ]
     },
-    "frontend/src/components/dashboard/JourneyCatalogue.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Role-eligible authored examples open Guide without saving a session.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/LearningAttemptHistory.jsx": {
       "profile": "local-attempt-history",
       "state": "preview",
@@ -3646,24 +3634,6 @@
         "ACCEPT-05"
       ]
     },
-    "frontend/src/components/dashboard/FileBatchResults.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Per-item receipts stay in this account and workspace. Retries retain the original intent and command IDs. Destructive requests are checked against the selected version on the server.",
-      "followUp": [
-        "FILE-01",
-        "FILE-02",
-        "FILE-03",
-        "SCOPE-06"
-      ],
-      "endpoints": [
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/restore",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/delete"
-      ]
-    },
     "frontend/src/components/dashboard/FileDestinationPicker.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3703,21 +3673,6 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke"
       ]
     },
-    "frontend/src/components/dashboard/FileAssignments.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Teachers can locate active assignment drafts and publications that rely on an authorized File original.",
-      "followUp": [
-        "FILE-01",
-        "FILE-02",
-        "FILE-03",
-        "SCOPE-06"
-      ],
-      "endpoints": [
-        "GET /api/workspaces/:workspaceId/classes/file-assignments"
-      ]
-    },
     "frontend/src/components/dashboard/AssignmentFileAccess.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3745,21 +3700,6 @@
       ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/files/items/:itemId/content"
-      ]
-    },
-    "frontend/src/components/dashboard/FileAdvancedSearch.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Advanced search uses verified account and workspace membership. Recipient filters are submitted in the request body and remain in memory for this tab.",
-      "followUp": [
-        "SCOPE-06",
-        "FILE-01"
-      ],
-      "endpoints": [
-        "POST /api/workspaces/:workspaceId/files/search",
-        "GET /api/workspaces/:workspaceId/files",
-        "GET /api/workspaces/:workspaceId/files/folders"
       ]
     },
     "frontend/src/components/dashboard/FileCommentPoints.jsx": {
@@ -3833,20 +3773,6 @@
       "followUp": [
         "SCOPE-06",
         "FILE-01"
-      ]
-    },
-    "frontend/src/components/dashboard/FileMoveSuggestion.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "An optional title match proposes a location. A separate review checks access before moving and before undo.",
-      "followUp": [
-        "SCOPE-06",
-        "FILE-01"
-      ],
-      "endpoints": [
-        "GET /api/workspaces/:workspaceId/files",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/move"
       ]
     },
     "frontend/src/components/dashboard/FileOffice.jsx": {

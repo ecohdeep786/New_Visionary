@@ -203,6 +203,14 @@ export function scanSourceOrphans(srcDir, readFile = readFileSync, extraRootsDir
       // Source-contract tests also read modules as text. Attribute only literal
       // source paths that actually exist, just like an engineering import.
       if (!byPath.has(key)) {
+        // Some source tests wrap ../src/ in a local URL reader. Resolve
+        // literal calls only in the file that defines this exact helper.
+        if (source.includes('const read = path => readFileSync(new URL(`../src/${path}`, import.meta.url)')) {
+          for (const match of source.matchAll(/\bread\(["']([\w./-]+)["']\)/g)) {
+            const target = byPath.get(normalize(resolve(dirname(file), "../src", match[1])));
+            if (target) queue.push(target);
+          }
+        }
         for (const match of source.matchAll(/["'`](?:[^"'`\s]*\/)?src\/([\w./-]+)["'`]/g)) {
           const target = byPath.get(normalize(join(srcDir, match[1])));
           if (target) queue.push(target);

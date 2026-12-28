@@ -634,7 +634,7 @@
   "sourceAnchors": [
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256": "ee8bedfc1f330e5db1c182135e848ff6f372af2042034214db77d5288eaf3366"
+      "sha256": "595e249756f3abee4f57c22a55e64d2891b6963e0a03238c487df92fecbcc1b0"
     },
     {
       "file": "frontend/src/components/onboarding/stepConfigs.jsx",
