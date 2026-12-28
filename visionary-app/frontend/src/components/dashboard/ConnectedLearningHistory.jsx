@@ -218,7 +218,7 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
       <ProductAction busy={practice.isFetching} onClick={() => practice.refetch()}>{t('Refresh practice')}</ProductAction>
     </div>}
     {empty && (reading ? <ProductState className="v-progress-first" headingLevel={3}
-      artwork={<EmptyArtwork kind="reading" />} title={t('No saved learning yet')}
+      artwork={<EmptyArtwork kind="reading" />} title={t('No saved chapters or lesson sessions yet')}
       description={t('Open a chapter or start a lesson. You’ll find it here when you come back.')}
       actions={<ProductAction variant="primary" to="/dashboard/learn">{t('Start learning')}</ProductAction>} />
       : <div className="v-saved-learning-empty">

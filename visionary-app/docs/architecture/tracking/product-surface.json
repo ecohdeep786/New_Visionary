@@ -261894,7 +261894,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "sourceSha256": "4f2360b60d5758338848e11be2e6edda93d335110734777c11b52b5eab905c9e"
+      "sourceSha256": "a77020a7e844baf8344cc427fdfd0c9f8cc27cad8b3c25d54403568fba9c1bc1"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
@@ -263198,7 +263198,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "f1bad0485eab9abb70807de4219218d7fb32594ea3b51f7d0dcd21508f56318b"
+      "sourceSha256": "cb5aa03df9949143c0f67a7b7b7bf22c8b3486edd4d9790e6187ff97caaa0da2"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",

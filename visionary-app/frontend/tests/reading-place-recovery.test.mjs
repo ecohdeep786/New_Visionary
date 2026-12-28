@@ -276,3 +276,31 @@ test('Progress reports a practice total only after a complete, confirmed queue r
     assert.doesNotMatch(render({ ...queue, ...unavailable }), /Practice ready|No learning recorded/);
   }
 });
+
+test('Progress scopes the empty history to chapters and lessons when practice is separate', async t => {
+  const server = await screenServer({
+    'hooks/ConnectedWorkspaceProvider.jsx': `
+      export const useConnectedWorkspace = () => ({ active: { id: 'personal' }, status: 'ready' });
+    `,
+    'hooks/useExploreChecks.js': 'export const useExploreChecks = () => ({ summary: { weekCount: 0, due: [] } });',
+  });
+  t.after(() => server.close());
+  const { default: History } = await server.ssrLoadModule('/src/components/dashboard/ConnectedLearningHistory.jsx');
+  const { default: Progress } = await server.ssrLoadModule('/src/components/dashboard/ProgressStory.jsx');
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  client.setQueryData(['account', 'owner', 'saved-learning', 'personal', null], { items: [] });
+  const reading = { isSuccess: true, data: { previous: [] } };
+  const render = practice => renderToStaticMarkup(h(QueryClientProvider, { client },
+    h(IsRestoringProvider, { value: true }, h(StaticRouter, null,
+      h(Progress, { locale: 'en', reading, practice }),
+      h(History, { accountId: 'owner', embedded: true, reading, practice })))));
+  const ready = render({ isSuccess: true, due: [{ id: 'due' }] });
+  assert.match(ready, /Practice ready<\/dt><dd>1<\/dd>/);
+  assert.doesNotMatch(ready, /No saved learning yet/);
+  assert.match(ready, /No saved chapters or lesson sessions yet/);
+  const failed = render({ isError: true, due: [], error: { status: 503 } });
+  assert.match(failed, /Practice availability could not be checked/);
+  assert.doesNotMatch(failed, /No saved learning yet|Practice ready/);
+  assert.match(render({ isSuccess: true, due: [] }), /Start learning/);
+});
