@@ -80,6 +80,7 @@ export class SyncCoordinator {
   private revoked = false;
   // A returning identity or refreshed credential must never revive an old poll.
   private authGeneration = 0;
+  private resyncGeneration = new Map<SyncSurface, symbol>();
   private reconnectAttempts = 0;
   private activeConnections = 0;
   private readonly maxConnections = 2;
@@ -107,6 +108,7 @@ export class SyncCoordinator {
     this.authGeneration += 1;
     this.identity = { ...identity };
     this.cursors.clear();
+    this.resyncGeneration.clear();
     this.lastSeq.clear();
     this.seen.clear();
     this.revoked = false;
@@ -177,7 +179,8 @@ export class SyncCoordinator {
     if (this.revoked) return [];
     if (this.activeConnections >= this.maxConnections) return [];
     const generation = this.authGeneration;
-    const isCurrent = () => generation === this.authGeneration;
+    const surfaceGeneration = this.resyncGeneration.get(surface);
+    const isCurrent = () => generation === this.authGeneration && surfaceGeneration === this.resyncGeneration.get(surface);
     this.activeConnections += 1;
     try {
       const page = await this.transport.poll(
@@ -235,6 +238,7 @@ export class SyncCoordinator {
   /** Honest full resync (cursor expired server-side): drop state, repoll. */
   async resync(surface: SyncSurface): Promise<SyncEvent[]> {
     this.counters.resyncs += 1;
+    this.resyncGeneration.set(surface, Symbol());
     this.cursors.delete(surface);
     this.lastSeq.delete(surface);
     this.seen.delete(surface);

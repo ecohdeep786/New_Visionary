@@ -172,6 +172,39 @@ for (const [transition, change] of [
   });
 }
 
+for (const staleEvents of [[], [event('build', 9, 'old')]]) {
+  test(`resync fences a late ${staleEvents.length ? 'event' : 'empty page'} for the same surface`, async () => {
+    const delayed = Promise.withResolvers();
+    const fresh = event('build', 1, 'new');
+    const transport = fakeTransport([() => delayed.promise, { events: [fresh], nextCursor: 'new' }]);
+    const coordinator = new SyncCoordinator(IDENTITY, transport);
+    const a = adapter();
+    coordinator.registerAdapter(a.registration);
+    const pending = coordinator.pollOnce('build');
+    assert.deepEqual(await coordinator.resync('build'), [fresh]);
+    delayed.resolve({ events: staleEvents, nextCursor: 'old' });
+    assert.deepEqual(await pending, []);
+    await coordinator.pollOnce('build');
+    assert.equal(transport.calls[2].cursorToken, 'new');
+    assert.deepEqual(a.applied, [fresh]);
+    assert.deepEqual(a.invalidated, ['build:new']);
+  });
+}
+
+test('resync leaves pending polls on other surfaces intact', async () => {
+  const delayed = Promise.withResolvers();
+  const transport = fakeTransport([() => delayed.promise, { events: [], nextCursor: 'other' }]);
+  const coordinator = new SyncCoordinator(IDENTITY, transport);
+  coordinator.registerAdapter(adapter().registration);
+  const pending = coordinator.pollOnce('build');
+  await coordinator.resync('teaching');
+  const fresh = event('build', 1, 'new');
+  delayed.resolve({ events: [fresh], nextCursor: 'current' });
+  assert.deepEqual(await pending, [fresh]);
+  await coordinator.pollOnce('build');
+  assert.equal(transport.calls[2].cursorToken, 'current');
+});
+
 test('a late empty page cannot overwrite a newer account cursor', async () => {
   const delayed = Promise.withResolvers();
   const transport = fakeTransport([() => delayed.promise, { events: [], nextCursor: 'fresh' }]);
