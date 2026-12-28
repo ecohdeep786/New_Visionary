@@ -24,6 +24,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
   const [rows, setRows] = useState([]);
   const [page, setPage] = useState({ loaded: false, next: null });
   const [busy, setBusy] = useState(false);
+  const [pollVersion, setPollVersion] = useState(0);
   const [message, setMessage] = useState('');
   const [retry, setRetry] = useState(null);
   const [unconfirmed, setUnconfirmed] = useState(null);
@@ -118,8 +119,9 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
     return () => {
       clearTimeout(timer);
       controller.abort();
+      if (poll.current === controller) poll.current = null;
     };
-  }, [files, id, rows, busy, onError, remember]);
+  }, [files, id, rows, busy, pollVersion, onError, remember]);
 
   async function run(action, fallback, interruptId = null) {
     if (!active.current || active.current.signal.aborted) return;
@@ -131,7 +133,11 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
     const signal = AbortSignal.any([active.current.signal, command.signal]);
     lock.current = command;
     transferring.current = null;
-    poll.current?.abort();
+    if (poll.current) {
+      poll.current.abort();
+      // A local validation error can finish before React renders the busy state.
+      setPollVersion(version => version + 1);
+    }
     setBusy(true);
     setMessage('');
     try {
@@ -225,7 +231,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
           if (file) void upload({ file, commandId: crypto.randomUUID(), resumeId: resume.current });
         }}
       />
-      {selection && savedFiles.filter(file => !rows.some(row => row.uploadId === file.uploadId)).map(file => (
+      {page.loaded && selection && savedFiles.filter(file => !rows.some(row => row.uploadId === file.uploadId)).map(file => (
         <label key={file.uploadId} className="mt-3 flex min-h-12 items-center gap-2 text-sm">
           <input type="checkbox" checked={selection.includes(file.uploadId)} disabled={selectionDisabled}
             onChange={event => onSelect(file.uploadId, event.target.checked)} />
