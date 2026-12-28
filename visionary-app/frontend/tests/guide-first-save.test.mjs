@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { act, createElement } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { guideHistoryKey, guideSelection } from '../src/services/guideClient.js';
+import { guideConversationKey, guideHistoryKey, guideSelection } from '../src/services/guideClient.js';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
 let server, GuideConversations;
@@ -83,4 +83,70 @@ test('a matching question at a newer revision stays unconfirmed and retry preser
   const { search, landing } = await screen.retry(saved => ({ ...saved, text: '', selectionStart: 0, selectionEnd: 0, revision: 3 }));
   assert.equal(search, '?history=1');
   assert.equal(landing.text, 'How many cells?');
+});
+
+for (const code of [401, 403, 404]) test('a denied Guide action readback clears only this conversation and rejects late reads: ' + code, async t => {
+  const root = screenRoot(t);
+  const cache = new QueryClient();
+  globalThis.document = { getElementById: () => null };
+  t.after(() => { cache.clear(); delete globalThis.document; });
+  const account = { version: 1, uid: 'reader', workspaceId: 'personal' };
+  const id = '12345678-1234-4321-9876-123456789abc';
+  const base = '/api/workspaces/personal/guide/conversations';
+  const key = guideConversationKey('reader', 'personal', id);
+  const earlier = guideConversationKey('reader', 'personal', id, 10);
+  const unrelated = [guideConversationKey('other', 'personal', id), guideConversationKey('reader', 'work', id),
+    guideConversationKey('reader', 'personal', 'other')];
+  const capabilities = ['ask', 'voice', 'tutor', 'practice', 'build'].map(capability =>
+    ({ capability, state: 'awaiting_model_runtime', adapterVersion: null }));
+  const updatedAt = '2026-11-01T12:00:00Z';
+  const conversation = { id, hasContext: false, createdAt: updatedAt, updatedAt, archivedAt: null };
+  const before = { ...account, conversation, draft: null, context: null, run: null, before: null,
+    turns: [{ sequence: 1, role: 'user', text: 'Before' }] };
+  for (const k of [key, earlier, ...unrelated]) cache.setQueryData(k, before);
+  let tree, status = 200;
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url === base) return Response.json({ ...account, items: [conversation], nextCursor: null, intelligence: { version: 1, capabilities } });
+    assert.equal(url, base + '/' + id);
+    return Response.json(status === 200 ? before : {}, { status });
+  });
+  function Harness() {
+    tree = GuideConversations({ ...account, locale: 'en', renderContext: () => null });
+    return null;
+  }
+  await act(async () => root.render(createElement(QueryClientProvider, { client: cache },
+    createElement(MemoryRouter, { initialEntries: ['/dashboard/ask?conversation=' + id] }, createElement(Harness)))));
+  const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+  await flush();
+  const composer = () => findElement(tree, node => node.props?.detail && node.props?.onRead)?.props;
+  const shows = text => Boolean(findElement(tree, node => node.props?.children === text));
+  const { client, onRead, titleControl } = composer();
+  assert.equal(client, titleControl.props.client);
+  const readBack = () => client.detail(id, new AbortController().signal).then(onRead);
+  status = 503;
+  await assert.rejects(readBack(), { status });
+  assert.equal(composer().detail.turns[0].text, 'Before');
+  const late = Promise.withResolvers();
+  const inFlight = cache.fetchQuery({ queryKey: earlier, queryFn: () => late.promise }).catch(() => null);
+  status = code;
+  await act(async () => { await assert.rejects(readBack(), { status }); });
+  late.resolve(before);
+  await inFlight;
+  await flush();
+  assert.equal(Boolean(composer()), false);
+  assert.ok(shows('This conversation is unavailable.'));
+  assert.ok(shows('Open recent conversations'));
+  for (const k of [key, earlier]) assert.equal(cache.getQueryData(k), null);
+  for (const k of unrelated) assert.equal(cache.getQueryData(k).turns[0].text, 'Before');
+  await assert.rejects(onRead(before));
+  status = 503;
+  await act(async () => { await cache.refetchQueries({ queryKey: key, exact: true }); });
+  await flush();
+  assert.equal(Boolean(composer()), false);
+  assert.ok(shows('The conversation could not be opened. Try again to confirm it.'));
+  assert.equal(cache.getQueryData(key), null);
+  status = 200;
+  await act(async () => { await cache.refetchQueries({ queryKey: key, exact: true }); });
+  await flush();
+  assert.equal(composer().ready, true);
 });

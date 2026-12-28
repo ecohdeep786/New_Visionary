@@ -133,18 +133,27 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const [params] = useSearchParams();
   const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
   const requested = guideSelection(params);
-  const client = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
+  const source = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
   const historyKey = guideHistoryKey(uid, workspaceId, requested);
   const history = useQuery({ ...readPolicy, queryKey: historyKey, refetchInterval: 30000,
-    queryFn: privateRead(guideAccessLost, ({ signal }) => client.list(requested, signal), ['account', uid, 'guide-conversation', workspaceId]) });
+    queryFn: privateRead(guideAccessLost, ({ signal }) => source.list(requested, signal), ['account', uid, 'guide-conversation', workspaceId]) });
   const scope = resolvedGuideSelection(requested, guideAccessLost(history.error) ? null : history.data);
   const { id } = scope;
   const key = useMemo(() => guideConversationKey(uid, workspaceId, id, scope.before), [uid, workspaceId, id, scope.before]);
-  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: privateRead(guideAccessLost, ({ signal }) => client.detail(id, signal, scope.before)),
+  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: privateRead(guideAccessLost, ({ signal }) => source.detail(id, signal, scope.before)),
     enabled: Boolean(id), refetchInterval: query =>
       ['pending', 'running'].includes(query.state.data?.run?.status) ||
       ['queued', 'running'].includes(query.state.data?.voiceClips?.clip?.status) ? 2500 : 30000 });
   const cache = useQueryClient();
+  // Action confirmations read outside React Query. A denial invalidates every page of this thread.
+  const client = useMemo(() => ({
+    ...source,
+    detail(threadId, signal, before) {
+      const thread = guideConversationKey(uid, workspaceId, threadId);
+      const read = privateRead(guideAccessLost, () => source.detail(threadId, signal, before), thread);
+      return read({ client: cache, queryKey: guideConversationKey(uid, workspaceId, threadId, before), signal });
+    },
+  }), [cache, source, uid, workspaceId]);
   const nav = useNavigate();
   const t = guideContinuityCopy(locale);
   const aiT = aiTransparencyCopy(locale);
@@ -162,7 +171,8 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const ready = history.isSuccess && !history.isPaused && online;
   const disabled = history.error?.code === 'guide_disabled';
   const liveList = guideAccessLost(history.error) ? null : history.data;
-  const detail = history.data === null || guideAccessLost(conversation.error) || guideAccessLost(history.error) ? null : conversation.data;
+  const conversationDenied = guideAccessLost(conversation.error) || (conversation.isSuccess && conversation.data === null);
+  const detail = history.data === null || conversationDenied || guideAccessLost(history.error) ? null : conversation.data;
   const [draftPending, setDraftPending] = useState(false);
   const [searchView, setSearchView] = useState(null);
   const reading = useGuideReadingPosition(scope, liveList?.view?.position, Boolean(liveList), Boolean(detail));
@@ -191,6 +201,8 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     const denied = cache.getQueryState(key)?.error;
     if (guideAccessLost(denied)) throw denied;
     const present = cache.getQueryData(key);
+    // A late confirmation cannot restore a thread cleared by another read.
+    if (!present) throw new Error('Conversation unavailable.');
     if ((!present?.conversation.archivedAt || latest.conversation.archivedAt) &&
         (present?.conversation.titleRevision ?? 0) <= (latest.conversation.titleRevision ?? 0) &&
         (present?.draft?.revision ?? 0) <= (latest.draft?.revision ?? 0)) cache.setQueryData(key, latest);
@@ -392,12 +404,12 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
           text={question} setText={value => { setStartFailed(null); setQuestion(value); }} availability={canStart && !repliesUnavailable && availability} ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
           canSend={!repliesUnavailable && !readOnly} onStart={(text, send) => { void start(text, send); }} locale={locale} t={t} />}
         {id && !detail && ready && <ProductPanel className="guide-thread-unavailable" role="status">
-          {conversation.isError || conversation.isPaused
-            ? <p>{t(guideAccessLost(conversation.error) ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.')}</p>
+          {conversationDenied || conversation.isError || conversation.isPaused
+            ? <p>{t(conversationDenied ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.')}</p>
             : <WorkspaceSkeleton label={t('Opening this conversation…')} />}
-          {guideAccessLost(conversation.error) && <ProductAction to={guidePath()}>{t('Open recent conversations')}</ProductAction>}
-          {conversation.isError && !guideAccessLost(conversation.error) && <RequestReference id={conversation.error?.requestId} locale={locale} />}
-          {conversation.isError && !guideAccessLost(conversation.error) && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
+          {conversationDenied && <ProductAction to={guidePath()}>{t('Open recent conversations')}</ProductAction>}
+          {conversation.isError && !conversationDenied && <RequestReference id={conversation.error?.requestId} locale={locale} />}
+          {conversation.isError && !conversationDenied && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
         </ProductPanel>}
         {detail && <>
           {detail.conversation.title && detail.conversation.title !== detail.context?.title &&
