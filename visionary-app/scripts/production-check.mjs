@@ -37,6 +37,7 @@ try {
   const hasLearning = existsSync(join(backend, 'src/learning/learning.service.ts'));
   if (hasLearning !== existsSync(join(root, 'backend/tests/learning-loop.test.cjs'))) throw Error('Learning loop source/test scope is incomplete.');
   if (hasLearning) tests.push('learning-loop');
+  if (existsSync(join(backend, 'src/guide/ask-run-worker.ts'))) tests.push('guide-learning-scope');
   if (existsSync(join(backend, 'src/voice/voice-state.ts'))) tests.push('live-voice');
   if (existsSync(join(backend, 'src/projects/build-copilot-adapter.ts'))) tests.push('build-copilot');
   tests.push('classroom-live-hub', 'classroom-live-socket');
@@ -80,7 +81,8 @@ try {
     config.files.push('src/data/migration-runner.ts', 'src/data/migration-store.ts', 'src/data/migration-registry.ts');
     // Prisma readiness rehearses the full upgrade history. The canonical runner reads its registered subset.
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations'), join(backend, 'prisma/migrations'), { recursive: true });
-    for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-02/device-guide-transfer.test.mjs', 'data-02/guide-saved-view.test.mjs', 'data-02/guide-ask-runs.test.mjs', 'data-02/support-case-intake.test.mjs', 'data-02/family-home.test.mjs', 'data-02/privacy-saved-work.test.mjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
+    for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-02/device-guide-transfer.test.mjs', 'data-02/guide-saved-view.test.mjs', 'data-02/guide-ask-runs.test.mjs', 'data-02/support-case-intake.test.mjs', 'data-02/family-home.test.mjs', 'data-02/privacy-saved-work.test.mjs',
+      'data-03/provisioning.test.mjs', 'data-03/provisioning-tombstones.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
       const destination = join(testRoot, 'contracts', file); mkdirSync(dirname(destination), { recursive: true });
       cpSync(join(root, 'backend/tests/contracts', file), destination);
     }

@@ -6,7 +6,7 @@ import {
   Get,
   Header,
   HttpException,
-  MethodNotAllowedException,
+  HttpCode,
   NotFoundException,
   Param,
   Put,
@@ -29,7 +29,7 @@ import { PublishedSourceChanged } from '../learning/published-lesson.source';
 import { projectHistoryPage } from './project-lookups';
 import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './project-source-contract';
 import { buildRunCursor, buildRunId, startBuildRun } from './project-runs';
-import { buildCopilotEnabled, copilotApplyCommand, copilotPromptCommand, copilotReadQuery, copilotRunId, copilotSelection,
+import { buildCopilotEnabled, copilotApplyCommand, copilotPromptCommand, copilotReadQuery, copilotRejectCommand, copilotRunId, copilotSelection,
   copilotStartCommand } from './build-copilot.contract';
 import { buildAppCommand, buildAppsEnabled, buildAppTarget } from './project-app.contract';
 import { interactiveBuildFrame } from './project-app-frame';
@@ -127,6 +127,7 @@ export class ProjectsController extends ProductRequestAuthority {
       (app && !buildAppsEnabled(this.config)) ||
       (operation && !app && operation !== 'copilot' && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true') ||
       (operation === 'download' && (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
+        this.config.get('DATA_CONSENT_ENABLED') !== 'true' ||
         !isConsentVersion(this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION'))))
     )
       throw new NotFoundException('Projects unavailable.');
@@ -342,27 +343,21 @@ export class ProjectsController extends ProductRequestAuthority {
     );
   }
 
-  @Get(':id/revisions/:version/files/:uploadId')
+  @Post(':id/revisions/:version/files/:uploadId')
+  @HttpCode(200)
   @Header('Cache-Control', 'private, no-store')
   @Header('X-Content-Type-Options', 'nosniff')
   async downloadFile(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string,
-    @Param('version') version: string, @Param('uploadId') uploadId: string) {
-    // Express routes HEAD to GET by default. A metadata request must never fetch or charge for private bytes.
-    if (req.method !== 'GET') {
-      req.res?.setHeader('Allow', 'GET');
-      throw new MethodNotAllowedException('Use GET to download a file.');
-    }
-    return this.access(req, workspace, false, async (store, owner) => {
+    @Param('version') version: string, @Param('uploadId') uploadId: string, @Body() confirmation: unknown) {
+    return this.access(req, workspace, true, async (store, owner) => {
       if (!/^[1-9]\d{0,9}$/.test(version)) throw new BadRequestException('Invalid project revision.');
-      if (req.headers['transfer-encoding'] || (req.headers['content-length'] && req.headers['content-length'] !== '0'))
-        throw new BadRequestException('A file download has no request body.');
       if (!req.res) throw new ServiceUnavailableException('File unavailable.');
       await this.service.rateLimit('saved-file-download', owner.uid, 20);
       return this.delivery.send(req.res, signal => store.downloadFile(id, owner, Number(version), uploadId, async () => {
         const { uid } = await this.commandAccount(req, false);
         if (uid !== owner.uid || !activeProjectAccount(await this.service.me(uid)))
           throw new NotFoundException('File unavailable.');
-      }, signal));
+      }, signal, confirmation));
     }, 'download');
   }
 
@@ -417,6 +412,13 @@ export class ProjectsController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   cancelCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string) {
     return this.access(req, workspace, true, (store, owner) => store.cancelCopilot(id, owner, copilotRunId(runId)), 'copilot');
+  }
+
+  @Post(':id/copilot/runs/:runId/reject')
+  @Header('Cache-Control', 'no-store')
+  rejectCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string,
+    @Body() input: unknown) {
+    return this.access(req, workspace, true, (store, owner) => store.rejectCopilot(id, owner, copilotRunId(runId), copilotRejectCommand(input)), 'copilot');
   }
 
   @Post(':id/copilot/runs/:runId/apply')

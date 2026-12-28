@@ -15,6 +15,10 @@ type Selection = CurriculumSelection & { key: string };
 type ReadingReference = { nodeId: string; releaseId: string; startedAt: string; updatedAt: string };
 const earlierReadingLimit = 3;
 const chapterTopicPageSize = 20;
+const unconfirmedReading = () => new ServiceUnavailableException({
+  code: 'curriculum_place_unconfirmed',
+  message: 'Your saved reading place could not be confirmed. Your history is unchanged. Contact support with the request ID.',
+});
 
 const limits = { subjects: 100, books: 50, chapters: 200, topics: 500, concepts: 1000, prerequisites: 100 };
 const topicDetails = {
@@ -359,10 +363,12 @@ export class PersonalCurriculumService {
   private progressDocument(uid: string, workspaceId: string) {
     return this.accounts.getDatabase().collection(`${accountPath(uid)}/learningCurriculumProgress`).doc(workspaceId);
   }
-  /** A well-formed place for exactly this account and workspace, or null. */
+  /** Only diagnose reading data after the stored schema and owner are confirmed. */
   private storedPlace(value: any, uid: string, workspaceId: string) {
-    if (!value || value.version !== 1 || value.uid !== uid || value.workspaceId !== workspaceId ||
-        typeof value.nodeId !== 'string' || !/^[A-Za-z0-9_:.~-]{1,600}$/.test(value.nodeId) ||
+    if (!value || value.version !== 1 || value.uid !== uid || value.workspaceId !== workspaceId) {
+      throw new ServiceUnavailableException('Your saved place could not be confirmed.');
+    }
+    if (typeof value.nodeId !== 'string' || !/^[A-Za-z0-9_:.~-]{1,600}$/.test(value.nodeId) ||
         typeof value.releaseId !== 'string' || !value.releaseId || typeof value.startedAt !== 'string' || typeof value.updatedAt !== 'string' ||
         !Number.isFinite(Date.parse(value.startedAt)) || !Number.isFinite(Date.parse(value.updatedAt)) ||
         (value.revision !== undefined && (!Number.isSafeInteger(value.revision) || value.revision < 1))) return null;
@@ -372,7 +378,7 @@ export class PersonalCurriculumService {
   }
   private savedPlace(value: any, uid: string, workspaceId: string) {
     const saved = this.storedPlace(value, uid, workspaceId);
-    if (!saved) throw new ServiceUnavailableException('Your saved place could not be confirmed.');
+    if (!saved) throw unconfirmedReading();
     return saved;
   }
   private placeView(saved: { nodeId: string; startedAt: string; updatedAt: string }, view: { node: any; trail: any[] }) {
@@ -382,13 +388,14 @@ export class PersonalCurriculumService {
       trail: view.trail.map(item => ({ id: item.id, title: item.title })), startedAt: saved.startedAt, updatedAt: saved.updatedAt };
   }
 
-  private previousPlaces(value: unknown, uid: string, workspaceId: string): ReadingReference[] {
+  private previousPlaces(value: unknown, uid: string, workspaceId: string, currentNodeId: string | undefined): ReadingReference[] {
     if (value === undefined) return [];
-    if (!Array.isArray(value) || value.length > earlierReadingLimit) throw new ServiceUnavailableException('Your recent reading could not be confirmed.');
-    const seen = new Set<string>();
+    if (!Array.isArray(value) || value.length > earlierReadingLimit) throw unconfirmedReading();
+    // The current chapter must not also appear among its predecessors.
+    const seen = new Set<string>(currentNodeId ? [currentNodeId] : []);
     return value.map(row => {
-      const place = this.savedPlace({ ...row, version: 1, uid, workspaceId }, uid, workspaceId);
-      if (seen.has(place.nodeId)) throw new ServiceUnavailableException('Your recent reading could not be confirmed.');
+      const place = this.savedPlace({ version: 1, uid, workspaceId, ...row }, uid, workspaceId);
+      if (seen.has(place.nodeId)) throw unconfirmedReading();
       seen.add(place.nodeId);
       return { nodeId: place.nodeId, releaseId: place.releaseId, startedAt: place.startedAt, updatedAt: place.updatedAt };
     });
@@ -418,24 +425,22 @@ export class PersonalCurriculumService {
               receipt.nodeId !== nodeId || receipt.expectedRevision !== command.expectedRevision) {
             throw new ConflictException('This reading place command has different content.');
           }
-          const saved = this.savedPlace(receipt.place, uid, workspaceId);
-          if (!saved.revision || saved.nodeId !== nodeId || typeof receipt.committedAt !== 'string' ||
+          // A corrupt command receipt says nothing about the current bookmark.
+          const saved = this.storedPlace(receipt.place, uid, workspaceId);
+          if (!saved?.revision || saved.nodeId !== nodeId || typeof receipt.committedAt !== 'string' ||
               !Number.isFinite(Date.parse(receipt.committedAt))) throw new ServiceUnavailableException('Your saved place could not be confirmed.');
           return { saved, committedAt: receipt.committedAt, replayed: true };
         }
       }
       const current = await tx.get(ref);
       const at = (current.readTime?.toDate() ?? new Date()).toISOString();
-      const existing = current.exists ? this.storedPlace(current.data(), uid, workspaceId) : null;
-      if (current.exists && !existing && (command || current.data()?.revision !== undefined)) {
-        throw new ServiceUnavailableException('Your saved place could not be confirmed.');
-      }
+      const existing = current.exists ? this.savedPlace(current.data(), uid, workspaceId) : null;
       const revision = existing?.revision ?? 0;
       const same = existing?.nodeId === nodeId && existing.releaseId === view.release.id;
       if (command ? command.expectedRevision !== revision : revision > 0 && !same) {
         throw new ConflictException({ message: 'Your reading place changed on another device.', currentRevision: revision });
       }
-      const previous = this.previousPlaces(current.data()?.previousPlaces, uid, workspaceId);
+      const previous = this.previousPlaces(current.data()?.previousPlaces, uid, workspaceId, existing?.nodeId);
       const earlierVisit = previous.find(item => item.nodeId === nodeId && item.releaseId === view.release.id);
       const saved = same && (!command || revision > 0) ? existing : {
         version: 1, uid, workspaceId, nodeId, releaseId: view.release.id,
@@ -473,7 +478,7 @@ export class PersonalCurriculumService {
       if (!(error instanceof NotFoundException)) throw error;
     }
     if (!includeRecent) return { ...scope, progress };
-    const previous = await this.publishedPrevious(uid, workspaceId, this.previousPlaces(stored.data()?.previousPlaces, uid, workspaceId));
+    const previous = await this.publishedPrevious(uid, workspaceId, this.previousPlaces(stored.data()?.previousPlaces, uid, workspaceId, saved.nodeId));
     return { ...scope, progress, previous };
   }
 }

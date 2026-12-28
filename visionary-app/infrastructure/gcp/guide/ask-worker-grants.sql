@@ -1,7 +1,7 @@
 -- The worker role is distinct from the product, migration and model service roles.
 GRANT USAGE ON SCHEMA product TO GUIDE_WORKER_ROLE;
 GRANT SELECT (uid) ON product.persons TO GUIDE_WORKER_ROLE;
-GRANT SELECT (id, uid) ON product.workspaces TO GUIDE_WORKER_ROLE;
+GRANT SELECT (id, uid, "isPersonal") ON product.workspaces TO GUIDE_WORKER_ROLE;
 GRANT SELECT (uid, "workspaceId", role) ON product.workspace_memberships TO GUIDE_WORKER_ROLE;
 GRANT SELECT (uid, "resourceType", "resourceId") ON product.deletion_tombstones TO GUIDE_WORKER_ROLE;
 

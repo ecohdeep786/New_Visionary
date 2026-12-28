@@ -37,8 +37,17 @@ const workerColumns = {
 
 const clipColumns = ['id', 'conversation_id', 'transcript', 'status', 'adapter_version', 'created_at', 'updated_at'];
 
+// A pause on new saves must not remove existing versions from exports. Check
+// the installed schema inside the export's repeatable-read transaction.
+async function reviewVersionStorage(tx: Tx) {
+  const [row] = await tx.$queryRaw<{ installed: boolean }[]>`SELECT to_regclass('self_review_versions') IS NOT NULL AS installed`;
+  if (typeof row?.installed !== 'boolean') throw Error('Saved work storage is unavailable.');
+  return row.installed;
+}
+
 export async function verifySavedWorkReader(tx: Tx, includeClips = false) {
-  const tables = includeClips ? { ...workerColumns, guide_transcriptions: clipColumns } : workerColumns;
+  const tables = { ...workerColumns, ...(includeClips && { guide_transcriptions: clipColumns }),
+    ...(await reviewVersionStorage(tx) && { self_review_versions: ['goal_id', 'revision', 'body', 'saved_at'] }) };
   const expected = Prisma.join(Object.entries(tables).map(([table, fields]) =>
     Prisma.sql`(${table}, ARRAY[${Prisma.join(fields)}]::text[])`));
   const [access] = await tx.$queryRaw<{ safe: boolean }[]>`
@@ -58,6 +67,7 @@ export async function verifySavedWorkReader(tx: Tx, includeClips = false) {
 
 type Rows = Record<string, Prisma.JsonValue[]>;
 export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, includeClips = false) {
+  const includeVersions = await reviewVersionStorage(tx);
   const [result] = await tx.$queryRaw<{ allowed: boolean; records: Rows | null }[]>`
     WITH owned_workspace AS MATERIALIZED (
       SELECT w.id FROM workspaces w
@@ -152,6 +162,10 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
       SELECT 'growthReviews', g.id::text, 0, jsonb_build_object(
         'goalId',g.id,'revision',r.revision,'body',r.body,'updatedAt',r.updated_at)
       FROM owned_goals g JOIN self_reviews r ON r.goal_id=g.id
+      ${includeVersions ? Prisma.sql`UNION ALL
+        SELECT 'growthReviewVersions', g.id::text, v.revision, jsonb_build_object(
+          'goalId',g.id,'revision',v.revision,'body',v.body,'savedAt',v.saved_at)
+        FROM owned_goals g JOIN self_review_versions v ON v.goal_id=g.id WHERE g.goal_kind='professional'` : Prisma.empty}
       UNION ALL
       SELECT 'growthShares', s.id::text, 0, jsonb_build_object(
         'id',s.id,'goalId',g.id,'projectId',s.project_id,'projectRevision',s.project_revision,
@@ -219,6 +233,7 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
     savedGrowth: {
       goals: rows.growthGoals ?? [], directions: rows.growthDirections ?? [], evidence: rows.growthEvidence ?? [],
       selfReviews: rows.growthReviews ?? [], shares: rows.growthShares ?? [],
+      ...(includeVersions && { selfReviewVersions: rows.growthReviewVersions ?? [] }),
     },
     savedContinuity: {
       planDeferrals: rows.planDeferrals ?? [], earlierClassroomStudies: rows.earlierClassroomStudies ?? [],

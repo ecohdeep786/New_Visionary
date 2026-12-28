@@ -192,7 +192,7 @@ test("Home never turns unknown or failed reads into empty learning records", () 
   assert.match(home, /const failed = sessions\.isError \|\| place\.isError/);
   assert.match(home, /const offline = sessions\.isPaused \|\| place\.isPaused/);
   assert.match(home, /const pending = sessions\.isPending \|\| place\.isPending/);
-  assert.match(home, /const practiceUnavailable = practice\.isError \|\| \(practice\.isPaused && !practice\.data\)/);
+  assert.match(home, /practice\.currentPracticeUnavailable/);
   assert.match(home, /!rows\.length && \(sessions\.saved > 0 \|\| sessions\.more/);
   assert.match(home, /if \(confirmedEmpty\) return null/);
   assert.match(home, /!failed && !offline && !pending/);
@@ -236,7 +236,16 @@ test("Curriculum saved-place failure is visible without blocking the published o
   assert.match(curriculum, /place.isError \|\| place.isPaused/);
   assert.match(curriculum, /place.refetch\(\)/);
   assert.match(curriculum, /const saved = placeUnavailable \? null/);
-  assert.doesNotMatch(curriculum, /setQueryData/);
+  // A save cannot invent progress. Only a verified, full history refresh
+  // may replace the cached place (exercised in reading-place-recovery).
+  const refresh = curriculum.match(/async function refreshReading\(\) \{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(refresh);
+  assert.doesNotMatch(curriculum.replace(refresh, ""), /setQueryData/);
+  const checks = refresh.slice(0, refresh.indexOf("queryClient.setQueryData"));
+  assert.match(checks, /await client\.progress\(accountId, workspaceId, check\.signal, \{ includeRecent: true \}\)/);
+  assert.match(checks, /latest\.progress\?\.nodeId !== nodeId/);
+  assert.match(checks, /prior\?\.revision > revision/);
+  assert.match(refresh, /setQueryData\(keys\[0\], \{ version, uid, workspaceId, revision, progress \}\)/);
 });
 
 test("connected surfaces distinguish pending, paused, stale and confirmed-empty reads", () => {

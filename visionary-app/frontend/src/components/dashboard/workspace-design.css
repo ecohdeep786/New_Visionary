@@ -1022,7 +1022,6 @@ body:has(.visionary-workspace) [role="dialog"].workspace-invite-dialog .v-invite
   padding-block-start: 12px;
   text-align: center;
 }
-.v-invite-roster-section .v-approve-requests { flex:none; margin-top:1.25rem; align-self:center; }
 @media (max-height:36rem) {
   .v-invite-flow .v-invite-body:has(.v-invite-roster-section) { display:block; overflow:auto; }
   .v-invite-flow .v-invite-body .v-invite-roster-section { overflow:visible; }
@@ -1067,108 +1066,107 @@ body:has(.visionary-workspace) [role="dialog"].workspace-invite-dialog .v-invite
   letter-spacing: -.012em;
   line-height: 1.35;
 }
-.v-invite-roster-group {display: grid; gap: 12px; width: 100%; text-align: center}
-.v-invite-roster-group + .v-invite-roster-group,
-.v-invite-roster-group + .v-invite-roster-note {margin-block-start: 20px}
-.v-invite-roster-heading {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  justify-self: center;
-  gap: 7px;
-  margin: 0;
-  color: var(--v-muted);
-  font-size: .8125rem;
-  font-weight: 500;
-  letter-spacing: .01em;
-  line-height: 1.4;
-}
-.v-invite-roster-count {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 20px;
-  block-size: 20px;
-  padding-inline: 6px;
-  border-radius: 999px;
-  background: var(--v-raised);
-  color: var(--v-muted);
-  font-size: .6875rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.v-invite-roster-grid {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: start;
-  justify-content: center;
-  gap: 24px 14px;
+/* The same review appears inside the invitation sheet and on Students.
+   Keep the whole row tappable and let long names and translated actions wrap. */
+.v-join-panel {
+  container-type: inline-size;
   width: 100%;
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-}
-.v-invite-roster-person {
-  display: grid;
-  flex: 0 0 124px;
-  justify-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.v-invite-roster-avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  inline-size: 72px;
-  block-size: 72px;
-  border-radius: 50%;
-  background: color-mix(in srgb, hsl(var(--v-avatar-hue, 214) 55% 55%) 16%, var(--v-raised));
-  color: color-mix(in srgb, hsl(var(--v-avatar-hue, 214) 60% 45%) 70%, var(--v-text));
-  font-size: 1.375rem;
-  font-weight: 500;
-  letter-spacing: -.01em;
-}
-.v-invite-roster-check {
-  position: absolute;
-  inset-block-end: -1px;
-  inset-inline-end: -1px;
-  display: grid;
-  place-items: center;
-  inline-size: 24px;
-  block-size: 24px;
-  border-radius: 50%;
-  background: var(--v-action);
-  color: var(--v-on-action);
-  box-shadow: 0 0 0 2px var(--v-surface);
-}
-.v-invite-roster-name {
-  display: -webkit-box;
-  width: 100%;
-  margin: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  min-inline-size: 0;
+  text-align: start;
   color: var(--v-text);
-  font-size: .875rem;
-  font-weight: 400;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  text-align: center;
 }
-.v-invite-roster-status {
-  display: inline-flex;
+.v-join-panel.is-invite { margin-block-start: 1.25rem; }
+.v-join-heading, .v-join-tools, .v-join-actions {
+  display: flex;
   align-items: center;
-  justify-self: center;
-  gap: 4px;
-  margin: -4px 0 0;
-  color: var(--v-outline);
-  font-size: .75rem;
-  line-height: 1.3;
-  text-align: center;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .375rem 1rem;
 }
-.v-invite-roster-status svg {flex: none}
-.v-invite-roster-person.is-pending .v-invite-roster-status {color: var(--v-action); font-weight: 500}
+.v-join-heading h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -.015em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.v-join-heading > span, .v-join-tools > span, .v-join-hint, .v-join-name > span {
+  color: var(--v-muted);
+  font-size: .875rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.v-join-hint { margin: .75rem 0 0; }
+.v-join-tools { margin-block-start: .625rem; }
+.v-join-tools label, .v-join-person {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  gap: .75rem;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.v-join-panel label:has(input:enabled) { cursor: pointer; }
+.v-join-panel input[type="checkbox"] {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+  accent-color: var(--v-action);
+  cursor: inherit;
+}
+.v-join-panel :is(input, h3, [tabindex]):focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 3px;
+  border-radius: .25rem;
+}
+.v-join-rows { margin: .5rem 0 0; padding: 0; list-style: none; }
+.v-join-rows li { border-block-start: 1px solid var(--v-border); }
+.v-join-person { padding: .75rem .25rem; }
+.v-join-face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in srgb, hsl(var(--v-avatar-hue) 55% 55%) 16%, var(--v-raised));
+  color: color-mix(in srgb, hsl(var(--v-avatar-hue) 60% 45%) 60%, var(--v-text));
+  font-weight: 600;
+}
+.v-join-face img { width: 100%; height: 100%; object-fit: cover; }
+.v-join-name { flex: 1; display: grid; gap: .125rem; min-inline-size: 0; }
+.v-join-name > span { font-weight: 400; }
+.v-join-actions {
+  justify-content: flex-end;
+  gap: .5rem;
+  border-block-start: 1px solid var(--v-border);
+  margin-block-start: .625rem;
+  padding-block-start: 1rem;
+}
+.v-join-panel .v-product-action {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.v-invite-flow:has(.v-join-panel:not([data-stage="select"])) :is(.v-invite-class-context, .v-invite-code-section, .v-invite-dialog-footer, .v-invite-empty) {
+  display: none;
+}
+@container (max-width: 23rem) {
+  .v-join-actions .v-product-action.primary { width: 100%; }
+  .v-join-person { gap: .625rem; }
+}
+@container (max-width: 15rem) {
+  .v-join-face { display: none; }
+}
 .v-invite-code-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1396,10 +1394,6 @@ body:has(.visionary-workspace) [role="dialog"].workspace-invite-dialog .v-invite
   .v-invite-student-intro {padding: 18px 20px 14px}
   .v-invite-student-code {padding: 26px 20px 28px}
   .v-invite-code-section {padding: 24px 22px 26px}
-  .v-invite-roster-avatar {inline-size: 64px; block-size: 64px; font-size: 1.25rem}
-  .v-invite-roster-check {inline-size: 22px; block-size: 22px}
-  .v-invite-roster-grid {gap: 20px 12px}
-  .v-invite-roster-person {flex-basis: 112px}
   .v-invite-footer-action {min-height: 54px; font-size: 1rem}
 }
 @media (max-width: 26rem) {

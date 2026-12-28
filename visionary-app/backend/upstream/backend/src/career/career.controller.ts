@@ -5,7 +5,8 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { canonicalCurriculumSelection, curriculumSelectionKey } from '../learning/curriculum-selection';
 import { careerDirectionCommand, careerKindForProfile, careerId, careerUnavailable, careerWorkspace, evidenceCommand, goalCommand, goalQuery, pageQuery, pinQuery,
-  mentoringCommand, reviewCommand, revokeCommand, scopeQuery, shareCommand, sourceQuery, trackQuery } from './career-contract';
+  mentoringCommand, reviewCommand, reviewVersionCommand, reviewVersionsQuery, revokeCommand, scopeQuery, shareCommand,
+  sourceQuery, trackQuery } from './career-contract';
 import { CareerService } from './career.service';
 import { PortfolioService } from './portfolio.service';
 
@@ -92,6 +93,19 @@ export class CareerController extends ProductRequestAuthority {
   @HttpCode(200)
   async saveReview(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
     return this.career.saveReview(await this.actor(req, workspace, true), reviewCommand(input));
+  }
+
+  @Get('self-reviews/versions')
+  @Header('Cache-Control', 'no-store')
+  async reviewVersions(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: unknown) {
+    return this.career.reviewVersions(await this.actor(req, workspace), reviewVersionsQuery(query));
+  }
+
+  @Post('self-reviews/versions')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async saveReviewVersion(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
+    return this.career.saveReviewVersion(await this.actor(req, workspace, true), reviewVersionCommand(input));
   }
 
   @Get('sources')

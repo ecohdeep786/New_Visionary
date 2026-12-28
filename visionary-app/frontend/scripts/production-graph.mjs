@@ -1,7 +1,7 @@
 /**
  * No-dead-code production-graph verifier (V6 §3 enforcement).
  *
- * Three audits, one CLI (`node scripts/production-graph.mjs`):
+ * Production checks in one CLI (`node scripts/production-graph.mjs`):
  *
  * 1. Bundle static-closure law — from the built dist/, compute the chunk set a
  *    production user downloads and EXECUTES (entry + transitive static imports;
@@ -19,6 +19,9 @@
  *
  * 3. Inventory — counts of each class, so the law stays visible in receipts.
  *
+ * 4. Both browser and server builds must exclude known fixture markers,
+ *    including deferred chunks and scripts copied from public/.
+ *
  * The route-interception law (which /dashboard/* paths may mount their declared
  * element) is a source-level invariant; see tests/production-graph.test.mjs.
  */
@@ -27,6 +30,29 @@ import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+// Check the emitted code. A source-only check misses copied public scripts
+// and a graph walk from the main entry misses independently served chunks.
+const fixtureMarker = /demoFixtures|seedConnectedFixtures|DemoPreview|seedDemo|scenarioPersonas|demoStages|enterDemo/;
+
+export function auditFixtureMarkers(client, server, entries) {
+  const hits = [];
+  function scan(dir, label) {
+    for (const item of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, item.name);
+      const name = label + "/" + item.name;
+      if (item.isSymbolicLink()) throw new Error("Unexpected link in build output: " + name);
+      if (item.isDirectory()) scan(path, name);
+      else if (/\.[cm]?js$/i.test(item.name) && fixtureMarker.test(readFileSync(path, "utf8"))) hits.push(name);
+    }
+  }
+  for (const path of [...entries.map(file => join(client, "assets", file)), join(server, "entry-server.cjs")]) {
+    if (!readFileSync(path, "utf8").trim()) throw new Error("Empty build entry: " + path);
+  }
+  scan(client, "client");
+  scan(server, "server");
+  return hits.sort();
+}
 
 /* Registered intentional non-entry files. Each entry needs a reason and an
  * owner, recorded here and in docs/architecture/FRONTEND_NO_DEAD_CODE_LAW.md.
@@ -109,6 +135,7 @@ export function auditBundleGraph(assetDir, readFile = readFileSync, entryOverrid
 /* Source import scan: resolve relative and `@/` specifiers against src/. */
 const IMPORT_SPECS = [
   /(?:\bfrom\s*|\bimport\s*|\bimport\(\s*|\bimport\.meta\.glob\(\s*)["']([^"']+)["']/g,
+  /\bnew\s+Worker\s*\(\s*new\s+URL\s*\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url\s*\)/g,
 ];
 export function parseSourceImports(source) {
   const specs = new Set();
@@ -130,7 +157,9 @@ export function scanSourceOrphans(srcDir, readFile = readFileSync, extraRootsDir
   walk(srcDir);
   const normalize = f => f.replaceAll("\\", "/").toLowerCase();
   const byPath = new Map(files.map(f => [normalize(f), f]));
-  const resolveSpec = (fromFile, spec) => {
+  const resolveSpec = (fromFile, specifier) => {
+    // Vite emits URL imports as separate assets, including audio worklets.
+    const spec = specifier.replace(/\?url(?:&no-inline)?$/, "");
     let target = null;
     if (spec.startsWith("@/")) target = join(srcDir, spec.slice(2));
     else if (spec.startsWith("/src/")) target = join(srcDir, spec.slice(5));
@@ -197,37 +226,45 @@ export function scanSourceOrphans(srcDir, readFile = readFileSync, extraRootsDir
   return { total: files.length, reachableFromEntry: product.size, orphans, productDead, typeLayer, registered, srcRootCount: 1 };
 }
 
-function cli() {
+function cli(bundlesOnly) {
   const distAssets = join(root, "dist", "assets");
   const report = {};
   let failed = false;
   try {
     report.bundle = auditBundleGraph(distAssets);
+    report.fixtureScripts = auditFixtureMarkers(dirname(distAssets), join(root, "build", "server"), report.bundle.entries);
     report.laws = {
+      noFixtureMarkers: report.fixtureScripts.length === 0,
       previewStoreOutOfExecutedClosure:
         report.bundle.previewStoreInExecutedClosure.length === 0 &&
         report.bundle.previewStoreFetchedByExecuted.length === 0 &&
         report.bundle.unexpectedDeviceRecordChunks.length === 0,
     };
-    if (!report.laws.previewStoreOutOfExecutedClosure) failed = true;
+    if (!Object.values(report.laws).every(Boolean)) failed = true;
   } catch (error) {
     report.bundleError = String(error.message);
     failed = true;
   }
-  try {
-    report.sources = scanSourceOrphans(join(root, "src"), readFileSync, [
-      join(root, "tests"), join(root, "scripts"), join(root, "legacy"),
-    ]);
-    if (report.sources.orphans.length) failed = true;
-  } catch (error) {
-    report.sourceError = String(error.message);
-    failed = true;
+  // The release image has no engineering tests or legacy workspace. Only
+  // the full repository audit can classify engineering-only source files.
+  if (!bundlesOnly) {
+    try {
+      report.sources = scanSourceOrphans(join(root, "src"), readFileSync, [
+        join(root, "tests"), join(root, "scripts"), join(root, "legacy"),
+      ]);
+      if (report.sources.orphans.length) failed = true;
+    } catch (error) {
+      report.sourceError = String(error.message);
+      failed = true;
+    }
   }
-  console.log(JSON.stringify(report, null, 2));
+  console.log(JSON.stringify(bundlesOnly && !failed ? { checkedChunks: report.bundle.chunkCount, laws: report.laws } : report, null, 2));
   if (failed) {
     console.error("Production-graph law violated. Review the report above; fix or register the finding with its owner.");
     process.exitCode = 1;
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) cli();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  cli(process.argv.length === 3 && process.argv[2] === "--bundles-only");
+}

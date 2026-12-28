@@ -26,7 +26,7 @@ export function RetryRead({ locale, error, busy, onRetry, label, ...props }) {
 // idempotency keys for explicitly retried writes.
 export default function ReadRecovery({
   error, blocked, offline, title, detail, item = false, busy, onRetry, retryLabel,
-  alternative, icon, headingLevel, className,
+  alternative, icon, headingLevel, className, workspaceSetup = false,
 }) {
   const { data } = useWorkspace();
   const { checkUserAuth } = useAuth();
@@ -35,7 +35,7 @@ export default function ReadRecovery({
   const [checking, setChecking] = useState(false);
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = key => recoveryText(locale, key);
-  const state = readState(error, { offline: offline || !connected, blocked });
+  const state = readState(error, { offline: offline || !connected, blocked, workspaceSetup });
   const expired = state === 'expired';
   const retryable = Boolean(onRetry) && state !== 'blocked' && state !== 'offline';
   const destination = alternative ?? (pathname === '/dashboard/home' || !onRetry || state === 'blocked'

@@ -59,7 +59,7 @@ test('all declared DTOs have fixtures; current route inventory matches reviewed 
   assert.equal(manifest.currentRoutes['POST /api/account/learning/curriculum/preparation'], 'curriculum-prepare');
   assert.equal(manifest.currentRoutes['GET /api/account/learning/curriculum/progress'], 'curriculum-progress');
   assert.equal(manifest.currentRoutes['POST /api/account/learning/curriculum/progress'], 'curriculum-progress');
-  assert.equal(manifest.currentRoutes['GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId'], 'saved-file-download');
+  assert.equal(manifest.currentRoutes['POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId'], 'confirmed-project-download');
   assert.equal(manifest.currentRoutes['GET /api/workspaces/:workspaceId/projects/:id/revisions'], 'private-project-history');
   assert.equal(manifest.currentRoutes['POST /api/workspaces/:workspaceId/projects/:id/revisions'], 'existing-json');
   assert.equal(manifest.currentRoutes['POST /api/billing/jobs/backlog'], 'existing-json');

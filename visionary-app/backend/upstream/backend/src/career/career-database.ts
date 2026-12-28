@@ -20,7 +20,7 @@ export const careerWorkspaceAuthority = (uid: Prisma.Sql, workspace: Prisma.Sql,
       AND ((cw.uid=${uid} AND cm.role='OWNER') OR
       (cw.uid<>${uid} AND NOT cw."isPersonal" AND cm.role IN ('MEMBER','ADMIN'))))`;
 
-export async function verifyCareerAccess(tx: CareerTx, mentoring = false) {
+export async function verifyCareerAccess(tx: CareerTx, mentoring = false, reviewVersions = false) {
   const [schema] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH access(name) AS (VALUES ('career_goals'),('career_evidence'),('self_reviews'),('portfolio_shares'),('career_commands'),
       ('resources'),('career_direction_drafts')),
@@ -42,6 +42,13 @@ export async function verifyCareerAccess(tx: CareerTx, mentoring = false) {
         WHERE c.attnum>0 AND NOT c.attisdropped AND has_column_privilege(a.name,c.attname,'UPDATE')
           AND NOT EXISTS (SELECT 1 FROM writes w WHERE w.name=a.name AND w.col=c.attname)) AS allowed`;
   if (!schema?.allowed) throw Error('Career workspace access is unavailable.');
+  if (reviewVersions) {
+    const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+      SELECT has_table_privilege('self_review_versions','SELECT') AND has_table_privilege('self_review_versions','INSERT')
+        AND NOT has_any_column_privilege('self_review_versions','UPDATE,REFERENCES')
+        AND NOT has_table_privilege('self_review_versions','DELETE,TRUNCATE,TRIGGER') AS allowed`;
+    if (!access?.allowed) throw Error('Private self-review history is unavailable.');
+  }
   if (mentoring) {
     const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
       SELECT has_column_privilege('career_goals','mentoring_source_revision','SELECT')

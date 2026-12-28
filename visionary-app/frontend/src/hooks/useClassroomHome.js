@@ -1,13 +1,28 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { privateRead } from '@/lib/privateRead';
 import { classroomRole } from '@/services/classroomClient';
 import { useClassroomClient } from './useClassroomClient';
+
+const classRefreshMs = 8_000;
+const restricted = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
+const rosterKey = (personId, workspaceId) => ['account', personId, 'class-roster-preview', workspaceId];
+
+export function rosterPreviewQuery({ personId, workspaceId }, classId, client) {
+  return {
+    queryKey: [...rosterKey(personId, workspaceId), classId],
+    queryFn: privateRead(restricted, ({ signal }) => client.roster(classId, null, signal)),
+  };
+}
 
 const homeQuery = {
   retry: false,
   retryOnMount: false,
   gcTime: 0,
   staleTime: 30_000,
-  refetchOnWindowFocus: query => !query.state.error,
+  // On return from another tab, use the same minimum interval as the
+  // assignment list. Leave failed reads and rate limits to recovery.
+  refetchOnWindowFocus: ({ state }) =>
+    !state.error && Date.now() - state.dataUpdatedAt >= classRefreshMs ? 'always' : false,
   refetchOnReconnect: query => query.state.error?.retryAt > Date.now() ? false : 'always',
   refetchInterval: query => query.state.error ? false : 30_000,
 };
@@ -22,24 +37,33 @@ export function useClassroomHome(scope) {
   const { personId, workspaceId, role, detailLimit = 8 } = scope;
   const client = useClassroomClient(scope);
   const enabled = Boolean(personId && workspaceId && classroomRole(role));
+  const detailKey = ['account', personId, 'classroom-home-class', workspaceId];
+  const insightsKey = ['account', personId, 'classroom-home-insights', workspaceId];
+  const previews = rosterKey(personId, workspaceId);
   const classes = useQuery({
     queryKey: ['account', personId, 'classroom-home', workspaceId, role],
-    queryFn: ({ signal }) => client.list(null, signal),
+    queryFn: privateRead(restricted, ({ signal }) => client.list(null, signal), detailKey, insightsKey, previews),
     enabled,
     ...homeQuery,
+    // Only the list can confirm admission. Keep assignment and teacher reads at their usual cadence.
+    refetchInterval: query => {
+      const { data, error } = query.state;
+      if (role === 'student' && !error && data?.pending?.length) return classRefreshMs;
+      return homeQuery.refetchInterval(query);
+    },
   });
-  const restricted = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
   const rows = enabled && classes.data && !restricted(classes.error) ? classes.data.items.slice(0, detailLimit) : [];
   const details = useQueries({
     queries: rows.map(row => ({
-      queryKey: ['account', personId, 'classroom-home-class', workspaceId, row.classId],
-      queryFn: ({ signal }) => client.detail(row.classId, null, signal),
+      queryKey: [...detailKey, row.classId],
+      queryFn: privateRead(restricted, ({ signal }) => client.detail(row.classId, null, signal),
+        insightsKey, [...previews, row.classId]),
       ...homeQuery,
     })),
   });
   const insights = useQuery({
-    queryKey: ['account', personId, 'classroom-home-insights', workspaceId],
-    queryFn: ({ signal }) => client.insights(null, signal),
+    queryKey: insightsKey,
+    queryFn: privateRead(restricted, ({ signal }) => client.insights(null, signal)),
     enabled: enabled && role === 'teacher',
     ...homeQuery,
   });

@@ -52,7 +52,8 @@ const search = value => new URLSearchParams(Object.entries(value).filter(([, ent
 export const orgAuditURL = view => '/dashboard/audit?' + search(view);
 export const orgPeopleURL = view => '/dashboard/people?' + search(view);
 export const orgPeopleKey = (uid, workspace, view) => ['account', uid, 'organization', workspace, 'people', view.role, view.after];
-export const orgAuditKey = (uid, workspace, view) => ['account', uid, 'organization', workspace, 'audit',
+export const orgAuditPages = (uid, workspace) => ['account', uid, 'organization', workspace, 'audit'];
+export const orgAuditKey = (uid, workspace, view) => [...orgAuditPages(uid, workspace),
   view?.period ?? null, view?.source ?? null, view?.cursor ?? null, view?.eventId ?? null];
 
 function auditRow(row) {

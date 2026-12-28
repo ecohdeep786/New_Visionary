@@ -55,6 +55,12 @@ export function copilotStartCommand(input: unknown) {
     manifestDigest: checked(value.manifestDigest, digestPattern) };
 }
 
+export function copilotRejectCommand(input: unknown) {
+  const value = record(input, ['version', 'proposalDigest']);
+  if (value.version !== 1) throw fail();
+  return { proposalDigest: checked(value.proposalDigest, digestPattern) };
+}
+
 export function copilotApplyCommand(input: unknown) {
   const value = record(input, ['version', 'commandId', 'proposalDigest', 'expectedDraftRevision']);
   if (value.version !== 1) throw fail();

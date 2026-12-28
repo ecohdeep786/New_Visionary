@@ -5,6 +5,7 @@ import { fileScope } from '../file/file-store.sql';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { askInput, type AskInput, type askResult } from './ask-adapter.contract';
 import { classworkGuideContext } from './classwork-guide-source';
+import { AskRetryAfter } from './cloud-run-intelligence-client';
 
 type Tx = Prisma.TransactionClient;
 type Identity = Parameters<typeof assertWorkspaceRuntimeIdentity>[1];
@@ -26,7 +27,14 @@ type RunRow = {
   cancelled: boolean;
   expired: boolean;
 };
-type Claim = { id: string; token: string; adapterVersion: string; input: AskInput };
+type Claim = Pick<RunRow, 'id' | 'adapterVersion' | 'conversationId' | 'draftRevision'> & { token: string; input: AskInput };
+
+function matchesRequest(row: RunRow, input: AskInput) {
+  return input.runId === row.id && input.uid === row.uid && input.workspaceId === row.workspaceId &&
+    input.sourceRevision === row.sourceRevision && (input.context?.kind ?? null) === row.contextKind &&
+    (input.context?.id ?? null) === row.contextId &&
+    createHash('sha256').update(JSON.stringify(row.draftRevision === null ? [input, 'voice'] : [input])).digest('hex') === row.requestDigest;
+}
 type Adapter = { capability(signal?: AbortSignal): Promise<string | null>;
   reply(input: AskInput, adapterVersion: string, signal?: AbortSignal): Promise<Reply> };
 const maximumAttempts = 3;
@@ -45,11 +53,18 @@ type GuideWorkScope = Pick<RunRow, 'uid' | 'workspaceId' | 'archived' | 'context
 
 export async function guideWorkerScope(tx: Tx, row: GuideWorkScope, classroomEnabled: boolean, careerEnabled = false) {
   if (row.archived) return false;
-  const [scope] = await tx.$queryRaw<{ allowed: boolean }[]>`SELECT
-    (${fileScope(Prisma.sql`${row.uid}::text`, Prisma.sql`${row.workspaceId}::text`)})
-    AND EXISTS (SELECT 1 FROM workspace_memberships WHERE uid=${row.uid} AND "workspaceId"=${row.workspaceId}
-      AND role IN ('OWNER','ADMIN','MEMBER')) AS allowed`;
+  const learning = row.contextKind === 'lesson' || row.contextKind === 'curriculum';
+  const [scope] = await tx.$queryRaw<{ allowed: boolean; owner: boolean; personal: boolean }[]>`SELECT
+    (${fileScope(Prisma.sql`${row.uid}::text`, Prisma.sql`${row.workspaceId}::text`)}) AS allowed,
+    (w.uid=m.uid AND m.role='OWNER') AS owner,
+    ${learning ? Prisma.sql`w."isPersonal"` : Prisma.sql`false`} AS personal
+    FROM workspace_memberships m JOIN workspaces w ON w.id=m."workspaceId"
+    WHERE m.uid=${row.uid} AND m."workspaceId"=${row.workspaceId} AND m.role IN ('OWNER','ADMIN','MEMBER')`;
   if (!scope?.allowed) return false;
+  // The same person can own a shared workspace as well as a personal one.
+  if (learning) {
+    return Boolean(scope.owner && scope.personal === true && row.contextId && row.sourceRevision);
+  }
   if (row.contextKind === 'career') {
     return !!(careerEnabled && row.contextId && row.sourceRevision &&
       await currentCareerMentoringGoal(tx, row, row.contextId, row.sourceRevision));
@@ -113,10 +128,7 @@ export class AskRunWorker {
       let input: AskInput;
       try {
         input = askInput(row.request);
-        if (input.runId !== row.id || input.uid !== row.uid || input.workspaceId !== row.workspaceId ||
-            input.sourceRevision !== row.sourceRevision || (input.context?.kind ?? null) !== row.contextKind ||
-            (input.context?.id ?? null) !== row.contextId ||
-            createHash('sha256').update(JSON.stringify(row.draftRevision === null ? [input, 'voice'] : [input])).digest('hex') !== row.requestDigest) throw Error();
+        if (!matchesRequest(row, input)) throw Error();
       } catch {
         await this.terminal(tx, row.id, 'failed');
         return null;
@@ -134,27 +146,36 @@ export class AskRunWorker {
         lease_token=${token}::uuid, lease_until=clock_timestamp() + interval '40 seconds' WHERE run_id=${row.id}`;
       await tx.$executeRaw`UPDATE guide_runs SET status='running', "updatedAt"=clock_timestamp() WHERE id=${row.id}`;
       await event(tx, row.id, 'running');
-      return { id: row.id, token, input, adapterVersion: row.adapterVersion };
+      return { id: row.id, token, input, adapterVersion: row.adapterVersion,
+        conversationId: row.conversationId, draftRevision: row.draftRevision };
     });
   }
 
-  async finish(claim: Claim, response: Reply | null) {
+  async finish(claim: Claim, response: Reply | null, retryAfter: number | null = 0) {
     return this.transaction(async tx => {
       const [row] = await tx.$queryRaw<RunRow[]>`SELECT ${runFields}
         FROM guide_ask_jobs j JOIN guide_runs r ON r.id=j.run_id JOIN guide_conversations g ON g.id=r."conversationId"
         WHERE r.id=${claim.id} AND r.status='running' AND j.lease_token=${claim.token}::uuid
           AND j.lease_until > clock_timestamp() FOR UPDATE OF j, r`;
       if (!row) return false;
-      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled, this.careerEnabled)) {
+      // A lease protects the job, but both delivery and retry also depend on the original conversation.
+      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled, this.careerEnabled) ||
+          row.conversationId !== claim.conversationId || row.draftRevision !== claim.draftRevision ||
+          row.adapterVersion !== claim.adapterVersion || !matchesRequest(row, claim.input)) {
         await this.terminal(tx, row.id, 'cancelled');
         return false;
       }
-      if (!response && !row.expired && row.attempt < maximumAttempts) {
-        await tx.$executeRaw`UPDATE guide_ask_jobs SET lease_token=NULL, lease_until=NULL,
-          requested_at=clock_timestamp() + (attempt * interval '5 seconds') WHERE run_id=${row.id}`;
-        await tx.$executeRaw`UPDATE guide_runs SET status='pending', "updatedAt"=clock_timestamp() WHERE id=${row.id}`;
-        await event(tx, row.id, 'pending');
-        return false;
+      if (!response && !row.expired && row.attempt < maximumAttempts && retryAfter !== null && retryAfter < 600) {
+        const seconds = Math.max(row.attempt * 5, retryAfter);
+        const scheduled = await tx.$executeRaw`UPDATE guide_ask_jobs SET lease_token=NULL, lease_until=NULL,
+          requested_at=clock_timestamp() + ${seconds}::integer * interval '1 second'
+          WHERE run_id=${row.id} AND clock_timestamp() + ${seconds}::integer * interval '1 second'
+          < enqueued_at + interval '10 minutes'`;
+        if (scheduled === 1) {
+          await tx.$executeRaw`UPDATE guide_runs SET status='pending', "updatedAt"=clock_timestamp() WHERE id=${row.id}`;
+          await event(tx, row.id, 'pending');
+          return false;
+        }
       }
       if (!response || response.outcome !== 'answered' || row.expired) {
         await this.terminal(tx, row.id, 'failed');
@@ -187,7 +208,13 @@ export class AskRunWorker {
   async runOne(version: string | null, signal?: AbortSignal) {
     const claim = await this.claim(version);
     if (!claim) return false;
-    const response = await this.adapter.reply(claim.input, claim.adapterVersion, signal).catch(() => null);
+    let response: Reply;
+    try {
+      response = await this.adapter.reply(claim.input, claim.adapterVersion, signal);
+    } catch (error) {
+      await this.finish(claim, null, error instanceof AskRetryAfter ? error.seconds : 0);
+      return true;
+    }
     await this.finish(claim, response);
     return true;
   }

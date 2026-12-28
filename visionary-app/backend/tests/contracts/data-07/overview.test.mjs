@@ -16,6 +16,38 @@ const req = createRequire(resolve(backendRoot, 'package.json'));
 
 const { OverviewService } = req('./dist/src/overview/overview.service.js');
 const { InMemoryOverviewStore } = req('./dist/src/overview/overview-store.js');
+const { PostgresOverviewStore } = req('./dist/src/overview/postgres-overview.store.js');
+
+test('the overview and consent page distinguish scheduled, started, withdrawn and expired access', async () => {
+  const target = { role: 'reader', schema: 'product', database: 'test' };
+  const now = new Date('2026-10-25T10:00:00Z');
+  const later = new Date(+now + 1);
+  const earlier = new Date(+now - 1);
+  const grant = { purpose: 'sharing', consentVersion: '1', resourceId: null, expiresAt: null, revokedAt: null };
+  const rows = [
+    { ...grant, id: 'a', grantedAt: later },
+    { ...grant, id: 'b', grantedAt: later, revokedAt: now },
+    { ...grant, id: 'c', grantedAt: now, expiresAt: later },
+    { ...grant, id: 'd', grantedAt: earlier, expiresAt: now },
+    { ...grant, id: 'e', grantedAt: earlier, expiresAt: now, revokedAt: earlier },
+  ];
+  const tx = { async $queryRawUnsafe(sql, uid) {
+    if (sql.includes('current_user AS role')) return [target];
+    if (sql.includes('SELECT uid FROM persons')) return [{ uid }];
+    if (!sql.includes('FROM consent_grants')) return [];
+    assert.equal(uid, 'owner');
+    return rows;
+  } };
+  let readings = 0;
+  const store = new PostgresOverviewStore({ $transaction: run => run(tx) }, target,
+    async () => ({ profile: null, billing: null }), () => { readings++; return now; });
+  const service = new OverviewService(store);
+  const summary = (await service.overview('owner')).consents;
+  const page = await service.consents('owner');
+  assert.deepEqual(summary, page);
+  assert.deepEqual(page.items.map(row => row.state), ['pending', 'revoked', 'active', 'expired', 'revoked']);
+  assert.equal(readings, 2, 'one comparison time per page');
+});
 
 function setup() {
   const s = new InMemoryOverviewStore();

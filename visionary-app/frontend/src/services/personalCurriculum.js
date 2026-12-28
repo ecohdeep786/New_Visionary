@@ -25,9 +25,10 @@ function child(value) {
       value.childCount !== undefined && (!Number.isSafeInteger(value.childCount) || value.childCount < 0 || value.childCount > 100000)) throw invalid();
   return value;
 }
-function source(value) {
+function source(value, releaseMedium) {
   if (!value || !text(value.provider, 120) || !text(value.officialUrl) || !value.officialUrl.startsWith('https://') ||
-      !['syllabus', 'textbook', 'exam-notification'].includes(value.kind) || !text(value.version, 200) || !medium.test(value.medium) ||
+      !['syllabus', 'textbook', 'exam-notification'].includes(value.kind) || !text(value.version, 200) ||
+      !releaseMedium || value.medium !== releaseMedium ||
       !/^\d{4}-\d{2}-\d{2}$/.test(value.verifiedOn) || !digest.test(value.sha256)) throw invalid();
   return value;
 }
@@ -49,7 +50,8 @@ function common(result, accountId, workspaceId) {
       !['ready', 'preparing', 'not_applicable'].includes(result.status)) throw invalid();
   if (result.release !== undefined) release(result.release);
   if (result.selection !== undefined) selection(result.selection);
-  if (result.source !== undefined) source(result.source);
+  if (result.release && result.release.medium !== result.selection?.medium) throw invalid();
+  if (result.source !== undefined) source(result.source, result.release?.medium);
   if (result.preparation !== undefined) {
     const value = result.preparation;
     if (!value || !['open', 'ready', 'not_requested'].includes(value.status) ||
@@ -57,6 +59,10 @@ function common(result, accountId, workspaceId) {
   }
 }
 function path(suffix) { return `/account/learning/curriculum${suffix}`; }
+
+export function needsReadingSupport(error) {
+  return error?.status === 503 && error.code === 'curriculum_place_unconfirmed';
+}
 
 export function createPersonalCurriculum(getAccountId, transport = request) {
   function options(accountId, signal) {
@@ -72,7 +78,7 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
     const result = await transport(`${path( '')}?workspaceId=${encodeURIComponent(workspaceId)}`, opts); check();
     common(result, accountId, workspaceId);
     if (!Array.isArray(result.subjects) || result.subjects.length > 100) throw invalid();
-    result.subjects.forEach(item => { child(item); source(item.source); if (item.kind !== 'subject' || typeof item.preferred !== 'boolean' ||
+    result.subjects.forEach(item => { child(item); source(item.source, result.release?.medium); if (item.kind !== 'subject' || typeof item.preferred !== 'boolean' ||
         !Number.isSafeInteger(item.bookCount) || item.bookCount < 0 || item.bookCount > 50 ||
         !Number.isSafeInteger(item.chapterCount) || item.chapterCount < 0 || item.chapterCount > 10000) throw invalid(); });
     if (!unique(result.subjects)) throw invalid();

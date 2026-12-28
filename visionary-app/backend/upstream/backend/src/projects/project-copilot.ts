@@ -2,7 +2,7 @@ import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { modelProfile } from '../guide/model-profile';
 import { buildModelInput, buildProposal, patchedSource, proposalDigest, type copilotApplyCommand,
-  type copilotPromptCommand, type copilotStartCommand } from './build-copilot.contract';
+  type copilotPromptCommand, type copilotRejectCommand, type copilotStartCommand } from './build-copilot.contract';
 import { contentDigest } from './project-lookups';
 import { maximumSourceRevision } from './project-source-contract';
 import type { ProjectSources, ProjectSourceScope } from './project-sources';
@@ -11,7 +11,7 @@ import { ProjectError } from './project-types';
 type Tx = Prisma.TransactionClient;
 type PromptRow = { revision: number; prompt: string; lastCommand: string; updatedAt: Date };
 type RunStatus = 'queued' | 'running' | 'ready' | 'applied' | 'failed' | 'cancelled';
-type RunSummary = { runId: string; status: RunStatus; projectRevision: number; createdAt: Date; updatedAt: Date; revision: number };
+type RunSummary = { runId: string; status: RunStatus; projectRevision: number; createdAt: Date; updatedAt: Date; revision: number; dismissed?: boolean };
 type RunRow = RunSummary & { prompt: string; sourceDigest: string; commandDigest: string; progress: unknown; proposal: unknown; proposalDigest: string | null;
   applyCommand: string | null; appliedRevision: number | null; appliedDigest: string | null };
 const baseFields = Prisma.sql`r.run_id::text AS "runId", r.status, r.revision,
@@ -41,7 +41,7 @@ async function runRow(tx: Tx, projectId: string, runId: string) {
 }
 
 function summary(row: RunSummary) {
-  return { runId: row.runId, status: row.status, projectRevision: row.projectRevision, revision: row.revision,
+  return { runId: row.runId, status: row.status, ...(row.dismissed && { dismissed: true }), projectRevision: row.projectRevision, revision: row.revision,
     createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
 }
 
@@ -52,9 +52,11 @@ function confirmedProposal(row: RunRow) {
 }
 
 function details(row: RunRow) {
-  const patch = row.status === 'ready' || row.status === 'applied' ? confirmedProposal(row) : row.progress === null ? null : buildProposal(row.progress);
-  return { ...summary(row), prompt: row.prompt, sourceDigest: row.sourceDigest, plan: patch?.plan ?? null, changes: patch?.changes ?? [],
-    proposalDigest: row.proposalDigest, appliedRevision: row.appliedRevision };
+  const dismissed = row.status === 'cancelled' && row.proposalDigest !== null;
+  const patch = row.status === 'ready' || row.status === 'applied' ? confirmedProposal(row)
+    : row.status === 'running' && row.progress !== null ? buildProposal(row.progress) : null;
+  return { ...summary(row), ...(dismissed && { dismissed: true }), prompt: row.prompt, sourceDigest: row.sourceDigest,
+    plan: patch?.plan ?? null, changes: patch?.changes ?? [], proposalDigest: dismissed ? null : row.proposalDigest, appliedRevision: row.appliedRevision };
 }
 
 export async function readyBuildCopilot(tx: Tx) {
@@ -69,13 +71,14 @@ export class ProjectCopilot {
     const { projectId, headRevision } = scope;
     const [prompt, draft, adapterVersion, history] = await Promise.all([
       promptRow(tx, projectId), sources.workingDraft(tx, scope), readyBuildCopilot(tx),
-      tx.$queryRaw<RunSummary[]>`SELECT ${baseFields} FROM build_copilot_runs r
+      tx.$queryRaw<RunSummary[]>`SELECT ${baseFields}, (r.status='cancelled' AND p.run_id IS NOT NULL) AS dismissed
+        FROM build_copilot_runs r LEFT JOIN build_patch_proposals p USING(run_id)
         WHERE r.project_id=${projectId} ORDER BY r.created_at DESC, r.run_id DESC LIMIT 12`,
     ]);
     const selectedId = selected ?? history[0]?.runId;
     const run = selectedId ? await runRow(tx, projectId, selectedId) : null;
     if (selected && !run) throw new ProjectError('unavailable');
-    return { ...workspaceView(scope), prompt: promptView(prompt), adapterVersion,
+    return { ...workspaceView(scope), prompt: promptView(prompt), adapterVersion, canDismiss: true,
       source: { projectRevision: headRevision, baseRevision: draft.baseRevision, draftRevision: draft.revision, digest: draft.manifest.digest },
       items: history.map(summary), run: run ? details(run) : null };
   }
@@ -143,6 +146,7 @@ export class ProjectCopilot {
   async cancel(tx: Tx, scope: ProjectSourceScope, runId: string) {
     const row = await runRow(tx, scope.projectId, runId);
     if (!row) throw new ProjectError('unavailable');
+    if (row.status === 'cancelled' && row.proposalDigest !== null) throw stale('This suggestion was already dismissed.');
     if (row.status !== 'cancelled') {
       if (!active(row.status)) throw stale('This run has already finished.');
       await tx.$executeRaw`UPDATE build_copilot_runs SET status='cancelled',progress=NULL,revision=revision+1,updated_at=clock_timestamp()
@@ -150,6 +154,24 @@ export class ProjectCopilot {
       await tx.$executeRaw`DELETE FROM build_copilot_jobs WHERE run_id=${runId}::uuid`;
     }
     return this.read(tx, scope, runId, null);
+  }
+
+  // A cancelled generation has no proposal. Retain the immutable proposal on
+  // dismissal so a retry can verify the exact decision without touching files.
+  async reject(tx: Tx, scope: ProjectSourceScope, runId: string, command: ReturnType<typeof copilotRejectCommand>) {
+    const row = await runRow(tx, scope.projectId, runId);
+    if (!row) throw new ProjectError('unavailable');
+    if ((row.status !== 'ready' && row.status !== 'cancelled') || row.proposalDigest !== command.proposalDigest)
+      throw stale('This suggestion has changed. Open the current version.');
+    confirmedProposal(row);
+    const replayed = row.status === 'cancelled';
+    if (!replayed) {
+      const changed = await tx.$executeRaw`UPDATE build_copilot_runs SET status='cancelled',revision=revision+1,updated_at=clock_timestamp()
+        WHERE project_id=${scope.projectId} AND run_id=${runId}::uuid AND status='ready' AND revision=${row.revision}`;
+      if (changed !== 1) throw stale('This suggestion has changed. Open the current version.');
+    }
+    return { ...workspaceView(scope), runId, proposalDigest: command.proposalDigest, status: 'cancelled' as const,
+      dismissed: true, revision: replayed ? row.revision : row.revision + 1, replayed };
   }
 
   async apply(tx: Tx, scope: ProjectSourceScope, sources: ProjectSources, runId: string, command: ReturnType<typeof copilotApplyCommand>) {

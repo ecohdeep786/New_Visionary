@@ -117,7 +117,7 @@ test('Student Home keeps Quiet Continuation order, one conditional due list and 
   assert.match(studentHome, /className="sp-group"/);
   assert.match(studentHome, /className="sp-start"/);
   assert.match(studentHome, /planReminders/);
-  assert.match(studentHome, /const practiceUnavailable = practice\.isError \|\| \(practice\.isPaused && !practice\.data\)/);
+  assert.match(studentHome, /practice\.currentPracticeUnavailable/);
   assert.match(studentHome, /<HomeClassArtwork room=\{activityClass\}/);
   assert.match(studentHome, /<HomeSubjectArtwork subject=\{item\}/);
   const styling = read('styles/student-experience.css');

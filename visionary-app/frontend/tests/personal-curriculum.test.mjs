@@ -47,6 +47,31 @@ test('overview uses only account/workspace context and returns verified official
   assert.equal(endpoint.includes('classLevel'), false);
 });
 
+test('a released curriculum must match the selected medium at every entry point', async () => {
+  const mismatch = { ...release, medium: 'bn' };
+  const ready = { version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release: mismatch };
+  const { transport } = fixture('overview', {
+    overview: { ...ready, subjects: [{ ...subject, source: { ...source, medium: 'bn' } }] },
+    node: { ...ready, source: { ...source, medium: 'bn' } }, preparation: ready,
+  });
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  await assert.rejects(client.overview('u1', 'personal'), /could not be verified/);
+  await assert.rejects(client.node('u1', 'personal', book.id), /could not be verified/);
+  await assert.rejects(client.prepare('u1', 'personal'), /could not be verified/);
+});
+
+test('a single source in another medium cannot be displayed under a verified release', async () => {
+  const wrong = { ...source, medium: 'hi' };
+  const { transport } = fixture('overview', {
+    overview: { version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release,
+      subjects: [subject, { ...subject, id: 'second', source: wrong }] },
+    node: { source: wrong },
+  });
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  await assert.rejects(client.overview('u1', 'personal'), /could not be verified/);
+  await assert.rejects(client.node('u1', 'personal', book.id), /could not be verified/);
+});
+
 test('preparing responses contain no fake chapter hierarchy', async () => {
   const {transport} = fixture('overview', {overview: {version: 1, uid: 'u1', workspaceId: 'personal', status: 'preparing', selection, preparation: {status: 'not_requested'}, subjects: []}});
   const client = createPersonalCurriculum(() => 'u1', transport);
@@ -179,6 +204,30 @@ test('starting a chapter stays unconfirmed if the server readback is empty or ol
   }
 });
 
+test('retrying a lost reading receipt cannot replace a newer place from another device', async () => {
+  const command = { commandId: crypto.randomUUID(), expectedRevision: 3 };
+  const committed = { version: 1, uid: 'u1', workspaceId: 'personal', revision: 4, progress: place };
+  const later = { ...committed, revision: 5, progress: { ...place, updatedAt: '2026-12-04T10:05:00.000Z' } };
+  const { calls, transport } = fixture('progress', { committed, progress: later });
+  let lost = true;
+  const client = createPersonalCurriculum(() => 'u1', async (url, opts) => {
+    const response = await transport(url, opts);
+    if (opts.method !== 'POST') return response;
+    if (lost) {
+      lost = false;
+      throw Error('Connection lost after save');
+    }
+    return { ...response, replayed: true };
+  });
+  const save = () => client.start('u1', 'personal', chapter.id, undefined, command);
+  await assert.rejects(save(), /Connection lost/);
+  await assert.rejects(save(), { status: 409 });
+  const original = { version: 1, workspaceId: 'personal', nodeId: chapter.id, ...command };
+  const posts = calls.filter(([, opts]) => opts.method === 'POST');
+  assert.deepEqual(posts.map(([, opts]) => opts.body), [original, original]);
+  assert.deepEqual(await client.progress('u1', 'personal'), later);
+});
+
 test('an account change before starting never posts the place', async () => {
   let current = 'u1';
   const calls = [];
@@ -205,15 +254,17 @@ test('the journey offers a real place to return to and never a fabricated lesson
   const cancellation = 'await Promise.all([queryClient.cancelQueries(scope), queryClient.cancelQueries(recent)])';
   const refresh = 'if (stillCurrent()) await Promise.all([queryClient.invalidateQueries(scope), queryClient.invalidateQueries(recent)])';
   assert.ok(component.includes(cancellation) && component.indexOf(refresh) > component.indexOf(cancellation));
-  // The save status is bound to the node whose link was activated.
-  assert.match(component, /const starting = selected && start\.variables\?\.node === selected\.id \? start : null/);
+  // Navigation, an account switch, or cancellation must retire the previous save status.
+  assert.match(component, /const nodeId = params\.get\('node'\)/);
+  assert.match(component, /const starting = start\.variables\?\.node === nodeId && start\.variables\.account === accountId &&\s*start\.variables\.workspace === workspaceId && !start\.variables\.signal\.aborted \? start : null/);
+  assert.match(component, /if \(start\.isPending \|\| recovery\) return;/);
   assert.doesNotMatch(component, /Reconnect to check the library/);
   assert.match(home, /useContinuityNext\(account\.id, active\.id, role\)/);
   assert.match(continueCard, /Checking where you left off/);
   assert.match(read('services/continuityClient.js'), /kind === 'CURRICULUM'[\s\S]{0,240}new URLSearchParams\(\{ node: activityId \}\)/);
   assert.doesNotMatch(continueCard, /\/dashboard\/learn\/sources/);
   // A release that retires the saved node must not leave a stale place on screen.
-  assert.match(read('hooks/useCurriculumProgress.js'), /refetchInterval: 30000/);
+  assert.match(read('hooks/useCurriculumProgress.js'), /refetchInterval: query => needsReadingSupport\(query\.state\.error\) \? false : 30000/);
   const next = read('hooks/useContinuityNext.js');
   assert.match(next, /refetchInterval: current => current\.state\.error \? false : 30_000/,
     'confirmed continuity data refreshes every 30s, while failures wait for recovery');

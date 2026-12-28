@@ -481,7 +481,7 @@ test('computer presence transmits actual media changes without sending each spee
 test('recovery renders host actions during a cooldown, without leaking room data or guest privileges', async t => {
   const server = await createServer({
     configFile: false, root: fileURLToPath(new URL('../', import.meta.url)), appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
     esbuild: { jsx: 'automatic' },
     ssr: { external: ['lucide-react'], resolve: { externalConditions: ['node', 'module-sync'] } },

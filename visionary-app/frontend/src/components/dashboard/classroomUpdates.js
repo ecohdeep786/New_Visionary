@@ -1,3 +1,5 @@
+import { createContext, useContext, useEffect } from 'react';
+
 // Retrying a throttled read must respect the server's retry time, even on focus.
 export function classroomBackoff(error, now = Date.now()) {
   if (error?.status !== 429) return 30_000;
@@ -24,11 +26,14 @@ export function classroomRefreshDelay({ role, classId, tab, prepare, online, vie
   }
   if (study || assignment) return false;
   if (submission) {
-    return role === 'student' && submission.role === 'learner' && !submission.draft && !submission.reviewDraft
+    return (role === 'student' || role === 'professional') && submission.role === 'learner' && !submission.draft && !submission.reviewDraft
       && submission.submission?.state === 'submitted' ? delay(8_000) : false;
   }
   if (role === 'teacher') return tab === 'review' && queue ? delay(8_000) : false;
-  return role === 'student' && tab === 'assignments' ? delay(8_000) : false;
+  if (role !== 'student' && role !== 'professional') return false;
+  // ClassroomRoom shows the assignment list for all other learner tabs.
+  const visibleList = tab === 'library' ? view.data.library : view.data.detail;
+  return visibleList ? delay(8_000) : false;
 }
 
 // One timer per successful read. A new timer is armed after the next response,
@@ -57,10 +62,67 @@ export function scheduleClassroomRefresh(delay, reload, { page = document, host 
   return dispose;
 }
 
-// A successful access check must never replace work in the editor. Only a
-// definitive denial clears the open view. Do not store response bodies.
-export async function checkClassroomAccess(client, classId, signal) {
+// The assignment may be beyond page one, and a private study's authority
+// comes from its submission. Older servers keep the class-only check.
+export function learnerAssignment(data) {
+  const item = data?.submission || data?.assignment;
+  if (item?.role !== 'learner' || !item.lifecycle) return null;
+  return item;
+}
+
+const selectedId = item => item.assignment?.assignmentId ?? item.assignmentId;
+const sameAssignment = (left, right) => left && right && left.role === right.role &&
+  left.uid === right.uid && left.workspaceId === right.workspaceId &&
+  left.classroom.classId === right.classroom.classId && selectedId(left) === selectedId(right);
+
+// Only the newer state is relevant. Never import the latest published
+// version, instructions or a replacement draft into an open editor.
+export function applyAssignmentLifecycle(current, source, lifecycle) {
+  const item = learnerAssignment(current);
+  if (!sameAssignment(item, learnerAssignment(source)) || !lifecycle?.released ||
+      lifecycle.revision <= item.lifecycle.revision) return current;
+  return { ...current, [current.submission ? 'submission' : 'assignment']: { ...item, lifecycle } };
+}
+
+// Keep only personal edits, scoped to this mounted page. A saved answer,
+// cursor move, practice choice, question prompt or review is never recovered.
+export const LearnerTextRecovery = createContext(null);
+
+export function unsavedLearnerText(value, saved) {
+  const before = new Map(saved.responses?.map(row => [row.questionId, row.text]));
+  const changed = (value.responses ?? []).filter(row => row.text !== before.get(row.questionId));
+  return [value.answer !== saved.answer && value.answer, value.question !== saved.question && value.question,
+    ...changed.map(row => row.text)].filter(text => typeof text === 'string' && text.trim()).join('\n\n');
+}
+
+export function useLearnerTextRecovery(editor) {
+  const remember = useContext(LearnerTextRecovery);
+  const text = remember && editor.dirty ? unsavedLearnerText(editor.value, editor.saved.value) : '';
+  useEffect(() => text ? remember(text) : undefined, [remember, text]);
+}
+
+export async function checkClassroomAccess(client, classId, signal, data) {
   try {
+    // The teacher still owns the class after a learner leaves. Recheck the
+    // submission itself, without importing another device's review draft.
+    const review = data?.submission;
+    if (review?.role === 'teacher') {
+      const id = review.submission.submissionId;
+      const reply = await client.submission(id, signal);
+      if (reply.classroom.classId !== classId || !sameAssignment(review, reply) ||
+          reply.submission.submissionId !== id) return { denied: { status: 403 } };
+      return { delay: 8_000 };
+    }
+    const item = learnerAssignment(data);
+    if (item) {
+      const reply = await client.assignment(selectedId(item), signal);
+      if (reply.classroom.classId !== classId || !sameAssignment(item, reply)) return { denied: { status: 403 } };
+      if (reply.lifecycle) {
+        const { state, revision, released } = reply.lifecycle;
+        return { delay: 8_000, lifecycle: { state, revision, released } };
+      }
+      return { delay: 8_000 };
+    }
     await client.detail(classId, null, signal);
     return { delay: 8_000 };
   } catch (error) {
@@ -70,15 +132,18 @@ export async function checkClassroomAccess(client, classId, signal) {
   }
 }
 
-export function watchClassroomAccess(client, classId, onDenied, schedule = scheduleClassroomRefresh, failure = null) {
+export function watchClassroomAccess(client, classId, onDenied, schedule = scheduleClassroomRefresh, failure = null, active = null) {
   const controller = new AbortController();
   const { signal } = controller;
   let stop = schedule(failure ? classroomBackoff(failure) : 8_000, read, { backoff: Boolean(failure) });
   async function read() {
-    const result = await checkClassroomAccess(client, classId, signal);
+    const result = await checkClassroomAccess(client, classId, signal, active?.data);
     if (signal.aborted) return;
     if (result.denied) onDenied(result.denied);
-    else stop = schedule(result.delay, read, { backoff: result.backoff });
+    else {
+      if (result.lifecycle) active.onLifecycle(result.lifecycle);
+      if (!signal.aborted) stop = schedule(result.delay, read, { backoff: result.backoff });
+    }
   }
   return () => { controller.abort(); stop(); };
 }

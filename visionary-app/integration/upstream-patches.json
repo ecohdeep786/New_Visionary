@@ -1494,6 +1494,38 @@
           "afterSha256": "45481357e0a20498b3970fdf07bd94859dd66900728262408fd75825ebfffba5"
         }
       ]
+    },
+    {
+      "id": "2026-12-27-classroom-assignment-lifecycle",
+      "date": "2026-12-27",
+      "decision": "D-056. KAN-94 Classroom assignment lifecycle, reviewed implementation f5938d3ef and migration 107.",
+      "reason": "Map assignment state and revision to the two columns in migration 107. Restoring an assignment leaves it closed until the teacher reopens it.",
+      "diff": "integration/upstream-patches/2026-12-27-classroom-assignment-lifecycle.patch",
+      "diffSha256": "dc7addf41dfd7ce965e89bacbcda464ab38d90826ef4e6317310fc36c49d20a8",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "45481357e0a20498b3970fdf07bd94859dd66900728262408fd75825ebfffba5",
+          "afterSha256": "ae45f9efb25ed5b6c7991dd2b5ba18c34d24ad3b7d6f8d993c925a62e8c01ba0"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-27-career-review-versions",
+      "date": "2026-12-27",
+      "decision": "KAN-81. Preserve a private version only on an explicit Save version action. Source review only.",
+      "reason": "Map immutable personal review copies to migration 108. Autosave continues to update a single current draft. Retain the goal ownership and deletion boundary.",
+      "diff": "integration/upstream-patches/2026-12-27-career-review-versions.patch",
+      "diffSha256": "9c01c7a140d8226d3bf11b2570b286756dfda7b84c271cfc10c7582af34b1f17",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "ae45f9efb25ed5b6c7991dd2b5ba18c34d24ad3b7d6f8d993c925a62e8c01ba0",
+          "afterSha256": "4c1ad1ff96ea3dcb17a8c94d2c2cbbe168ad7298b5c028511261ca099a90ed22"
+        }
+      ]
     }
   ]
 }

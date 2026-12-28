@@ -11,7 +11,7 @@ import { personalVoiceExport } from '../voice/voice-state';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 import { GcsPrivacyExports, maxPrivacyExportBytes, type PrivacyExportStorage } from './privacy-export.gcs';
-import { PrivacyJobsStore, archiveVersionOf, privacyJobId, privacyJobView, type ArchiveVersion, type PrivacyJob } from './privacy-jobs.store';
+import { PrivacyJobsStore, archiveVersionOf, privacyJobId, privacyJobView, type ArchiveVersion, type ExportArtifact, type PrivacyJob } from './privacy-jobs.store';
 import { PrivacyPolicyService } from './privacy-policy.service';
 import { readSavedWork, verifySavedWorkReader } from './privacy-work-export';
 
@@ -111,6 +111,7 @@ export class PrivacyJobsService {
           archive.savedVoice !== undefined && !Array.isArray(archive.savedVoice?.sessions) ||
           archive.savedPreparation !== undefined && !Array.isArray(archive.savedPreparation?.drafts) ||
           archive.savedGrowth !== undefined && !['goals', 'evidence', 'selfReviews', 'shares'].every(key => Array.isArray(archive.savedGrowth?.[key])) ||
+          archive.savedGrowth?.selfReviewVersions !== undefined && !Array.isArray(archive.savedGrowth.selfReviewVersions) ||
           archive.savedContinuity !== undefined && !['planDeferrals', 'earlierClassroomStudies', 'stageDrafts', 'stageTransitions']
             .every(key => Array.isArray(archive.savedContinuity?.[key])) ||
           archive.savedContinuity?.earlierMentorHistory !== undefined && !Array.isArray(archive.savedContinuity.earlierMentorHistory) ||
@@ -119,6 +120,18 @@ export class PrivacyJobsService {
             !Number.isSafeInteger(archive.savedProfile.displayNameRevision) ||
             !Number.isSafeInteger(archive.savedProfile.displayNameDraft?.revision))
         ))) throw Error('Export content could not be confirmed.');
+    return archive.exportedAt as unknown;
+  }
+
+  private async preparedExport(storage: PrivacyExportStorage, job: PrivacyJob, artifact: ExportArtifact) {
+    // A create-only upload can return the winner of an earlier attempt. Use the
+    // actual, generation-pinned bytes in both paths, never the attempted upload time.
+    const stamp = this.validateArchive(job, await storage.read(job.id, artifact));
+    const preparedAt = typeof stamp === 'string' ? Date.parse(stamp) : NaN;
+    if (!Number.isSafeInteger(preparedAt) || new Date(preparedAt).toISOString() !== stamp) {
+      throw Error('Export preparation time could not be confirmed.');
+    }
+    return { artifact, preparedAt };
   }
 
   private withSavedWorkGrants<T>(read: (tx: Prisma.TransactionClient, includeClips: boolean) => Promise<T>) {
@@ -171,14 +184,11 @@ export class PrivacyJobsService {
       const claim = await store.claim();
       if (!claim) return false;
       try {
-        const artifact = await this.access.withOwner(claim.uid, claim.workspaceId, async () => {
+        const prepared = await this.access.withOwner(claim.uid, claim.workspaceId, async () => {
           const policy = this.policy.view(claim.uid);
           if (policy.policyDigest !== claim.policyDigest) return null;
           const prior = await storage.find(claim.id);
-          if (prior) {
-            this.validateArchive(claim, await storage.read(claim.id, prior));
-            return prior;
-          }
+          if (prior) return this.preparedExport(storage, claim, prior);
           const version = archiveVersionOf(claim);
           const work = version === 2 ? await this.savedWork(claim.uid, claim.workspaceId) : undefined;
           if (work === null) throw new ArchiveLimit();
@@ -194,10 +204,9 @@ export class PrivacyJobsService {
           }));
           if (bytes.length > maxPrivacyExportBytes) throw new ArchiveLimit();
           const saved = await storage.put(claim.id, bytes);
-          this.validateArchive(claim, await storage.read(claim.id, saved));
-          return saved;
+          return this.preparedExport(storage, claim, saved);
         });
-        await store.settle(claim, artifact, false);
+        await store.settle(claim, prepared, false);
       } catch (error) {
         const limit = error instanceof ArchiveLimit;
         await store.settle(claim, null, !limit && !(error instanceof NotFoundException), limit ? 'size_limit' : undefined);

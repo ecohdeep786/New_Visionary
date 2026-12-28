@@ -16,7 +16,7 @@ const unavailablePractice = () => classroomConflict('study_practice_unavailable'
 const attempted = () => classroomConflict('study_attempt_recorded', 'This answer was already checked. Start another attempt to answer again.');
 
 async function scopedStudy(tx: ClassroomTx, actor: ClassroomActor, submissionId: string, requested: number | null, write = false) {
-  const { submission, classroom } = await scopedSubmission(tx, actor, submissionId, write);
+  const { submission, classroom } = await scopedSubmission(tx, actor, submissionId, write ? 'study' : false);
   const version = requested ?? submission.assignment_version;
   const historic = version !== submission.assignment_version;
   if (write && historic) throw classroomConflict('study_version_changed', 'The assignment version changed. Open the current study to continue.');

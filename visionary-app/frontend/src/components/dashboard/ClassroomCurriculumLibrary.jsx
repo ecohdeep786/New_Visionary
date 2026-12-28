@@ -11,7 +11,7 @@ import { readFailure } from '@/lib/readRecovery';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { useClassroomCommand } from '@/hooks/useClassroomCommand';
+import { useClassroomPages } from '@/hooks/useClassroomPages';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { classroomLink, preparationLink } from '@/services/classroomClient';
@@ -323,16 +323,7 @@ export function CurriculumPicker({ client, disabled, onAttach, t }) {
 }
 
 export function ClassroomLibrary({ student, library, classroom, client, t }) {
-  const [extra, setExtra] = useState(null);
-  const action = useClassroomCommand();
-  const items = [...library.items, ...(extra?.items ?? [])];
-  const after = extra ? extra.nextAfter : library.nextAfter;
-  async function more() {
-    await action.run('library:' + after, async () => {
-      const page = await client.classLibrary(classroom.classId, after);
-      setExtra({ ...page, items: [...(extra?.items ?? []), ...page.items] });
-    });
-  }
+  const { items, after, action, more } = useClassroomPages(library, classroom.classId, client, 'items');
   if (!items.length && !after) return <ProductState artwork={<EmptyArtwork kind="reading" />}
     title={t('No materials yet')}
     description={t(student ? 'Materials your teacher adds to assignments will appear here.'

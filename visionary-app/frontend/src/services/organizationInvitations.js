@@ -24,10 +24,13 @@ export function organizationInvitations(uid, workspaceId, currentAccount, reques
 
   async function send(path, signal, body) {
     guard();
-    const result = await request(prefix + path, { accountId: uid, beforeSend: guard, signal,
-      ...(body && { method: 'POST', body: { workspaceId, ...body } }) });
-    guard();
-    return result;
+    try {
+      return await request(prefix + path, { accountId: uid, beforeSend: guard, signal,
+        ...(body && { method: 'POST', body: { workspaceId, ...body } }) });
+    } finally {
+      // A conflict can reveal a pending invitation on the previous account.
+      guard();
+    }
   }
 
   return {

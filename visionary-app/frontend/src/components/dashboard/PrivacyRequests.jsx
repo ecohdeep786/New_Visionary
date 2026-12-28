@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { privacyCopy } from '@/lib/privacyCopy';
 import { privacyExportFilename, privacyRequestsClient, privacyRequestsKey } from '@/services/privacyRequestsClient';
@@ -19,19 +19,47 @@ export default function PrivacyRequests({ uid, features, locale }) {
   const t = privacyCopy(locale);
   const key = privacyRequestsKey(uid);
   const cache = useQueryClient();
+  const restoring = useIsRestoring();
   const client = useMemo(() => privacyRequestsClient(uid, () => firebaseAuth.currentProfile()?.id), [uid]);
   const result = useQuery({ queryKey: key, queryFn: ({ signal }) => client.status(signal), retry: false, retryOnMount: false,
     refetchInterval: query => activeExport(query.state.data?.exportJob) ? 5000 : 30000 });
   const [pending, setPending] = useState(null);
   const [message, setMessage] = useState(null);
-  const [confirm, setConfirm] = useState('');
+  const [review, setReview] = useState(null);
+  const activeReview = useRef(null);
+  const confirm = review?.text ?? '';
   const commandIds = useRef({});
   const operation = useRef(null);
   const dialog = useRef(null);
   useEffect(() => () => operation.current?.abort(), []);
 
+  const canReview = features.privacy_deletions && result.isSuccess && !result.isPaused &&
+    result.data?.deletionJob === null && !restoring;
+  const reviewDisabled = !canReview || result.isFetching || Boolean(pending);
+  function setConfirm(text) {
+    // Reopening the dialog must not revive a previous submission handler.
+    activeReview.current = text ? { text } : null;
+    setReview(activeReview.current);
+  }
+  function closeConfirmation() {
+    dialog.current?.close();
+    setConfirm('');
+  }
+  useEffect(() => {
+    if (!canReview) closeConfirmation();
+  }, [canReview]);
+
+  function currentRequestAvailable() {
+    const state = cache.getQueryState(key);
+    return !reviewDisabled && state?.status === 'success' && state.fetchStatus === 'idle' &&
+      state.data?.deletionJob === null && firebaseAuth.currentProfile()?.id === uid;
+  }
+
   async function perform(kind) {
     if (operation.current) return;
+    // The status can change on another device before the polling result renders.
+    if (kind === 'deletion' && (!review || activeReview.current !== review ||
+        !dialog.current?.open || !currentRequestAvailable())) return;
     const controller = new AbortController();
     operation.current = controller;
     setPending(kind);
@@ -58,7 +86,7 @@ export default function PrivacyRequests({ uid, features, locale }) {
       await cache.cancelQueries({ queryKey: key });
       controller.signal.throwIfAborted();
       cache.setQueryData(key, previous => ({ exportJob: null, deletionJob: null, ...previous, [field]: job }));
-      if (kind === 'deletion') dialog.current?.close();
+      if (kind === 'deletion') closeConfirmation();
     } catch (error) {
       if (controller.signal.aborted) return;
       if ([400, 401, 403, 404, 409].includes(error?.status)) delete commandIds.current[kind];
@@ -73,6 +101,7 @@ export default function PrivacyRequests({ uid, features, locale }) {
   }
 
   function openConfirmation() {
+    if (!currentRequestAvailable()) return;
     setMessage(null);
     setConfirm('');
     dialog.current?.showModal();
@@ -118,11 +147,11 @@ export default function PrivacyRequests({ uid, features, locale }) {
         {deletion ? <div className="mt-4" aria-live="polite">
           <p>{t('Awaiting review')}</p>
           <p className="v-muted">{t('Requested {date} UTC.', { date: format(deletion.requestedAt) })}</p>
-        </div> : status && <ProductAction className="mt-4" disabled={Boolean(pending)} onClick={openConfirmation}>
+        </div> : status && <ProductAction className="mt-4" disabled={reviewDisabled} onClick={openConfirmation}>
           {t('Request account deletion')}
         </ProductAction>}
         <dialog ref={dialog} className="v-card v-classroom-dialog" aria-labelledby="privacy-confirm-title"
-          onCancel={event => { if (pending) event.preventDefault(); }}>
+          onCancel={event => { if (pending) event.preventDefault(); else setConfirm(''); }}>
           <form onSubmit={event => { event.preventDefault(); if (confirm === 'DELETE') void perform('deletion'); }}>
             <h3 id="privacy-confirm-title" className="text-lg font-medium">{t('Confirm deletion request')}</h3>
             <p className="v-muted mt-3">{t('Your account stays active while the request is reviewed.')}</p>
@@ -131,8 +160,8 @@ export default function PrivacyRequests({ uid, features, locale }) {
               value={confirm} onChange={event => setConfirm(event.target.value)} disabled={Boolean(pending)} autoComplete="off" spellCheck={false} />
             {messageFor('deletion')}
             <div className="v-classroom-actions mt-4">
-              <ProductAction onClick={() => dialog.current?.close()} disabled={Boolean(pending)}>{t('Cancel')}</ProductAction>
-              <ProductAction type="submit" variant="danger" disabled={confirm !== 'DELETE' || Boolean(pending)} busy={pending === 'deletion'}>
+              <ProductAction onClick={closeConfirmation} disabled={Boolean(pending)}>{t('Cancel')}</ProductAction>
+              <ProductAction type="submit" variant="danger" disabled={confirm !== 'DELETE' || reviewDisabled} busy={pending === 'deletion'}>
                 {t('Submit request')}
               </ProductAction>
             </div>

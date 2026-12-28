@@ -6,6 +6,7 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const project = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const hex = /^[a-f0-9]{64}$/;
 const date = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
+const savedTime = value => date(value) && new Date(value).toISOString() === value;
 const revision = (value, minimum = 1) => Number.isSafeInteger(value) && value >= minimum && value <= 2147483647;
 const text = (value, limit, min = 0) => typeof value === 'string' && value.length >= min && value.length <= limit;
 const unconfirmed = () => Object.assign(Error('Your career record could not be confirmed.'), { status: 503 });
@@ -155,9 +156,33 @@ export function careerClient(uid, workspaceId, currentAccount, transport = reque
       const reply = await scoped(withQuery('/self-reviews', { goal: validId(id) }), signal);
       if (reply.goalId !== id || !revision(reply.draft?.revision, 0) || !text(reply.draft.body, 12000) ||
           (reply.draft.revision === 0 ? reply.draft.updatedAt !== null : !date(reply.draft.updatedAt))) throw unconfirmed();
-      return reply.draft;
+      const { revision: number, body, updatedAt } = reply.draft;
+      if (teaching || reply.canSaveVersions !== true) return { revision: number, body, updatedAt };
+      const latest = reply.latestVersionRevision;
+      if (latest !== null && (!revision(latest) || latest > number)) throw unconfirmed();
+      return { revision: number, body, updatedAt, canSaveVersions: true, latestVersionRevision: latest };
     },
     saveReview: (command, signal) => save('/self-reviews', command, command.goalId, signal),
+    async saveReviewVersion(id, expectedRevision, signal) {
+      if (teaching || !revision(expectedRevision)) throw unavailable();
+      const reply = await scoped('/self-reviews/versions', signal, { version: 1, goalId: validId(id), expectedRevision });
+      if (reply.goalId !== id || reply.revision !== expectedRevision || !savedTime(reply.savedAt)) throw unconfirmed();
+      return { revision: reply.revision, savedAt: reply.savedAt };
+    },
+    async reviewVersions(id, before = null, signal) {
+      if (teaching || (before !== null && !revision(before))) throw unavailable();
+      const reply = await scoped(withQuery('/self-reviews/versions', { goal: validId(id), before }), signal);
+      if (reply.goalId !== id || !Array.isArray(reply.items) || reply.items.length > 10) throw unconfirmed();
+      let upper = before ?? Infinity;
+      const items = reply.items.map(row => {
+        if (!revision(row?.revision) || row.revision >= upper || !text(row.body, 12000) || !row.body.trim() ||
+            !savedTime(row.savedAt)) throw unconfirmed();
+        upper = row.revision;
+        return { revision: row.revision, body: row.body, savedAt: row.savedAt };
+      });
+      if (reply.next !== null && (!revision(reply.next, 2) || reply.next !== items.at(-1)?.revision)) throw unconfirmed();
+      return { items, next: reply.next };
+    },
     async sources(cursors, signal) {
       const reply = await scoped(withQuery('/sources', cursors), signal);
       if (!Array.isArray(reply.projects) || reply.projects.length > 20 || reply.projects.some(item =>

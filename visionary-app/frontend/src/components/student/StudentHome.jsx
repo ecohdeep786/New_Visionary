@@ -14,6 +14,9 @@ import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import StudyArt from '@/components/ui/StudyArt';
 import { HomeClassArtwork, HomeReadingArtwork, HomeSubjectArtwork } from './HomeArtwork';
+import HomeFeedback from './HomeFeedback';
+import ReadingPlaceHelp from '@/components/dashboard/ReadingPlaceHelp';
+import { needsReadingSupport } from '@/services/personalCurriculum';
 import ProductAction from '@/components/ui/ProductAction';
 import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
 import { recoveryText } from '@/lib/readRecovery';
@@ -28,6 +31,7 @@ import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { useCareerAction } from '@/hooks/useCareerAction';
 import { useHomeActivity } from '@/hooks/useHomeActivity';
 import { classroomCopy } from '@/lib/classroomCopy';
+import { sortByDeadline } from '@/lib/teacherCalendar';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { homeCopy } from '@/lib/homeCopy';
@@ -41,13 +45,12 @@ import { learningArtworkProfile } from '@/lib/learningArtwork';
 import { dateLocale } from '@/lib/datetime';
 import { currentPlanDeferralLabel } from '@/lib/homeEngagement';
 import { classroomHomeKinds } from '@/services/continuityClient';
-import { classroomLink } from '@/services/classroomClient';
+import { activeClasswork, classroomLink } from '@/services/classroomClient';
 
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
 const unavailable = error => [400, 401, 403, 404, 409, 410].includes(error?.status);
-const activeClasswork = item => item.workMark !== 'excused' && item.state !== 'submitted' && item.state !== 'graded';
 const byDueDate = (left, right) => String(left.dueDate ?? '9999').localeCompare(String(right.dueDate ?? '9999'));
 const DAY = 86400000;
 
@@ -211,7 +214,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
       else if (item.submissionId && ['graded', 'returned'].includes(item.state)) feedbackItems.push({ ...item, row });
     }
   }
-  activeDue.sort(byDueDate);
+  sortByDeadline(activeDue);
   feedbackItems.sort(byDueDate);
   const tasks = activeDue.filter(item => {
     // A saved submission and an unstarted assignment have different identifiers.
@@ -219,12 +222,12 @@ export default function StudentHome({ account, active, locale, recommendation, s
     return !(heroAssignmentId && currentId === heroAssignmentId);
   });
   const practiceDue = practice.due.length;
-  const showPractice = practiceDue > 0 && Boolean(practice.data) && !practice.isError && !practice.isPaused
+  const showPractice = (practiceDue > 0 || practice.hasNextPage) && Boolean(practice.data) && !practice.isError && !practice.isPaused
     && !(local && action?.kind === 'PRACTICE');
-  const practiceUnavailable = practice.isError || (practice.isPaused && !practice.data);
+  const practiceUnavailable = practice.isError || practice.isPaused || practice.currentPracticeUnavailable;
   const partialDue = classroom.more || (classroom.classes.data?.items?.length ?? 0) > classroom.rows.length
     || classroom.rows.some(row => row.detail?.nextAfter);
-  const practiceSummary = practiceSummaryFor(practice, t);
+  const practiceSummary = practiceDue > 0 ? practiceSummaryFor(practice, t) : null;
 
   /* ── Today priority ───────────────────────────────────────────────────── */
   // Server data decides what matters now: a class task due within a week, then
@@ -256,12 +259,13 @@ export default function StudentHome({ account, active, locale, recommendation, s
     route: classroomLink(feedbackTask.row.classId, { assignment: feedbackTask.assignmentId, submission: feedbackTask.submissionId }),
     primaryLabel: t('Review feedback'),
   } : null;
-  const practiceToday = showPractice ? {
+  const practiceToday = showPractice && practiceDue > 0 ? {
     kind: 'practice', title: t('Practice due'), meta: practiceSummary,
     kicker: null,
     route: '/dashboard/practice', primaryLabel: t('Open Practice'),
   } : null;
-  const todayPriority = classTask ? taskToday(classTask) : feedbackToday || practiceToday || taskToday(fallbackClassTask);
+  const todayPriority = recommendation.disabled ? null
+    : classTask ? taskToday(classTask) : feedbackToday || practiceToday || taskToday(fallbackClassTask);
   const remainingTasks = todayPriority?.kind === 'classwork'
     ? tasks.filter(item => classroomLink(item.row.classId, { assignment: item.assignmentId, submission: item.submissionId }) !== todayPriority.route)
     : tasks;
@@ -298,7 +302,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
   const showClasses = checkingClasses || classRows.length > 0 || classFailed || classPaused || pendingClasses.length > 0 || showInvite;
 
   const readingDenied = unavailable(place.error);
-  const recentReadings = readingDenied ? [] : [place.data?.progress, ...(place.data?.previous || [])].filter(Boolean);
+  const readingHelp = needsReadingSupport(place.error);
+  const recentReadings = readingDenied || readingHelp ? [] : [place.data?.progress, ...(place.data?.previous || [])].filter(Boolean);
   const readingStale = !readingDenied && (place.isError || place.isPaused);
   const showRecent = recentReadings.length > 0 || readingStale;
 
@@ -392,7 +397,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
         subjects={subjectsQuery.isSuccess ? subjectList : []} readings={place.isSuccess ? recentReadings : []} />
     </header>
 
-    {todayPriority ? renderToday() : renderContinue()}
+    {!recommendation.disabled && (todayPriority ? renderToday() : renderContinue())}
 
     {reminderSaved && <p role="status" className="v-muted">{home('Removed from today’s plan')}</p>}
     {deferral.notice && <div role="alert" className="sp-state" data-tone="error">
@@ -422,6 +427,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
       </ul>
     </section>}
 
+    {recommendation.disabled && online && classroom.classes.isSuccess && !classroom.paused &&
+      <HomeFeedback items={feedbackItems} locale={locale} />}
     {showDue && <section className="sp-section sp-due" aria-labelledby="student-due-title">
       <div className="sp-section-head">
         <h2 id="student-due-title" className="sp-section-title">{classes(dueShown.length && dueShown.every(item => !item.dueDate) && !showPracticeRow ? 'Assignments' : 'Due next')}</h2>
@@ -452,8 +459,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
           <Link className="sp-row" to="/dashboard/practice">
             <span className="sp-row-glyph"><SubjectGlyph glyph="practice" /></span>
             <span className="sp-row-main">
-              <span className="sp-row-title">{t('Practice due')}</span>
-              <span className="sp-row-meta">{practiceSummary}</span>
+              <span className="sp-row-title">{t(practiceDue > 0 ? 'Practice due' : 'Check earlier lessons')}</span>
+              {practiceSummary && <span className="sp-row-meta">{practiceSummary}</span>}
             </span>
             <ChevronRight className="sp-row-chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
           </Link>
@@ -509,7 +516,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
               </>
               : <HomeState tone="info" message={t('Your subjects are saved during setup. Published subjects and chapters will appear here.')} locale={locale} />)
             : subjectData
-              ? <HomeState tone="info" message={curriculum(subjectData.status === 'preparing' ? 'We’re preparing your curriculum' : 'This curriculum selection is not available.')} locale={locale} />
+              ? <HomeState tone="info" message={curriculum(subjectData.status === 'preparing' ? 'Curriculum not yet available' : 'This curriculum selection is not available.')} locale={locale} />
               : null}
       {subjectStale && <HomeState tone={subjectsQuery.isPaused ? 'offline' : 'error'}
         message={t('Could not refresh. The latest confirmed content is still shown.')}
@@ -596,7 +603,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
             </Link>
           </li>)}
         </ul>}
-        {readingStale && <HomeState tone={place.isPaused ? 'offline' : 'error'}
+        {readingHelp && <ReadingPlaceHelp error={place.error} locale={locale} />}
+        {readingStale && !readingHelp && <HomeState tone={place.isPaused ? 'offline' : 'error'}
           message={recentReadings.length ? t('Showing the last saved reading places.') : t('Recent reading could not be checked.')}
           referenceId={place.error?.requestId} locale={locale}
           actions={online && <RetryRead variant="quiet" error={place.error} locale={locale} busy={place.isFetching}

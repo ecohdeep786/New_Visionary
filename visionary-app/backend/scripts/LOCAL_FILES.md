@@ -13,7 +13,11 @@ Setup creates an isolated schema, applies the canonical migration registry in de
 
 ## Two-port Windows development
 
-The installed Student and Teacher checkouts use the same server-side product path. Build the backend from the product root with `npm run build --prefix backend/upstream/backend`. A new Windows development installation can be configured once with `node backend/scripts/computer-file-database.mjs configure "<absolute frontend directory>"`. Do not run configuration again on an existing installation. Normal requests open the bound installation and start its loopback PostgreSQL cluster if needed.
+Use the paired launcher for Student on `student.localhost:5197` and Teacher on `teacher.localhost:5198`. Build the backend from the product root with `npm run build --prefix backend/upstream/backend`. Ordinary File requests require the existing private database to be running. Opening File, refreshing or retrying cannot start PostgreSQL. Keep explicit provisioning commands off an existing installation.
+
+Run `node backend/scripts/computer-file-status.mjs` from the candidate product directory before maintenance. The check reads local metadata and, if a database PID file exists, queries process status. It does not connect to the database or start a listener. A nonzero result lists the missing or inconsistent prerequisites. Compare the expected frontend and product, pin, backend build, object marker and database with the operator’s records. Do not change the binding or initialize a new store to clear an error. A successful status check still requires independent backup, restore and owner verification.
+
+The setup, disposable database and recovery commands in this guide require additional listeners. Do not run them in a two-port session. Keep a blocked recovery marked unverified and leave the source installation intact.
 
 The private data directory under LocalAppData contains the originals, database and credentials. Keep all of it outside the web root and Git. Never copy the credential files into frontend configuration. The ignored frontend marker `.visionary-file-computer.local` contains only a storage choice. It prevents a lost configuration or compiled preview from forwarding File traffic to the hosted service. Keep the marker in place. An older configured checkout must have the same marker containing `{"storage":"computer"}` before switching servers.
 

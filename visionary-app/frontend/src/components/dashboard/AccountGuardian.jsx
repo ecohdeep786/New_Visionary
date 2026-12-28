@@ -19,7 +19,7 @@ import { guardianAccessLost, guardianClient, guardianKey, guardianRoute, guardia
 import GuardianConnections, { displayDate } from './GuardianConnections';
 import GuardianReports from './GuardianReports';
 import './guardian-workspace.css';
-
+import { privateRead } from '@/lib/privateRead';
 const headings = { links: 'Connections', children: 'Your children', reports: 'Their learning, in context', notifications: 'Family updates' };
 const descriptions = { links: 'Manage who can see your fixed learning reports.', children: 'Reports shared through a verified connection.',
   reports: '', notifications: 'Shared reports and changes to your connections.' };
@@ -78,7 +78,7 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
   const t = connections ? classroomCopy(locale) : mode === 'notifications' ? accountUpdatesCopy(locale) : key => key;
   const key = guardianKey(personId, workspaceId, mode, selection);
   const page = useQuery({ queryKey: key,
-    queryFn: ({ signal }) => loadGuardianPage(client, mode, selection, account, signal),
+    queryFn: privateRead(guardianAccessLost, ({ signal }) => loadGuardianPage(client, mode, selection, account, signal)),
     placeholderData: previous => {
       const selected = previous?.report;
       if (reports && selected?.report && selected.link.id === selection.child &&
