@@ -4,6 +4,18 @@ import { videoEmbedInfo } from '../src/lib/formFormat.js';
 import { parseMediaEmbed } from '../src/lib/slideFormat.js';
 
 for (const [editor, parse] of [['Forms', videoEmbedInfo], ['Slides', parseMediaEmbed]]) {
+  test(editor + ' keeps a specific clip in a playlist but rejects playlist and channel placeholders', () => {
+    for (const host of ['youtube.com', 'www.youtube-nocookie.com']) {
+      for (const suffix of ['videoseries?list=PLexample', 'live_stream/?channel=UCexample']) {
+        assert.equal(parse('https://' + host + '/embed/' + suffix), null, host + '/' + suffix);
+      }
+    }
+    for (const route of ['embed/aaaaaaaaaaa?list=PLexample', 'watch?v=aaaaaaaaaaa&list=PLexample']) {
+      const item = parse('https://www.youtube.com/' + route);
+      assert.ok((item?.embedUrl ?? item?.src)?.endsWith('/aaaaaaaaaaa'));
+    }
+  });
+
   test(editor + ' identifies the Vimeo clip rather than the collection', () => {
     for (const path of ['showcase/12345678/video', 'album/12345678/video', 'groups/12345678/videos', 'channels/12345678']) {
       const item = parse('https://vimeo.com/' + path + '/987654321/?ref=lesson');

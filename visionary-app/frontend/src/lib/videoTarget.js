@@ -8,6 +8,7 @@ export function youtubeTarget(url, { shortLink, allowLive = false }) {
   else {
     const match = /^\/(embed|shorts|live)\/([^/]+)\/?$/.exec(path);
     if (!match || (match[1] === 'live' && !allowLive)) return null;
+    if (match[1] === 'embed' && ['videoseries', 'live_stream'].includes(match[2])) return null;
     id = match[2];
   }
   if (!id || !/^[A-Za-z0-9_-]{6,20}$/.test(id)) return null;
