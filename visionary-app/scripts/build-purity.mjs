@@ -126,19 +126,22 @@ export function checkFrontendFixtureGating(repoRoot) {
 
 export function checkBuiltDist(repoRoot, distDir) {
   const problems = [];
+  let hasBundle = false;
   /* Activation-surface markers only: the @visionary.test placeholders in Children/FamilyBilling are inert UI copy (recorded as a product note, not a purity failure). */
   const markers = ['demoFixtures', 'seedConnectedFixtures', 'DemoPreview', 'seedDemo', 'scenarioPersonas', 'demoStages'];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
       const full = join(dir, name);
       if (statSync(full).isDirectory()) { walk(full); continue; }
-      if (!name.endsWith('.js')) continue;
+      if (!/\.[cm]?js$/i.test(name)) continue;
       const src = readFileSync(full, 'utf8');
+      if (/\S/.test(src)) hasBundle = true;
       for (const marker of markers) {
         if (src.includes(marker)) problems.push(`production bundle carries fixture surface "${marker}" in ${name}`);
       }
     }
   };
   walk(resolve(repoRoot, distDir));
+  if (!hasBundle) problems.push('No nonempty JavaScript bundle was available to inspect.');
   return { check: 'built-dist-purity', scanned: distDir, problems };
 }
