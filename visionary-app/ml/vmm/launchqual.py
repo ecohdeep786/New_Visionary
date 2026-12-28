@@ -64,8 +64,8 @@ class LaunchQualification:
         candidate = self._candidates.get(candidate_id)
         if candidate is None:
             raise LaunchError("Unknown candidate")
-        if not 1 <= traffic_share <= MAX_TRAFFIC_SHARE:
-            raise LaunchError(f"Canary traffic share must be 1..{MAX_TRAFFIC_SHARE}")
+        if type(traffic_share) is not int or not 1 <= traffic_share <= MAX_TRAFFIC_SHARE:
+            raise LaunchError(f"Canary traffic share must be an integer in 1..{MAX_TRAFFIC_SHARE}")
         # A new window needs its own promotion before it can be restored.
         if candidate_id in self._rollback_order:
             self._rollback_order.remove(candidate_id)
@@ -76,8 +76,12 @@ class LaunchQualification:
         candidate = self._candidates.get(candidate_id)
         if candidate is None or candidate["canary"] is None or candidate["canary"]["aborted"]:
             raise LaunchError("No active canary for this candidate")
-        candidate["canary"]["samples"].append({"refused": bool(refused), "latencyMs": int(latency_ms)})
+        if type(refused) is not bool:
+            raise LaunchError("Canary refusal must be a boolean")
+        if type(latency_ms) is not int or latency_ms < 0:
+            raise LaunchError("Canary latency must be a nonnegative integer in milliseconds")
         samples = candidate["canary"]["samples"]
+        samples.append({"refused": refused, "latencyMs": latency_ms})
         refusals = sum(1 for s in samples if s["refused"])
         if len(samples) >= 5 and refusals / len(samples) > MAX_REFUSAL_RATE:
             candidate["canary"]["aborted"] = True

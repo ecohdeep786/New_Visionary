@@ -36,6 +36,49 @@ def abort_canary(lq: LaunchQualification, cid: str) -> None:
 
 
 class LaunchQualificationTest(unittest.TestCase):
+    def test_invalid_share_cannot_restart_or_remove_a_rollback_window(self):
+        for share in (True, False, 1.5, 10.0, "10", None, 0, 51):
+            with self.subTest(share=share):
+                lq = make(candidate=False)
+                a = promote_new(lq, "a")
+                b = promote_new(lq, "b")
+                original = lq.canary_verdict(a)
+                with self.assertRaises(LaunchError):
+                    lq.start_canary(a, share)
+                self.assertEqual(lq.canary_verdict(a), original)
+                self.assertEqual(lq.served, b)
+                self.assertEqual(lq.rollback()["served"], a)
+
+    def test_malformed_samples_do_not_count_toward_qualification(self):
+        lq = make()
+        lq.start_canary("cand_1", 1)
+        for _ in range(19):
+            lq.record_sample("cand_1", False, 0)
+        original = lq.canary_verdict("cand_1")
+        for refused, latency in (
+            (False, -1), (False, 4000.9), (False, True), (False, "1"), (False, None),
+            (False, float("nan")), (False, float("inf")), (None, 1), (0, 1), ("false", 1),
+        ):
+            with self.subTest(refused=refused, latency=latency):
+                with self.assertRaises(LaunchError):
+                    lq.record_sample("cand_1", refused, latency)
+                self.assertEqual(lq.canary_verdict("cand_1"), original)
+        with self.assertRaises(LaunchError):
+            lq.promote(CUSTODIAN, "cand_1", REVIEWER)
+        lq.record_sample("cand_1", True, 0)
+        self.assertTrue(lq.canary_verdict("cand_1")["passed"])
+
+    def test_integer_share_and_latency_boundaries(self):
+        lq = make()
+        for share, latency, passes in ((1, 0, True), (50, 4000, True), (50, 4001, False)):
+            with self.subTest(share=share, latency=latency):
+                lq.start_canary("cand_1", share)
+                for _ in range(20):
+                    lq.record_sample("cand_1", False, latency)
+                verdict = lq.canary_verdict("cand_1")
+                self.assertEqual(verdict["p95Ms"], latency)
+                self.assertEqual(verdict["passed"], passes)
+
     def test_canary_pass_then_promotion_records_the_separate_reviewer(self):
         lq = make()
         healthy_canary(lq)
