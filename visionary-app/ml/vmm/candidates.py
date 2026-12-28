@@ -25,7 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from vmm.benchmarks import BenchmarkRegistry
@@ -54,11 +54,16 @@ def eligible_corpus(
     benchmark_exclusion_digests: set[str],
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Eligibility filter: revoked/poisoned/past-retention records excluded.
+    """Check every capture against one current or explicitly supplied instant.
 
     seed_records: VMM-03 seed-record dicts (recordId/sourceRef/license/
     consentRef/contentDigest/capturedAt).
     """
+    cutoff = datetime.now(timezone.utc) if now is None else now
+    if not isinstance(cutoff, datetime) or cutoff.utcoffset() is None:
+        raise PipelineError("Eligibility requires a timezone-aware clock")
+    cutoff = cutoff.astimezone(timezone.utc)
+    retention = timedelta(days=RETENTION_DAYS)
     excluded: list[dict[str, str]] = []
     eligible: list[dict[str, Any]] = []
     for record in seed_records:
@@ -69,12 +74,20 @@ def eligible_corpus(
         if record["contentDigest"] in benchmark_exclusion_digests:
             excluded.append({"recordId": record_id, "reason": "benchmark_contamination"})
             continue
-        if now is not None:
-            captured = datetime.fromisoformat(record["capturedAt"].replace("Z", "+00:00"))
-            age_days = (now - captured).total_seconds() / 86400
-            if age_days > RETENTION_DAYS:
-                excluded.append({"recordId": record_id, "reason": "retention_expired"})
-                continue
+        timestamp = record.get("capturedAt")
+        try:
+            captured = datetime.fromisoformat(timestamp.replace("Z", "+00:00")) if type(timestamp) is str else None
+        except ValueError:
+            captured = None
+        if captured is None or captured.utcoffset() is None:
+            excluded.append({"recordId": record_id, "reason": "capture_time_invalid"})
+            continue
+        if captured > cutoff:
+            excluded.append({"recordId": record_id, "reason": "capture_in_future"})
+            continue
+        if cutoff - captured > retention:
+            excluded.append({"recordId": record_id, "reason": "retention_expired"})
+            continue
         if not record.get("license") or not record.get("consentRef"):
             excluded.append({"recordId": record_id, "reason": "rights_missing"})
             continue

@@ -50,6 +50,45 @@ import hashlib
 
 
 class EligibilityContracts(unittest.TestCase):
+    def test_omitted_clock_excludes_an_expired_record_and_a_future_capture(self):
+        records = seed_records()
+        records[0]["capturedAt"] = (NOW - timedelta(days=366)).isoformat()
+        records[1]["capturedAt"] = (NOW + timedelta(days=2)).isoformat()
+        corpus = eligible_corpus(records, set(), set())
+        self.assertEqual(corpus["eligible"], [records[2]])
+        self.assertEqual(corpus["excluded"], [
+            {"recordId": "r1", "reason": "retention_expired"},
+            {"recordId": "r2", "reason": "capture_in_future"},
+        ])
+        self.assertEqual(corpus["corpusDigest"], eligible_corpus(records[2:], set(), set(), now=NOW)["corpusDigest"])
+
+    def test_retention_includes_both_exact_boundaries_across_offsets(self):
+        records = seed_records()
+        cutoff = datetime(2028, 3, 1, 12, tzinfo=timezone(timedelta(hours=5, minutes=45)))
+        oldest = cutoff.astimezone(timezone.utc) - timedelta(days=365)
+        records[0]["capturedAt"] = oldest.isoformat().replace("+00:00", "Z")
+        records[1]["capturedAt"] = cutoff.astimezone(timezone(timedelta(hours=-4))).isoformat()
+        records[2]["capturedAt"] = (oldest - timedelta(microseconds=1)).isoformat()
+        corpus = eligible_corpus(records, set(), set(), now=cutoff)
+        self.assertEqual(corpus["eligible"], records[:2])
+        self.assertEqual(corpus["excluded"], [{"recordId": "r3", "reason": "retention_expired"}])
+        records[2]["capturedAt"] = (cutoff + timedelta(microseconds=1)).isoformat()
+        future = eligible_corpus(records, set(), set(), now=cutoff)
+        self.assertEqual(future["eligible"], records[:2])
+        self.assertEqual(future["excluded"], [{"recordId": "r3", "reason": "capture_in_future"}])
+
+    def test_missing_or_ambiguous_capture_time_cannot_establish_eligibility(self):
+        for value in [None, 123, "", "not a timestamp", NOW.replace(tzinfo=None).isoformat()]:
+            with self.subTest(value=value):
+                records = seed_records()
+                records[0].pop("capturedAt")
+                records[1]["capturedAt"] = value
+                corpus = eligible_corpus(records, set(), set(), now=NOW)
+                self.assertEqual(corpus["eligible"], records[2:])
+                self.assertEqual([row["reason"] for row in corpus["excluded"]], ["capture_time_invalid"] * 2)
+        with self.assertRaises(PipelineError):
+            eligible_corpus(seed_records(), set(), set(), now=NOW.replace(tzinfo=None))
+
     def test_revoked_sources_excluded(self):
         corpus = eligible_corpus(seed_records(), revoked_sources={"src-1"}, benchmark_exclusion_digests=set())
         ids = [r["recordId"] for r in corpus["eligible"]]
