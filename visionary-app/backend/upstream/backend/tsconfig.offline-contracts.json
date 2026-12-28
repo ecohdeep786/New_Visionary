@@ -5,6 +5,7 @@
     "contracts/benchmark/**/*.ts",
     "contracts/completion/**/*.ts",
     "contracts/conversation/**/*.ts",
+    "contracts/conversationauth/**/*.ts",
     "contracts/dailyplan/**/*.ts",
     "contracts/deviceadapter/**/*.ts",
     "contracts/draftrecovery/**/*.ts",
