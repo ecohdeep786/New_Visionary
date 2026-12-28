@@ -16,6 +16,25 @@ const { buildDenyMatrix, assertMatrixComplete } = require_(resolve(repoRoot, 'sc
 
 const SURFACE = resolve(repoRoot, 'docs/architecture/tracking/product-surface.json');
 
+test('ACCEPT-03 deny matrix: counts alone cannot establish exact coverage', () => {
+  const original = buildDenyMatrix(SURFACE);
+  for (const mutate of [
+    m => { m.rows[0].endpoint = 'unlisted'; },
+    m => { m.rows[0].denyCase = 'unknown'; },
+    m => { m.rows[0].sourceFile = 'other.ts'; },
+    m => { m.rows[0].controller = 'Unrelated'; },
+    m => { m.structural.pop(); },
+    m => { m.structural[0] = m.structural[1]; },
+    m => { m.denyCases.pop(); m.rows = m.rows.filter(row => m.denyCases.includes(row.denyCase)); },
+    m => { m.rows = []; m.endpointCount = 0; m.structural = []; },
+  ]) {
+    const copy = structuredClone(original);
+    mutate(copy);
+    assert.equal(assertMatrixComplete(copy).complete, false, String(mutate));
+  }
+  assert.equal(assertMatrixComplete(original).complete, true);
+});
+
 test('ACCEPT-03 deny matrix: every registered endpoint is guarded in source and 8 deny cases are complete', () => {
   const matrix = buildDenyMatrix(SURFACE);
   assert.ok(matrix.endpointCount >= 26, 'the registered surface carries the audited endpoint set');

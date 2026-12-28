@@ -40,23 +40,35 @@ export function buildDenyMatrix(surfacePath) {
       // carry explicit Nest guards. Anything else fails closed.
       guarded = /extends\s+ProductRequestAuthority/.test(src) || /@UseGuards\(/.test(src);
     }
-    structural.push({ endpoint: `${ep.method} ${ep.path}`, controller: ep.controller, fileExists, guarded });
+    structural.push({ endpoint: `${ep.method} ${ep.path}`, controller: ep.controller, sourceFile: ep.file, fileExists, guarded });
     for (const denyCase of DENY_CASES) {
       rows.push({ endpoint: `${ep.method} ${ep.path}`, denyCase, controller: ep.controller, sourceFile: ep.file, live: 'pending-hosted' });
     }
   }
-  return { contract: 'accept03-deny-matrix.v1', denyCases: DENY_CASES, endpointCount: endpoints.length, rows, structural };
+  return { contract: 'accept03-deny-matrix.v1', denyCases: [...DENY_CASES], endpointCount: endpoints.length, rows, structural };
 }
 
 export function assertMatrixComplete(matrix) {
   const problems = [];
-  if (matrix.endpointCount * matrix.denyCases.length !== matrix.rows.length) problems.push('row count mismatch');
+  if (!matrix.structural.length || matrix.structural.length !== matrix.endpointCount)
+    problems.push('endpoint count mismatch');
+  if (matrix.denyCases.length !== DENY_CASES.length || !DENY_CASES.every(name => matrix.denyCases.includes(name)))
+    problems.push('required denial cases changed');
+  if (matrix.endpointCount * DENY_CASES.length !== matrix.rows.length) problems.push('row count mismatch');
+  const expected = new Map();
   for (const s of matrix.structural) {
-    if (!s.fileExists) problems.push(`missing controller source: ${s.endpoint}`);
-    if (!s.guarded) problems.push(`no server-authority guard in source: ${s.endpoint}`);
+    if (!s.endpoint || expected.has(s.endpoint)) problems.push('missing or duplicate endpoint');
+    expected.set(s.endpoint, { source: s, cases: new Set(DENY_CASES) });
+    if (s.fileExists !== true || !s.sourceFile) problems.push(`missing controller source: ${s.endpoint}`);
+    if (s.guarded !== true) problems.push(`no server-authority guard in source: ${s.endpoint}`);
   }
-  const seen = new Set(matrix.rows.map((r) => `${r.endpoint}|${r.denyCase}`));
-  if (seen.size !== matrix.rows.length) problems.push('duplicate matrix rows');
+  for (const row of matrix.rows) {
+    const item = expected.get(row.endpoint);
+    if (!item || !item.cases.delete(row.denyCase)) problems.push('unexpected or duplicate matrix row');
+    else if (row.controller !== item.source.controller || row.sourceFile !== item.source.sourceFile)
+      problems.push(`controller mismatch: ${row.endpoint}`);
+  }
+  for (const [endpoint, item] of expected) if (item.cases.size) problems.push(`missing cases: ${endpoint}`);
   return { complete: problems.length === 0, problems };
 }
 
