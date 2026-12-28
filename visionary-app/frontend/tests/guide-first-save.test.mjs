@@ -15,6 +15,41 @@ before(async () => {
 });
 after(() => server.close());
 
+test('new drafts distinguish text, live voice and a blocked context in every locale', async t => {
+  const root = screenRoot(t);
+  const cache = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  globalThis.document = { getElementById: () => null };
+  t.after(() => { cache.clear(); delete globalThis.document; });
+  const key = guideHistoryKey('reader', 'personal', guideSelection(new URLSearchParams('history=1')));
+  let landing;
+  function Harness({ locale, contextBlocked }) {
+    const tree = GuideConversations({ uid: 'reader', workspaceId: 'personal', locale, contextBlocked, renderContext: () => null });
+    landing = findElement(tree, node => node.props?.onStart)?.props;
+    return null;
+  }
+  const notices = new Set();
+  for (const locale of ['en', 'hi', 'bn']) {
+    for (const [ask, voice, contextBlocked] of [[false, false], [false, true], [true, false], [true, true], [false, false, true]]) {
+      const capabilities = Object.entries({ ask, voice }).map(([capability, enabled]) => ({
+        capability, state: enabled ? 'ready' : 'awaiting_model_runtime', adapterVersion: enabled ? 'v1' : null,
+      }));
+      await act(async () => {
+        cache.setQueryData(key, { items: [], nextCursor: null, capabilities });
+        root.render(createElement(QueryClientProvider, { client: cache },
+          createElement(MemoryRouter, { initialEntries: ['/dashboard/ask?history=1'] }, createElement(Harness, { locale, contextBlocked }))));
+      });
+      assert.equal(landing.canSend, ask);
+      assert.equal(Boolean(landing.availability), ask && !voice);
+      assert.equal(Boolean(landing.draftNotice), !ask && !contextBlocked);
+      if (landing.draftNotice) {
+        notices.add(landing.draftNotice);
+        assert.equal(/live voice|लाइव आवाज़|লাইভ ভয়েস/.test(landing.draftNotice), !voice);
+      }
+    }
+  }
+  assert.equal(notices.size, 6);
+});
+
 async function firstSave(t, initialRead) {
   const root = screenRoot(t);
   const cache = new QueryClient();
@@ -58,6 +93,8 @@ async function firstSave(t, initialRead) {
   const landing = () => findElement(tree, node => node.props?.onStart)?.props;
   await act(async () => landing().setText(text));
   assert.equal(landing().canSend, false);
+  assert.equal(landing().draftNotice, 'AI replies and live voice are unavailable. You can save a private draft.');
+  assert.ok(!landing().availability, 'Do not repeat the inline notice under the composer');
   await act(async () => landing().onStart(text, false));
   assert.equal(search, '?history=1');
   assert.equal(landing().text, text);

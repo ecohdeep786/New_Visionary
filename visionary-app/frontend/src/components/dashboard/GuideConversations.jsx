@@ -7,7 +7,7 @@ import { Archive, ArrowLeft, Blocks, BookOpen, ChevronDown, ClipboardCheck, Hist
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { dateLocale } from '@/lib/datetime';
-import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
+import { guideContinuityCopy, privateDraftNotice } from '@/lib/guideContinuityCopy';
 import { aiTransparencyCopy } from '@/lib/aiTransparencyCopy';
 import { guideAccessLost, guideClient, guideConversationKey, guideHistoryFilters, guideHistoryKey, guidePath, guideSearch,
   guideSelection, resolvedGuideSelection } from '@/services/guideClient';
@@ -301,12 +301,14 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const clipProps = detail?.voiceClips ? { detail, client, locale, ready: viewReady, onRead, draftPending } : null;
   const readOnly = detail?.conversation.archivedAt || historical || scope.before;
   const showVoice = !voiceUnavailable || detail?.voiceClips?.state === 'ready' || detail?.voiceClips?.clip;
-  const availability = liveList && ready && !readOnly && (repliesUnavailable || voiceUnavailable) &&
+  // Existing clip controls report their own live microphone status.
+  const draftNotice = liveList && ready && repliesUnavailable && privateDraftNotice(t, !showVoice);
+  const availability = liveList && ready && !readOnly && (repliesUnavailable || !showVoice) &&
     <div className="guide-account-summary v-ask-availability" data-voice-only={!repliesUnavailable || undefined}>
       {repliesUnavailable ? <p role="status">
         <Info size={17} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
-        {t('AI replies are not enabled yet. You can save a private draft.')}
-      </p> : voiceUnavailable && !showVoice && <p>
+        {draftNotice}
+      </p> : <p>
         <VolumeX size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
         {t('Text mode · Live voice unavailable')}
       </p>}
@@ -411,7 +413,9 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
           </span>, includeLesson)}
         {!id && <GuideLanding example={includeLesson && canStart ? example : null}
           reading={attachedExample} setReading={value => { setStartFailed(null); setAttachedExample(value); }}
-          text={question} setText={value => { setStartFailed(null); setQuestion(value); }} availability={canStart && !repliesUnavailable && availability} ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
+          text={question} setText={value => { setStartFailed(null); setQuestion(value); }}
+          draftNotice={canStart && draftNotice} availability={canStart && !repliesUnavailable && availability}
+          ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
           canSend={!repliesUnavailable && !readOnly} onStart={(text, send) => { void start(text, send); }} locale={locale} t={t} />}
         {id && !detail && ready && <ProductPanel className="guide-thread-unavailable" role="status">
           {conversationDenied || conversation.isError || conversation.isPaused

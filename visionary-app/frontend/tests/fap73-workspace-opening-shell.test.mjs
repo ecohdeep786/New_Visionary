@@ -39,12 +39,15 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 test("the connected layout names each pending core destination before its outlet loads", async () => {
   const { workspaceOpeningTitle, workspaceText } = await import("../src/lib/workspaceStrings.js");
+  const { guideContinuityCopy } = await import("../src/lib/guideContinuityCopy.js");
   for (const locale of ["en", "hi", "bn"]) {
     for (const key of ["home", "learn", "ask", "practice", "build", "progress", "career"]) {
       const title = workspaceOpeningTitle(locale, "/dashboard/" + key);
-      assert.equal(title, workspaceText(locale, key));
+      const expected = key === "ask" ? guideContinuityCopy(locale)("Question drafts") : workspaceText(locale, key);
+      assert.equal(title, expected);
+      assert.equal(workspaceOpeningTitle(locale, "/dashboard/" + key + "/"), expected);
       assert.notEqual(title, key);
-      if (locale !== "en") assert.notEqual(title, workspaceText("en", key));
+      if (locale !== "en") assert.notEqual(title, workspaceOpeningTitle("en", "/dashboard/" + key));
     }
     for (const path of ["/dashboard/learn/sources", "/dashboard/progress/private", "/dashboard/settings", "/unknown"]) {
       assert.equal(workspaceOpeningTitle(locale, path), null);
