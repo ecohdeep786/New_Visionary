@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "include": [
+    "contracts/assessment/**/*.ts",
     "contracts/assignment/**/*.ts",
     "contracts/attempts/**/*.ts",
     "contracts/benchmark/**/*.ts",
