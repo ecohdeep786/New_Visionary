@@ -210,10 +210,21 @@ function productCloud(host) {
 
 export function workspaceShellOnTimeout(host, compiled, path, error) {
   if (compiled || ![...productPorts.values()].includes(host)) return false;
-  const workspace = /^\/dashboard\/(?:home|files|documents|sheets|slides|notes|calendar|tasks|forms|canvas|messages|meetings|projects|classes)$/;
+  const workspace = /^\/dashboard\/(?:home|ask|files|documents|sheets|slides|notes|calendar|tasks|forms|canvas|messages|meetings|projects|classes)$/;
   const classroom = /^\/dashboard\/class\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
   if (!workspace.test(path) && !classroom.test(path)) return false;
-  return error?.message === 'Page rendering timed out.' || error?.message === 'The render was aborted by the server without a reason.';
+  if (error?.status != null || error?.statusCode != null) return false;
+  const message = error?.message;
+  if (message === 'Page rendering timed out.' || message === 'The render was aborted by the server without a reason.') return true;
+  // Vite can hit its own deadline before React starts. Only a module fetch
+  // timeout is recoverable, never a failed import or a different RPC.
+  const timeout = /^transport invoke timed out after 60000ms \(data: (.+)\)$/.exec(message);
+  if (!timeout) return false;
+  try {
+    const event = JSON.parse(timeout[1]);
+    return event?.type === 'custom' && event.event === 'vite:invoke' && event.data?.name === 'fetchModule'
+      && Array.isArray(event.data.data) && typeof event.data.data[0] === 'string';
+  } catch { return false; }
 }
 
 // This middleware runs only in the Vite worktree server. Production calls the
@@ -257,9 +268,6 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
         const template = compiled
           ? await readFile(resolve(clientDir, 'index.html'), 'utf8')
           : await server.transformIndexHtml(url.pathname, await readFile(resolve(root, 'index.html'), 'utf8'));
-        const renderer = compiled
-          ? loadCompiledRenderer((await stat(rendererFile)).mtimeMs)
-          : await server.ssrLoadModule('/src/entry-server.jsx');
         async function read(path, options = {}) {
           const cookie = host ? productHeaders(req, host)?.cookie : req.headers.cookie;
           if (!cookie) throw Object.assign(Error('Signed out'), { status: 401 });
@@ -280,9 +288,12 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
           }
           return response.json();
         }
-        const manifest = compiled ? JSON.parse(await readFile(resolve(clientDir, '.vite/manifest.json'), 'utf8')) : {};
         let result;
         try {
+          const renderer = compiled
+            ? loadCompiledRenderer((await stat(rendererFile)).mtimeMs)
+            : await server.ssrLoadModule('/src/entry-server.jsx');
+          const manifest = compiled ? JSON.parse(await readFile(resolve(clientDir, '.vite/manifest.json'), 'utf8')) : {};
           result = await renderer.renderPage(template, url, read, manifest);
         } catch (error) {
           // A cold Vite graph can take longer than the server render budget.

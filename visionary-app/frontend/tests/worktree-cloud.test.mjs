@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { workspaceShellOnTimeout, defaultWorktreeRevisionTag, developmentGoogleSignIn, productHeaders, productHost, publicWebSettings } from '../scripts/worktree-rendering.mjs';
+import { fileURLToPath } from 'node:url';
+import { worktreeRendering, workspaceShellOnTimeout, defaultWorktreeRevisionTag, developmentGoogleSignIn, productHeaders, productHost, publicWebSettings } from '../scripts/worktree-rendering.mjs';
 
 const project = 'visionary-product-dev-174851';
 const firebase = { VITE_FIREBASE_PROJECT_ID: project, VITE_FIREBASE_AUTH_DOMAIN: project + '.firebaseapp.com' };
@@ -99,4 +100,61 @@ test('cold development shells recover only on workspace timeouts', () => {
   assert.equal(workspaceShellOnTimeout(host, false, '/dashboard/slides', Error('Access denied')), false);
   assert.equal(workspaceShellOnTimeout(host, false, '/login', timeout), false);
   assert.equal(workspaceShellOnTimeout('example.org', false, '/dashboard/slides', timeout), false);
+});
+
+const viteTimeout = Error('transport invoke timed out after 60000ms (data: ' + JSON.stringify({
+  type: 'custom', event: 'vite:invoke',
+  data: { name: 'fetchModule', id: 'send:test', data: ['/src/entry-server.jsx', null, { cached: false, startOffset: 2 }] },
+}) + ')');
+
+async function coldPage(port, url, ssrLoadModule) {
+  const middleware = [];
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  worktreeRendering(undefined, undefined, firebase).configureServer({
+    config: { root, server: { ...config, port }, build: { outDir: 'dist' } },
+    middlewares: { use(fn) { middleware.push(fn); } },
+    transformIndexHtml: async () => '<div id="root"></div>',
+    ssrLoadModule,
+  });
+  const request = { method: 'GET', url, socket: req.socket,
+    headers: { host: port === 5197 ? host : 'teacher.localhost:5198', accept: 'text/html' } };
+  const headers = {};
+  const res = { setHeader(name, value) { headers[name] = value; }, end(html) { this.html = html; } };
+  let forwarded;
+  await middleware.at(-1)(request, res, error => { forwarded = error; });
+  return { status: res.statusCode, html: res.html, cache: headers['Cache-Control'], forwarded };
+}
+
+const emptyShell = { status: 200, html: '<div id="root"></div>', cache: 'private, no-store', forwarded: undefined };
+
+test('reloading a private draft after a render deadline returns only the sign-in shell', async () => {
+  for (const port of [5197, 5198]) {
+    const page = await coldPage(port, '/dashboard/ask?conversation=private', async () => ({
+      async renderPage() { throw Error('The render was aborted by the server without a reason.'); },
+    }));
+    assert.deepEqual(page, emptyShell);
+  }
+});
+
+test('a cold Vite renderer module timeout on Home or Ask falls back without exposing module paths', async () => {
+  for (const path of ['/dashboard/home', '/dashboard/ask?history=1']) {
+    assert.deepEqual(await coldPage(5197, path, async () => { throw viteTimeout; }), emptyShell);
+  }
+});
+
+test('renderer recovery never masks access errors, unrelated Vite failures or other routes', async () => {
+  for (const error of [
+    Error('Access denied'),
+    Object.assign(Error(viteTimeout.message), { status: 403 }),
+    Error(viteTimeout.message.replace('fetchModule', 'resolveId')),
+    Error(viteTimeout.message.replace('vite:invoke', 'another:invoke')),
+    Error(viteTimeout.message.replace('}]', '')),
+  ]) {
+    assert.equal((await coldPage(5197, '/dashboard/ask', async () => { throw error; })).forwarded, error);
+  }
+  for (const path of ['/login', '/dashboard/ask/private', '/dashboard/unknown']) {
+    assert.equal((await coldPage(5198, path, async () => { throw viteTimeout; })).forwarded, viteTimeout);
+  }
+  assert.equal(workspaceShellOnTimeout(host, true, '/dashboard/ask', viteTimeout), false);
+  assert.equal(workspaceShellOnTimeout('example.org', false, '/dashboard/ask', viteTimeout), false);
 });
