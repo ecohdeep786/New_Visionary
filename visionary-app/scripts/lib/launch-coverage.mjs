@@ -15,7 +15,7 @@ const sharedSetupSources = {
 };
 const reviewedSources = {
   ...sharedSetupSources,
-  'integration/contracts/product-surface-review.json': '45e5ee8bead03d8a18e313fa6a06e0cfea9f2ec3d82376ce7c1ff5f955869d09',
+  'integration/contracts/product-surface-review.json': 'ee8bedfc1f330e5db1c182135e848ff6f372af2042034214db77d5288eaf3366',
   'frontend/src/domain/workspace.ts': 'cd820b052fc31c17c1f86f2c0919d259cb2b6019f0517f8d9f5100ca9eddb87d',
   'frontend/tests/curriculum-category-acceptance.test.mjs': 'd9859e80b220efe3d85346f612757865870957d30aa2a0337aa7574b0eef36ff',
   'frontend/src/lib/onboardingLearningContext.js': '75fc286f81fd12f03f76be7ce1b2c6f79e964ec58e479b7cf0aa8a9fea0c4b80',
@@ -26,7 +26,7 @@ const commonGates = ['KAN-60', 'KAN-34', 'KAN-156', 'KAN-158', 'KAN-121', 'KAN-1
 const requiredGates = [...commonGates, 'KAN-44', 'KAN-96'];
 
 // Keep curriculum evidence independent of the selector and account pins.
-const schoolEvidenceDigest = '75d33be111779ba096e1550cc32d60ce415bb7f0b3d6140957b6d7780fecb6ce';
+const schoolEvidenceDigest = 'a94803d10133f9224212f02e9d4eb9448d2bd7ef170237c72a375c8f66f0215a';
 const referenceFiles = {
   'src/learning/academy-catalog.data.ts': '18bda4b0aa8f300608e99f77a693288959ed84edd76255fd8b5f009b6aa1941c',
   'src/admission/student-admission.service.ts': '01d31b3bf05ecf3f7333cb4a98660f78df59300e67a10001f5d199938e17fe8a',
@@ -36,7 +36,7 @@ const referenceFiles = {
 };
 
 // Pin the setup and curriculum mapping separately from source revisions.
-const setupDigest = 'aa6004288c8bc32446b5a1960c3fe2a1debc65b05e8742f5ea9d0768e728e92c';
+const setupDigest = '5dd8d1b29c1a400a186898862e0e6ec582e702284c738084757ba2f29df0178f';
 const setupFiles = {
   ...sharedSetupSources,
   'docs/visionary/design/CURRICULUM_SOURCE_CHECK_2026-12-18.md': '103e8affd4468183c7431a96a4b0ad8f55024abbac25b1b01bdae7f32097fab1',
@@ -52,7 +52,7 @@ const setupFiles = {
   'backend/upstream/backend/src/auth/firebase-product/onboarding-draft.ts': '2b48b518b3eb36f7ecfb6f925c25d98025fadafcce55e65f97d849f91cfca46d',
   'backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts': '5ebc2fc30bb028dbced4d69c3d17543caf3aa2a0c3de5b3dacd296cc717b051a',
   'backend/upstream/backend/src/learning/curriculum-selection.ts': '87da90930bde546bd3b9f2b2f36c114bd92396c5835567f50eda81b2a17b647a',
-  'backend/upstream/backend/src/learning/personal-curriculum.service.ts': '7f1d16805ec46851891c35a43ab44e67f9a898c47a038a641339ebc90d531540',
+  'backend/upstream/backend/src/learning/personal-curriculum.service.ts': '6e186d1181421ea56e7976a1ad8524e3e16222b026d10455da21d0faf358c43d',
 };
 
 // A saved preference can select a curriculum medium without selecting a UI

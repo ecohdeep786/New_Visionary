@@ -4,7 +4,7 @@
 
 ## Student school setup
 
-At `70a8d80b2788291ac068ce45f0eaca7ac22da016`, the student onboarding form offers 437 board, state and class combinations. CBSE, CISCE, IB, Cambridge and the 32 State options each offer Classes 1–12. The 288 choices in Classes 1–8 have no indexed syllabus. The five additional open-school choices appear below.
+At `d7faf3d6a389e8ecc3b28b74b42b624e9a610a64`, the student onboarding form offers 437 board, state and class combinations. CBSE, CISCE, IB, Cambridge and the 32 State options each offer Classes 1–12. The 288 choices in Classes 1–8 have no indexed syllabus. The five additional open-school choices appear below.
 
 | Open school | Selectable classes | Authority ID | Authority state |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ The inspector keeps selectable choices unverified until the exact source and lan
 
 ## School catalog evidence
 
-Reference `70a8d80b2788291ac068ce45f0eaca7ac22da016` contains the academy index dated 2026-12-10. It lists 41 authorities, 119 authority and class pairs, and 2288 distinct subject entries across classes 9, 10, 11, 12. The index identifies 481 parsed syllabus entries, 4 language groups and 1803 evidence gaps.
+Reference `d7faf3d6a389e8ecc3b28b74b42b624e9a610a64` contains the academy index dated 2026-12-10. It lists 41 authorities, 119 authority and class pairs, and 2288 distinct subject entries across classes 9, 10, 11, 12. The index identifies 481 parsed syllabus entries, 4 language groups and 1803 evidence gaps.
 
 The index omits some intended boards, classes and years. Classes 1–8 still need a source inventory. The number of selectable choices cannot establish an all-board coverage percentage.
 
@@ -157,7 +157,7 @@ Run `npm run coverage:check` to validate the candidate and generated report. Run
 
 The checker pins these sources independently of the matrix. Review changes to the class generator, setup controls and authority checks before refreshing any digest.
 
-- `integration/contracts/product-surface-review.json` — normalized SHA-256 `45e5ee8bead03d8a18e313fa6a06e0cfea9f2ec3d82376ce7c1ff5f955869d09`
+- `integration/contracts/product-surface-review.json` — normalized SHA-256 `ee8bedfc1f330e5db1c182135e848ff6f372af2042034214db77d5288eaf3366`
 - `frontend/src/components/onboarding/stepConfigs.jsx` — normalized SHA-256 `c297d210326dac44c68f8c63358735ab4cf93e8ca1c9a14b33d4fc0189761211`
 - `frontend/src/components/onboarding/ProductSetupFields.jsx` — normalized SHA-256 `ba9a585221b6219c60711b2ffec19fae5bdb8df07784afc3c9b0b2a710efb7ff`
 - `frontend/src/lib/productSetup.js` — normalized SHA-256 `0d9fd913a0258266c3f3b916986fb58379fc18c0a3696106c099b43ed9140479`

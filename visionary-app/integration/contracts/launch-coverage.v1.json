@@ -6,7 +6,7 @@
   "founderAcceptance": null,
   "releasedSlices": [],
   "schoolEvidence": {
-    "reference": "70a8d80b2788291ac068ce45f0eaca7ac22da016",
+    "reference": "d7faf3d6a389e8ecc3b28b74b42b624e9a610a64",
     "requiredMedium": "en",
     "admission": "guardian-first-opt-in",
     "allBoardsVerified": false,
@@ -165,7 +165,7 @@
     }
   },
   "activeSetup": {
-    "reference": "70a8d80b2788291ac068ce45f0eaca7ac22da016",
+    "reference": "d7faf3d6a389e8ecc3b28b74b42b624e9a610a64",
     "openSchools": [
       { "board": "NIOS", "authority": "NIOS", "classes": ["Class 10", "Class 12"] },
       { "board": "Assam State Open School", "authority": "AS-ASOS", "authorityState": "Assam", "classes": ["Class 12"] },
@@ -634,7 +634,7 @@
   "sourceAnchors": [
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256": "45e5ee8bead03d8a18e313fa6a06e0cfea9f2ec3d82376ce7c1ff5f955869d09"
+      "sha256": "ee8bedfc1f330e5db1c182135e848ff6f372af2042034214db77d5288eaf3366"
     },
     {
       "file": "frontend/src/components/onboarding/stepConfigs.jsx",

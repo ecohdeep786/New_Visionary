@@ -14,7 +14,7 @@ test('source-backed candidate retains five roles, nine categories and separate l
   const { activeSetup, ...candidate } = validateCoverage(matrix, read);
   assert.deepEqual(candidate, { task: 'KAN-29 / SCOPE-02', status: 'candidate', roles: 5, categories: 9, interfaceLocales: 3, sourceAnchors: 8, releasedSlices: 0 });
   assert.deepEqual(activeSetup, {
-    reference: '70a8d80b2788291ac068ce45f0eaca7ac22da016',
+    reference: 'd7faf3d6a389e8ecc3b28b74b42b624e9a610a64',
     choices: 437, classes1to8: 288, indexed: 94, viaAlias: 6, uncatalogued: 235, unmapped: 108, choicesWithOutlines: 4,
   });
   assert.equal(read('docs/architecture/LAUNCH_COVERAGE_MATRIX.md').replaceAll('\r\n', '\n'), coverageReport(matrix));
