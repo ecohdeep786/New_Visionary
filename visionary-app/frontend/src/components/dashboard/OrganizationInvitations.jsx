@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -24,9 +24,43 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const operation = useRef(null);
+  const receiptRef = useRef(null);
   useEffect(() => () => operation.current?.abort(), []);
 
+  const retire = useCallback(receipt => {
+    if (receiptRef.current !== receipt) return;
+    receiptRef.current = null;
+    operation.current?.abort();
+    operation.current = null;
+    setBusy(false);
+    setIssued(null);
+    setEmail('');
+    setRole('MEMBER');
+    setError('');
+    setNotice('This invitation is no longer active.');
+  }, []);
+
+  useEffect(() => {
+    if (!issued) return;
+    let timer;
+    function checkExpiry() {
+      clearTimeout(timer);
+      const remaining = Date.parse(issued.expiresAt) - Date.now();
+      if (remaining <= 0) retire(issued);
+      else timer = setTimeout(checkExpiry, Math.min(remaining, 2147483647));
+    }
+    checkExpiry();
+    window.addEventListener('focus', checkExpiry);
+    window.document?.addEventListener('visibilitychange', checkExpiry);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', checkExpiry);
+      window.document?.removeEventListener('visibilitychange', checkExpiry);
+    };
+  }, [issued, retire]);
+
   function clearAccess() {
+    receiptRef.current = null;
     operation.current?.abort();
     operation.current = null;
     setBusy(false);
@@ -45,7 +79,16 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
 
   const query = useQuery({ queryKey: organizationInvitationsKey(uid, workspaceId, after),
     queryFn: async ({ signal }) => {
-      try { return await client.page(after, signal); }
+      const receipt = receiptRef.current;
+      try {
+        const page = await client.page(after, signal);
+        if (!signal.aborted && receipt?.confirmed) {
+          const match = page.entries.find(row => row.email.toLowerCase() === receipt.email);
+          // An absent address on one page of a longer list proves nothing.
+          if (match ? match.id !== receipt.invitationId : !after && !page.next) retire(receipt);
+        }
+        return page;
+      }
       catch (problem) {
         // Cancel confirmation now, before a later success can replace a batched error.
         if (!signal.aborted && denied(problem)) clearAccess();
@@ -81,11 +124,11 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   }
 
   async function confirmIssued(receipt, signal) {
-    if (await client.pending(receipt.email, signal) !== receipt.invitationId) {
-      throw Error('Invitation readback changed.');
-    }
+    const id = await client.pending(receipt.email, signal);
     if (signal.aborted) return;
-    setIssued({ ...receipt, confirmed: true });
+    if (id !== receipt.invitationId || Date.parse(receipt.expiresAt) <= Date.now()) return retire(receipt);
+    receiptRef.current = { ...receipt, confirmed: true };
+    setIssued(receiptRef.current);
     setEmail('');
     move(null);
     await cache.invalidateQueries({ queryKey: ['account', uid, 'organization', workspaceId] });
@@ -100,6 +143,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
       const result = await client.issue(recipient, role, signal);
       if (signal.aborted) return;
       receipt = { ...result, email: recipient, confirmed: false };
+      receiptRef.current = receipt;
       setIssued(receipt);
       await confirmIssued(receipt, signal);
     }, problem => {
@@ -123,6 +167,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
   }
 
   const pending = query.data;
+  const entries = pending?.entries.filter(row => Date.parse(row.expiresAt) > Date.now());
   const needsAdmission = denied(query.error) || pending === null;
   const labels = { MEMBER: t('Member'), ADMIN: t('Administrator') };
   return <ProductPanel aria-labelledby="organization-invite-title">
@@ -161,8 +206,8 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
         {t('Administrator access requires an organization profile. For other profiles, choose Member.')}
       </p>}
       <h3 className="mb-3 mt-6 font-medium">{t('Pending invitations')}</h3>
-      {pending.entries.length ? <ul className="divide-y">
-        {pending.entries.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+      {entries.length ? <ul className="divide-y">
+        {entries.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
           <div className="min-w-0 break-all">
             <p>{row.email}</p>
             <p className="v-muted text-sm">{labels[row.role]} · {t('Expires {date}', {
@@ -187,7 +232,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
           autoComplete="off" spellCheck={false} onFocus={event => event.currentTarget.select()} />
       </> : <ProductAction disabled={busy} onClick={() => run(signal => confirmIssued(issued, signal),
         () => confirmationFailure)}>{t('Retry confirmation')}</ProductAction>}
-      <ProductAction disabled={busy} onClick={() => { setIssued(null); setError(''); }}>{t('Close')}</ProductAction>
+      <ProductAction disabled={busy} onClick={() => { receiptRef.current = null; setIssued(null); setError(''); }}>{t('Close')}</ProductAction>
     </div>}
     <Dialog open={!!withdraw && !needsAdmission} onOpenChange={open => { if (!open && !operation.current) { setWithdraw(null); setError(''); } }}>
       {withdraw && !needsAdmission && <DialogContent lang={locale}>

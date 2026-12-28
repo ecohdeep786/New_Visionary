@@ -24,6 +24,7 @@ const entries = [
  ["Withdraw the invitation for {email}?","{email} का निमंत्रण वापस लें?","{email}-এর আমন্ত্রণ প্রত্যাহার করবেন?"],
  ["The recipient will be unable to use this invitation code.","प्राप्तकर्ता अब इस निमंत्रण कोड का उपयोग नहीं कर पाएँगे।","প্রাপক এই আমন্ত্রণ কোড ব্যবহার করতে পারবেন না।"],
  ["Invitation withdrawn.","निमंत्रण वापस लिया गया।","আমন্ত্রণ প্রত্যাহার করা হয়েছে।"],
+ ["This invitation is no longer active.","यह निमंत्रण अब सक्रिय नहीं है।","এই আমন্ত্রণটি আর সক্রিয় নেই।"],
  ["This address already has a pending invitation. Review it in the list.","इस पते पर पहले से एक लंबित निमंत्रण है। उसे सूची में देखें।","এই ঠিকানায় একটি আমন্ত্রণ অপেক্ষমাণ আছে। তালিকায় সেটি দেখুন।"],
  ["The invitation could not be confirmed. Check pending invitations before creating another.","निमंत्रण की पुष्टि नहीं हो सकी। नया निमंत्रण बनाने से पहले लंबित निमंत्रण देखें।","আমন্ত্রণ নিশ্চিত করা যায়নি। আরেকটি তৈরি করার আগে অপেক্ষমাণ আমন্ত্রণ দেখুন।"],
  ["The withdrawal could not be confirmed. Check the invitation and try again.","वापस लेने की पुष्टि नहीं हो सकी। निमंत्रण देखें और फिर कोशिश करें।","প্রত্যাহার নিশ্চিত করা যায়নি। আমন্ত্রণটি দেখে আবার চেষ্টা করুন।"],

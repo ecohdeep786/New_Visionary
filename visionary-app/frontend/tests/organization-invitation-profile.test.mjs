@@ -82,7 +82,7 @@ test('loss of invitation access clears a confirmed code, including after a succe
   const find = await submitInvitation(t, url => {
     if (url.endsWith('/issue')) {
       issued = true;
-      return Response.json({ invitationId: 'i1', token: 'T'.repeat(43), expiresAt: '2027-01-01T00:00:00.000Z' });
+      return Response.json({ invitationId: 'i1', token: 'T'.repeat(43), expiresAt: invitation().expiresAt });
     }
     return Response.json({ invitationId: 'i1' });
   }, page => issued ? Response.json({}, { status: 403 }) : Response.json(page));
@@ -97,7 +97,7 @@ test('loss of invitation access clears a confirmed code, including after a succe
 });
 
 test('a denied withdrawal removes the address and dialog until invitations are checked again', async t => {
-  const row = { id: 'i1', email: 'member@example.invalid', role: 'MEMBER', expiresAt: '2027-01-01T00:00:00.000Z' };
+  const row = { id: 'i1', email: 'member@example.invalid', role: 'MEMBER', expiresAt: invitation().expiresAt };
   const find = await screen(t, 'en', OrganizationInvitations, () => Response.json({}, { status: 401 }),
     page => Response.json({ ...page, entries: [row] }));
   await act(async () => { await find.refresh(); });
@@ -114,7 +114,7 @@ test('refresh on a denied second page checks the first page on the first click',
   const find = await screen(t, 'en', OrganizationInvitations, () => Response.json({}, { status: 401 }), (page, url) => {
     reads++;
     const after = new URL(url, 'https://example.invalid').searchParams.get('after');
-    const row = { id: 'i1', email: 'member@example.invalid', role: 'MEMBER', expiresAt: '2027-01-01T00:00:00.000Z' };
+    const row = { id: 'i1', email: 'member@example.invalid', role: 'MEMBER', expiresAt: invitation().expiresAt };
     return Response.json({ ...page, after, entries: after ? [row] : [], next: after ? null : 'cursor' });
   });
   await act(async () => { await find.refresh(); });
@@ -135,7 +135,7 @@ test('a late confirmation cannot restore a code after a denied background read',
   let confirming, blocked = false;
   const find = await submitInvitation(t, (url, options) => {
     if (url.endsWith('/issue')) {
-      return Response.json({ invitationId: 'i1', token: 'T'.repeat(43), expiresAt: '2027-01-01T00:00:00.000Z' });
+      return Response.json({ invitationId: 'i1', token: 'T'.repeat(43), expiresAt: invitation().expiresAt });
     }
     confirming = options.signal;
     return pending.promise;
@@ -192,23 +192,75 @@ test('switching accounts blocks a late issue receipt and the next send from the 
   const client = organizationInvitations(uid, 'school', () => uid, async () => {
     requests++;
     uid = 'other';
-    return { invitationId: 'i1', token: 'T'.repeat(43), expiresAt: '2027-01-01T00:00:00.000Z' };
+    return { invitationId: 'i1', token: 'T'.repeat(43), expiresAt: invitation().expiresAt };
   });
   await assert.rejects(client.issue('member@example.invalid', 'MEMBER'), /account changed/i);
   await assert.rejects(client.issue('member@example.invalid', 'MEMBER'), /account changed/i);
   assert.equal(requests, 1);
 });
 
+function invitation(validFor = 60000) {
+  return { id: 'i1', email: 'member@example.invalid', role: 'MEMBER', expiresAt: new Date(Date.now() + validFor).toISOString() };
+}
+
+for (const reason of ['gone', 'replaced']) {
+  test('a refreshed list retires a ' + reason + ' invitation without issuing another', async t => {
+    const row = invitation();
+    let entries = [row], next = null, writes = 0;
+    const find = await submitInvitation(t, url => {
+      if (url.endsWith('/issue')) {
+        writes++;
+        return Response.json({ invitationId: row.id, token: 'T'.repeat(43), expiresAt: row.expiresAt });
+      }
+      return Response.json({ invitationId: row.id });
+    }, page => Response.json({ ...page, entries, next }));
+    const code = () => find(props => props.id === 'organization-invite-code');
+    await settle(code);
+    entries = [];
+    next = 'more';
+    await act(async () => { await find.refresh(); });
+    assert.ok(code(), 'absence on an incomplete page is inconclusive');
+    if (reason === 'replaced') entries = [{ ...row, id: 'i2' }];
+    else next = null;
+    await act(async () => { await find.refresh(); });
+    assert.equal(code(), undefined);
+    assert.equal(find(props => props.id === 'organization-invite-email').disabled, false);
+    assert.ok(find(props => props.children === 'This invitation is no longer active.'));
+    assert.equal(writes, 1);
+  });
+}
+
+for (const delayed of [false, true]) {
+  test('expiry retires the invitation ' + (delayed ? 'before delayed confirmation' : 'without a refresh'), async t => {
+    const read = Promise.withResolvers();
+    const row = invitation(120);
+    const find = await submitInvitation(t, url => {
+      if (url.endsWith('/issue')) return Response.json({ invitationId: row.id, token: 'T'.repeat(43), expiresAt: row.expiresAt });
+      return delayed ? read.promise : Response.json({ invitationId: row.id });
+    }, page => Response.json({ ...page, entries: [row] }));
+    if (!delayed) assert.ok(find(props => props.id === 'organization-invite-code'));
+    try {
+      await settle(() => find(props => props.children === 'This invitation is no longer active.'));
+    } finally {
+      await act(async () => read.resolve(Response.json({ invitationId: row.id })));
+    }
+    assert.equal(find(props => props.id === 'organization-invite-code'), undefined);
+    assert.equal(find(props => props.id === 'organization-invite-email').disabled, false);
+    assert.equal(find(props => props.children === row.email), undefined);
+  });
+}
+
 test('a conflict during confirmation keeps the code hidden and retries only the pending read', async t => {
+  const row = invitation();
   const calls = [];
   const token = 'T'.repeat(43);
   const find = await submitInvitation(t, url => {
     calls.push(url);
     if (url === '/api/account/invitations/issue') {
-      return Response.json({ invitationId: 'i1', token, expiresAt: '2027-01-01T00:00:00.000Z' }, { status: 201 });
+      return Response.json({ invitationId: 'i1', token, expiresAt: row.expiresAt }, { status: 201 });
     }
     return calls.length === 2 ? Response.json({ code: 'conflict' }, { status: 409 }) : Response.json({ invitationId: 'i1' });
-  });
+  }, page => Response.json({ ...page, entries: [row] }));
   assert.match(find(props => props.role === 'alert').children, /could not be confirmed/i);
   assert.equal(find(props => props.id === 'organization-invite-code'), undefined);
   await act(async () => find(props => props.children === 'Retry confirmation').onClick());
@@ -220,6 +272,7 @@ test('a conflict during confirmation keeps the code hidden and retries only the 
 for (const [locale, script] of [['hi', /\p{Script=Devanagari}/u], ['bn', /\p{Script=Bengali}/u]]) {
   test(locale + ' localizes invitation recovery and acknowledgement messages', () => {
     assert.match(organizationCopy(locale, 'Review invitation requirements'), script);
+    assert.match(organizationCopy(locale, 'This invitation is no longer active.'), script);
     assert.match(organizationCopy(locale, 'Check your signed-in account and reload the page before trying again.'), script);
     for (const key of [
       'Your verification request could not be confirmed. Check again.',
