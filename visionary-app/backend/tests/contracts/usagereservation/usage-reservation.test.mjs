@@ -230,3 +230,32 @@ test('retry a server run after losing the reservation or settlement response wit
   assert.equal(store.balanceOf(OWNER), 900);
   assert.equal((await store.ledgerFor(OWNER)).length, 3);
 });
+
+test('read each quota cap once before comparing the request', async () => {
+  const { store, svc } = await makeService(1000);
+  let reads = 0;
+  const caps = { ...BOUNDS, get maxTokens() { return ++reads === 1 ? 1 : NaN; } };
+  await assert.rejects(svc.reserve(OWNER, 50, caps), { code: 'bound_exceeded' });
+  assert.equal(reads, 1);
+  assert.equal(store.balanceOf(OWNER), 1000);
+  assert.deepEqual(await store.ledgerFor(OWNER), []);
+});
+
+test('the store snapshots owner fields before deriving the balance and receipts', async () => {
+  const { store } = await makeService(1000);
+  let uids = 0;
+  let workspaces = 0;
+  const changing = {
+    get uid() { return ++uids === 1 ? OWNER.uid : OTHER.uid; },
+    get workspaceId() { return ++workspaces === 1 ? OWNER.workspaceId : 'different'; },
+  };
+  const hold = await store.reserve(changing, 'changing', 80, '2026-01-01T00:00:00.000Z');
+  assert.deepEqual(hold.owner, OWNER);
+  assert.equal(uids, 1);
+  assert.equal(workspaces, 1);
+  assert.equal(store.balanceOf(OWNER), 920);
+  assert.equal(store.balanceOf(OTHER), 1000);
+  assert.deepEqual((await store.ledgerFor(OWNER)).map(e => e.amountTokens), [80]);
+  assert.equal((await store.settle(OWNER, hold.reservationId, 0, '2026-01-01T00:00:01.000Z')).releasedTokens, 80);
+  assert.equal(store.balanceOf(OWNER), 1000);
+});

@@ -12,13 +12,14 @@ export class UsageReservationService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async reserve(owner: UsageOwner, requestedTokens: number, bounds: UsageBounds, runId: string = randomUUID()): Promise<UsageReservation> {
-    requireCount(bounds.maxTokens);
-    requireCount(bounds.maxToolLoops);
-    requireCount(bounds.maxAttempts);
+  async reserve({ uid, workspaceId }: UsageOwner, requestedTokens: number, bounds: UsageBounds, runId: string = randomUUID()): Promise<UsageReservation> {
+    const { maxTokens, maxToolLoops, maxAttempts } = bounds;
+    requireCount(maxTokens);
+    requireCount(maxToolLoops);
+    requireCount(maxAttempts);
     requireCount(requestedTokens, 1);
-    if (requestedTokens > bounds.maxTokens) throw new UsageError('bound_exceeded');
-    return this.store.reserve({ ...owner }, runId, requestedTokens, this.now().toISOString());
+    if (requestedTokens > maxTokens) throw new UsageError('bound_exceeded');
+    return this.store.reserve({ uid, workspaceId }, runId, requestedTokens, this.now().toISOString());
   }
 
   ensureWithinBound(kind: 'toolLoop' | 'attempt', usedCount: number, bounds: UsageBounds): void {
@@ -28,9 +29,9 @@ export class UsageReservationService {
     if (usedCount >= cap) throw new UsageError('bound_exceeded');
   }
 
-  async settle(owner: UsageOwner, reservationId: string, measuredUsedTokens: number) {
+  async settle({ uid, workspaceId }: UsageOwner, reservationId: string, measuredUsedTokens: number) {
     requireCount(measuredUsedTokens);
-    return this.store.settle({ ...owner }, reservationId, measuredUsedTokens, this.now().toISOString());
+    return this.store.settle({ uid, workspaceId }, reservationId, measuredUsedTokens, this.now().toISOString());
   }
 }
 

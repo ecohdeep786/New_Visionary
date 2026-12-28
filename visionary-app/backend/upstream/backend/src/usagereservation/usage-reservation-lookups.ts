@@ -14,12 +14,12 @@ export interface UsageStore {
   ledgerFor(owner: UsageOwner): Promise<UsageLedgerEntry[]>;
 }
 
-function scope(owner: UsageOwner): string {
-  if (typeof owner.uid !== 'string' || !owner.uid.trim() ||
-      typeof owner.workspaceId !== 'string' || !owner.workspaceId.trim()) {
+function scope({ uid, workspaceId }: UsageOwner): string {
+  if (typeof uid !== 'string' || !uid.trim() ||
+      typeof workspaceId !== 'string' || !workspaceId.trim()) {
     throw new UsageError('not_owner');
   }
-  return JSON.stringify([owner.uid, owner.workspaceId]);
+  return JSON.stringify([uid, workspaceId]);
 }
 
 function entry(reservation: UsageReservation, kind: UsageLedgerEntry['kind'], amountTokens: number, at: string): UsageLedgerEntry {
@@ -45,7 +45,8 @@ export class InMemoryUsageStore implements UsageStore {
     this.balances.set(scope(owner), tokens);
   }
 
-  async reserve(owner: UsageOwner, runId: string, amount: number, at: string): Promise<UsageReservation> {
+  async reserve({ uid, workspaceId }: UsageOwner, runId: string, amount: number, at: string): Promise<UsageReservation> {
+    const owner = { uid, workspaceId };
     const key = scope(owner);
     requireCount(amount, 1);
     if (typeof runId !== 'string' || !runId.trim()) throw new UsageError('run_conflict');
@@ -60,7 +61,7 @@ export class InMemoryUsageStore implements UsageStore {
     if (balance < amount) throw new UsageError('insufficient_quota');
 
     const reservation: UsageReservation = {
-      reservationId: 'res_' + randomUUID(), owner: { uid: owner.uid, workspaceId: owner.workspaceId },
+      reservationId: 'res_' + randomUUID(), owner,
       reservedTokens: amount, status: 'reserved', settledUsedTokens: null, createdAt: at,
     };
     const receipt = entry(reservation, 'reserved', amount, at);
