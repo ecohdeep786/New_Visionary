@@ -133,6 +133,45 @@ test('UNDO 14 DAYS: a committed promotion undoes within the window; the revert a
   assert.equal(profile.stage, 'stage_1'); // derived back to stage_1
 });
 
+test('a completed undo replays after day 14 without reverting a later promotion', async () => {
+  const { store } = await makeService();
+  let now = '2026-01-01T00:00:00.000Z';
+  const service = new StageService(store, () => new Date(now));
+  const promote = async key => {
+    const proposal = await service.proposePromotion(OWNER, 'stage_1', 'stage_2', 'authorized', 'ordinary', ['c9'], []);
+    return service.applyPromotion(OWNER, key, proposal.proposalId, false);
+  };
+  const first = await promote('first');
+  now = '2026-01-15T00:00:00.000Z';
+  const revert = await service.undoPromotion(OWNER, 'undo', first.eventId);
+  assert.equal(revert.committedAt, now);
+  const second = await promote('second');
+  const before = await service.currentProfile(OWNER);
+  assert.equal(before.stage, 'stage_2');
+
+  now = '2026-01-29T00:00:00.001Z';
+  const retry = new StageService(store, () => new Date(now));
+  assert.deepEqual(await retry.undoPromotion(OWNER, 'undo', first.eventId), revert);
+  await assert.rejects(retry.undoPromotion(OTHER, 'undo', first.eventId), { code: 'event_unknown' });
+  await assert.rejects(retry.undoPromotion(OWNER, 'undo', second.eventId), { code: 'command_changed' });
+  await assert.rejects(retry.undoPromotion(OWNER, 'fresh', second.eventId), { code: 'undo_window_expired' });
+  assert.deepEqual(await store.eventsFor(OWNER), [first, revert, second]);
+  assert.deepEqual(await retry.currentProfile(OWNER), before);
+});
+
+test('undo committed by a new service replays its own revert instead of the original promotion', async () => {
+  const { store } = await makeService();
+  const first = new StageService(store, () => new Date('2026-01-01T00:00:00Z'));
+  const proposal = await first.proposePromotion(OWNER, 'stage_1', 'stage_2', 'authorized', 'ordinary', [], []);
+  const event = await first.applyPromotion(OWNER, 'promote', proposal.proposalId, false);
+  const second = new StageService(store, () => new Date('2026-01-02T00:00:00Z'));
+  const revert = await second.undoPromotion(OWNER, 'undo', event.eventId);
+  const retry = new StageService(store, () => new Date('2026-02-01T00:00:00Z'));
+  assert.deepEqual(await retry.undoPromotion(OWNER, 'undo', event.eventId), revert);
+  assert.notEqual(revert.eventId, event.eventId);
+  assert.deepEqual(await store.eventsFor(OWNER), [event, revert]);
+});
+
 test('INSTITUTION EXIT: in-flight promotions lose applying authority', async () => {
   const { service } = await makeService();
   const proposal = await service.proposePromotion(OWNER, 'stage_1', 'stage_2', 'authorized', 'ordinary', ['c9'], []);

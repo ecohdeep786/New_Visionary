@@ -27,7 +27,7 @@
 //      rebuilds deterministically from the committed event set.
 //   9. COMMAND DEDUPLICATION: apply/postpone/undo commands carry a stable
 //      commandKey; same key + same payload converges; changed payload refuses.
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type {
   JumpClass,
   PromotionBasis,
@@ -54,7 +54,6 @@ const UNDO_WINDOW_DAYS = 14;
 
 export class StageService {
   private proposalCounter = 0;
-  private eventCounter = 0;
 
   constructor(
     private readonly store: StageStore,
@@ -166,7 +165,7 @@ export class StageService {
     await this.store.recordCommand(commandKey, payloadHash);
     if (existing) return existing;
     const event: StageEvent = {
-      eventId: `evt_${++this.eventCounter}`,
+      eventId: `evt_${randomUUID()}`,
       owner: { ...owner },
       type: 'promotion',
       fromStage: proposal.fromStage,
@@ -192,8 +191,6 @@ export class StageService {
       throw new StageError('event_unknown');
     }
     if (event.type !== 'promotion') throw new StageError('event_unknown');
-    const ageDays = (this.now().getTime() - new Date(event.committedAt).getTime()) / 86_400_000;
-    if (ageDays > UNDO_WINDOW_DAYS) throw new StageError('undo_window_expired');
     const payloadHash = hash(`undo|${commandKey}|${eventId}`);
     const prior = await this.store.commandPayload(commandKey);
     if (prior && prior !== payloadHash) throw new StageError('command_changed');
@@ -206,9 +203,13 @@ export class StageService {
         if (existing) return existing;
       }
     }
+    // The deadline limits new reversals. Reading a committed result does not
+    // change the profile or extend the undo window.
+    const ageDays = (this.now().getTime() - new Date(event.committedAt).getTime()) / 86_400_000;
+    if (ageDays > UNDO_WINDOW_DAYS) throw new StageError('undo_window_expired');
     await this.store.recordCommand(commandKey, payloadHash);
     const revert: StageEvent = {
-      eventId: `evt_${++this.eventCounter}`,
+      eventId: `evt_${randomUUID()}`,
       owner: { ...owner },
       type: 'revert',
       fromStage: event.toStage,
@@ -238,7 +239,7 @@ export class StageService {
     }
     await this.store.recordCommand(commandKey, payloadHash);
     const event: StageEvent = {
-      eventId: `evt_${++this.eventCounter}`,
+      eventId: `evt_${randomUUID()}`,
       owner: { ...owner },
       type: 'exit',
       fromStage,
