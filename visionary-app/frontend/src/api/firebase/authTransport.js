@@ -60,7 +60,7 @@ export function createAuthTransport({ fetchImpl = (...args) => fetch(...args), t
       const csrf = await http('/csrf', { beforeSend: options.beforeSend }, null, signal, true);
       try { return await http(path, options, csrf.token, signal); }
       catch (error) {
-        if (error.status !== 403 || error.message !== 'Reload this page before continuing.') throw error;
+        if (options.retryCsrf === false || error.status !== 403 || error.message !== 'Reload this page before continuing.') throw error;
         const refreshed = await http('/csrf', { beforeSend: options.beforeSend }, null, signal, true);
         return http(path, options, refreshed.token, signal);
       }

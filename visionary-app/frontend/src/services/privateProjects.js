@@ -21,7 +21,8 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   }
   let uploadsEnabled = false;
   let revisionFilesEnabled = false;
-  let downloadsEnabled = false;
+  let downloadPolicy = null;
+  let downloadReviews = new WeakSet();
   let continuityEnabled = false;
   let sourceEditorEnabled = false;
   let runsEnabled = false;
@@ -29,7 +30,13 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   let copilotEnabled = false;
   function applyFeatures(features) {
     uploadsEnabled = features?.private_project_uploads === true;
-    downloadsEnabled = uploadsEnabled && features.private_project_downloads === true;
+    const policy = features?.private_project_download_policy;
+    const nextPolicy = uploadsEnabled && features.private_projects === true && features.private_project_downloads === true &&
+      typeof policy === 'string' && /^[A-Za-z0-9._:-]{1,64}$/.test(policy) ? policy : null;
+    if (nextPolicy !== downloadPolicy) {
+      downloadPolicy = nextPolicy;
+      downloadReviews = new WeakSet();
+    }
     revisionFilesEnabled = uploadsEnabled && features.private_project_revision_files === true;
     continuityEnabled = features?.private_project_continuity === true;
     sourceEditorEnabled = features?.private_project_source_editor === true;
@@ -39,14 +46,15 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     return features?.private_projects === true;
   }
   applyFeatures(initialFeatures);
-  async function scopedRequest(path, options) {
-    guard();
+  async function scopedRequest(path, options, verify) {
+    const check = verify ? () => { guard(); verify(); } : guard;
+    check();
     const reply = await request(path, {
       ...options,
       accountId: personId,
-      beforeSend: guard,
+      beforeSend: check,
     });
-    guard();
+    check();
     return reply;
   }
   const send = (path, body) => scopedRequest(path, {method: body ? 'POST' : 'GET', body});
@@ -142,15 +150,34 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     apps,
     get copilot() { return copilotEnabled ? copilot : null; },
     files: privateProjectUploads(path, scopedRequest),
-    get downloadsEnabled() { return downloadsEnabled; },
-    async downloadFile(id, version, file, signal) {
+    get downloadsEnabled() { return downloadPolicy !== null; },
+    get downloadPolicy() { return downloadPolicy; },
+    reviewDownload(id, version, file) {
       guard();
-      if (!downloadsEnabled || !Number.isSafeInteger(version) || version < 1 ||
+      if (!downloadPolicy || !projectId(id) || !Number.isSafeInteger(version) || version < 1 ||
           !/^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(file?.uploadId ?? ''))
         throw Error('File unavailable.');
+      const review = Object.freeze({ id, version, uploadId: file.uploadId, name: file.name, digest: file.digest,
+        policy: downloadPolicy, expiresAt: Date.now() + 5 * 60_000 });
+      downloadReviews.add(review);
+      return review;
+    },
+    async downloadFile(id, version, file, signal, review) {
+      // Consume before any await, even when a request is interrupted or denied.
+      const reviews = downloadReviews;
+      if (!reviews.delete(review) || review.id !== id || review.version !== version ||
+          review.uploadId !== file?.uploadId || review.name !== file.name || review.digest !== file.digest)
+        throw Error('File unavailable.');
+      const verify = () => {
+        signal.throwIfAborted();
+        if (reviews !== downloadReviews || Date.now() >= review.expiresAt)
+          throw Object.assign(Error('File unavailable.'), { code: 'download_permission' });
+      };
       return scopedRequest(path(id) + '/revisions/' + version + '/files/' + file.uploadId, {
+        method: 'POST', retryCsrf: false,
+        body: { policy: review.policy, confirmationId: crypto.randomUUID(), confirmed: true },
         signal, readResponse: (response, activeSignal) => readSavedFile(response, file, activeSignal),
-      });
+      }, verify);
     },
     get revisionFilesEnabled() { return revisionFilesEnabled; },
     get filesEnabled() { return uploadsEnabled; },
