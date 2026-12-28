@@ -388,6 +388,43 @@ test('VERDICT gating: unreviewed thresholds stay pending_review; incomplete repe
   assert.equal(report3.verdict.reason, 'incomplete_released_coverage');
 });
 
+test('a missing released dimension cannot be covered by another dimension or novel trials', async () => {
+  const { service } = await makeService();
+  await service.defineScorecard(definition({ version: 2, dimensions: ['reasoning', 'permitted_memory'] }));
+  await seedFamilies(service);
+  await service.registerFamily(family({ familyId: 'novel_memory', contentHash: 'novel_memory',
+    categoryReleased: false, dimensions: ['permitted_memory'] }));
+  await service.reviewThresholds('product_capability', 2, 'reviewer');
+  const run = await service.startRun(OWNER, 'product_capability', 2);
+  for (const attempt of [1, 2]) {
+    await service.recordTrial(run.runId, OWNER, trial({ attempt }));
+    await service.recordTrial(run.runId, OWNER, trial({ attempt, familyId: 'novel_memory', dimension: 'permitted_memory' }));
+  }
+  const report = await service.report(run.runId, OWNER);
+  assert.equal(report.reliability.perDimension[1].mean, null);
+  assert.equal(report.generalization.perDimension[1].mean, 80);
+  assert.deepEqual(report.verdict, { verdict: 'pending_review', reason: 'incomplete_released_coverage' });
+});
+
+test('a required threshold must be specified and finite before review', async () => {
+  for (const thresholds of [{ ...THRESHOLDS, perDimensionMin: { reasoning: 60 } },
+    { ...THRESHOLDS, overallMin: NaN }, { ...THRESHOLDS, overallMin: -1 },
+    { ...THRESHOLDS, perDimensionMin: { ...THRESHOLDS.perDimensionMin, transfer: 101 } }]) {
+    const { service } = await makeService();
+    await assert.rejects(service.defineScorecard(definition({ version: 2, thresholds })), { code: 'definition_invalid' });
+  }
+});
+
+test('display rounding never upgrades a below-threshold measurement', async () => {
+  const { service } = await makeService();
+  await seedFamilies(service);
+  await service.reviewThresholds('product_capability', 1, 'reviewer');
+  const run = await fullReleasedRun(service, 64.999);
+  const report = await service.report(run.runId, OWNER);
+  assert.equal(report.reliability.overall, 65);
+  assert.equal(report.verdict.verdict, 'below_product_threshold');
+});
+
 test('reviewed thresholds produce a BELOW verdict when a dimension or the overall is under the minimum', async () => {
   const { service } = await makeService();
   await seedFamilies(service);

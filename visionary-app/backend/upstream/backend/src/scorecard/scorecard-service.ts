@@ -41,7 +41,7 @@ import type {
   TaskFamily,
   TrialRecord,
 } from './scorecard-types';
-import { ScorecardError } from './scorecard-types';
+import { ALL_DIMENSIONS, ScorecardError } from './scorecard-types';
 import type { ScorecardStore } from './scorecard-lookups';
 
 export interface TrialInput {
@@ -51,6 +51,12 @@ export interface TrialInput {
   attempt: number;
   observed: { outcome: 'succeeded' | 'failed' | 'partial'; evidence: string };
   score: number;
+}
+
+function validThresholds(def: ScorecardDefinition): boolean {
+  const score = (n: number | undefined) => Number.isFinite(n) && n >= 0 && n <= 100;
+  return score(def.thresholds?.overallMin) && def.dimensions.every(d =>
+    ALL_DIMENSIONS.includes(d) && score(def.thresholds.perDimensionMin?.[d]));
 }
 
 export class ScorecardService {
@@ -64,12 +70,13 @@ export class ScorecardService {
       !def.scorecardId ||
       !Number.isInteger(def.version) ||
       def.version < 1 ||
-      !def.dimensions?.length ||
+      !Array.isArray(def.dimensions) || !def.dimensions.length ||
+      new Set(def.dimensions).size !== def.dimensions.length ||
       !Number.isInteger(def.trialsPerCase) ||
       def.trialsPerCase < 2 ||
       !Number.isInteger(def.trialBudgetPerCase) ||
       def.trialBudgetPerCase < def.trialsPerCase ||
-      !def.thresholds
+      !validThresholds(def)
     ) {
       throw new ScorecardError('definition_invalid');
     }
@@ -260,20 +267,19 @@ export class ScorecardService {
     // before any verdict is produced (repeated trials, honestly enforced).
     const caseCounts = new Map<string, number>();
     for (const { trial } of reliabilityTrials) {
-      const key = `${trial.familyId}|${trial.language}`;
+      const key = JSON.stringify([trial.familyId, trial.language]);
       caseCounts.set(key, (caseCounts.get(key) ?? 0) + 1);
     }
     const incompleteRepeats = [...caseCounts.values()].some((n) => n < def.trialsPerCase);
 
     let verdict: ScoreReport['verdict'];
-    if (!def.reviewedBy) {
+    if (!def.reviewedBy || !validThresholds(def)) {
       verdict = { verdict: 'pending_review', reason: 'thresholds_unreviewed' };
-    } else if (incompleteRepeats || reliability.means.every((m) => m.mean === null)) {
+    } else if (incompleteRepeats || reliability.means.some((m) => m.mean === null)) {
       verdict = { verdict: 'pending_review', reason: 'incomplete_released_coverage' };
     } else {
-      const dims = reliability.means.filter((m) => m.mean !== null) as (DimensionScore & { mean: number })[];
-      const below = dims.filter((m) => m.mean < (def.thresholds.perDimensionMin[m.dimension] ?? 0));
-      const overall = reliability.overall ?? 0;
+      const below = reliability.raw.filter(m => m.mean < def.thresholds.perDimensionMin[m.dimension]);
+      const overall = reliability.rawOverall;
       if (below.length || overall < def.thresholds.overallMin) {
         verdict = {
           verdict: 'below_product_threshold',
@@ -338,18 +344,20 @@ export class ScorecardService {
   private aggregate(
     trials: { trial: TrialRecord; family: TaskFamily }[],
     dimensions: readonly ScoreDimension[],
-  ): { means: DimensionScore[]; overall: number | null } {
-    const means: DimensionScore[] = dimensions.map((dimension) => {
+  ) {
+    const raw: DimensionScore[] = dimensions.map((dimension) => {
       const inDim = trials.filter((u) => u.trial.dimension === dimension);
       if (!inDim.length) return { dimension, mean: null, trials: 0 };
       const mean = inDim.reduce((s, u) => s + u.trial.score, 0) / inDim.length;
-      return { dimension, mean: Math.round(mean * 100) / 100, trials: inDim.length };
+      return { dimension, mean, trials: inDim.length };
     });
-    const measured = means.filter((m) => m.mean !== null) as (DimensionScore & { mean: number })[];
-    const overall = measured.length
-      ? Math.round((measured.reduce((s, m) => s + m.mean, 0) / measured.length) * 100) / 100
+    const measured = raw.filter((m) => m.mean !== null) as (DimensionScore & { mean: number })[];
+    const rawOverall = measured.length
+      ? measured.reduce((s, m) => s + m.mean, 0) / measured.length
       : null;
-    return { means, overall };
+    // Round once, for display only. Decisions use the original measurements.
+    const display = (n: number | null) => n === null ? null : Math.round(n * 100) / 100;
+    return { raw, rawOverall, means: raw.map(m => ({ ...m, mean: display(m.mean) })), overall: display(rawOverall) };
   }
 }
 
