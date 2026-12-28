@@ -358,6 +358,19 @@ class OcrAcceptanceHarness:
         """Current validity of an interpretation (revocation/expiry aware)."""
         return job_id in self._owners and job_id not in self._revoked and job_id not in self._expired
 
+    def current_review_digest(self, job_id: str, supplied: dict[str, Any] | None = None) -> str | None:
+        """Bind L1 to the current live review without copying OCR text into the session."""
+        if type(job_id) is not str or not self.is_usable(job_id):
+            return None
+        current = self._reviewed.get(job_id)
+        if current is None:
+            return None
+        result = current["result"]
+        digest = _digest(result)
+        if supplied is not None and (supplied != result or _digest(supplied) != digest):
+            return None
+        return digest
+
     # -- cross-device recovery ---------------------------------------------------
     def recovery_state(self) -> dict[str, Any]:
         """The durable state a second device rebuilds from the event log."""

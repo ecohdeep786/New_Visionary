@@ -37,7 +37,7 @@ class L1OcrIntegration:
     def __init__(self, harness: OcrAcceptanceHarness, router: OcrProvenanceRouter):
         self._harness = harness
         self._router = router
-        self._captures: dict[str, dict[str, Any]] = {}  # jobId -> routed learn payload
+        self._captures: dict[str, tuple[dict[str, Any], str]] = {}  # routed payload and admitted review digest
         self._attempts: list[dict[str, Any]] = []
 
     def feature_status(self) -> dict[str, Any]:
@@ -52,19 +52,28 @@ class L1OcrIntegration:
         """Route the reviewed capture into learn; success = the session may use it."""
         if not self.feature_status()["available"]:
             raise L1OcrIntegrationError("OCR feature is not available for the launch locale")
+        if type(reviewed_result) is not dict:
+            raise OcrAcceptanceError("A reviewed capture is required")
+        digest = self._harness.current_review_digest(reviewed_result.get("jobId"), reviewed_result)
+        if digest is None:
+            raise OcrAcceptanceError("The capture does not match a current usable review")
         payload = self._harness.route(actor, reviewed_result, "learn", source_version, source_revision, self._router)
-        self._captures[payload["jobId"]] = payload
+        self._captures[payload["jobId"]] = (payload, digest)
         return deepcopy(payload)
+
+    def _current_capture(self, uid: str, job_id: str) -> dict[str, Any]:
+        if type(job_id) is not str or job_id not in self._captures:
+            raise L1OcrIntegrationError("Capture was never admitted to this session")
+        capture, digest = self._captures[job_id]
+        if capture["ownerUid"] != uid:
+            raise L1OcrIntegrationError("Cross-user capture use denied")
+        if self._harness.current_review_digest(job_id) != digest:
+            raise L1OcrIntegrationError("Capture was revoked, expired or superseded")
+        return capture
 
     def explain_with_capture(self, loop: Any, actor: dict[str, Any], job_id: str, first_encounter: bool) -> dict[str, Any]:
         """Run the L1 explain step; the capture may only enable the visual input."""
-        capture = self._captures.get(job_id)
-        if capture is None:
-            raise L1OcrIntegrationError("Capture was never admitted to this session")
-        if not self._harness.is_usable(job_id):
-            raise L1OcrIntegrationError("Capture was revoked or expired")
-        if capture["ownerUid"] != actor.get("uid"):
-            raise L1OcrIntegrationError("Cross-user capture use denied")
+        capture = self._current_capture(actor.get("uid"), job_id)
         status = self.feature_status()
         available = bool(status["available"])
         loop_result = loop.explain(first_encounter, available)
@@ -87,13 +96,12 @@ class L1OcrIntegration:
             raise L1OcrIntegrationError("Only backend assessment may record an attempt")
         if type(correct) is not bool:
             raise L1OcrIntegrationError("The backend verdict must be a boolean")
-        capture = self._captures.get(job_id) if job_id else None
-        if job_id and capture is None:
-            raise L1OcrIntegrationError("Attempt references an unadmitted capture")
-        if capture is not None and (not self._harness.is_usable(job_id) or capture["ownerUid"] != actor.get("uid")):
-            raise L1OcrIntegrationError("Capture revoked, expired, or cross-user")
+        uid = actor.get("uid") if isinstance(actor, dict) else None
+        if type(uid) is not str or not uid or not uid.isprintable() or uid != uid.strip():
+            raise L1OcrIntegrationError("An identified learner is required")
+        capture = None if job_id is None else self._current_capture(uid, job_id)
         attempt = {
-            "actorUid": actor.get("uid"),
+            "actorUid": uid,
             "correct": correct,
             "assessedBy": assessed_by,
             "ocr": None if capture is None else {
