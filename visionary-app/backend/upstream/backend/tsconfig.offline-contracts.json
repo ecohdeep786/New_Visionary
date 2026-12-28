@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "include": [
+    "contracts/retrievalgate/**/*.ts",
     "src/airaflow/**/*.ts",
     "src/changefeed/**/*.ts",
     "src/coaching/**/*.ts",

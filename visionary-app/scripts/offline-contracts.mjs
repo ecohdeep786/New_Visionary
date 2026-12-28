@@ -9,10 +9,11 @@ const config = 'tsconfig.offline-contracts.json';
 const { include } = JSON.parse(readFileSync(join(backend, config), 'utf8'));
 const guard = new URL('./test-without-listeners.mjs', import.meta.url).href;
 const suites = include.flatMap(pattern => {
-  const component = /^src\/([a-z]+)\/\*\*\/\*\.ts$/.exec(pattern)?.[1];
+  const component = /^(?:contracts|src)\/([a-z]+)\/\*\*\/\*\.ts$/.exec(pattern)?.[1];
   if (!component) throw new Error(`Unexpected contract source pattern ${pattern}`);
   const directory = join(root, 'backend/tests/contracts', component);
-  const tests = readdirSync(directory).filter(file => file.endsWith('.test.mjs'));
+  const suffix = pattern === 'contracts/classroom/**/*.ts' ? '-model.test.mjs' : '.test.mjs';
+  const tests = readdirSync(directory).filter(file => file.endsWith(suffix));
   if (!tests.length) throw new Error(`Missing tests for ${component}`);
   return tests.map(file => join(directory, file));
 });
