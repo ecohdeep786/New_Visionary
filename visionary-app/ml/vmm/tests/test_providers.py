@@ -164,6 +164,60 @@ class NoBrandRankingContracts(unittest.TestCase):
 
 
 class StabilityAndOrderingContracts(unittest.TestCase):
+    def test_adapter_version_must_still_match_when_measurement_finishes(self):
+        q, _ = qualified_flow("p")
+
+        class ChangingAdapter(SyntheticAdapter):
+            def invoke(self, task):
+                self._version = "adp-2"
+                return super().invoke(task)
+
+        with self.assertRaises(ProviderError):
+            q.measure("p", ChangingAdapter("adp-1", 0.2, 800, 0.004), TASKS)
+        self.assertTrue(q.qualify("p", CUSTODIAN)["qualified"])
+
+    def test_old_adapter_cannot_commit_under_a_replaced_profile(self):
+        q, _ = qualified_flow("p")
+
+        class ReplacingAdapter(SyntheticAdapter):
+            def invoke(self, task):
+                q.register_profile("p", ["teach"], "adp-2", DATA_TERMS, False, ["read-source"])
+                return super().invoke(task)
+
+        with self.assertRaises(ProviderError):
+            q.measure("p", ReplacingAdapter("adp-1", 1.0, 500, 0.003), TASKS)
+        with self.assertRaises(ProviderError):
+            q.qualify("p", CUSTODIAN)
+        self.assertEqual(q.capability_route("teach")["qualifiedProviders"], [])
+        q.measure("p", SyntheticAdapter("adp-2", 0.9, 800, 0.004), TASKS)
+        self.assertEqual(q.qualify("p", CUSTODIAN)["adapterVersion"], "adp-2")
+
+    def test_late_measurement_cannot_replace_newer_evidence(self):
+        q, _ = qualified_flow("p")
+
+        class DelayedAdapter(SyntheticAdapter):
+            def invoke(self, task):
+                q.measure("p", SyntheticAdapter("adp-1", 0.2, 800, 0.004), TASKS)
+                return super().invoke(task)
+
+        with self.assertRaises(ProviderError):
+            q.measure("p", DelayedAdapter("adp-1", 0.9, 800, 0.004), TASKS)
+        self.assertFalse(q.qualify("p", CUSTODIAN)["qualified"])
+
+    def test_new_readings_during_a_decision_prevent_a_stale_verdict(self):
+        q, _ = qualified_flow("p")
+
+        class ReviewingCustodian(dict):
+            def get(self, key, default=None):
+                if key == "uid":
+                    q.measure("p", SyntheticAdapter("adp-1", 0.2, 800, 0.004), TASKS)
+                return super().get(key, default)
+
+        with self.assertRaises(ProviderError):
+            q.qualify("p", ReviewingCustodian(CUSTODIAN))
+        self.assertEqual(q.capability_route("teach")["qualifiedProviders"], [])
+        self.assertFalse(q.qualify("p", CUSTODIAN)["qualified"])
+
     def test_adapter_version_mismatch_refused(self):
         q = ProviderQualification()
         q.preregister_thresholds(CUSTODIAN, THRESHOLDS)

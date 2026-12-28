@@ -29,6 +29,7 @@ import json
 import math
 from copy import deepcopy
 from datetime import datetime, timezone
+from threading import Lock
 from typing import Any
 
 PROVIDER_CONTRACT = "vmm-providers.v1"
@@ -60,6 +61,7 @@ class ProviderQualification:
         self._profiles: dict[str, dict[str, Any]] = {}
         self._measurements: dict[str, list[dict[str, Any]]] = {}
         self._verdicts: dict[str, dict[str, Any]] = {}
+        self._state_lock = Lock()
 
     def preregister_thresholds(self, custodian: dict[str, Any], thresholds: dict[str, Any]) -> dict[str, Any]:
         if custodian.get("role") != "custodian":
@@ -114,9 +116,10 @@ class ProviderQualification:
             "consumerChatAvailable": consumer_chat_available,
             "tools": sorted(set(tools)),
         }
-        self._profiles[provider_id] = profile
-        self._measurements[provider_id] = []
-        self._verdicts.pop(provider_id, None)
+        with self._state_lock:
+            self._profiles[provider_id] = profile
+            self._measurements[provider_id] = []
+            self._verdicts.pop(provider_id, None)
         return deepcopy(profile)
 
     def measure(self, provider_id: str, adapter, tasks: list[dict[str, Any]]) -> dict[str, Any]:
@@ -128,7 +131,11 @@ class ProviderQualification:
         thresholds = self._thresholds
         if thresholds is None:
             raise ProviderError("Thresholds not preregistered")
-        profile = self._profiles.get(provider_id)
+        # Profiles and readings are replaced as a unit. Never hold the lock
+        # around adapter calls, which may trigger a newer qualification.
+        with self._state_lock:
+            profile = self._profiles.get(provider_id)
+            prior = self._measurements.get(provider_id)
         if profile is None:
             raise ProviderError("Unknown provider profile")
         if adapter.version() != profile["adapterVersion"]:
@@ -157,8 +164,13 @@ class ProviderQualification:
                 "grounded": grounded,
                 "toolsUsed": list(task.get("toolsUsed", [])),
             })
-        self._measurements[provider_id] = results
-        self._verdicts.pop(provider_id, None)
+        if adapter.version() != profile["adapterVersion"]:
+            raise ProviderError("Adapter version changed during measurement")
+        with self._state_lock:
+            if self._profiles.get(provider_id) is not profile or self._measurements.get(provider_id) is not prior:
+                raise ProviderError("Profile or measurements changed during measurement")
+            self._measurements[provider_id] = results
+            self._verdicts.pop(provider_id, None)
         return {"measured": len(results), "thresholdsDigest": self._thresholds_digest}
 
     def qualify(self, provider_id: str, custodian: dict[str, Any]) -> dict[str, Any]:
@@ -166,8 +178,9 @@ class ProviderQualification:
         if custodian.get("role") != "custodian":
             raise ProviderError("Only the custodian may issue a qualification verdict")
         thresholds = self._thresholds
-        profile = self._profiles.get(provider_id)
-        results = self._measurements.get(provider_id, [])
+        with self._state_lock:
+            profile = self._profiles.get(provider_id)
+            results = self._measurements.get(provider_id)
         if profile is None or not results:
             raise ProviderError("Profile + measurement required before a verdict")
 
@@ -211,16 +224,21 @@ class ProviderQualification:
             "decidedBy": custodian.get("uid"),
             "decidedAt": _now(),
         }
-        self._verdicts[provider_id] = verdict
+        with self._state_lock:
+            if self._profiles.get(provider_id) is not profile or self._measurements.get(provider_id) is not results:
+                raise ProviderError("Profile or measurements changed during qualification")
+            self._verdicts[provider_id] = verdict
         return deepcopy(verdict)
 
     def capability_route(self, capability: str) -> dict[str, Any]:
         """Deterministic qualified-provider fallback order per capability."""
         if capability not in CAPABILITIES:
             raise ProviderError("Unknown capability")
+        with self._state_lock:
+            verdicts = self._verdicts.copy()
         qualified = [
-            self._verdicts[pid] for pid in sorted(self._verdicts)
-            if self._verdicts[pid]["qualified"] and capability in self._verdicts[pid]["capabilities"]
+            verdicts[pid] for pid in sorted(verdicts)
+            if verdicts[pid]["qualified"] and capability in verdicts[pid]["capabilities"]
         ]
         return {
             "contract": PROVIDER_CONTRACT,
