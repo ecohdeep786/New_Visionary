@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "include": [
     "contracts/attempts/**/*.ts",
+    "contracts/benchmark/**/*.ts",
     "contracts/completion/**/*.ts",
     "contracts/conversation/**/*.ts",
     "contracts/dailyplan/**/*.ts",
