@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calendarWeek, teacherCalendar } from '../src/lib/teacherCalendar.js';
+import { calendarWeek, sortByDeadline, teacherCalendar } from '../src/lib/teacherCalendar.js';
 
 test('local weeks retain date-only deadlines through month, year and daylight saving changes', () => {
   assert.deepEqual(calendarWeek('2027-01-01', 0), [
@@ -46,4 +46,15 @@ test('mixed zones use the offset at the deadline and equal instants retain their
     'Same instant', 'Noon', 'After noon', 'Untimed',
   ]);
   assert.equal(assignments[0].title, 'Untimed');
+});
+
+test('a time skipped by daylight saving sorts as date-only and cannot displace a real deadline', () => {
+  const rows = ['02:15', '01:55', '01:45', '01:30', '03:00'].map(time => ({
+    title: time, dueDate: '2027-03-14', dueTime: time + ' America/New_York',
+  }));
+  rows.push({ title: 'Later', dueDate: '2027-03-14', dueTime: '07:01 UTC' });
+  rows.push({ title: 'Untimed', dueDate: '2027-03-14', dueTime: null });
+  const ordered = sortByDeadline(rows).map(item => item.title);
+  assert.deepEqual(ordered.slice(0, 3), ['01:30', '01:45', '01:55']);
+  assert.deepEqual(ordered.slice(3), ['03:00', 'Later', '02:15', 'Untimed']);
 });

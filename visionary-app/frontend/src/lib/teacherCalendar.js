@@ -1,10 +1,16 @@
-import { localDateTimeToUtc } from './calendarFormat.js';
+import { localDateKeyInZone, localDateTimeToUtc, localTimeKeyInZone } from './calendarFormat.js';
 
 function deadline({ dueDate, dueTime }) {
   if (!dueDate) return Number.MAX_SAFE_INTEGER;
   if (typeof dueTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d .+$/.test(dueTime)) {
     try {
-      return localDateTimeToUtc(dueDate, dueTime.slice(0, 5), dueTime.slice(6)).getTime();
+      const time = dueTime.slice(0, 5);
+      const zone = dueTime.slice(6);
+      const instant = localDateTimeToUtc(dueDate, time, zone);
+      // A skipped wall time has no instant. Keep the date instead of moving the deadline.
+      if (localDateKeyInZone(instant, zone) === dueDate && localTimeKeyInZone(instant, zone) === time) {
+        return instant.getTime();
+      }
     } catch {
       // An unfamiliar time zone on an older device still has a usable calendar date.
     }
