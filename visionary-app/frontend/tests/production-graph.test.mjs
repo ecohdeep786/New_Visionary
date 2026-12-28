@@ -112,6 +112,20 @@ test("source import parsing resolves relative, aliased and dynamic specifiers", 
   assert.ok(specs.includes("react"));
 });
 
+test("source scan follows emitted workers and Vite URL imports without hiding unused scripts", t => {
+  const dir = mkdtempSync(join(tmpdir(), "visionary-workers-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "main.jsx"), [
+    "import sound from './capture.js?url&no-inline';",
+    "const view = new Worker(new URL('./preview.js', import.meta.url), {type:'module'});",
+    "const remote = new Worker(new URL('./unused.js', remoteSite));",
+  ].join("\n"));
+  for (const file of ["capture.js", "preview.js", "unused.js"]) writeFileSync(join(dir, file), "void 0;");
+  const result = scanSourceOrphans(dir);
+  assert.deepEqual(result.orphans, [join(dir, "unused.js")]);
+  assert.equal(result.reachableFromEntry, 3);
+});
+
 test("orphan scan classifies entry-reachable, engineering-only and orphan files", () => {
   const srcDir = new URL("./fixtures/production-graph/", import.meta.url).pathname
     .replace(/^\/([A-Za-z]:)/, "$1");

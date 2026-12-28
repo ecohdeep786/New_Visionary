@@ -135,6 +135,7 @@ export function auditBundleGraph(assetDir, readFile = readFileSync, entryOverrid
 /* Source import scan: resolve relative and `@/` specifiers against src/. */
 const IMPORT_SPECS = [
   /(?:\bfrom\s*|\bimport\s*|\bimport\(\s*|\bimport\.meta\.glob\(\s*)["']([^"']+)["']/g,
+  /\bnew\s+Worker\s*\(\s*new\s+URL\s*\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url\s*\)/g,
 ];
 export function parseSourceImports(source) {
   const specs = new Set();
@@ -156,7 +157,9 @@ export function scanSourceOrphans(srcDir, readFile = readFileSync, extraRootsDir
   walk(srcDir);
   const normalize = f => f.replaceAll("\\", "/").toLowerCase();
   const byPath = new Map(files.map(f => [normalize(f), f]));
-  const resolveSpec = (fromFile, spec) => {
+  const resolveSpec = (fromFile, specifier) => {
+    // Vite emits URL imports as separate assets, including audio worklets.
+    const spec = specifier.replace(/\?url(?:&no-inline)?$/, "");
     let target = null;
     if (spec.startsWith("@/")) target = join(srcDir, spec.slice(2));
     else if (spec.startsWith("/src/")) target = join(srcDir, spec.slice(5));
