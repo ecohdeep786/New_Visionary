@@ -35,6 +35,7 @@
     "contracts/restoretombstone/**/*.ts",
     "contracts/retrievalgate/**/*.ts",
     "contracts/runs/**/*.ts",
+    "contracts/safeguarding/**/*.ts",
     "contracts/scopedcache/**/*.ts",
     "contracts/sharing/**/*.ts",
     "contracts/submissions/**/*.ts",
