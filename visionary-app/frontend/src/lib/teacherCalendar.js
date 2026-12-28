@@ -1,3 +1,24 @@
+import { localDateTimeToUtc } from './calendarFormat.js';
+
+function deadline({ dueDate, dueTime }) {
+  if (!dueDate) return Number.MAX_SAFE_INTEGER;
+  if (typeof dueTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d .+$/.test(dueTime)) {
+    try {
+      return localDateTimeToUtc(dueDate, dueTime.slice(0, 5), dueTime.slice(6)).getTime();
+    } catch {
+      // An unfamiliar time zone on an older device still has a usable calendar date.
+    }
+  }
+  // Date-only work sorts at the end of its calendar day on every device.
+  return Date.parse(dueDate + 'T23:59:59.999Z');
+}
+
+export function sortByDeadline(items) {
+  // Resolve each zone once per row, before sorting the collected results.
+  const times = new Map(items.map(item => [item, deadline(item)]));
+  return items.sort((a, b) => times.get(a) - times.get(b));
+}
+
 // Due dates are calendar days. UTC arithmetic keeps a selected date stable
 // across time zones and daylight-saving changes.
 export function calendarWeek(today, offset) {
@@ -31,5 +52,5 @@ export async function teacherCalendar(client, signal) {
       if (item.version && item.dueDate) work.push({ ...item, name, classId });
     }
   }
-  return { classes, work: work.sort((a, b) => a.dueDate.localeCompare(b.dueDate)) };
+  return { classes, work: sortByDeadline(work) };
 }

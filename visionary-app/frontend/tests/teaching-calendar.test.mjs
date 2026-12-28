@@ -24,3 +24,26 @@ test('teacher calendar covers all classes and pages and omits drafts and work wi
   client.list = async () => ({ items: [], nextAfter: 'again' });
   await assert.rejects(teacherCalendar(client, signal), /Repeated/);
 });
+
+test('mixed zones use the offset at the deadline and equal instants retain their original order', async () => {
+  const row = (title, dueDate, dueTime) => ({ title, dueDate, dueTime, version: 1 });
+  const assignments = [
+    row('Untimed', '2030-07-02', null),
+    row('Same instant', '2030-07-02', '08:00 America/New_York'),
+    row('Noon', '2030-07-02', '12:00 UTC'),
+    row('After noon', '2030-07-02', '12:15 UTC'),
+    row('Previous evening', '2030-07-01', '22:00 UTC'),
+    row('Next local day', '2030-07-02', '00:30 Asia/Kolkata'),
+    row('Winter local', '2030-01-02', '08:00 America/New_York'),
+    row('Winter UTC', '2030-01-02', '12:15 UTC'),
+  ];
+  const result = await teacherCalendar({
+    list: async () => ({ items: [{ classId: 'a' }] }),
+    detail: async () => ({ assignments }),
+  }, new AbortController().signal);
+  assert.deepEqual(result.work.map(item => item.title), [
+    'Winter UTC', 'Winter local', 'Next local day', 'Previous evening',
+    'Same instant', 'Noon', 'After noon', 'Untimed',
+  ]);
+  assert.equal(assignments[0].title, 'Untimed');
+});

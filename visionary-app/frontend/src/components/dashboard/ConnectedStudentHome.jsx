@@ -15,6 +15,7 @@ import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { conceptLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import { dateLocale } from '@/lib/datetime';
 import { classroomCopy } from '@/lib/classroomCopy';
+import { sortByDeadline } from '@/lib/teacherCalendar';
 import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
 import { activeClasswork, classroomLink } from '@/services/classroomClient';
 import { classroomHomeKinds } from '@/services/continuityClient';
@@ -25,7 +26,6 @@ import RequestReference from '@/components/ui/RequestReference';
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
-const byDueDate = (left, right) => String(left.dueDate ?? '9999').localeCompare(String(right.dueDate ?? '9999'));
 
 function practiceSummaryFor(practice, t) {
   const count = practice.due.length;
@@ -84,7 +84,7 @@ function HomeDueNext({ classroom, practice, locale, currentAction, workspaceId, 
       tasks.push({ ...item, row });
     }
   }
-  tasks.sort(byDueDate);
+  sortByDeadline(tasks);
   const practiceDue = practice.due.length;
   const showPractice = practiceDue > 0 && Boolean(practice.data) && !practice.isError && !practice.isPaused
     && !(local && currentAction?.kind === 'PRACTICE');

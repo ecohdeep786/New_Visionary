@@ -24,7 +24,7 @@ import RequestReference from '@/components/ui/RequestReference';
 import ProductAction from '@/components/ui/ProductAction';
 import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import TeachingDesk, { TeachingSections } from '@/components/dashboard/TeachingDesk';
-import { collect } from '@/lib/teacherCalendar';
+import { collect, sortByDeadline } from '@/lib/teacherCalendar';
 import { filterAssignments } from '@/lib/teacherReview';
 import ClassBanner from '@/components/ui/ClassBanner';
 import ClassDeadlines from '@/components/dashboard/ClassDeadlines';
@@ -506,11 +506,6 @@ function AssignmentRow({ item, classroom, showClass = false, publishedByMe = fal
   </li>;
 }
 
-function byDeadline(a, b) {
-  if (!a.dueDate || !b.dueDate) return Number(Boolean(b.dueDate)) - Number(Boolean(a.dueDate));
-  return a.dueDate.localeCompare(b.dueDate);
-}
-
 // Only the learner's confirmed memberships may be read. Each detail can
 // independently fail or have more pages. Never turn that into "all caught up".
 function DueClasswork({ rows, more, scope, client, t, locale }) {
@@ -527,7 +522,8 @@ function DueClasswork({ rows, more, scope, client, t, locale }) {
   const partial = more || reads.some(read => read.data?.nextAfter);
   const tasks = pending && !paused ? [] : reads.flatMap((read, index) => read.isError || read.isPaused ? [] :
     (read.data?.assignments ?? []).filter(item => item.dueDate && activeClasswork(item))
-      .map(item => ({ ...item, classroom: rows[index] }))).sort(byDeadline);
+      .map(item => ({ ...item, classroom: rows[index] })));
+  sortByDeadline(tasks);
   const notice = paused ? 'Reconnect to check classwork.' : failed ? "Classwork couldn't be checked. Open the class to try again."
     : pending ? 'Checking classwork…' : partial ? 'Open each class to check for more work.' : null;
   if (!tasks.length && !notice) return null;
@@ -902,7 +898,7 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
       const submitted = item.state === 'submitted' || item.state === 'graded';
       groups[responseStatus(item) ?? (submitted ? 'Submitted' : 'To do')].push(item);
     }
-    groups['To do'].sort(byDeadline);
+    sortByDeadline(groups['To do']);
     return <section className="v-class-worklist" aria-label={t('Assignments')}>
       {detail.announcementsAvailable && <ClassAnnouncements {...{ detail, client, locale, t }} />}
       {Object.entries(groups).map(([label, group]) => group.length > 0 && <div className="v-class-group" key={label}>

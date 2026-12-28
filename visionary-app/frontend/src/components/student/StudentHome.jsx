@@ -31,6 +31,7 @@ import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { useCareerAction } from '@/hooks/useCareerAction';
 import { useHomeActivity } from '@/hooks/useHomeActivity';
 import { classroomCopy } from '@/lib/classroomCopy';
+import { sortByDeadline } from '@/lib/teacherCalendar';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { homeCopy } from '@/lib/homeCopy';
@@ -213,7 +214,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
       else if (item.submissionId && ['graded', 'returned'].includes(item.state)) feedbackItems.push({ ...item, row });
     }
   }
-  activeDue.sort(byDueDate);
+  sortByDeadline(activeDue);
   feedbackItems.sort(byDueDate);
   const tasks = activeDue.filter(item => {
     // A saved submission and an unstarted assignment have different identifiers.
