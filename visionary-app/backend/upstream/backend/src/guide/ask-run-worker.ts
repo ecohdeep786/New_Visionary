@@ -27,7 +27,14 @@ type RunRow = {
   cancelled: boolean;
   expired: boolean;
 };
-type Claim = { id: string; token: string; adapterVersion: string; input: AskInput };
+type Claim = Pick<RunRow, 'id' | 'adapterVersion' | 'conversationId' | 'draftRevision'> & { token: string; input: AskInput };
+
+function matchesRequest(row: RunRow, input: AskInput) {
+  return input.runId === row.id && input.uid === row.uid && input.workspaceId === row.workspaceId &&
+    input.sourceRevision === row.sourceRevision && (input.context?.kind ?? null) === row.contextKind &&
+    (input.context?.id ?? null) === row.contextId &&
+    createHash('sha256').update(JSON.stringify(row.draftRevision === null ? [input, 'voice'] : [input])).digest('hex') === row.requestDigest;
+}
 type Adapter = { capability(signal?: AbortSignal): Promise<string | null>;
   reply(input: AskInput, adapterVersion: string, signal?: AbortSignal): Promise<Reply> };
 const maximumAttempts = 3;
@@ -120,10 +127,7 @@ export class AskRunWorker {
       let input: AskInput;
       try {
         input = askInput(row.request);
-        if (input.runId !== row.id || input.uid !== row.uid || input.workspaceId !== row.workspaceId ||
-            input.sourceRevision !== row.sourceRevision || (input.context?.kind ?? null) !== row.contextKind ||
-            (input.context?.id ?? null) !== row.contextId ||
-            createHash('sha256').update(JSON.stringify(row.draftRevision === null ? [input, 'voice'] : [input])).digest('hex') !== row.requestDigest) throw Error();
+        if (!matchesRequest(row, input)) throw Error();
       } catch {
         await this.terminal(tx, row.id, 'failed');
         return null;
@@ -141,7 +145,8 @@ export class AskRunWorker {
         lease_token=${token}::uuid, lease_until=clock_timestamp() + interval '40 seconds' WHERE run_id=${row.id}`;
       await tx.$executeRaw`UPDATE guide_runs SET status='running', "updatedAt"=clock_timestamp() WHERE id=${row.id}`;
       await event(tx, row.id, 'running');
-      return { id: row.id, token, input, adapterVersion: row.adapterVersion };
+      return { id: row.id, token, input, adapterVersion: row.adapterVersion,
+        conversationId: row.conversationId, draftRevision: row.draftRevision };
     });
   }
 
@@ -152,7 +157,10 @@ export class AskRunWorker {
         WHERE r.id=${claim.id} AND r.status='running' AND j.lease_token=${claim.token}::uuid
           AND j.lease_until > clock_timestamp() FOR UPDATE OF j, r`;
       if (!row) return false;
-      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled, this.careerEnabled)) {
+      // A lease protects the job, but both delivery and retry also depend on the original conversation.
+      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled, this.careerEnabled) ||
+          row.conversationId !== claim.conversationId || row.draftRevision !== claim.draftRevision ||
+          row.adapterVersion !== claim.adapterVersion || !matchesRequest(row, claim.input)) {
         await this.terminal(tx, row.id, 'cancelled');
         return false;
       }

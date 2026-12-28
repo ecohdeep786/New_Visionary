@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { createRequire } = require('node:module');
 const { resolve } = require('node:path');
 const req = createRequire(resolve(__dirname, '../upstream/backend/package.json'));
@@ -17,6 +18,9 @@ function fixture(row, scope) {
     async $queryRaw(parts) {
       const sql = parts.join(' ');
       if (sql.includes('set_config')) return [];
+      if (sql.includes('AS active')) return [{ active: true }];
+      if (sql.includes('FROM guide_turns')) return [{ sequence: 1 }];
+      if (sql.includes('FROM guide_drafts')) return [{ revision: row.draftRevision, text: row.request.question }];
       if (sql.includes('FROM guide_ask_jobs') || sql.includes('FROM guide_transcriptions')) return [row];
       assert.match(sql, /workspace_memberships/);
       return [scope];
@@ -64,8 +68,36 @@ const askInput = { version: 1, requestId: '66010498-ef01-40ee-a0fa-000000000001'
   category: 'student', subcategory: 'school', locale: 'en', sources: [], history: [],
   question: 'private example', sourceRevision: null, context: null };
 
+function queued(input) {
+  const request = req('./dist/src/guide/ask-adapter.contract.js').askInput(input);
+  return { ...context, contextKind: request.context?.kind ?? null, contextId: request.context?.id ?? null,
+    sourceRevision: request.sourceRevision, request, id: request.runId, attempt: 1, conversationId: 'thread',
+    draftRevision: 1, adapterVersion: '1', requestDigest: createHash('sha256').update(JSON.stringify([request])).digest('hex') };
+}
+for (const kind of ['lesson','curriculum']) {
+  for (const change of ['contextId','sourceRevision','conversationId','draftRevision','adapterVersion','requestDigest','unchanged']) {
+    test(kind + ' completion verifies ' + change + ' before either delivery or retry', async () => {
+      for (const answered of [true, false]) {
+        const row = queued({ ...askInput, context: { kind, id: 'session', title: 'Study' }, sourceRevision: 'release' });
+        const { db, writes } = fixture(row, { allowed: true, owner: true });
+        const worker = new AskRunWorker(db, target, {}, false);
+        const claim = await worker.claim('1');
+        assert.ok(claim);
+        writes.length = 0;
+        if (change !== 'unchanged') row[change] = change === 'draftRevision' ? 2 : 'other';
+        const delivered = await worker.finish(claim, answered ? { outcome: 'answered', answer: 'Checked', sources: [], cards: [] } : null);
+        const same = change === 'unchanged';
+        assert.equal(delivered, same && answered);
+        assert.equal(writes.some(w => /guide_turns|guide_drafts/.test(w.sql)), same && answered);
+        assert.equal(writes.some(w => w.sql.includes('requested_at')), same && !answered);
+        if (!same) assert.ok(writes.some(w => w.values.includes('cancelled')));
+      }
+    });
+  }
+}
+
 async function interrupted(status, delay, { allowed = true, attempt = 1, fits = true } = {}) {
-  const row = { ...context, id: askInput.runId, attempt };
+  const row = { ...queued(askInput), attempt };
   const { db, writes, tx } = fixture(row, { allowed, owner: true });
   const execute = tx.$executeRaw;
   tx.$executeRaw = async (...args) => {
@@ -79,7 +111,8 @@ async function interrupted(status, delay, { allowed = true, attempt = 1, fits = 
       return new Response('private reply', { status, headers: delay === null ? {} : { 'Retry-After': delay } });
     });
   const worker = new AskRunWorker(db, target, adapter, false);
-  worker.claim = async () => ({ id: row.id, token: 'lease', input: askInput, adapterVersion: '1' });
+  worker.claim = async () => ({ id: row.id, token: 'lease', input: row.request, adapterVersion: '1',
+    conversationId: row.conversationId, draftRevision: row.draftRevision });
   await worker.runOne('1');
   assert.equal(calls, 1);
   assert.doesNotMatch(JSON.stringify(writes), /private reply|private example/);
