@@ -22,6 +22,8 @@ the real corpus and engines remain hosted-gated.
 """
 from __future__ import annotations
 
+from math import isfinite
+
 import json
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -103,9 +105,16 @@ class OcrBenchmarkHarness:
             slice_name = case["slice"]
             if slice_name not in SLICES:
                 raise OcrBenchmarkError(f"Unknown slice: {slice_name}")
-            out = engine.invoke(case)
+            # Synthetic engines receive the case reference. Reference text,
+            # reviewer notes and correction labels belong to the scorer.
+            out = engine.invoke({"caseId": case["caseId"], "slice": slice_name})
             if type(out) is not dict or not {"text", "abstained", "latencyMs", "costUsd", "corrected"} <= set(out):
                 raise OcrBenchmarkError("Engine output must include text/abstained/latencyMs/costUsd/corrected")
+            if type(out["text"]) is not str or type(out["abstained"]) is not bool or type(out["corrected"]) is not bool:
+                raise OcrBenchmarkError("Invalid recognition result")
+            for value in (out["latencyMs"], out["costUsd"]):
+                if type(value) not in (int, float) or value < 0 or (type(value) is float and not isfinite(value)):
+                    raise OcrBenchmarkError("Expected finite nonnegative measurements")
             cer = 0.0 if out["abstained"] else character_error_rate(case["expectedText"], out["text"])
             word_acc = 1.0 if out["abstained"] else word_accuracy(case["expectedText"], out["text"])
             by_slice.setdefault(slice_name, []).append({
@@ -116,7 +125,7 @@ class OcrBenchmarkHarness:
                 "latencyMs": out["latencyMs"],
                 "costUsd": out["costUsd"],
                 "downstreamError": (not out["abstained"]) and cer > 0.3,  # would propagate into assessment
-                "corrected": bool(out["corrected"]),
+                "corrected": out["corrected"],
             })
         for slice_name, results in by_slice.items():
             self._measurements.setdefault(slice_name, []).append({"run": deepcopy(results), "thresholdsDigest": self._thresholds_digest, "measuredAt": _now()})

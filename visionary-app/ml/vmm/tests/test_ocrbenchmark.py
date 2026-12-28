@@ -115,6 +115,36 @@ class HarnessContracts(unittest.TestCase):
 
 
 class VerdictContracts(unittest.TestCase):
+    def test_engine_cannot_read_or_overwrite_scoring_labels(self):
+        seen = []
+
+        class Echo:
+            def invoke(self, case):
+                seen.append(dict(case))
+                text = case.get("expectedText", "unknown")
+                case["expectedText"] = text
+                case["caseId"] = "changed"
+                return {**GoodEngine.invoke(case), "text": text}
+
+        cases = cases_for(SLICES)
+        cases[0]["annotatorNotes"] = EXPECTED
+        h = OcrBenchmarkHarness("test")
+        h.preregister(CUSTODIAN, THRESHOLDS)
+        h.measure(RUNNER, Echo(), cases)
+        self.assertFalse(h.report(CUSTODIAN)["overallQualified"])
+        self.assertTrue(all(set(row) == {"caseId", "slice"} for row in seen))
+        self.assertEqual(cases[0]["caseId"], "case-1")
+        self.assertEqual(cases[0]["expectedText"], EXPECTED)
+
+    def test_invalid_engine_metrics_cannot_enter_a_report(self):
+        for change in ({"abstained": "false"}, {"corrected": 1}, {"text": 2},
+                       {"costUsd": -0.1}, {"latencyMs": float("nan")}, {"costUsd": True}):
+            class Invalid:
+                def invoke(self, case):
+                    return {**GoodEngine.invoke(case), **change}
+            with self.subTest(change=change), self.assertRaises(OcrBenchmarkError):
+                harness(Invalid())
+
     def test_good_engine_qualifies_on_every_slice(self):
         h = harness(GoodEngine())
         report = h.report(CUSTODIAN)
