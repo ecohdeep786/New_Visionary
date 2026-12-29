@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ReadRecovery from './ReadRecovery';
-import { readFailure } from '@/lib/readRecovery';
+import { useCurriculumCatalog } from '@/hooks/useCurriculumCatalog';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -199,32 +199,16 @@ function TopicList({ teaching, topics, go, releaseId, browse, t }) {
 
 function CatalogResults({ teaching, client, selection, initial, standalone = false, onSelect, onAttach, onCancel, t }) {
   const { releaseId, topicId, query, after } = selection;
-  const key = JSON.stringify([releaseId, topicId, query, after]);
+  const { view, reload } = useCurriculumCatalog(client, selection, initial);
   const [boardFilter, setBoardFilter] = useState('');
   const topicInput = useRef(null);
   const clearedRelease = useRef(null);
   const lastSearch = useRef(null);
-  const [retry, setRetry] = useState(0);
-  const [read, setRead] = useState({ key, ...initial });
-  const seeded = useRef(initial ? key : null);
-  useEffect(() => {
-    if (seeded.current === key && !retry) return;
-    seeded.current = null;
-    const controller = new AbortController();
-    client.curriculumCatalog({ releaseId, topicId, query, after }, controller.signal).then(data => {
-      if (!controller.signal.aborted) setRead({ key, data });
-    }, error => {
-      if (!controller.signal.aborted) setRead({ key, failure: readFailure(error),
-        unavailable: [400, 401, 403, 404, 409].includes(error?.status), failed: true });
-    });
-    return () => controller.abort();
-  }, [after, client, key, query, releaseId, retry, topicId]);
 
   useEffect(() => {
     if (releaseId && !topicId) lastSearch.current = { releaseId, query, after, topicId: null };
   }, [releaseId, topicId, query, after]);
   const topicsLink = lastSearch.current?.releaseId === releaseId ? lastSearch.current : { ...rootSelection, releaseId };
-  const view = read.key === key ? read : null;
   const catalog = view?.data;
   // Reloading the results unmounts SearchField. Restore its focus only after
   // an explicit clear, and only if the reader hasn't moved to another control.
@@ -265,7 +249,7 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
         title={t(view.unavailable ? 'This curriculum selection is unavailable.' : 'The curriculum could not be loaded.')}
         alternative={topicId ? { ...go(rootSelection), label: t('All boards') } :
           onCancel && { onClick: onCancel, label: t('Cancel') }}
-        onRetry={() => { setRead({ key }); setRetry(count => count + 1); }} retryLabel={t('Retry')} />
+        onRetry={reload} retryLabel={t('Retry')} />
       : <WorkspaceSkeleton label={t('Opening curriculum…')} />) : catalog.material ? <div className="v-classroom-material">
       <CurriculumDetails material={catalog.material} t={t}>
         {teaching && <TeachingTopicProgress teaching={teaching} releaseId={releaseId} topic={catalog.material.topic} />}
