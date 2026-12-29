@@ -601,6 +601,20 @@
         "GET /api/account/learning/history"
       ]
     },
+    "frontend/src/components/dashboard/SessionEvidence.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads the owner's current lesson and scoped estimate. Only an explicit request can include an assessed check in the estimate.",
+      "followUp": [
+        "LEARN-03"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/account/learning/knowledge/projections",
+        "POST /api/account/learning/knowledge/project"
+      ]
+    },
     "frontend/src/components/dashboard/ConnectedProfile.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
