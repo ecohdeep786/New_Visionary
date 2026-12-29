@@ -358,6 +358,13 @@ const guestPages = new Set([
 ]);
 
 function clientEntry(template, path) {
+  // Fetch only the public code for the matched Home route while Vite
+  // loads the entry graph. The router still owns evaluation and access.
+  if (path === '/dashboard/home' || path === '/dashboard/home/') {
+    const links = ['DashboardLayout', 'ConnectedWorkspaceLayout', 'AccountRoleHome']
+      .map(name => `<link rel="modulepreload" href="/src/components/dashboard/${name}.jsx">`).join('');
+    template = template.replace('</head>', links + '</head>');
+  }
   // main.jsx removes v-cloak after the matched route is ready. Keep the
   // pre-React status outside its root so it cannot interfere with hydration.
   const locale = /<html lang="(en|hi|bn)">/.exec(template)?.[1] || 'en';
@@ -368,15 +375,14 @@ function clientEntry(template, path) {
     const note = locale === 'en' ? 'Opening Visionary…' : workspaceText(locale, 'openingWorkspace');
     return template.replace('<body class="v-cloak">', () => `<body class="v-cloak">
       <style>
-        .v-cloak>.dev-opening{visibility:visible;max-width:52rem;padding:clamp(24px,6vw,72px) 24px;margin:auto;color:#153d39;font:500 16px/1.5 system-ui}
-        body:not(.v-cloak)>.dev-opening{display:none}
+        body>.dev-opening{visibility:visible;max-width:52rem;padding:clamp(24px,6vw,72px) 24px;margin:auto;color:#153d39;font:500 16px/1.5 system-ui}
         .dev-opening strong{display:flex;align-items:center;gap:10px;font-size:18px}
         .dev-opening h1{font:600 clamp(24px,4vw,32px)/1.25 system-ui;margin:36px 0 8px}
         .dev-opening p{margin:0 0 24px;color:#45615f}
         .dev-opening i{display:block;background:#e8f1ef;border-radius:8px;height:14px;margin:12px 0;width:82%}
         .dev-opening i:first-child{height:68px;width:100%}
         .dev-opening i:last-child{width:62%}
-        @media(prefers-color-scheme:dark){.v-cloak>.dev-opening{background:#102523;color:#eef9f7}.dev-opening p{color:#bdd3d0}.dev-opening i{background:#24423d}}
+        @media(prefers-color-scheme:dark){body>.dev-opening{background:#102523;color:#eef9f7}.dev-opening p{color:#bdd3d0}.dev-opening i{background:#24423d}}
       </style>
       <main class="dev-opening" aria-busy="true">
         <strong><img alt="" width="28" height="28" src="/favicon.svg">Visionary</strong>
@@ -386,12 +392,12 @@ function clientEntry(template, path) {
           {
             const opening = document.currentScript.parentElement;
             const observer = new MutationObserver(() => {
-              if (!document.body.classList.contains('v-cloak')) {
+              if (!document.body.classList.contains('v-cloak') && document.getElementById('root')?.firstElementChild) {
                 observer.disconnect();
                 opening.remove();
               }
             });
-            observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            observer.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
           }
         </script>
       </main>`);

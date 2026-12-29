@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { EventEmitter } from 'node:events';
+import { runInNewContext } from 'node:vm';
 import { worktreeRendering, workspaceShellOnTimeout, defaultWorktreeRevisionTag, developmentGoogleSignIn, productHeaders, productHost, publicWebSettings } from '../scripts/worktree-rendering.mjs';
 
 const project = 'visionary-product-dev-174851';
@@ -177,6 +178,51 @@ async function coldPage(port, url, ssrLoadModule, { cookie = '__Host-visionary-s
 }
 
 const emptyShell = { status: 200, html: '<div id="root"></div>', cache: 'private, no-store', forwarded: undefined };
+
+test('Home starts the layout and screen requests together, without preloading unrelated screens', async () => {
+  for (const port of [5197, 5198]) {
+    const cold = async () => { throw Error('Page rendering timed out.'); };
+    const home = await coldPage(port, '/dashboard/home?draft=secret', cold, { full: true });
+    const links = [...home.html.matchAll(/rel="modulepreload" href="(\/src\/components\/dashboard\/[\w.]+)"/g)];
+    assert.deepEqual(links.map(m => m[1].split('/').pop()), ['DashboardLayout.jsx', 'ConnectedWorkspaceLayout.jsx', 'AccountRoleHome.jsx']);
+    assert.doesNotMatch(home.html, /draft=secret|fixture/);
+    for (const path of ['/login', '/dashboard/learn', '/dashboard/files']) {
+      const page = await coldPage(port, path, async () => ({
+        renderPage: html => ({ html, status: 200 }),
+      }), { full: true, cookie: path === '/login' ? '' : undefined });
+      assert.equal(page.status, 200);
+      assert.doesNotMatch(page.html, /AccountRoleHome\.jsx/);
+    }
+    const redirect = await coldPage(port, '/dashboard/home', cold, { full: true, cookie: '' });
+    assert.equal(redirect.status, 302);
+  }
+});
+
+test('the opening status survives the cloak timeout until a real route has mounted', async () => {
+  const { html } = await coldPage(5197, '/dashboard/home', async () => { throw Error('Page rendering timed out.'); }, { full: true });
+  const code = html.match(/<main class="dev-opening"[\s\S]*?<script>([\s\S]*?)<\/script>/)[1];
+  let callback, observed, removed = false, disconnected = false, cloaked = true;
+  const root = { firstElementChild: null };
+  const document = {
+    body: { classList: { contains: () => cloaked } },
+    currentScript: { parentElement: { remove() { removed = true; } } },
+    getElementById: id => id === 'root' ? root : null,
+  };
+  class MutationObserver {
+    constructor(fn) { callback = fn; }
+    observe(node, options) { observed = options; }
+    disconnect() { disconnected = true; }
+  }
+  runInNewContext(code, { document, MutationObserver });
+  cloaked = false;
+  callback();
+  assert.equal(removed, false);
+  assert.ok(observed.subtree && observed.childList);
+  assert.doesNotMatch(html, /body:not\(\.v-cloak\)>\.dev-opening\{display:none/);
+  root.firstElementChild = {};
+  callback();
+  assert.ok(removed && disconnected);
+});
 
 test('guest pages share only the current transformed client entry, recover from failure and reload on edits', async () => {
   const root = fileURLToPath(new URL('../', import.meta.url));

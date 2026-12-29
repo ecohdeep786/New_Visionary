@@ -60,6 +60,7 @@ test('interactive requests after idle share a fixed Node-only window across both
   time += 16000;
   teacher.emit('request', page);
   assert.equal(levels.get(0), foreground);
+  assert.equal(typeof timers.get(30000), 'function');
   stopStudent();
   stopTeacher();
   assert.equal(levels.get(0), normal);

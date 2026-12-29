@@ -40,7 +40,10 @@ export function watchPairedRequests({
       const idle = time - lastRequest;
       lastRequest = time;
       if (deadline || idle < 15000 || !change(0, normal, foreground)) return;
-      deadline = schedule(restore, 10000);
+      // A full workspace navigation needs the same cold transform window
+      // as startup. A standalone module or public page stays at ten seconds.
+      const workspace = headers.accept?.includes('text/html') && /^\/dashboard(?:[/?]|$)/.test(url);
+      deadline = schedule(restore, workspace ? 30000 : 10000);
       deadline.unref();
     }
     server.prependListener('request', onRequest);
