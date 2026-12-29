@@ -36,6 +36,8 @@ function modelContract() {
   let badCitation = false;
   const transport = async (url, options) => {
     assert.equal(options.headers.get('Authorization'), authToken);
+    assert.equal(options.cache, 'no-store');
+    assert.equal(options.headers.get('Cache-Control'), 'no-cache, no-store');
     assert.equal(options.redirect, 'error');
     if (url === modelOrigin + '/ml/capabilities') {
       assert.equal(options.method, 'GET');

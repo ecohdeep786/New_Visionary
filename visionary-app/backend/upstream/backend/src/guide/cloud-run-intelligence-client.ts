@@ -72,8 +72,19 @@ function retrySeconds(value: string): number | null {
   return Math.max(0, Math.ceil((date.getTime() - Date.now()) / 1000));
 }
 
+// The launch path authorizes every request. Even a matching run id cannot
+// establish that a reused result still has permission to leave the service.
+function sharedResult(headers: Headers) {
+  if (headers.has('Age') || /;\s*hit(?:\s*[;,]|\s*$)/i.test(headers.get('Cache-Status') ?? '')) return true;
+  for (const name of ['X-Cache', 'CF-Cache-Status']) {
+    if (/\b(?:hit|stale|revalidated|updating|refresh_hit|tcp_hit)\b/i.test(headers.get(name) ?? '')) return true;
+  }
+  return ['Cache-Control', 'CDN-Cache-Control', 'Surrogate-Control'].some(name =>
+    /(?:^|,)\s*(?:public\b|(?:s-maxage|max-age)\s*=\s*"?0*[1-9])/i.test(headers.get(name) ?? ''));
+}
+
 async function readJson(response: Response, ask: boolean, signal: AbortSignal) {
-  if (signal.aborted) {
+  if (signal.aborted || response.ok && sharedResult(response.headers)) {
     void response.body?.cancel().catch(() => undefined);
     throw unavailable();
   }
@@ -126,6 +137,7 @@ export class CloudRunIntelligenceClient {
       signal.throwIfAborted();
       if (!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(headers.get('Authorization') ?? '')) throw unavailable();
       headers.set('Accept', 'application/json');
+      headers.set('Cache-Control', 'no-cache, no-store');
       if (input) {
         headers.set('Content-Type', 'application/json');
         headers.set('Idempotency-Key', input.key);

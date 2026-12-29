@@ -6195,7 +6195,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/cloud-run-intelligence-client.ts",
-      "sha256Lf": "21c51276b4eeb2f6edb54c1537a9334f973c40ae584ee21a21f19b3f01330e2a"
+      "sha256Lf": "a33bbe30780889e5ac0a002e21b0f2753ad91420232fcbe71761cddb8a1726b2"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide-clip.contract.ts",

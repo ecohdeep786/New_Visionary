@@ -61,6 +61,52 @@ test('instructions in a question, source or history cannot set a system role, to
   assert.equal(calls.length, 5);
 });
 
+test('KAN-87 identical questions require a fresh authorized exchange across accounts, workspaces and source versions', async () => {
+  let identities = 0, exchanges = 0, authorized = true;
+  const adapter = new AskIntelligenceAdapter(origin, async () => {
+    identities++;
+    if (!authorized) throw Error('Revoked');
+    return identity();
+  }, async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(options.cache, 'no-store');
+    assert.equal(options.headers.get('Cache-Control'), 'no-cache, no-store');
+    assert.equal(options.headers.get('Idempotency-Key'), body.runId);
+    return Response.json({ version: 1, requestId: body.requestId, runId: body.runId, adapterVersion: version,
+      sourceRevision: body.sourceRevision, outcome: 'answered', cards: [{ title: 'Result', text: 'Exchange ' + ++exchanges }],
+      citations: [body.sources[0].id] }, { headers: { 'Cache-Control': 'private, no-store' } });
+  });
+  const original = request();
+  for (const change of [{}, { uid: 'other' }, { workspaceId: 'other' }, { locale: 'hi' }, { sourceRevision: 'v2' }, {}]) {
+    const input = { ...original, ...change, requestId: randomUUID(), runId: randomUUID() };
+    const result = await adapter.reply(input, version);
+    assert.equal(result.cards[0].text, 'Exchange ' + identities);
+  }
+  authorized = false;
+  await assert.rejects(adapter.reply(original, version), /Model runtime could not be verified/);
+  assert.equal(identities, 7);
+  assert.equal(exchanges, 6);
+});
+
+test('KAN-87 rejects a shared or replayed model response before reading private content', async () => {
+  for (const headers of [{ Age: '0' }, { 'Cache-Status': 'edge; hit; ttl=30' }, { 'X-Cache': 'HIT from edge' },
+    { 'CF-Cache-Status': 'HIT' }, { 'Cache-Control': 'public, max-age=90' }, { 'CDN-Cache-Control': 's-maxage=60' },
+    { 'Surrogate-Control': 'max-age=20' }]) {
+    let cancelled = false;
+    const prompt = request();
+    const adapter = new AskIntelligenceAdapter(origin, identity, async () => {
+      const stream = new ReadableStream({
+        start(c) { c.enqueue(new TextEncoder().encode(privateText)); },
+        pull(c) { c.close(); },
+        cancel() { cancelled = true; },
+      });
+      return new Response(stream, { headers: { 'Content-Type': 'application/json', ...headers } });
+    });
+    await assert.rejects(adapter.reply(prompt, version), /Model runtime could not be verified/);
+    assert.equal(cancelled, true);
+  }
+});
+
 test('provider throttling and outages neither replay a request nor expose the provider body', async () => {
   for (const [status, delay] of [[429, '12'], [503, 'malformed'], [502], [403]]) {
     let calls = 0;
