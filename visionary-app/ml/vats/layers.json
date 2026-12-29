@@ -147,9 +147,11 @@
       "evidence": [
         "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
         "ml/upstream/services/api-gateway/session/session_manager.go",
-        "frontend/src/services/mentorStateService.ts"
+        "backend/upstream/backend/src/guide/guide.service.ts",
+        "frontend/src/services/guideClient.js",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx"
       ],
-      "current": "Account/device baseline connected; imported Redis session/history and frontend memory previews are not authorized durable VATS memory",
+      "current": "The connected Guide checks conversation ownership and workspace membership. Lesson resume uses saved account checkpoints. Imported Redis history grants no authority over durable memory.",
       "exit": "SQL ownership/purpose/version controls, inspect/correct/disable, source withdrawal/revocation, no required grounding truncation, due queues and restart/two-device recovery; no imported TTL/purge",
       "tickets": [
         "AI-04",

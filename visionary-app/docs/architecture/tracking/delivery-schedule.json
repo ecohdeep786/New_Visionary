@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "decision": "D-091",
   "sourceSha256": "b016b6c36a7f7cada1e5bd7f918e2d4f024dcbdb681ed8555daf41f6dc6e7ef8",
-  "definitionSha256": "3a56a33b2fcae75c518ec92733fab832563f3c803bc9af60e3a5466432272579",
+  "definitionSha256": "5c6a6fd8f24c7a572dfa9416d0273cc20eb621dfae37e9179034cdcd817eaf72",
   "assumptions": {
     "startDate": "2026-10-17",
     "timezone": "UTC",
@@ -3632,7 +3632,7 @@
       "changes": {
         "paths": [
           "backend/upstream/backend/src",
-          "frontend/src/pages/dashboard/ArtifactStudio.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "integration/contracts"
         ],
         "backend": "Private revisioned projects/runs/proposals/assets, fixed-copy shares and declarative activity admission.",
@@ -3692,7 +3692,7 @@
       "changes": {
         "paths": [
           "backend/upstream/backend/src",
-          "frontend/src/pages/dashboard/ArtifactStudio.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "integration/contracts"
         ],
         "backend": "Private revisioned projects/runs/proposals/assets, fixed-copy shares and declarative activity admission.",
@@ -3756,7 +3756,7 @@
       "changes": {
         "paths": [
           "backend/upstream/backend/src",
-          "frontend/src/pages/dashboard/ArtifactStudio.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "integration/contracts"
         ],
         "backend": "Private revisioned projects/runs/proposals/assets, fixed-copy shares and declarative activity admission.",
@@ -3816,7 +3816,7 @@
       "changes": {
         "paths": [
           "backend/upstream/backend/src",
-          "frontend/src/pages/dashboard/ArtifactStudio.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "integration/contracts"
         ],
         "backend": "Private revisioned projects/runs/proposals/assets, fixed-copy shares and declarative activity admission.",
@@ -3880,7 +3880,7 @@
       "changes": {
         "paths": [
           "backend/upstream/backend/src",
-          "frontend/src/pages/dashboard/ArtifactStudio.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "integration/contracts"
         ],
         "backend": "Private revisioned projects/runs/proposals/assets, fixed-copy shares and declarative activity admission.",
@@ -3936,7 +3936,7 @@
       "changes": {
         "paths": [
           "backend/upstream/backend/src",
-          "frontend/src/pages/dashboard/ArtifactStudio.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "integration/contracts"
         ],
         "backend": "Private revisioned projects/runs/proposals/assets, fixed-copy shares and declarative activity admission.",
@@ -3996,7 +3996,7 @@
       "changes": {
         "paths": [
           "backend/upstream/backend/src",
-          "frontend/src/pages/dashboard/ArtifactStudio.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "integration/contracts"
         ],
         "backend": "Private revisioned projects/runs/proposals/assets, fixed-copy shares and declarative activity admission.",
@@ -4052,7 +4052,7 @@
       "changes": {
         "paths": [
           "backend/upstream/backend/src",
-          "frontend/src/pages/dashboard/ArtifactStudio.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "integration/contracts"
         ],
         "backend": "Private revisioned projects/runs/proposals/assets, fixed-copy shares and declarative activity admission.",
@@ -4112,7 +4112,7 @@
       "changes": {
         "paths": [
           "backend/upstream/backend/src",
-          "frontend/src/pages/dashboard/ArtifactStudio.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "integration/contracts"
         ],
         "backend": "Private revisioned projects/runs/proposals/assets, fixed-copy shares and declarative activity admission.",
