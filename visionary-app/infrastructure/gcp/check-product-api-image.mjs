@@ -34,8 +34,18 @@ try {
   docker(['exec', id, 'node', '-e', "const a=require('node:assert/strict');const p=require('@prisma/client');a.equal(p.Prisma.prismaVersion.client,'5.22.0');fetch('http://127.0.0.1:8080/api/account/workspace/provision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({commandId:'synthetic-container'})}).then(r=>a.equal(r.status,403)).catch(e=>{console.error(e.message);process.exitCode=1})"]);
   docker(['exec', id, 'node', '--input-type=module', '-e', `
     import assert from 'node:assert/strict';
+    import { existsSync } from 'node:fs';
     assert.notEqual(process.getuid(), 0);
     const get = path => fetch('http://127.0.0.1:8080' + path, { redirect: 'manual' });
+    // AI-12 is an offline contract. Neither the old gateway path nor an
+    // API-prefixed replacement may expose quality data in the release image.
+    assert.ok(existsSync('/app/backend/dist/src/main-product.js'));
+    assert.equal(existsSync('/app/backend/dist/src/qualityscope'), false);
+    for (const path of ['/quality/export', '/api/quality/export']) {
+      assert.equal((await get(path)).status, 404, path);
+    }
+    const collection = await fetch('http://127.0.0.1:8080/api/quality/collect', { method: 'POST', redirect: 'manual' });
+    assert.equal(collection.status, 404);
     const lesson = await get('/dashboard/learn');
     assert.equal(lesson.status, 302);
     const destination = new URL(lesson.headers.get('location'), lesson.url);

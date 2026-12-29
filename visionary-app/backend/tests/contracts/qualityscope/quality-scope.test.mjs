@@ -27,19 +27,30 @@ const req = createRequire(resolve(backendRoot, 'package.json'));
 const { QualityScopeService } = req('./dist/src/qualityscope/quality-scope.js');
 const { InMemoryQualityScopeStore } = req('./dist/src/qualityscope/quality-scope-lookups.js');
 
-const OPERATOR = { operatorId: 'op_quality_1', scopes: ['quality.review:purp_1'] };
+const SCOPE = { ownerId: 'owner_1', workspaceId: 'workspace_1', approvalId: 'approval_1',
+  destination: 'held-out-evaluation' };
+const OPERATOR = { ...SCOPE, operatorId: 'op_quality_1', scopes: ['quality.review:purp_1'] };
 const ORDINARY_USER = { operatorId: 'uid_regular', scopes: [] };
 
 async function makeService() {
   const store = new InMemoryQualityScopeStore();
   const svc = new QualityScopeService(store);
-  await svc.recordPurpose({
+  await store.savePurpose({
+    ...SCOPE, operatorId: OPERATOR.operatorId, consentRef: 'consent_1', rightsRef: 'rights_1',
     purposeId: 'purp_1',
     purposeStatement: 'Evaluate teaching quality on released grade-7 science, reviewed responses only',
     scopeFilters: { conceptId: 'c_orbits', sourceVersion: '1.1.0', locale: 'en' },
     status: 'active',
   });
+  await store.saveReview(decision());
   return { store, svc };
+}
+
+function decision(change = {}) {
+  return { ...SCOPE, reviewedRef: 'human-review-2026-10-28', reviewerId: 'reviewer_1',
+    origin: 'human', status: 'approved', consentRef: 'consent_1', rightsRef: 'rights_1',
+    entryId: 'q1', purposeId: 'purp_1', conceptId: 'c_orbits', sourceVersion: '1.1.0',
+    locale: 'en', verdict: 'correct', ...change };
 }
 
 function entry(overrides = {}) {
@@ -57,6 +68,103 @@ function entry(overrides = {}) {
 
 // ---------------------------------------------------------------------------
 
+test('ordinary users and review operators cannot register their own purposes', async () => {
+  const { svc } = await makeService();
+  assert.equal(typeof svc.recordPurpose, 'undefined');
+});
+
+test('operator assignment, owner, workspace, approval and destination must all match', async () => {
+  const { store, svc } = await makeService();
+  for (const change of [{ ownerId: 'owner_2' }, { workspaceId: 'workspace_2' },
+    { operatorId: 'another' }, { approvalId: 'older' }, { destination: 'training' }, { destination: 'support' }]) {
+    const other = { ...OPERATOR, ...change };
+    await assert.rejects(svc.collect({ operator: other, entry: entry() }), { code: 'operator_scope_required' });
+    await assert.rejects(svc.exportDataset(other, 'purp_1'), { code: 'operator_scope_required' });
+  }
+  assert.deepEqual(await store.entriesFor('purp_1'), []);
+});
+
+test('a claimed review token cannot replace a trusted human decision on the exact entry and verdict', async () => {
+  const { store, svc } = await makeService();
+  for (const change of [{ reviewedRef: 'invented' }, { entryId: 'q2' },
+    { response: { verdict: 'incorrect' } }]) {
+    await assert.rejects(svc.collect({ operator: OPERATOR, entry: entry(change) }), { code: 'not_ground_truth' });
+  }
+  assert.deepEqual(await store.entriesFor('purp_1'), []);
+});
+
+test('purpose evidence is mandatory and private feedback cannot become training data', async () => {
+  const { store, svc } = await makeService();
+  const purpose = await store.purpose('purp_1');
+  for (const change of [{ consentRef: undefined }, { rightsRef: '' }, { approvalId: '' },
+    { destination: 'training' }, { destination: 'inference' }, { destination: 'feedback' }]) {
+    await store.savePurpose({ ...purpose, ...change });
+    await assert.rejects(svc.collect({ operator: OPERATOR, entry: entry() }));
+    await assert.rejects(svc.exportDataset(OPERATOR, 'purp_1'));
+  }
+});
+
+test('a review needs a reviewer and cannot cross users, workspaces, editions, consent or rights', async () => {
+  const { store, svc } = await makeService();
+  for (const change of [{ ownerId: 'other' }, { workspaceId: 'different' }, { consentRef: 'old' },
+    { rightsRef: 'unrelated' }, { approvalId: 'older' }, { reviewerId: '' }, { locale: 'bn' },
+    { origin: 'model' }, { status: 'revoked' }, { sourceVersion: '2' }, { destination: 'support' }]) {
+    await store.saveReview(decision(change));
+    await assert.rejects(svc.collect({ operator: OPERATOR, entry: entry() }), { code: 'not_ground_truth' });
+  }
+  assert.deepEqual(store.auditEvents(), []);
+});
+
+test('a late human decision withdrawal blocks both atomic commits, retaining existing evidence', async () => {
+  const { store, svc } = await makeService();
+  const save = store.saveEntry.bind(store);
+  store.saveEntry = async (...args) => {
+    await store.saveReview(decision({ status: 'revoked' }));
+    return save(...args);
+  };
+  await assert.rejects(svc.collect({ operator: OPERATOR, entry: entry() }), { code: 'not_ground_truth' });
+  assert.deepEqual(await store.entriesFor('purp_1'), []);
+  store.saveEntry = save;
+  await store.saveReview(decision());
+  const first = await svc.collect({ operator: OPERATOR, entry: entry() });
+  const confirm = store.confirmExport.bind(store);
+  store.confirmExport = async (...args) => {
+    await store.saveReview(decision({ status: 'revoked' }));
+    return confirm(...args);
+  };
+  await assert.rejects(svc.exportDataset(OPERATOR, 'purp_1'), { code: 'not_ground_truth' });
+  assert.deepEqual(await store.entriesFor('purp_1'), [first]);
+  assert.deepEqual(store.auditEvents().map(e => e.action), ['collect']);
+});
+
+test('retries keep one entry and one collection receipt, export writes a minimized audit', async () => {
+  const { store, svc } = await makeService();
+  const [first, replay] = await Promise.all([1, 2].map(() => svc.collect({ operator: OPERATOR, entry: entry() })));
+  assert.deepEqual(first, replay);
+  assert.deepEqual(await svc.exportDataset(OPERATOR, 'purp_1'), [first]);
+  const audit = store.auditEvents();
+  assert.deepEqual(audit.map(e => e.action), ['collect', 'export']);
+  for (const event of audit) {
+    assert.deepEqual(Object.keys(event).sort(), ['action', 'approvalId', 'at', 'count', 'operatorId', 'purposeId']);
+    assert.equal(event.count, 1);
+  }
+  await store.saveReview(decision({ verdict: 'incorrect' }));
+  await assert.rejects(svc.collect({ operator: OPERATOR, entry: entry({ response: { verdict: 'incorrect' } }) }),
+    { code: 'entry_conflict' });
+  await assert.rejects(svc.exportDataset(OPERATOR, 'purp_1'), { code: 'not_ground_truth' });
+});
+
+test('a reissued approval cannot silently adopt rows from the prior grant', async () => {
+  const { store, svc } = await makeService();
+  const first = await svc.collect({ operator: OPERATOR, entry: entry() });
+  const change = { ownerId: 'owner_2', approvalId: 'approval_2' };
+  await store.savePurpose({ ...await store.purpose('purp_1'), ...change });
+  await store.saveReview(decision(change));
+  await assert.rejects(svc.exportDataset(OPERATOR, 'purp_1'), { code: 'operator_scope_required' });
+  await assert.rejects(svc.exportDataset({ ...OPERATOR, ...change }, 'purp_1'), { code: 'purpose_not_active' });
+  assert.deepEqual(await store.entriesFor('purp_1'), [first]);
+});
+
 test('unknown fields, nested raw material and generated verdicts are not eligible', async () => {
   const { svc, store } = await makeService();
   for (const fields of [{ privateExtra: 'private' }, { response: { verdict: 'ok', rawQuery: 'private' } },
@@ -65,6 +173,26 @@ test('unknown fields, nested raw material and generated verdicts are not eligibl
   }
   await assert.rejects(svc.collect({ operator: { ...OPERATOR, operatorId: '' }, entry: entry() }));
   assert.deepEqual(await store.entriesFor('purp_1'), []);
+});
+
+test('a write receipt cannot inject arbitrary fields into a collection result', async () => {
+  const { store, svc } = await makeService();
+  store.saveEntry = async row => ({ ...row, rawQuery: 'private' });
+  await assert.rejects(svc.collect({ operator: OPERATOR, entry: entry() }), { code: 'raw_text_forbidden' });
+});
+
+test('changed consent or rights invalidate export even if the purpose stays active', async () => {
+  for (const change of [{ consentRef: 'replaced' }, { rightsRef: 'replaced' }]) {
+    const { store, svc } = await makeService();
+    await svc.collect({ operator: OPERATOR, entry: entry() });
+    const confirm = store.confirmExport.bind(store);
+    store.confirmExport = async (...args) => {
+      await store.savePurpose({ ...await store.purpose('purp_1'), ...change });
+      return confirm(...args);
+    };
+    await assert.rejects(svc.exportDataset(OPERATOR, 'purp_1'), { code: 'purpose_not_active' });
+    assert.deepEqual(store.auditEvents().map(e => e.action), ['collect']);
+  }
 });
 
 test('only the verdict crosses the store boundary and returned mutations cannot rewrite it', async () => {

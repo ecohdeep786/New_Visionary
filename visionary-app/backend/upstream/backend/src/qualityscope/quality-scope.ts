@@ -21,7 +21,7 @@ import type {
 } from './quality-scope-types';
 import { QualityScopeError } from './quality-scope-types';
 import type { QualityScopeStore } from './quality-scope-lookups';
-import { assertCurrentPurpose } from './quality-scope-lookups';
+import { assertCurrentPurpose, assertReviewedDecision } from './quality-scope-lookups';
 
 const ENTRY_FIELDS = ['entryId', 'purposeId', 'conceptId', 'sourceVersion', 'locale', 'response', 'reviewedRef'];
 const FILTERS = ['conceptId', 'sourceVersion', 'locale'] as const;
@@ -31,7 +31,13 @@ function token(value: unknown): value is string {
 }
 
 /** Never copy an arbitrary response or free-form reviewer notes into a dataset. */
-function reviewedEntry(input: Omit<QualityEntry, 'collectedAt'>, collectedAt: string, stored = false): QualityEntry {
+type Candidate = Omit<QualityEntry, 'collectedAt' | 'response' | 'reviewedRef'> & {
+  response: unknown;
+  reviewedRef: unknown;
+};
+
+function reviewedEntry(input: Candidate, collectedAt: string, stored = false): QualityEntry {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new QualityScopeError('raw_text_forbidden');
   const { entryId, purposeId, conceptId, sourceVersion, locale, reviewedRef, response } = input;
   if (!token(reviewedRef)) throw new QualityScopeError('not_ground_truth');
   if (![entryId, purposeId, conceptId, sourceVersion, locale].every(token) ||
@@ -61,19 +67,28 @@ export class QualityScopeService {
     throw new QualityScopeError('legacy_export_disconnected');
   }
 
-  private requireScopedOperator(operator: QualityOperator, purposeId: string): void {
-    if (!token(operator?.operatorId) || !token(purposeId) || !Array.isArray(operator.scopes) ||
-        !operator.scopes.includes(`quality.review:${purposeId}`)) {
+  private requireScopedOperator(operator: QualityOperator, purposeId: string): QualityOperator {
+    const { operatorId, ownerId, workspaceId, approvalId, destination, scopes } = operator ?? {};
+    if (!token(operatorId) || !token(purposeId) || !Array.isArray(scopes) ||
+        !scopes.includes(`quality.review:${purposeId}`)) {
       throw new QualityScopeError('operator_scope_required');
     }
+    // Do not retain a mutable caller object across authority lookups.
+    return { operatorId, ownerId, workspaceId, approvalId, destination, scopes: [...scopes] };
   }
 
-  private async activePurpose(purposeId: string): Promise<ApprovedPurpose> {
+  private async activePurpose(purposeId: string, actor: QualityOperator): Promise<ApprovedPurpose> {
     const purpose = await this.store.purpose(purposeId);
     if (purpose?.status !== 'active' || purpose.purposeId !== purposeId ||
-        typeof purpose.purposeStatement !== 'string' || !purpose.purposeStatement.trim()) {
+        typeof purpose.purposeStatement !== 'string' || !purpose.purposeStatement.trim() ||
+        purpose.destination !== 'held-out-evaluation' ||
+        ![purpose.ownerId, purpose.workspaceId, purpose.approvalId, purpose.operatorId,
+          purpose.consentRef, purpose.rightsRef].every(token)) {
       throw new QualityScopeError('purpose_not_active');
     }
+    if (purpose.operatorId !== actor.operatorId || purpose.ownerId !== actor.ownerId ||
+        purpose.workspaceId !== actor.workspaceId || purpose.approvalId !== actor.approvalId ||
+        purpose.destination !== actor.destination) throw new QualityScopeError('operator_scope_required');
     const filters = Object.entries(purpose.scopeFilters ?? {});
     if (!filters.length || filters.some(([k, v]) => !FILTERS.some(key => key === k) || !token(v))) {
       throw new QualityScopeError('beyond_approved_scope');
@@ -91,32 +106,35 @@ export class QualityScopeService {
   /** Collect one quality entry through an approved purpose + scoped operator. */
   async collect(input: {
     operator: QualityOperator;
-    entry: Omit<QualityEntry, 'collectedAt'> & Record<string, unknown>;
+    entry: Candidate;
   }): Promise<QualityEntry> {
     const entry = reviewedEntry(input.entry, new Date().toISOString());
-    this.requireScopedOperator(input.operator, entry.purposeId);
-    const purpose = await this.activePurpose(entry.purposeId);
+    const actor = this.requireScopedOperator(input.operator, entry.purposeId);
+    const purpose = await this.activePurpose(entry.purposeId, actor);
     this.assertWithinScope(purpose, entry);
-    await this.store.saveEntry(entry, purpose);
-    return entry;
+    assertReviewedDecision(await this.store.review(entry.reviewedRef), purpose, entry);
+    const collectedAt = await this.store.saveEntry(structuredClone(entry), purpose);
+    return reviewedEntry(entry, collectedAt, true);
   }
 
   /** Export the dataset for a purpose — same scoped-operator + active rules. */
   async exportDataset(operator: QualityOperator, purposeId: string): Promise<QualityEntry[]> {
-    this.requireScopedOperator(operator, purposeId);
-    const purpose = await this.activePurpose(purposeId);
+    const actor = this.requireScopedOperator(operator, purposeId);
+    const purpose = await this.activePurpose(purposeId, actor);
     const entries = await this.store.entriesFor(purposeId);
-    assertCurrentPurpose(await this.activePurpose(purposeId), purpose);
-    return entries.map(row => {
+    assertCurrentPurpose(await this.activePurpose(purposeId, actor), purpose);
+    const result = entries.map(row => {
       const entry = reviewedEntry(row, row.collectedAt, true);
       this.assertWithinScope(purpose, entry);
       return entry;
     });
-  }
-
-  /** Record an approved purpose (product/education review decision). */
-  async recordPurpose(purpose: ApprovedPurpose): Promise<void> {
-    await this.store.savePurpose(purpose);
+    for (const entry of result) {
+      assertReviewedDecision(await this.store.review(entry.reviewedRef), purpose, entry);
+    }
+    // This is the release point. The owning store rechecks even the first row
+    // after the last asynchronous read and records the audit atomically.
+    await this.store.confirmExport(result, purpose);
+    return result;
   }
 }
 

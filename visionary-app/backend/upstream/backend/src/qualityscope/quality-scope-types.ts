@@ -19,28 +19,63 @@
 //     ordinary authenticated user identity is NOT sufficient (no accidental
 //     exports from the ordinary gateway).
 //   - REVIEWED GROUND TRUTH ONLY: a dataset entry's response qualifies as
-//     ground truth only with a human review record (`reviewedRef`); the
+//     ground truth only with a matching, active human review from the store. The
 //     feedback judge's generated response is refused as ground truth.
 //   - NO RAW PRIVATE TEXT: collected entries carry only the scoped fields; the
 //     presence of raw query/response/context fields refuses the entry.
 //
 // Exit: no unsafe quality export reaches ML integration.
 
-/** A scoped quality operator (distinct from the ordinary authenticated user). */
-export interface QualityOperator {
+/** Supplied by the trusted server. Never take the operator or grants from a request body. */
+export interface ReviewScope {
+  approvalId: string;
+  ownerId: string;
+  workspaceId: string;
+  destination: 'held-out-evaluation';
+}
+
+export interface QualityOperator extends ReviewScope {
   operatorId: string;
   /** The scopes this operator carries (e.g. quality.review:<purposeId>). */
   scopes: readonly string[];
 }
 
 /** An approved collection purpose with explicit scope filters. */
-export interface ApprovedPurpose {
+export interface ApprovedPurpose extends ReviewScope {
   purposeId: string;
+  operatorId: string;
+  consentRef: string;
+  rightsRef: string;
   /** The reviewed purpose statement (why this collection exists). */
   purposeStatement: string;
   /** Explicit scope filters the collection is bound to. */
   scopeFilters: { conceptId?: string; sourceVersion?: string; locale?: string };
   status: 'active' | 'revoked';
+}
+
+/** Trusted decision from the review owner. A reference in learner input is never sufficient. */
+export interface ReviewDecision extends ReviewScope {
+  reviewedRef: string;
+  reviewerId: string;
+  origin: 'human';
+  status: 'approved' | 'revoked';
+  purposeId: string;
+  consentRef: string;
+  rightsRef: string;
+  entryId: string;
+  conceptId: string;
+  sourceVersion: string;
+  locale: string;
+  verdict: 'correct' | 'incorrect' | 'partial';
+}
+
+export interface QualityAudit {
+  action: 'collect' | 'export';
+  operatorId: string;
+  purposeId: string;
+  approvalId: string;
+  count: number;
+  at: string;
 }
 
 /** A collected quality entry (scoped fields only). */
@@ -51,9 +86,9 @@ export interface QualityEntry {
   sourceVersion: string;
   locale: string;
   /** The response record — ground truth ONLY when human-reviewed. */
-  response: unknown;
-  /** Human review record reference; absent = NOT ground truth. */
-  reviewedRef: string | null;
+  response: { verdict: ReviewDecision['verdict'] };
+  /** Reference to the verified human review. */
+  reviewedRef: string;
   collectedAt: string;
 }
 
@@ -66,6 +101,7 @@ export class QualityScopeError extends Error {
       | 'not_ground_truth'
       | 'raw_text_forbidden'
       | 'beyond_approved_scope'
+      | 'entry_conflict'
   ) {
     super(code);
   }
