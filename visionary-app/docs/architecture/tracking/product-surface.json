@@ -264015,7 +264015,7 @@
     },
     {
       "file": "frontend/src/lib/supportCopy.js",
-      "sourceSha256": "d8bdd86c7e1fcc5d07e740eda32128ee8f0b9ddbb631785bf18222965de363c8"
+      "sourceSha256": "98697d3ff52ef0ab5b7224c89259e11a465507ce7690c967871eaa2b48aa602e"
     },
     {
       "file": "frontend/src/lib/taskFormat.js",
@@ -264407,7 +264407,7 @@
     },
     {
       "file": "frontend/src/services/billingClient.js",
-      "sourceSha256": "d7433a74f46199b07ed9682883390b92d4b23f00462ae8f4114ce66668c2c82f"
+      "sourceSha256": "fe5408d62323400ac0571a06953eac2bdd7a1a213b0532b3c4ec71953c32a80c"
     },
     {
       "file": "frontend/src/services/careerClient.js",
