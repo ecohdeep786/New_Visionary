@@ -263268,7 +263268,7 @@
     },
     {
       "file": "frontend/src/hooks/useSignInMethods.js",
-      "sourceSha256": "4bd5f4d1151fb56ae64146a82fc9ce46cd07d613e793359c9a99cae8bc34e79a"
+      "sourceSha256": "c9867c89b093adaf85c8c5d24be30153d353f8da6f0a744277d7f88de9ede224"
     },
     {
       "file": "frontend/src/hooks/useSubjectProgress.js",

@@ -16,7 +16,9 @@ export default function useSignInMethods() {
   useEffect(() => {
     const controller = new AbortController();
     let supported = securePhoneOrigin();
-    if (!supported) {
+    // Keep the local emulator fallback out of ordinary release sign-in.
+    // The explicit test realm still validates its demo project and loopback URL.
+    if (!supported && (import.meta.env.DEV || import.meta.env.VITE_FIREBASE_EMULATOR_TEST_ENABLED === 'true')) {
       try { supported = !!firebaseEmulatorFromEnvironment(import.meta.env, firebaseConfigFromEnvironment(import.meta.env)); }
       catch { supported = false; }
     }
