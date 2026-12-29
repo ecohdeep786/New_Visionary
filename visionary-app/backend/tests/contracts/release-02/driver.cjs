@@ -17,6 +17,7 @@ const { createRequire } = require('node:module');
 const { createHmac, randomUUID } = require('node:crypto');
 const path = require('node:path');
 const { pickWeighted, seededRandom } = require('./profiles.cjs');
+const { OVERLOAD_STATUSES } = require('./metrics.cjs');
 
 const productRoot = path.resolve(__dirname, '../../../..');
 const backendRequire = createRequire(path.join(productRoot, 'backend/upstream/backend/package.json'));
@@ -65,6 +66,18 @@ async function freshCsrf(stack, jar, deviceIp) {
   return response.body;
 }
 
+// A generic proxy error is not evidence of controlled admission. Retain
+// only the result of checking the runtime's JSON and Retry-After contract.
+function measuredResponse(response, started, spec) {
+  const { status, body } = response;
+  const delay = response.headers?.['retry-after'];
+  const retryable = OVERLOAD_STATUSES.has(status) &&
+    typeof delay === 'string' && /^[1-9]\d*$/.test(delay) && Number.isSafeInteger(Number(delay)) &&
+    ((typeof body?.code === 'string' && body.code.trim().length > 0) ||
+      (body?.statusCode === status && typeof body.message === 'string' && body.message.trim().length > 0));
+  return { status, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, spec, retryable };
+}
+
 /** Issue one authenticated request for an account, returning a timed result. */
 async function issue(stack, account, spec, { rng }) {
   const started = process.hrtime.bigint();
@@ -84,7 +97,7 @@ async function issue(stack, account, spec, { rng }) {
       method: spec.method, pathname, deviceIp: account.deviceIp, jar: account.jar, headers, body,
       agent: stack.LOAD_AGENT,
     });
-    return { status: response.status, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, spec: spec.id };
+    return measuredResponse(response, started, spec.id);
   } catch (error) {
     return { status: 0, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, error: String(error && error.message || error), spec: spec.id };
   }
@@ -105,7 +118,7 @@ async function postWebhook(stack, { eventId, event, secret }) {
       headers: { 'x-razorpay-signature': signature, 'x-razorpay-event-id': eventId, 'content-type': 'application/json' },
       agent: stack.LOAD_AGENT,
     });
-    return { status: response.status, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, spec: 'webhook', latencyMs2: 0 };
+    return measuredResponse(response, started, 'webhook');
   } catch (error) {
     return { status: 0, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, error: String(error && error.message || error), spec: 'webhook' };
   }
@@ -117,13 +130,16 @@ async function postWebhook(stack, { eventId, event, secret }) {
  * reproducible; in-flight concurrency is bounded by `maxInFlight`.
  */
 async function runArrivals({ stack, accounts, profile, mix, makeBody, seed = 1, maxInFlight = 64 }) {
+  if (![profile.arrivalPerSecond, profile.durationSeconds].every(value => Number.isFinite(value) && value > 0) ||
+      !Number.isSafeInteger(Math.round(profile.arrivalPerSecond * profile.durationSeconds)) ||
+      !Number.isSafeInteger(maxInFlight) || maxInFlight < 1) throw Error('Invalid arrival profile.');
   const rng = seededRandom(seed);
   const total = Math.max(1, Math.round(profile.arrivalPerSecond * profile.durationSeconds));
   const intervalMs = (profile.durationSeconds * 1000) / total;
   const results = [];
   const inFlight = new Set();
   let issued = 0;
-  const start = Date.now();
+  const start = performance.now();
 
   async function dispatch(index) {
     const account = accounts[index % accounts.length];
@@ -137,13 +153,13 @@ async function runArrivals({ stack, accounts, profile, mix, makeBody, seed = 1, 
 
   while (issued < total) {
     const targetTime = start + issued * intervalMs;
-    const wait = targetTime - Date.now();
+    const wait = targetTime - performance.now();
     if (wait > 0) await sleep(wait);
     await dispatch(issued);
     issued += 1;
   }
   await Promise.all([...inFlight]);
-  return { results, elapsedMs: Date.now() - start };
+  return { results, elapsedMs: performance.now() - start };
 }
 
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }

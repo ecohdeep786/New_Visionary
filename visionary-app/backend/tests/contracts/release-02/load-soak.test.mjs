@@ -28,6 +28,13 @@ const backendRequire = createRequire(path.join(productRoot, 'backend/upstream/ba
 let runDir, adminApp, accounts;
 const report = { generatedAt: new Date().toISOString(), baseline: documented, profiles: [], notes: [] };
 
+function record(profile, { results, elapsedMs }, acceptedLatencyMs = 500) {
+  const summary = summarise(profile, results, { elapsedMs, acceptedLatencyMs });
+  report.profiles.push(summary);
+  assert.notEqual(summary.verdict, 'failed', `Invalid or unsuccessful load profile: ${JSON.stringify(summary)}`);
+  return summary;
+}
+
 function bodyFor(spec, { account }) {
   const uuid = randomUUID();
   if (spec.command === 'start') return { version: 1, commandId: uuid, workspaceId: `ws-${account.uid}`, conceptId: 'fractions-equivalent', sourceVersion: 'content-v1', criteriaVersion: 'rubric-v1', provider: 'Curriculum provider', sourceId: 'curriculum:fractions' };
@@ -70,33 +77,21 @@ test('the documented baseline is loaded from the recorded plan, not invented her
   assert.equal(report.baseline.classEventUsers, 1000);
   assert.match(report.baseline.source, /launch-operations\.md$/);
   const scaled = scaledProfiles(1).map(p => p.id);
-  assert.deepEqual(scaled, ['core-sustained', 'core-burst', 'ai-sustained', 'payment-storm', 'class-start']);
+  assert.deepEqual(scaled, ['core-sustained', 'core-burst', 'ai-sustained', 'ai-burst', 'payment-storm', 'class-start']);
 });
 
 test('a realistic core request mix is served at the worker rate with acceptable latency', async () => {
   const profile = scaledProfiles(1).find(p => p.id === 'core-sustained');
-  const { results } = await runArrivals({ stack, accounts, profile, mix: coreMix, makeBody: bodyFor, seed: 11, maxInFlight: 48 });
-  const summary = summarise(profile, results, { acceptedLatencyMs: 500 });
-  report.profiles.push(summary);
-  assert.equal(summary.buckets.server, 0, `core sustained produced server errors: ${JSON.stringify(summary.buckets)}`);
-  assert.equal(summary.buckets.transport, 0, `core sustained produced transport errors: ${JSON.stringify(summary.buckets)}`);
-  // Every request is either served or refused by a TYPED control (e.g. the real
-  // per-uid feedback admission limit); nothing may be lost.
-  const controlled = (summary.buckets.success + summary.buckets.overload + summary.buckets.client) / summary.issued;
-  assert.ok(controlled >= 0.999, `core sustained lost requests: ${JSON.stringify(summary.buckets)}`);
+  const run = await runArrivals({ stack, accounts, profile, mix: coreMix, makeBody: bodyFor, seed: 11, maxInFlight: 48 });
+  const summary = record(profile, run);
   assert.ok(summary.successRate >= 90, `core sustained success rate too low: ${summary.successRate}%`);
   assert.ok(summary.latency.p95 !== null && summary.latency.p95 <= 500, `core sustained p95 over the 500ms objective: ${summary.latency.p95}`);
 });
 
 test('the AI-run substitute (durable teaching loop) is served without server errors', async () => {
   const profile = scaledProfiles(1).find(p => p.id === 'ai-sustained');
-  const { results } = await runArrivals({ stack, accounts, profile, mix: aiMix, makeBody: bodyFor, seed: 23, maxInFlight: 32 });
-  const summary = summarise(profile, results, { acceptedLatencyMs: 1500 });
-  report.profiles.push(summary);
-  assert.equal(summary.buckets.server, 0, `learning runs produced server errors: ${JSON.stringify(summary.buckets)}`);
-  assert.equal(summary.buckets.transport, 0, `learning runs produced transport errors: ${JSON.stringify(summary.buckets)}`);
-  const controlled = (summary.buckets.success + summary.buckets.overload + summary.buckets.client) / summary.issued;
-  assert.ok(controlled >= 0.999, `learning runs lost requests: ${JSON.stringify(summary.buckets)}`);
+  const run = await runArrivals({ stack, accounts, profile, mix: aiMix, makeBody: bodyFor, seed: 23, maxInFlight: 32 });
+  const summary = record(profile, run, 1500);
   assert.ok(summary.successRate >= 80, `learning-run success rate too low: ${summary.successRate}%`);
 });
 
@@ -117,34 +112,29 @@ test('an isolated payment webhook storm is absorbed with the idempotency law int
   }
   const results = [];
   const inFlight = new Set();
-  const start = Date.now();
+  const start = performance.now();
   for (let index = 0; index < deliveries.length; index += 1) {
-    const wait = start + index * intervalMs - Date.now();
+    const wait = start + index * intervalMs - performance.now();
     if (wait > 0) await new Promise(r => setTimeout(r, wait));
     const pending = postWebhook(stack, { ...deliveries[index], secret }).then(r => results.push(r));
     inFlight.add(pending); pending.finally(() => inFlight.delete(pending));
     while (inFlight.size >= 16) await Promise.race(inFlight);
   }
   await Promise.all([...inFlight]);
-  const summary = summarise({ id: 'payment-storm', label: 'payment webhook storm', kind: 'webhook', arrivalPerSecond: total / durationSeconds, durationSeconds }, results, { acceptedLatencyMs: 2000 });
-  report.profiles.push(summary);
-  assert.equal(summary.buckets.server, 0, `webhook storm produced server errors: ${JSON.stringify(summary.buckets)}`);
-  assert.equal(summary.buckets.transport, 0, `webhook storm produced transport errors: ${JSON.stringify(summary.buckets)}`);
+  const summary = record({ id: 'payment-storm', label: 'payment webhook storm', kind: 'webhook',
+    arrivalPerSecond: total / durationSeconds, durationSeconds }, { results, elapsedMs: performance.now() - start }, 2000);
   assert.ok(summary.successRate >= 95, `webhook storm success rate too low: ${summary.successRate}%`);
   assert.ok(summary.latency.p95 !== null && summary.latency.p95 <= 2000, `webhook p95 over the 2s durable-ack objective: ${summary.latency.p95}`);
 });
 
-test('synchronized class-start burst degrades only through typed overload, never silent 5xx', async () => {
-  const profile = scaledProfiles(1).find(p => p.id === 'class-start');
-  const { results } = await runArrivals({ stack, accounts, profile, mix: coreMix, makeBody: bodyFor, seed: 41, maxInFlight: 96 });
-  const summary = summarise(profile, results, { acceptedLatencyMs: 500 });
-  report.profiles.push(summary);
-  assert.equal(summary.buckets.server, 0, `class-start burst produced server errors: ${JSON.stringify(summary.buckets)}`);
-  assert.equal(summary.buckets.transport, 0, `class-start burst produced transport errors: ${JSON.stringify(summary.buckets)}`);
-  // Under a burst the honest outcomes are success or a TYPED control code.
-  const controlled = (summary.buckets.success + summary.buckets.overload + summary.buckets.client) / summary.issued;
-  assert.ok(controlled >= 0.999, `class-start burst lost requests: ${JSON.stringify(summary.buckets)}`);
-});
+for (const [id, mix, seed] of [['core-burst', coreMix, 31], ['ai-burst', aiMix, 37], ['class-start', coreMix, 41]]) {
+  test(`${id} admits traffic and degrades only through typed overload`, async () => {
+    const profile = scaledProfiles(1).find(p => p.id === id);
+    const run = await runArrivals({ stack, accounts, profile, mix, makeBody: bodyFor, seed, maxInFlight: 96 });
+    const summary = record(profile, run, profile.kind === 'ai' ? 1500 : 500);
+    assert.ok(summary.buckets.success > 0, `${id} did not serve a single request`);
+  });
+}
 
 test('queue age of an authoritative write is measured, not assumed', async () => {
   // A dedicated account: the real product enforces a 10-notes/hour admission
@@ -152,7 +142,7 @@ test('queue age of an authoritative write is measured, not assumed', async () =>
   const [account] = await establishAccounts(stack, adminApp, 1, { deviceIps: ['203.0.113.250'] });
   const samples = [];
   for (let index = 0; index < 8; index += 1) {
-    const started = Date.now();
+    const started = performance.now();
     const csrf = await freshCsrf(stack, account.jar, account.deviceIp);
     const response = await stack.ingressRequest({
       pathname: '/api/account/feedback', method: 'POST', deviceIp: account.deviceIp, jar: account.jar,
@@ -161,7 +151,7 @@ test('queue age of an authoritative write is measured, not assumed', async () =>
       agent: stack.LOAD_AGENT,
     });
     assert.equal(response.status, 201, `authoritative write failed: ${response.text}`);
-    samples.push(Date.now() - started);
+    samples.push(performance.now() - started);
   }
   const age = queueAge(samples);
   report.notes.push({ queueAgeOfAuthoritativeWriteMs: age });
@@ -175,21 +165,17 @@ test('the saturation path refuses with typed overload codes and never a silent 5
   // cannot serve a request it must answer with a typed, retryable control code
   // (429/503), never an unhandled 5xx, an empty body or a dropped connection.
   const profile = { id: 'saturation', label: 'saturation burst (>=8x worker rate)', kind: 'core', arrivalPerSecond: 200, durationSeconds: 4 };
-  const { results } = await runArrivals({ stack, accounts, profile, mix: coreMix, makeBody: bodyFor, seed: 3, maxInFlight: 256 });
-  const summary = summarise(profile, results, { acceptedLatencyMs: 500 });
-  report.profiles.push(summary);
+  const run = await runArrivals({ stack, accounts, profile, mix: coreMix, makeBody: bodyFor, seed: 3, maxInFlight: 256 });
+  const summary = record(profile, run);
   report.saturationLaw = {
     issued: summary.issued, successRate: summary.successRate,
     overloadCodes: summary.overloadCodes, server: summary.buckets.server, transport: summary.buckets.transport,
     verdict: summary.verdict,
   };
-  assert.equal(summary.buckets.server, 0, `saturation produced server errors (silent 5xx): ${JSON.stringify(summary.buckets)}`);
-  assert.equal(summary.buckets.transport, 0, `saturation dropped connections: ${JSON.stringify(summary.buckets)}`);
   // The LAW is: never a silent 5xx, never a dropped connection, and any refusal
   // is a typed retryable code. Whether the host actually saturates varies with
   // load, so 'ok' (served everything) and 'degraded' (typed refusals) are both
   // correct; only 'failed' (unhandled 5xx / transport loss) is a violation.
-  assert.notEqual(summary.verdict, 'failed', `saturation failed rather than degrading: ${JSON.stringify(summary.buckets)}`);
   assert.ok(summary.overloadCodes.every(code => [429, 503].includes(code.status)), `unexpected overload code: ${JSON.stringify(summary.overloadCodes)}`);
   assert.equal(summary.buckets.other, 0, `saturation produced unclassified outcomes: ${JSON.stringify(summary.buckets)}`);
   // Every request reached a terminal, accounted-for outcome.
@@ -204,15 +190,10 @@ test('a bounded soak holds latency and leaks nothing over a sustained window', a
   // full 24h soak as a hosted gate.
   const seconds = Number(process.env.RELEASE02_SOAK_SECONDS || 20);
   const profile = { id: 'soak-bounded', label: `bounded soak (${seconds}s)`, kind: 'core', arrivalPerSecond: 20, durationSeconds: seconds };
-  const { results } = await runArrivals({ stack, accounts, profile, mix: coreMix, makeBody: bodyFor, seed: 97, maxInFlight: 48 });
-  const summary = summarise(profile, results, { acceptedLatencyMs: 500 });
-  report.profiles.push(summary);
+  const run = await runArrivals({ stack, accounts, profile, mix: coreMix, makeBody: bodyFor, seed: 97, maxInFlight: 48 });
+  const summary = record(profile, run);
   report.soak = { boundedSeconds: seconds, issued: summary.issued, successRate: summary.successRate, latency: summary.latency,
     note: 'Bounded on this host. Run the recorded 24h soak against the hosted fleet; record DB/pool/quota/cost at each stage (release matrix).' };
-  assert.equal(summary.buckets.server, 0, `soak produced server errors: ${JSON.stringify(summary.buckets)}`);
-  assert.equal(summary.buckets.transport, 0, `soak produced transport errors: ${JSON.stringify(summary.buckets)}`);
-  const controlled = (summary.buckets.success + summary.buckets.overload + summary.buckets.client) / summary.issued;
-  assert.ok(controlled >= 0.999, `soak lost requests: ${JSON.stringify(summary.buckets)}`);
   assert.ok(summary.successRate >= 90, `soak success rate too low: ${summary.successRate}%`);
 }, { timeout: (Number(process.env.RELEASE02_SOAK_SECONDS || 20) + 60) * 1000 });
 
