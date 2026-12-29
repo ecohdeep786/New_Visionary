@@ -34,13 +34,9 @@ export function roleServerOptions(port, root = process.cwd()) {
     define: { 'import.meta.env.VITE_HOSTED_WORKTREE': JSON.stringify('true') },
     cacheDir: 'node_modules/.vite-' + port,
     // Use the packaged browser PDF module only when the viewer opens.
-    // Keep the worker URL untouched. Lucide's require entry is a single
-    // bundle, avoiding two cold walks of thousands of icon modules.
+    // Keep the worker URL untouched.
     resolve: {
-      alias: [
-        { find: /^pdfjs-dist$/, replacement: require.resolve('pdfjs-dist/build/pdf.min.mjs').replaceAll('\\', '/') },
-        { find: /^lucide-react$/, replacement: require.resolve('lucide-react').replaceAll('\\', '/') },
-      ],
+      alias: [{ find: /^pdfjs-dist$/, replacement: require.resolve('pdfjs-dist/build/pdf.min.mjs').replaceAll('\\', '/') }],
     },
     // The two local browsers use the same packages, but must not share
     // writable optimizer caches. Seed the direct dependencies discovered on
@@ -54,7 +50,19 @@ export function roleServerOptions(port, root = process.cwd()) {
       exclude: ['pdfjs-dist'],
       // Skip vendor maps in paired development. Application source maps
       // and the browser and SSR production builds are unaffected.
-      esbuildOptions: { sourcemap: false },
+      needsInterop: ['lucide-react'],
+      esbuildOptions: {
+        sourcemap: false,
+        // Only prebundle the single-file Lucide distribution for the browser.
+        // A global CommonJS alias also changes SSR and breaks server imports.
+        plugins: [{
+          name: 'visionary-paired-icons',
+          setup(build) {
+            build.onResolve({ filter: /^lucide-react$/ }, ({ kind }) =>
+              kind === 'entry-point' ? { path: require.resolve('lucide-react') } : undefined);
+          },
+        }],
+      },
       holdUntilCrawlEnd: false,
     },
     plugins: [{

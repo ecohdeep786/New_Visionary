@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { normalizePath, resolveConfig } from 'vite';
+import { createServer, normalizePath, resolveConfig } from 'vite';
 import { roleServerOptions } from '../scripts/worktree-rendering.mjs';
 
 for (const port of [5197, 5198]) {
@@ -54,17 +54,47 @@ for (const port of [5197, 5198]) {
     assert.equal(deps.include.includes('pdfjs-dist'), false);
     assert.ok(deps.exclude.includes('pdfjs-dist'));
     assert.equal(deps.esbuildOptions.sourcemap, false);
+    assert.ok(deps.needsInterop.includes('lucide-react'));
+    assert.ok(deps.esbuildOptions.plugins.some(p => p.name === 'visionary-paired-icons'));
     const lookup = resolved.createResolver();
     const require = createRequire(import.meta.url);
     for (const [specifier, target] of [
       ['pdfjs-dist', 'pdfjs-dist/build/pdf.min.mjs'],
       ['pdfjs-dist/build/pdf.worker.min.mjs', 'pdfjs-dist/build/pdf.worker.min.mjs'],
-      ['lucide-react', 'lucide-react'],
     ]) {
       assert.equal(await lookup(specifier), normalizePath(require.resolve(target)), specifier);
     }
   });
 }
+
+test('the browser icon entry compiles from the single-file distribution', async () => {
+  const { build } = await import('esbuild');
+  const { metafile } = await build({
+    ...roleServerOptions(5197).optimizeDeps.esbuildOptions,
+    entryPoints: ['lucide-react'], external: ['react'], bundle: true, format: 'esm', write: false, metafile: true,
+  });
+  assert.deepEqual(Object.keys(metafile.inputs), ['node_modules/lucide-react/dist/cjs/lucide-react.js']);
+});
+
+test('paired development can execute server-rendered icon imports', async () => {
+  const options = roleServerOptions(5197);
+  const server = await createServer({
+    ...options, configFile: false, envFile: false,
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    plugins: [{
+      name: 'viewer-controls',
+      resolveId(id) { if (id === 'virtual:controls') return '\0controls'; },
+      load(id) {
+        if (id === '\0controls') return "import { ChevronLeft, ChevronRight } from 'lucide-react'; export default [ChevronLeft, ChevronRight];";
+      },
+    }],
+  });
+  try {
+    const { default: controls } = await server.ssrLoadModule('virtual:controls');
+    assert.deepEqual(controls.map(control => control.displayName), ['ChevronLeft', 'ChevronRight']);
+  } finally { await server.close(); }
+});
 
 test('ordinary builds retain PDF and icon ESM entry points', async () => {
   const config = await resolveConfig({ envFile: false }, 'build');
