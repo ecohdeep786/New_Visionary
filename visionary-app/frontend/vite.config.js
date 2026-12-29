@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants, gzip } from 'node:zlib'
@@ -103,6 +103,21 @@ function precompressedAssets() {
   };
 }
 
+// @firebase/app 0.16.3 writes a heartbeat even with Auth's inMemoryPersistence.
+// Select its own no-storage path for this one class, leaving authentication,
+// provider popups, other SDKs and the installed files untouched. Recheck this
+// narrow adaptation whenever the locked SDK or storage implementation changes.
+const heartbeatModule = /[\\/]@firebase[\\/]app[\\/]dist[\\/]esm[\\/]index\.esm\.js$/
+const heartbeatPlugin = 'visionary-firebase-heartbeat'
+function memoryHeartbeats(source) {
+  const choice = 'this._canUseIndexedDBPromise = this.runIndexedDBEnvironmentCheck();'
+  if (!source.includes('const version$1 = "0.16.3";') || !source.includes('class HeartbeatStorageImpl') ||
+      source.split(choice).length !== 2) {
+    throw Error('Review the Firebase heartbeat storage adapter for the installed SDK.')
+  }
+  return source.replace(choice, 'this._canUseIndexedDBPromise = Promise.resolve(false);')
+}
+
 export default defineConfig(({ mode, isSsrBuild }) => {
   const isProd = mode === 'production'
   const firebase = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_FIREBASE_');
@@ -113,10 +128,29 @@ export default defineConfig(({ mode, isSsrBuild }) => {
   return {
     plugins: [
       react(),
+      !isSsrBuild && {
+        name: heartbeatPlugin,
+        enforce: 'pre',
+        transform(source, id, options) {
+          if (options?.ssr || !heartbeatModule.test(id)) return null
+          return { code: memoryHeartbeats(source), map: null }
+        },
+      },
       worktreeRendering(authApiTarget, process.env.VITE_PREVIEW_API_TARGET || authApiTarget, firebase),
       !isSsrBuild && precompressedAssets(),
     ],
     optimizeDeps: {
+      // Prebundled dependencies skip Vite's ordinary transform hook in dev.
+      esbuildOptions: {
+        plugins: [{
+          name: heartbeatPlugin,
+          setup(build) {
+            build.onLoad({ filter: heartbeatModule }, async ({ path }) => ({
+              contents: memoryHeartbeats(await readFile(path, 'utf8')), loader: 'js',
+            }))
+          },
+        }],
+      },
       entries: ['index.html'],
       include: [
         'react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime',
