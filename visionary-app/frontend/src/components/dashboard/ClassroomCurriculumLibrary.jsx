@@ -21,7 +21,7 @@ import ProductState from '@/components/ui/ProductState';
 import StudyArt from '@/components/ui/StudyArt';
 import ProductAction from '@/components/ui/ProductAction';
 import CourseArtwork from '@/components/ui/CourseArtwork';
-import { browseEditions, chapterGroups, groupEditions, groupTopics } from '@/lib/teachingLibrary';
+import { browseEditions, chapterGroups, gradeNumber, groupEditions, groupTopics } from '@/lib/teachingLibrary';
 import '@/styles/classroom.css';
 import './teaching-library.css';
 
@@ -33,14 +33,14 @@ const sourceLabel = {
   'exam-notification': 'Open official exam notice',
 };
 function EditionCover({ grade }) {
-  const number = /^(\d{1,2})(?:st|nd|rd|th)?$/i.exec(grade)?.[1];
+  const number = gradeNumber(grade);
   return number
     ? <span className="edition-cover" aria-hidden="true" data-grade={number}>{number}</span>
     : <StudyArt activity="library" />;
 }
 
 const gradeName = (grade, t) => {
-  const number = /^(\d{1,2})(?:st|nd|rd|th)?$/i.exec(grade)?.[1];
+  const number = gradeNumber(grade);
   return number ? t('Class {number}', {number}) : grade;
 };
 const compactEdition = (item, t) => [
@@ -48,6 +48,7 @@ const compactEdition = (item, t) => [
 ].join(' · ');
 const releaseLabel = release => [release.board, release.grade, release.exam, release.state].filter(Boolean).join(' · ') ||
   release.academicYear;
+const editionTitle = (release, t) => releaseLabel({ ...release, grade: gradeName(release.grade, t) });
 const releaseEdition = (release, t) => [release.academicYear,
   t('Curriculum revision {number}', { number: release.revision }), release.medium.toUpperCase()].join(' · ');
 const topicPath = topic => [topic.subject, topic.book, topic.chapter].filter((value, index, list) => list.indexOf(value) === index).join(' · ');
@@ -87,7 +88,7 @@ export function CurriculumDetails({ material, t, children, showTitle = true }) {
     </div> : context && <p dir="auto">{context}</p>}
     {children}
     <div className="curriculum-reference">
-      <p>{releaseLabel({ ...release, grade: gradeName(release.grade, t) })} · {compactEdition(release, t)}</p>
+      <p>{editionTitle(release, t)} · {compactEdition(release, t)}</p>
       {topic.book !== topic.subject && <p dir="auto">{topic.book}</p>}
       {topic.section && <p>{t('Source section {section}', { section: topic.section })}</p>}
       <p className="v-muted">{source.provider} · {source.version}</p>
@@ -226,6 +227,7 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
   const draftId = teaching?.drafts.get(JSON.stringify([releaseId, topicId]));
   const text = teaching && subjectCopy(teaching.locale);
   const lookup = teaching?.pending ? 'loading' : teaching?.failed ? 'failed' : teaching?.partial ? 'limited' : null;
+  const lookupStatus = lookup && <p className="v-muted" role="status">{text(lookup)}</p>;
   const root = [releaseId, topicId, after].every(value => !value);
 
   function go(next) {
@@ -241,8 +243,9 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
 
   return <div className="v-classroom-card v-curriculum-catalog">
     {!root && <div className="v-classroom-actions library-back">
-      {!topicId && <ProductAction variant="quiet" {...go(rootSelection)}><ChevronLeft size={18} aria-hidden="true" />{t('All boards')}</ProductAction>}
-      {topicId && <ProductAction variant="quiet" {...go(topicsLink)}><ChevronLeft size={18} aria-hidden="true" />{t('Back to topics')}</ProductAction>}
+      <ProductAction variant="quiet" {...go(topicId ? topicsLink : rootSelection)}>
+        <ChevronLeft size={18} aria-hidden="true" />{t(topicId ? 'Back to topics' : 'All boards')}
+      </ProductAction>
     </div>}
     {!catalog ? (view?.retry || view?.failed || view?.unavailable
       ? <ReadRecovery error={view.failure} item={!root} blocked={view.unavailable}
@@ -257,7 +260,7 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
           {teaching && <TeacherLesson key={topicId} locale={teaching.locale}
             title={catalog.material.topic.title} subject={catalog.material.topic.subject}
             source={catalog.material.source.officialUrl}/>}
-          {lookup && <p className="v-muted" role="status">{text(lookup)}</p>}
+          {lookupStatus}
           {!teaching?.pending && <ProductAction variant="primary"
             to={draftId ? preparationLink(draftId) : '/dashboard/prepare?' + curriculumCatalogParams({releaseId,topicId})}>
             {t(draftId ? 'Edit lesson' : 'Plan a lesson')}<ChevronRight size={17} aria-hidden="true" />
@@ -270,7 +273,7 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
     </div> : catalog.release ? <>
       <header className="library-volume">
         <EditionCover grade={catalog.release.grade} />
-        <div><h2>{releaseLabel({ ...catalog.release, grade: gradeName(catalog.release.grade, t) })}</h2>
+        <div><h2>{editionTitle(catalog.release, t)}</h2>
           <p className="v-muted">{compactEdition(catalog.release, t)}</p>
         </div>
       </header>
@@ -287,7 +290,7 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
           defaultValue={query} inputProps={{ name: 'q', maxLength: 100 }} />
         <ProductAction type="submit" aria-label={t('Search topics')}><Search size={20} aria-hidden="true"/><span className="sr-only">{t('Search topics')}</span></ProductAction>
       </form>
-      {lookup && <p role="status" className="v-muted">{text(lookup)}</p>}
+      {lookupStatus}
       {catalog.topics.length ? <TopicList teaching={teaching} topics={catalog.topics} go={go} releaseId={releaseId} browse={standalone && !query} t={t} />
         : <p role="status" className="v-muted">{t('No published topics match this search.')}</p>}
     </> : catalog.releases.length ? <BoardShelf standalone={standalone} catalog={catalog} client={client} go={go} t={t}

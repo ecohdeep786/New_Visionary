@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
+import { watchWorkspaceReturn } from '../lib/workspaceReturn.js';
 import { readFailure } from '../lib/readRecovery.js';
 import { useHydrated } from './useHydrated.js';
 
@@ -10,11 +11,10 @@ export function useCurriculumCatalog(client, { releaseId, topicId, query, after 
   const request = useMemo(() => ({ client, selection: { releaseId, topicId, query, after }, attempt }),
     [client, releaseId, topicId, query, after, attempt]);
   // The server response belongs only to the first hydration of this document.
-  const seed = useRef(!hydrated && initial ? request : null);
-  const [read, setRead] = useState(() => !hydrated && initial ? { request, view: initial } : null);
+  const [seed] = useState(() => !hydrated && initial ? request : null);
+  const [read, setRead] = useState(() => seed && { request, view: initial });
   useEffect(() => {
-    if (seed.current === request) return;
-    seed.current = null;
+    if (seed === request) return;
     const controller = new AbortController();
     request.client.curriculumCatalog(request.selection, controller.signal).then(data => {
       if (!controller.signal.aborted) setRead({ request, view: { data } });
@@ -23,20 +23,8 @@ export function useCurriculumCatalog(client, { releaseId, topicId, query, after 
         unavailable: [400, 401, 403, 404, 409].includes(error?.status), failed: true } });
     });
     return () => controller.abort();
-  }, [request]);
-
-  useEffect(() => {
-    const visible = () => { if (document.visibilityState === 'visible') reload(); };
-    const restored = event => { if (event.persisted) reload(); };
-    document.addEventListener('visibilitychange', visible);
-    window.addEventListener('online', visible);
-    window.addEventListener('pageshow', restored);
-    return () => {
-      document.removeEventListener('visibilitychange', visible);
-      window.removeEventListener('online', visible);
-      window.removeEventListener('pageshow', restored);
-    };
-  }, []);
+  }, [request, seed]);
+  useEffect(() => watchWorkspaceReturn(reload), []);
 
   return { view: read?.request === request ? read.view : null, reload };
 }

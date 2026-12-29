@@ -4,9 +4,29 @@ import { act, createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { screenRoot } from './helpers/reactScreen.mjs';
 import { useCurriculumCatalog } from '../src/hooks/useCurriculumCatalog.js';
+import { watchWorkspaceReturn } from '../src/lib/workspaceReturn.js';
 
 const selection = { releaseId: 'release', topicId: 'topic', query: '', after: null };
 const initial = { data: { title: 'Previously published' } };
+
+test('KAN-64 membership and publication observers detach when leaving a workspace', t => {
+  globalThis.window = new EventTarget();
+  globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  t.after(() => { delete globalThis.document; delete globalThis.window; });
+  const calls = [];
+  const leave = watchWorkspaceReturn(() => calls.push('previous'));
+  window.dispatchEvent(new Event('focus'));
+  window.dispatchEvent(new Event('pageshow'));
+  assert.deepEqual(calls, []);
+  leave();
+  const stop = watchWorkspaceReturn(() => calls.push('current'));
+  document.dispatchEvent(new Event('visibilitychange'));
+  window.dispatchEvent(new Event('online'));
+  window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+  stop();
+  window.dispatchEvent(new Event('online'));
+  assert.deepEqual(calls, ['current', 'current', 'current']);
+});
 
 function harness(t) {
   const root = screenRoot(t);
