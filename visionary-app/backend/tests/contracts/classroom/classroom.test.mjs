@@ -15,6 +15,9 @@ const { ClassroomService } = req('./dist/src/classroom/classroom.service.js');
 const { ClassworkService } = req('./dist/src/classroom/classwork.service.js');
 const { ClassworkStudyService } = req('./dist/src/classroom/classwork-study.service.js');
 const { ClassroomController } = req('./dist/src/classroom/classroom.controller.js');
+const { NotificationController } = req('./dist/src/notifications/notification.controller.js');
+const { NotificationService } = req('./dist/src/notifications/notification.service.js');
+const { AccountUpdatesStore, verifyAccountUpdatesAccess } = req('./dist/src/notifications/account-updates.store.js');
 
 const command = (fields = {}) => ({ version: 1, commandId: randomUUID(), ...fields });
 const origin = 'http://localhost:5197';
@@ -33,7 +36,7 @@ const profiles = {
   incomplete: { identity: 'teacher', onboarding_complete: false },
 };
 const workspaces = new Map();
-let f, connection, controller;
+let f, connection, controller, inbox, secondInbox;
 
 // Only account lookup and rate limiting are synthetic. The controller applies the
 // real request guards, role mapping, input validators, grants and service queries.
@@ -60,7 +63,8 @@ before(async () => {
     const ddl = readFileSync(join(migrations, name, 'migration.sql'), 'utf8');
     for (const statement of splitSql(ddl)) await f.db.$executeRawUnsafe(statement);
   }
-  const sql = readFileSync(new URL('../../../../infrastructure/gcp/classroom/grants.sql', import.meta.url), 'utf8')
+  const sql = ['classroom', 'account-updates'].map(domain =>
+    readFileSync('infrastructure/gcp/' + domain + '/grants.sql', 'utf8')).join('\n')
     .replace(/--[^\n]*/g, '').replaceAll('product.', '"' + f.schema + '".').replaceAll('WORKSPACE_ROLE', '"' + f.runtimeRole + '"');
   for (const grant of splitSql(sql)) {
     assert.match(grant, /^GRANT /i);
@@ -78,12 +82,13 @@ before(async () => {
     DATA_OVERVIEW_ENABLED: 'true', DATA_OVERVIEW_TEST_ENABLED: 'true', DATA_WORKSPACE_DATABASE_MODE: 'synthetic',
     DATA_WORKSPACE_ENVIRONMENT_ID: 'classroom-test', DATA_WORKSPACE_RUNTIME_URL: f.config.runtimeUrl + '&pool_timeout=5&connect_timeout=5',
     DATA_WORKSPACE_RUNTIME_ROLE: f.runtimeRole, DATA_WORKSPACE_SCHEMA: f.schema,
-    AUTH_PUBLIC_ORIGIN: origin, DATA_CLASSROOM_ENABLED: 'true', DATA_NOTIFICATIONS_ENABLED: 'false',
+    AUTH_PUBLIC_ORIGIN: origin, DATA_CLASSROOM_ENABLED: 'true', DATA_NOTIFICATIONS_ENABLED: 'true',
   });
   const config = new ConfigService();
   connection = new WorkspaceRuntimeConnection(config);
   const db = new ClassroomDatabase(connection);
   await db.transaction(verifyClassroomAccess);
+  await db.transaction(tx => verifyAccountUpdatesAccess(tx, 'notifications'));
   const accounts = {
     authenticate: async uid => { assert.ok(Object.hasOwn(profiles, uid)); return { uid }; },
     me: async uid => ({ full_name: uid, onboarding_complete: true, age_band: 'adult', ...profiles[uid] }),
@@ -91,6 +96,9 @@ before(async () => {
   };
   controller = new ClassroomController(accounts, config, new ClassroomService(db), new ClassworkService(db, config),
     undefined, new ClassworkStudyService(db, config));
+  const client = () => new NotificationController(accounts, config, new NotificationService(new AccountUpdatesStore(connection)));
+  inbox = client();
+  secondInbox = client();
 });
 after(async () => {
   await connection?.onModuleDestroy();
@@ -254,7 +262,7 @@ test('copying a class strips only assignment-bound live documents before a copie
   assert.deepEqual((await call('student', 'assignment', mixed.assignmentId)).published.materials, [note, link]);
 });
 
-test('assignment, private draft, submission, review, return, revision, grade and revocation stay scoped', async () => {
+test('KAN-113 assignment submission, notification replay, read state, review and revocation stay scoped', async () => {
   const create = newClass();
   const { id } = await call('teacher', 'create', create);
   assert.equal((await call('teacher', 'create', create)).id, id);
@@ -290,6 +298,19 @@ test('assignment, private draft, submission, review, return, revision, grade and
   const submitted = await student('submit', submit);
   assert.equal(submitted.state, 'submitted');
   assert.deepEqual(await student('submit', submit), submitted);
+  const firstInbox = await inbox.inbox(request('teacher'), {});
+  assert.equal(firstInbox.items.length, 1);
+  const noticeId = firstInbox.items[0].id;
+  assert.equal(firstInbox.unread, 1);
+  assert.doesNotMatch(JSON.stringify(firstInbox), /My first attempt/);
+  assert.equal((await inbox.inbox(request('other'), {})).items.length, 0);
+  await assert.rejects(inbox.read(request('other'), noticeId, command()), denied);
+  const mark = command(), marked = await inbox.read(request('teacher'), noticeId, mark);
+  assert.deepEqual(await secondInbox.read(request('teacher'), noticeId, mark), marked);
+  assert.equal((await secondInbox.summary(request('teacher'))).unread, 0);
+  const bookmark = command({ expectedRevision: 0, position: { filter: 'all', after: noticeId, scrollTop: 45 } });
+  await inbox.position(request('teacher'), bookmark);
+  assert.deepEqual((await secondInbox.inbox(request('teacher'), {})).saved.position, bookmark.position);
   for (const uid of ['peer', 'other']) await assert.rejects(read(uid), denied);
   const received = await read('teacher');
   assert.equal(received.draft, null);
@@ -344,6 +365,18 @@ test('assignment, private draft, submission, review, return, revision, grade and
   assert.equal(graded.history[1].review.decision, 'returned');
   await assert.rejects(call('other', 'revoke', id, enrollment.enrollmentId, command()), denied);
   await call('teacher', 'revoke', id, enrollment.enrollmentId, command());
+  for (const query of [{}, { filter: 'unread' }, { after: noticeId }]) {
+    const closed = await secondInbox.inbox(request('teacher'), query);
+    assert.deepEqual(closed.items, []);
+    assert.equal(closed.unread, 0);
+    assert.equal(closed.through, null);
+    assert.equal(closed.page.after, null);
+    assert.equal(closed.saved.revision, 1);
+    assert.deepEqual(closed.saved.position, { filter: 'all', after: null, scrollTop: 0 });
+    assert.ok(!JSON.stringify(closed).includes(noticeId));
+  }
+  await assert.rejects(secondInbox.read(request('teacher'), noticeId, mark), denied);
+  await assert.rejects(secondInbox.position(request('teacher'), bookmark), denied);
   for (const uid of ['student', 'teacher']) await assert.rejects(read(uid), denied);
   await assert.rejects(student('submit', submit), denied);
   await assert.rejects(student('study', {}), denied);

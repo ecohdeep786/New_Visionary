@@ -6303,7 +6303,7 @@
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.service.ts",
-      "sha256Lf": "85e2b7ecac6fd5cc09f191f815afa2db605d7b7460f10594d762215acc47444f"
+      "sha256Lf": "819a970acd61fbaa7ea20d120e63b369848bad709044bdf80d1bcd7e876f7885"
     },
     {
       "file": "backend/upstream/backend/src/notifications/classroom-notifications.ts",

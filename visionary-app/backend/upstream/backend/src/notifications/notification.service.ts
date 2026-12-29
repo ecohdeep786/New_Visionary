@@ -66,10 +66,16 @@ export class NotificationService {
   inbox(actor: NotificationActor, query: { filter: InboxFilter | null; after: string | null }) {
     return this.store.scoped(actor.uid, async tx => {
       const scope = visible(actor);
-      const saved = await readPosition(tx, actor.uid, 'notifications', initialInbox);
+      const stored = await readPosition(tx, actor.uid, 'notifications', initialInbox);
+      // An account bookmark can outlive the enrollment or teacher approval.
+      // Keep the revision for the next save but never send an inaccessible ID.
+      const cursor = stored.position.after;
+      const saved = cursor && !await anchor(tx, scope, cursor)
+        ? { revision: stored.revision, position: { ...initialInbox, filter: stored.position.filter } }
+        : stored;
       const filter = query.filter ?? saved.position.filter;
-      const requested = query.filter === null && query.after === null ? saved.position.after : query.after;
-      const after = requested ? await anchor(tx, scope, requested) ?? null : null;
+      const after = query.after ? await anchor(tx, scope, query.after) ?? null
+        : query.filter === null ? saved.position.after : null;
       const rows = await tx.$queryRaw<NoticeRow[]>`
         SELECT n.id,n.kind,n.workspace_id,c.id AS class_id,c.name AS class_name,
           r.assignment_id,v.title AS assignment_title,n.submission_id,n.submission_revision,
