@@ -157,11 +157,12 @@ const viteTimeout = Error('transport invoke timed out after 60000ms (data: ' + J
   data: { name: 'fetchModule', id: 'send:test', data: ['/src/entry-server.jsx', null, { cached: false, startOffset: 2 }] },
 }) + ')');
 
-async function coldPage(port, url, ssrLoadModule, { cookie = '__Host-visionary-session=fixture', method = 'GET', full = false } = {}) {
+async function coldPage(port, url, ssrLoadModule, { cookie = '__Host-visionary-session=fixture', method = 'GET', full = false, moduleGraph } = {}) {
   const middleware = [];
   const root = fileURLToPath(new URL('../', import.meta.url));
   worktreeRendering(undefined, undefined, firebase).configureServer({
     config: { root, server: { ...config, port }, build: { outDir: 'dist' } },
+    environments: { ssr: { moduleGraph } },
     middlewares: { use(fn) { middleware.push(fn); } },
     transformIndexHtml: async (_, template) => full ? template : '<div id="root"></div>',
     ssrLoadModule,
@@ -235,6 +236,70 @@ test('only exact guest pages start directly and session-bearing requests keep se
   assert.equal((await coldPage(5197, '/register', renderer)).location, '/onboarding');
   for (const path of ['/register/private', '/unknown', '/auth/action', '/reset-password']) {
     assert.equal((await coldPage(5198, path, renderer, { cookie: '' })).location, '/onboarding');
+  }
+});
+
+test('startup prepares only static HTML and a workspace request never caches rendered content', async () => {
+  const httpServer = new EventEmitter();
+  const watcher = new EventEmitter();
+  const handlers = [];
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  let transforms = 0, renders = 0, prepared;
+  const ready = new Promise(resolve => { prepared = resolve; });
+  worktreeRendering(undefined, undefined, firebase).configureServer({
+    config: { root, server: config, build: { outDir: 'dist' } }, httpServer, watcher,
+    middlewares: { use(fn) { handlers.push(fn); } },
+    transformIndexHtml: async path => {
+      assert.equal(path, '/');
+      prepared();
+      return 'static-' + ++transforms;
+    },
+    ssrLoadModule: async () => ({ renderPage: template => ({ status: 200, html: template + '-render-' + ++renders }) }),
+  });
+  assert.equal(httpServer.listenerCount('listening'), 1);
+  httpServer.emit('listening');
+  await ready;
+  assert.equal(renders, 0);
+  async function visit() {
+    const res = { setHeader() {}, end(html) { this.html = html; } };
+    await handlers.at(-1)({ method: 'GET', url: '/dashboard/home?draft=private', socket: req.socket,
+      headers: { host, accept: 'text/html', cookie: '__Host-visionary-session=fixture' } }, res, e => { throw e; });
+    return res.html;
+  }
+  assert.equal(await visit(), 'static-1-render-1');
+  assert.equal(await visit(), 'static-1-render-2');
+  watcher.emit('all', 'change', root + 'index.html');
+  assert.equal(await visit(), 'static-2-render-3');
+});
+
+test('a paired workspace never starts a second cold graph alongside the client, and a warm renderer still owns decisions', async () => {
+  for (const port of [5197, 5198]) {
+    let loads = 0;
+    const redirect = async () => {
+      loads++;
+      return { renderPage: async () => ({ status: 302, location: '/onboarding' }) };
+    };
+    let node;
+    const moduleGraph = { getModuleById(id) {
+      assert.equal(id, fileURLToPath(new URL('../src/entry-server.jsx', import.meta.url)).replaceAll('\\', '/'));
+      return node;
+    } };
+    for (node of [undefined, { ssrModule: null }, { ssrModule: null, ssrError: null }]) {
+      const page = await coldPage(port, '/dashboard/ask?draft=private-detail', redirect, { moduleGraph, full: true });
+      assert.match(page.html, /<h1>Question drafts<\/h1>/);
+      assert.doesNotMatch(page.html, /private-detail|fixture|visionary-server-state/);
+      assert.equal(page.cache, 'private, no-store');
+      assert.equal(loads, 0);
+    }
+    assert.equal((await coldPage(port, '/login', redirect, { moduleGraph })).location, '/onboarding');
+    assert.equal(loads, 1);
+    node = { ssrModule: {} };
+    assert.equal((await coldPage(port, '/dashboard/home', redirect, { moduleGraph })).location, '/onboarding');
+    assert.equal(loads, 2);
+    const denied = Object.assign(Error('Access denied'), { status: 403 });
+    node = { ssrError: denied };
+    const failed = await coldPage(port, '/dashboard/home', async () => { throw denied; }, { moduleGraph });
+    assert.equal(failed.forwarded, denied);
   }
 });
 

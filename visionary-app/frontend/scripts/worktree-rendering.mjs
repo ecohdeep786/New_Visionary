@@ -361,14 +361,23 @@ function clientEntry(template, path) {
 }
 
 async function workspaceRenderer(server) {
-  // Bound only the cold module import. Never race renderPage or its authorization
-  // checks. A late module may populate Vite’s cache but cannot read the account.
+  // Don't start a second graph for a workspace that's about to load the
+  // entire client. A timeout alone leaves hundreds of server transforms
+  // competing with both browsers after their shell was already sent.
+  const graph = server.environments?.ssr?.moduleGraph;
+  if (graph?.getModuleById) {
+    const entry = resolve(server.config.root, 'src/entry-server.jsx').replaceAll('\\', '/');
+    const node = graph.getModuleById(entry);
+    if (!node?.ssrModule && !node?.ssrError) return null;
+  }
+  // Always let Vite surface recorded errors or refresh its warm module.
+  // Bound only module loading, never renderPage or authorization checks.
   let deadline;
   try {
     return await Promise.race([
       server.ssrLoadModule('/src/entry-server.jsx'),
-        // Reserve time inside the 300 ms opening budget for parsing and paint.
-        new Promise(resolve => { deadline = setTimeout(() => resolve(null), 40); }),
+      // Reserve time inside the 300 ms opening budget for parsing and paint.
+      new Promise(resolve => { deadline = setTimeout(() => resolve(null), 40); }),
     ]);
   } finally { clearTimeout(deadline); }
 }
@@ -397,10 +406,13 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
     const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
     const root = server.config.root;
     const indexFile = resolve(root, 'index.html');
-    // Guest routes use the same root-relative Vite entry. Cache only this
+    // Guest and workspace routes use the same root-relative entry. Cache only this
     // anonymous template per server, never a request, cookie or rendered page.
     let guestEntry;
     if (host && !compiled) {
+      // Prepare the anonymous template once as soon as this role is listening.
+      // A failed preparation is retried by the next real request.
+      server.httpServer?.once('listening', () => { void guestTemplate().catch(() => {}); });
       server.watcher?.on('all', (event, file) => {
         if (event !== 'addDir' && event !== 'unlinkDir' &&
             [indexFile, resolve(root, 'src/main.jsx')].includes(resolve(root, file))) guestEntry = undefined;
@@ -441,9 +453,10 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
           return res.end();
         }
         const direct = guest && guestPages.has(url.pathname);
+        const workspace = pairedWorkspace(host, compiled, url.pathname);
         const template = compiled
           ? await readFile(resolve(clientDir, 'index.html'), 'utf8')
-          : direct ? await guestTemplate()
+          : direct || workspace ? await guestTemplate()
             : await server.transformIndexHtml(url.pathname, await readFile(indexFile, 'utf8'));
         async function read(path, options = {}) {
           const cookie = host ? productHeaders(req, host)?.cookie : req.headers.cookie;
@@ -469,7 +482,7 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
           if (direct) return { status: 200, html: clientEntry(template) };
           const renderer = compiled
             ? loadCompiledRenderer((await stat(rendererFile)).mtimeMs)
-            : pairedWorkspace(host, compiled, url.pathname)
+            : workspace
               ? await workspaceRenderer(server)
               : await server.ssrLoadModule('/src/entry-server.jsx');
           if (renderer === null) return { status: 200, html: template };
@@ -485,7 +498,6 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
           if (!workspaceShellOnTimeout(host, compiled, url.pathname, error)) throw error;
           result = { status: 200, html: template };
         }
-        const workspace = pairedWorkspace(host, compiled, url.pathname);
         const html = workspace && result.status === 200 && result.html &&
           (result.html === template || workspaceOpeningTitle('en', url.pathname))
           ? clientEntry(result.html, url.pathname) : result.html;
