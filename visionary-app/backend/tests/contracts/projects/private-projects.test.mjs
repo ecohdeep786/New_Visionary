@@ -570,6 +570,34 @@ test('the registered controller derives ownership from the session and fences co
     status: 'in-progress',
   };
   const cmd = { commandId: 'editor-save', baseRevision: 0, draft };
+  const reviewed = await controller.create(req, ws, { commandId: 'review-start', title: 'Exhibit' });
+  const reviewSave = { commandId: 'review-1', baseRevision: 0,
+    draft: { ...draft, title: 'Exhibit', status: 'completed', milestones: [true, true, true], reviewVersion: 1 } };
+  for (const change of [{ reviewVersion: 2 }, { mastered: true }, { review: { kind: 'assessed' } },
+      { milestones: [true, false, true] }]) {
+    await assert.rejects(controller.save(req, ws, reviewed.projectId, {
+      ...reviewSave, draft: { ...reviewSave.draft, ...change },
+    }), { status: 400 });
+  }
+  assert.equal((await controller.getProject(req, ws, reviewed.projectId)).head, null);
+  const done = await controller.save(req, ws, reviewed.projectId, reviewSave);
+  assert.equal((await controller.save(req, ws, reviewed.projectId, reviewSave)).outcome, 'duplicate');
+  const firstReview = (await controller.getProject(req, ws, reviewed.projectId)).head.payload;
+  assert.equal(firstReview.review.kind, 'self-review');
+  assert.equal(firstReview.review.version, 1);
+  assert.deepEqual(firstReview.review.criteria, ['Define the idea and success criteria',
+    'Create and check your artifact', 'Reflect on evidence and limitations']);
+  assert.equal(firstReview.mastered, undefined);
+  await controller.save(req, ws, reviewed.projectId, { commandId: 'review-2', baseRevision: 1,
+    draft: { ...reviewSave.draft, status: 'in-progress', milestones: [true, false, false] } });
+  const restored = await controller.restore(req, ws, reviewed.projectId, { commandId: 'review-3', baseRevision: 2, fromRevision: 1 });
+  assert.equal(restored.revisionNo, 3);
+  assert.equal(restored.manifest.contentDigest, done.manifest.contentDigest);
+  const versions = (await controller.history(req, ws, reviewed.projectId)).items;
+  assert.deepEqual(versions.map(item => item.revisionNo), [1, 2, 3]);
+  assert.deepEqual(versions[0].payload, firstReview);
+  assert.deepEqual(versions[2].payload, firstReview);
+  assert.equal(versions[1].payload.status, 'in-progress');
   await controller.save(req, ws, project.projectId, cmd);
   assert.equal((await controller.save(req, ws, project.projectId, cmd)).outcome, 'duplicate');
   assert.deepEqual((await controller.getProject(req, ws, project.projectId)).head.payload, draft);

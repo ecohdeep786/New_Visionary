@@ -17,6 +17,7 @@ import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { useProjectPosition } from '@/hooks/useProjectPosition';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { sameProjectView } from '@/services/projectPositionClient';
+import { projectReviewCriteria as milestones } from '@/services/privateProjects';
 import { sourceRevisionParameter } from '@/services/projectSourceClient';
 import ProductAction from '@/components/ui/ProductAction';
 import '@/styles/build-workspace.css';
@@ -28,13 +29,12 @@ const subscribeOnline = listener => onlineManager.subscribe(listener);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
 
-const milestones = [
-  'Define the idea and success criteria',
-  'Create and check your artifact',
-  'Reflect on evidence and limitations',
-];
 const empty = (title) => ({ title, body: '', milestones: [false, false, false], status: 'draft' });
-const fromRecord = (r) => r.head?.payload ?? empty(r.project.title);
+function fromRecord(record) {
+  if (!record.head) return empty(record.project.title);
+  const { title, body, milestones, status } = record.head.payload;
+  return { title, body, milestones, status };
+}
 
 const savedFileIds = record => (record?.head?.files ?? []).map(file => file.uploadId);
 
@@ -87,8 +87,9 @@ function SavedDetails({ draft, files, t, client, projectId, version }) {
         </div>
       )}
       <h4 className="mt-3 text-sm font-medium">{t('Milestones')}</h4>
+      {draft.review && <p className="v-muted">{t('Self-review v1 · Unassessed')}</p>}
       <ul className="space-y-1">
-        {milestones.map((label, index) => (
+        {(draft.review?.criteria ?? milestones).map((label, index) => (
           <li key={label} className="text-sm">
             {t(label)} · {t(draft.milestones[index] ? 'Complete' : 'Incomplete')}
           </li>
@@ -440,6 +441,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
   const hasAgent = Boolean(client.sources && record && (client.copilot || copilotRun));
   const allBuildTools = Boolean(client.sources && client.runs && client.deployments && client.copilot);
   const completed = draft?.milestones.filter(Boolean).length ?? 0;
+  const incompleteReview = draft?.status === 'completed' && completed !== milestones.length;
   const stageLinks = record ? [
     { id: 'project-stage-canvas', label: t('Document'), Icon: FileText },
     ...(client.sources ? [{ id: 'project-stage-sources', label: t('Sources'), Icon: FileCode }] : []),
@@ -518,7 +520,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
           </ProductAction>
           {record && (
             <ProductAction variant="primary" className="v-project-save" busy={busy && Boolean(pending)}
-              disabled={!online || (saveBlocked && !pending) || busy || (!dirty && !pending) || !draft?.title.trim()}
+              disabled={!online || ((saveBlocked || incompleteReview) && !pending) || busy || (!dirty && !pending) || !draft?.title.trim()}
               onClick={() =>
                 commit(
                   pending ?? {
@@ -526,7 +528,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                     command: {
                       commandId: crypto.randomUUID(),
                       baseRevision: record.project.currentRevision,
-                      draft,
+                      draft: { ...draft, reviewVersion: 1 },
                       ...(client.revisionFilesEnabled && { fileIds }),
                       ...(sourceState?.pin && { sourceDraft: sourceState.pin }),
                     },
@@ -798,12 +800,15 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                   onChange={(e) => setDraft({ ...draft, status: e.target.value })}
                 >
                   {['draft', 'in-progress', 'completed'].map((s) => (
-                    <option key={s} value={s}>
+                    <option key={s} value={s} disabled={s === 'completed' && completed !== milestones.length}>
                       {projectStatusLabel(s, t)}
                     </option>
                   ))}
                 </select>
               </label>
+              {completed !== milestones.length && <p className="v-muted" role={incompleteReview ? 'alert' : undefined}>
+                {t('Finish all three steps to mark this project complete. You can still save a draft.')}
+              </p>}
             </section>
             {record.project.currentRevision > 0 && (
               <section id="project-versions" className="v-project-versions" ref={historyAnchor}>

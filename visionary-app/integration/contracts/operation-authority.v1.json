@@ -5967,7 +5967,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "e50b9b5bbc14880797838f41bb529ffb2785be5304846c721e0349ae5585bde7"
+      "sha256Lf": "bce3d22887991e6ae4922a304e4a503f99afae9b1d3414e14ff2d93b0d14ffc2"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -6583,7 +6583,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "3e307b9d54b4a04061b7fc5e1d53a8159935c04ae524d9934275ee307e900e26"
+      "sha256Lf": "25cab6e3ee2011570e31cbbb0eaeb00ff590faf5ae54579d5c87871b2c36bcb5"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",

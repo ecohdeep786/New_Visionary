@@ -1,5 +1,7 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ['Self-review v1 · Unassessed', 'स्व-समीक्षा संस्करण 1 · मूल्यांकन बाकी', 'স্ব-পর্যালোচনা সংস্করণ ১ · মূল্যায়ন বাকি'],
+ ['Finish all three steps to mark this project complete. You can still save a draft.', 'प्रोजेक्ट पूरा चिह्नित करने के लिए तीनों चरण पूरे करें। आप अभी भी मसौदा सहेज सकते हैं।', 'প্রকল্পটি সম্পূর্ণ দেখাতে তিনটি ধাপ শেষ করুন। আপনি এখনও খসড়া সংরক্ষণ করতে পারেন।'],
  ['Lesson brief', 'पाठ पर आधारित प्रोजेक्ट', 'পাঠভিত্তিক প্রকল্প'],
  ['Show how {objective} works in an example of your own.', 'अपने उदाहरण से दिखाएँ कि {objective} कैसे काम करता है।', 'নিজের উদাহরণ দিয়ে দেখান {objective} কীভাবে কাজ করে।'],
  ['At creation, you passed the lesson check and all {practiceCount} practice questions.', 'प्रोजेक्ट बनाते समय आप पाठ की जाँच और अभ्यास के सभी {practiceCount} प्रश्नों में सफल थे।', 'প্রকল্প তৈরির সময় আপনি পাঠের যাচাই এবং অনুশীলনের সব {practiceCount}টি প্রশ্নে সফল হয়েছিলেন।'],

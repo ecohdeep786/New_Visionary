@@ -601,6 +601,12 @@ export class PrivateProjectService {
       if ('from' in action && (source?.payload as { deviceTextOnly?: unknown } | undefined)?.deviceTextOnly === true)
         throw new ProjectError('invalid_project');
       const text = 'text' in action ? action.text : encodePayload(source!.payload);
+      const data = JSON.parse(text);
+      // A restore preserves its original evidence and status. New completion
+      // claims require all three self-review steps, including from older clients.
+      if ('text' in action && data?.status === 'completed' && (!Array.isArray(data.milestones) ||
+          data.milestones.length !== 3 || !data.milestones.every((step: unknown) => step === true)))
+        throw new ProjectError('invalid_project');
       const ids = ('text' in action ? action.fileIds : undefined) ?? (source?.files ?? []).map(f => f.uploadId);
       const files = await resolveRevisionFiles(tx, owner, id, ids);
       const digest = filesDigest(files);
@@ -612,7 +618,6 @@ export class PrivateProjectService {
         VALUES (${id},${no},${base},${saveId},${text},${contentDigest(text)},${from}::int,${digest}) RETURNING ${revisionColumns}`;
       await retainRevisionFiles(tx, id, no, files);
       if (sources) await this.sources!.attach(tx, id, base, no, sources);
-      const data = JSON.parse(text);
       const title =
         data && typeof data.title === 'string' && data.title.trim() && data.title.length <= 180
           ? data.title.trim()

@@ -69,7 +69,8 @@ function integer(input: unknown): number {
   return input;
 }
 function draft(input: unknown) {
-  const v = body(input, ['title', 'body', 'milestones', 'status']);
+  const versioned = Boolean(input && typeof input === 'object' && Object.hasOwn(input, 'reviewVersion'));
+  const v = body(input, ['title', 'body', 'milestones', 'status', ...(versioned ? ['reviewVersion'] : [])]);
   if (
     typeof v.title !== 'string' ||
     !v.title.trim() ||
@@ -80,10 +81,16 @@ function draft(input: unknown) {
     !Array.isArray(v.milestones) ||
     v.milestones.length !== 3 ||
     !v.milestones.every((x) => typeof x === 'boolean') ||
+    (versioned && v.reviewVersion !== 1) ||
     !['draft', 'in-progress', 'completed'].includes(value(v.status))
   )
     throw new BadRequestException('Invalid project draft.');
-  return { title: v.title.trim(), body: v.body, milestones: v.milestones, status: v.status };
+  // Only the server supplies the criteria. Keep the earlier wire format for
+  // replay of existing commands whose immutable payload predates versioning.
+  return { title: v.title.trim(), body: v.body, milestones: v.milestones, status: v.status,
+    ...(versioned && { review: { version: 1, kind: 'self-review', criteria: [
+      'Define the idea and success criteria', 'Create and check your artifact', 'Reflect on evidence and limitations',
+    ] } }) };
 }
 function receipt(result: SaveResult | SaveRefusal) {
   if ('outcome' in result) return result;

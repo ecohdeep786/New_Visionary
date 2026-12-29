@@ -13,6 +13,16 @@ const projectId = (id) =>
   typeof id === 'string' && /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
 const lessonSession = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const lessonRevision = /^[a-f0-9]{64}$/;
+export const projectReviewCriteria = Object.freeze([
+  'Define the idea and success criteria', 'Create and check your artifact', 'Reflect on evidence and limitations',
+]);
+function confirmedReview({ review, milestones, status }) {
+  if (review === undefined) return true;
+  return review?.version === 1 && review.kind === 'self-review' && Object.keys(review).length === 3 &&
+    Array.isArray(review.criteria) && review.criteria.length === projectReviewCriteria.length &&
+    review.criteria.every((label, i) => label === projectReviewCriteria[i]) &&
+    (status !== 'completed' || milestones.every(Boolean));
+}
 function confirmedBrief(origin) {
   const brief = origin.brief;
   return brief === undefined || Boolean(brief && Object.keys(brief).length === 5 &&
@@ -126,6 +136,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       !Array.isArray(r.payload?.milestones) ||
       r.payload.milestones.length !== 3 ||
       !r.payload.milestones.every((x) => typeof x === 'boolean') ||
+      !confirmedReview(r.payload) ||
       !['draft', 'in-progress', 'completed'].includes(r.payload.status)
     )
       throw Error('Unverified project revision.');

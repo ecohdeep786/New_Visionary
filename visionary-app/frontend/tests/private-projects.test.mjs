@@ -23,6 +23,28 @@ test('guided project reopens a server-pinned brief and refuses tampered criteria
     await assert.rejects(client.current(id), /Unverified project lesson/);
   }
 });
+test('revision-bound self-review preserves its original criteria without accepting a grade or mastery', async () => {
+  const review = { version: 1, kind: 'self-review', criteria: [
+    'Define the idea and success criteria', 'Create and check your artifact', 'Reflect on evidence and limitations',
+  ] };
+  const payload = { title: 'First', body: 'Evidence', status: 'completed', milestones: [true, true, true], review };
+  const project = { projectId: id, owner: { uid: scope.personId, workspaceId: scope.workspaceId },
+    title: 'First', currentRevision: 4, status: 'completed' };
+  const head = { projectId: id, savedBy: project.owner, revisionNo: 4, manifest: { contentDigest: 'e'.repeat(64) }, payload };
+  const client = privateProjects(scope, () => 'owner', () => true, async () => ({ project, head }));
+  assert.deepEqual((await client.current(id)).head.payload.review, review);
+  for (const altered of [{ ...review, version: 2 }, { ...review, kind: 'assessed' }, { ...review, mastered: true },
+    { ...review, criteria: [...review.criteria].reverse() }, { ...review, criteria: [] }]) {
+    payload.review = altered;
+    await assert.rejects(client.current(id), /Unverified project revision/);
+  }
+  payload.review = review;
+  payload.milestones[2] = false;
+  await assert.rejects(client.current(id), /Unverified project revision/);
+  delete payload.review;
+  assert.equal((await client.current(id)).head.payload.review, undefined);
+});
+
 test('the project client binds reads and writes to the active account and workspace', async () => {
   let uid = 'owner',
     active = true,
