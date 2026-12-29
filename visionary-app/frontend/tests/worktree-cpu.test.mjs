@@ -28,6 +28,8 @@ for (const port of [5197, 5198]) {
       assert.equal(excluded.some(prefix => path(name) === prefix || path(name).startsWith(prefix + '/')), false, name);
     }
     assert.equal(server.preTransformRequests, false);
+    assert.deepEqual(server.warmup?.clientFiles ?? [], port === 5197 ? ['./src/index.css'] : []);
+    assert.deepEqual(server.warmup?.ssrFiles ?? [], []);
     assert.equal(environments.client.dev.preTransformRequests, false);
   });
 }

@@ -1,5 +1,7 @@
 // Serve the UI only. Both roles use the same private development revision.
 import { createServer, loadEnv } from 'vite';
+import styleConfig from '../postcss.config.js';
+import { pairedPostcss } from './worktree-styles.mjs';
 import { productPorts, roleServerOptions, stagingEnvironment, startRoleServers, startupFailure } from './worktree-rendering.mjs';
 
 const servers = [];
@@ -13,7 +15,8 @@ try {
   const environment = await stagingEnvironment(settings);
   const verified = performance.now();
   Object.assign(process.env, environment);
-  const pair = await startRoleServers(port => createServer(roleServerOptions(port)));
+  const postcss = pairedPostcss(process.cwd(), styleConfig);
+  const pair = await startRoleServers(port => createServer({ ...roleServerOptions(port), css: { postcss } }));
   servers.push(...pair);
   console.log(`Development checks ${Math.round(verified - started)} ms, role servers ${Math.round(performance.now() - verified)} ms`);
   for (const host of productPorts.values()) console.log('http://' + host + '/dashboard/home');

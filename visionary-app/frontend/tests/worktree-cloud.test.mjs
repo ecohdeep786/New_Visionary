@@ -245,11 +245,37 @@ test('a stalled workspace import releases a visible private client shell before 
   assert.equal(result.status, 200);
   assert.equal(result.cache, 'private, no-store');
   assert.match(result.html, /role="status"[^>]*>Opening Visionary/);
+  assert.match(result.html, /<h1[^>]*>Home<\/h1>/);
   assert.match(result.html, /src="\/src\/main.jsx"/);
   assert.doesNotMatch(result.html, /private-record|visionary-server-state|fixture/);
   resume({ renderPage() { reads++; } });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(reads, 0);
+});
+
+test('the paired entry names the route before JS loads with no request or session details', async () => {
+  const { workspaceOpeningTitle } = await import('../src/lib/workspaceStrings.js');
+  for (const port of [5197, 5198]) {
+    for (const page of ['home', 'learn', 'ask', 'practice', 'build', 'progress', 'career']) {
+      const path = '/dashboard/' + page;
+      for (const locale of ['en', 'hi', 'bn']) {
+        const renderer = async () => ({ renderPage(template) {
+          if (locale === 'en') throw Error('Page rendering timed out.');
+          return { status: 200, html: template.replace('<html lang="en">', '<html lang="' + locale + '">') };
+        } });
+        const { html, status } = await coldPage(port, path + '?draft=confidential', renderer, { full: true });
+        assert.equal(status, 200);
+        assert.ok(html.includes('<h1>' + workspaceOpeningTitle(locale, path) + '</h1>'), page + ':' + locale);
+        assert.match(html, /<main class="dev-opening" aria-busy="true"[\s\S]+aria-hidden="true"[\s\S]+<\/main>[\s\S]+<div id="root"><\/div>/);
+        assert.doesNotMatch(html, /confidential|fixture|animation:/);
+      }
+    }
+    for (const status of [302, 403, 503]) {
+      const renderer = async () => ({ renderPage: html => ({ html, status }) });
+      const page = await coldPage(port, '/dashboard/learn', renderer, { full: true });
+      assert.doesNotMatch(page.html, /dev-opening/);
+    }
+  }
 });
 
 test('core learning routes recover from cold renderer deadlines on either local portal only', async () => {
