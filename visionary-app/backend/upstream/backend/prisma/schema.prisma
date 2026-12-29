@@ -3720,3 +3720,16 @@ model AiUsageEvent {
   @@unique([uid, workspaceId, reservationId, kind], map: "ai_usage_reservation_kind")
   @@map("ai_usage_events")
 }
+
+model ClassroomTeacherApproval {
+  uid         String
+  workspaceId String    @map("workspace_id")
+  reviewerUid String    @map("reviewer_uid")
+  evidenceRef String    @map("evidence_ref")
+  approvedAt  DateTime  @map("approved_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  @@id([uid, workspaceId])
+  @@map("classroom_teacher_approvals")
+}

@@ -41,6 +41,10 @@ async function setup(t) {
   await f.db.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,due_date)
     SELECT id,1,1,title,instructions,max_points,due_date FROM assignments WHERE id=${id}::uuid`;
   await new MigrationRunner(f.store(), migrations).applyAll();
+  // The upgrade preserves existing classes without implicitly verifying their owners.
+  assert.deepEqual(await f.db.$queryRaw`SELECT uid FROM classroom_teacher_approvals`, []);
+  await f.db.$executeRaw`INSERT INTO classroom_teacher_approvals(uid,workspace_id,reviewer_uid,evidence_ref,approved_at,expires_at)
+    VALUES (${teacher.uid},${teacher.workspaceId},'reviewer','proof_lifecycle_test_01',now(),now()+interval '1 day')`;
 
   assert.match(f.schema, /^data02_[a-f0-9]{32}$/);
   assert.match(f.runtimeRole, /^data02r_[a-f0-9]{32}$/);

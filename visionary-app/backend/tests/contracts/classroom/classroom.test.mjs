@@ -23,6 +23,7 @@ const denied = error => error.getStatus?.() === 404;
 const conflict = error => error.getStatus?.() === 409;
 const profiles = {
   teacher: { identity: 'teacher' }, other: { identity: 'teacher' },
+  candidate: { identity: 'teacher' },
   student: { identity: 'student' }, peer: { identity: 'student' },
   ...Object.fromEntries(Array.from({ length: 21 }, (_, i) => ['applicant' + i, { identity: 'student' }])),
   minor: { identity: 'student', age_band: 'minor', admission: { status: 'admitted', classification: 'minor' } },
@@ -70,6 +71,7 @@ before(async () => {
     const workspace = await f.db.workspace.create({ data: { uid, name: uid, slug: 'class-' + uid, isPersonal: true } });
     workspaces.set(uid, workspace.id);
   }
+  for (const uid of ['teacher', 'other']) await grantTeacher(f.db, uid, workspaces.get(uid));
   Object.assign(process.env, {
     NODE_ENV: 'test', FIREBASE_PROJECT_ID: 'demo-visionary-kan42', FIREBASE_PROJECT_KIND: 'emulator',
     FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099', FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080', FIRESTORE_DATABASE_ID: '(default)',
@@ -93,6 +95,45 @@ before(async () => {
 after(async () => {
   await connection?.onModuleDestroy();
   await f?.close();
+});
+
+function grantTeacher(db, uid, workspace, reviewer = 'independent-reviewer') {
+  return db.$executeRaw`INSERT INTO classroom_teacher_approvals(uid,workspace_id,reviewer_uid,evidence_ref,approved_at,expires_at)
+    VALUES (${uid},${workspace},${reviewer},'proof_classroom_test_01',now(),now()+interval '1 day')`;
+}
+
+test('KAN-93 class ownership requires independent approval per workspace and rechecks revocation before replay or enrollment', async () => {
+  const uid = 'candidate', workspace = workspaces.get(uid);
+  const create = newClass(), submit = () => call(uid, 'create', create);
+  await assert.rejects(submit(), denied);
+  await assert.rejects(grantTeacher(f.db, uid, workspace, uid), /23514|check constraint/i);
+  await assert.rejects(grantTeacher(f.runtime, uid, workspace), /42501|permission denied/i);
+  await assert.rejects(f.runtime.$queryRaw`SELECT evidence_ref FROM classroom_teacher_approvals`, /42501|permission denied/i);
+  await grantTeacher(f.db, uid, workspaces.get('other'));
+  await assert.rejects(submit(), denied);
+  await grantTeacher(f.db, uid, workspace);
+  const issued = await submit();
+  assert.deepEqual(await submit(), issued);
+  const { classroom } = await call(uid, 'detail', issued.id, {});
+  const join = command({ code: classroom.joinCode });
+  assert.equal((await call('peer', 'join', join)).state, 'pending');
+  const requests = await call(uid, 'joinRequests', issued.id, {});
+  await f.db.$executeRaw`UPDATE classroom_teacher_approvals SET revoked_at=now()
+    WHERE uid=${uid} AND workspace_id=${workspace}`;
+  await assert.rejects(submit(), denied);
+  await assert.rejects(call(uid, 'list', {}), denied);
+  await assert.rejects(call(uid, 'detail', issued.id, {}), denied);
+  await assert.rejects(call(uid, 'approveJoinRequests', issued.id, reviewed(requests)), denied);
+  await assert.rejects(call('peer', 'join', join), denied);
+  await assert.rejects(call('student', 'join', command({ code: classroom.joinCode })), denied);
+  const rows = await f.db.$queryRaw`SELECT status FROM classroom_enrollments WHERE classroom_id=${issued.id}::uuid`;
+  assert.deepEqual(rows, [{ status: 'pending' }]);
+  for (const days of [-2, 1]) {
+    await f.db.$executeRaw`UPDATE classroom_teacher_approvals SET revoked_at=NULL,
+      approved_at=now()+${days}::int*interval '1 day',expires_at=now()+${days + 1}::int*interval '1 day'
+      WHERE uid=${uid} AND workspace_id=${workspace}`;
+    await assert.rejects(submit(), denied);
+  }
 });
 
 test('classroom writes reject forged accounts, untrusted origins, missing CSRF and ineligible teachers', async () => {

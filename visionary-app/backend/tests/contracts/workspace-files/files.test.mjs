@@ -19,12 +19,19 @@ before(async () => {
   const runner = new MigrationRunner(f.store(), canonicalMigrations(backend));
   await runner.applyAll();
   await f.grantRuntime();
+  assert.match(f.schema, /^data02_[a-f0-9]{32}$/);
+  assert.match(f.runtimeRole, /^data02r_[a-f0-9]{32}$/);
+  await f.admin.$executeRawUnsafe(`REVOKE ALL ON "${f.schema}".classroom_teacher_approvals FROM "${f.runtimeRole}"`);
+  await f.admin.$executeRawUnsafe(`GRANT SELECT(uid,workspace_id,approved_at,expires_at,revoked_at)
+    ON "${f.schema}".classroom_teacher_approvals TO "${f.runtimeRole}"`);
   await f.db.person.create({ data: { uid: 'owner' } });
   await f.db.person.create({ data: { uid: 'friend' } });
   const ws = await f.db.workspace.create({ data: { uid: 'owner', name: 'Personal', slug: 'wf-personal', isPersonal: true } });
   const friendWs = await f.db.workspace.create({ data: { uid: 'friend', name: 'Friend', slug: 'wf-friend', isPersonal: true } });
   db = f.db;
   actor = { uid: 'owner', workspaceId: ws.id };
+  await db.$executeRaw`INSERT INTO classroom_teacher_approvals(uid,workspace_id,reviewer_uid,evidence_ref,approved_at,expires_at)
+    VALUES (${actor.uid},${actor.workspaceId},'reviewer','proof_workspace_test_01',now(),now()+interval '1 day')`;
   recipient = { uid: 'friend', workspaceId: friendWs.id };
   Object.assign(process.env, {
     NODE_ENV: 'test', FIREBASE_PROJECT_ID: 'demo-visionary-kan42', FIREBASE_PROJECT_KIND: 'emulator',
@@ -1539,6 +1546,14 @@ test('an identified minor requires a direct grant and active teacher enrollment.
     await grant(item.id);
     assert.equal(await readable(recipient, item.id), true);
     assert.equal((await service.detail(recipient, item.id)).item.capability, 'viewer');
+    await db.$executeRaw`UPDATE classroom_teacher_approvals SET revoked_at=now() WHERE uid=${actor.uid}`;
+    try {
+      await assert.rejects(service.detail(recipient, item.id), denied);
+      await assert.rejects(service.content(recipient, item.id), denied);
+    } finally {
+      await db.$executeRaw`UPDATE classroom_teacher_approvals SET revoked_at=NULL WHERE uid=${actor.uid}`;
+    }
+    assert.equal(await readable(recipient, item.id), true);
     await db.$executeRaw`UPDATE classroom_enrollments SET revoked_at = CURRENT_TIMESTAMP WHERE classroom_id = ${classId}::uuid`;
     await assert.rejects(service.detail(recipient, item.id), denied);
     await assert.rejects(service.content(recipient, item.id), denied);

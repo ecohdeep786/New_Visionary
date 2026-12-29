@@ -4,6 +4,7 @@ import { fileScope } from '../file/file-store.sql';
 import { classroomConflict, classroomUnavailable, type ClassroomActor, type CurriculumReference, type PracticeQuestion,
   type AssignmentMaterial, type AssignmentPlan, type RubricCriterion, type WrittenQuestion } from './classroom-contract';
 import { lockClassroomScopes, type ClassroomScope, type ClassroomTx } from './classroom-database';
+import { requireTeacherApproval, teacherApproval } from './teacher-approval';
 import { assignmentReleased, lifecycleFields, requireAssignmentOpen, type LifecycleRow, type lifecycleView } from './assignment-lifecycle';
 
 export type ClassroomRow = {
@@ -32,7 +33,8 @@ type Receipt = { id: string; revision?: number; assignmentVersion?: number; stat
   className?: string; approved?: number };
 const classFields = Prisma.sql`management_revision,submission_alerts,archived,sort_rank,id,workspace_id,teacher_uid,name,subject,join_code,teacher_name,teacher_device,teacher_photo,created_at,
   cover_design,cover_tint,cover_revision,cover_photo,code_revision,code_enabled`;
-export const classHostAuthority = Prisma.sql`NOT c.archived AND (${fileScope(Prisma.sql`c.teacher_uid`, Prisma.sql`c.workspace_id`)})`;
+export const classHostAuthority = Prisma.sql`NOT c.archived AND (${fileScope(Prisma.sql`c.teacher_uid`, Prisma.sql`c.workspace_id`)})
+  AND ${teacherApproval(Prisma.sql`c.teacher_uid`, Prisma.sql`c.workspace_id`)}`;
 export const enrollmentAuthority = fileScope(Prisma.sql`e.learner_uid`, Prisma.sql`e.learner_workspace_id`);
 // These predicates expect assignment alias a. Joining an active enrollment is
 // required at every learner entry point, including migration previews.
@@ -81,11 +83,13 @@ export async function lockClassroom(tx: ClassroomTx, actor: ClassroomActor, cand
   write: boolean, additional: ClassroomScope[] = [], managing = false) {
   if (!candidate || actor.role === 'teacher' &&
       (candidate.teacher_uid !== actor.uid || candidate.workspace_id !== actor.workspaceId)) throw classroomUnavailable();
-  await lockClassroomScopes(tx, [actor, { uid: candidate.teacher_uid, workspaceId: candidate.workspace_id }, ...additional]);
+  const host = { uid: candidate.teacher_uid, workspaceId: candidate.workspace_id };
+  await lockClassroomScopes(tx, [actor, host, ...additional]);
   const [current] = await tx.$queryRaw<ClassroomRow[]>`SELECT ${classFields} FROM classrooms
     WHERE id=${candidate.id}::uuid AND teacher_uid=${candidate.teacher_uid} AND workspace_id=${candidate.workspace_id}
     ${write ? Prisma.sql`FOR UPDATE` : Prisma.sql`FOR SHARE`}`;
   if (!current || (current.archived && !(managing && actor.role === 'teacher'))) throw classroomUnavailable();
+  if (actor.role === 'learner') await requireTeacherApproval(tx, host);
   return current;
 }
 
@@ -167,6 +171,7 @@ export async function classroomCommand(tx: ClassroomTx, actor: ClassroomActor, a
       AND command_id=${command.commandId}::uuid`;
   if (saved && saved.request_digest !== digest) throw classroomConflict('command_conflict', 'This command ID was used for different work.');
   const receipt = saved?.receipt ?? await perform();
+  if (actor.role === 'teacher') await requireTeacherApproval(tx, actor);
   if (!saved) await tx.$executeRaw`INSERT INTO classroom_commands(uid,workspace_id,command_id,request_digest,receipt)
     VALUES (${actor.uid},${actor.workspaceId},${command.commandId}::uuid,${digest},${JSON.stringify(receipt)}::jsonb)`;
   return { ...classEnvelope(actor), ...receipt, commandId: command.commandId };

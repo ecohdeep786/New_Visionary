@@ -56,6 +56,47 @@ test('the enrollment endpoint retains the 24 KiB product JSON limit', async () =
 
 // Exercise the real service and command replay logic. No database is connected.
 // Capturing the bound statement proves its target, not PostgreSQL rollback.
+test('KAN-93 an adult teacher profile and active workspace do not authorize a class without independent approval', async () => {
+  const calls = [];
+  const tx = {
+    async $queryRaw(parts, ...args) {
+      const query = Prisma.sql(parts, ...args);
+      const sql = query.sql.trim();
+      if (sql.includes('classroom_teacher_approvals')) {
+        calls.push(query.values);
+        return [{ allowed: false }];
+      }
+      if (sql.startsWith('SELECT p.uid') || sql.startsWith('SELECT uid FROM workspaces')) return [{ uid: teacher.uid }];
+      if (sql.includes('AS allowed')) return [{ allowed: true }];
+      if (sql.includes('workspace_memberships')) return [];
+      throw Error('Unverified teacher reached classroom data');
+    },
+  };
+  const service = new ClassroomService({ transaction: run => run(tx) });
+  await assert.rejects(service.create(teacher, { commandId, name: 'Science', subject: 'Light' }), status(404));
+  assert.deepEqual(calls, [[teacher.uid, teacher.workspaceId]]);
+});
+
+test('KAN-93 withdrawal during an approval prevents the command receipt from being committed', async () => {
+  let performed = false, recorded = false;
+  const tx = {
+    async $queryRaw(parts, ...args) {
+      const query = Prisma.sql(parts, ...args);
+      if (query.sql.includes('classroom_commands')) return [];
+      assert.match(query.sql, /classroom_teacher_approvals/);
+      assert.deepEqual(query.values, [teacher.uid, teacher.workspaceId]);
+      return [{ allowed: !performed }];
+    },
+    async $executeRaw() { recorded = true; },
+  };
+  await assert.rejects(scope.classroomCommand(tx, teacher, 'approve_join_requests', classId, command([a]), async () => {
+    performed = true;
+    return { id: classId };
+  }), status(404));
+  assert.equal(performed, true);
+  assert.equal(recorded, false);
+});
+
 function harness(t, count = 1) {
   const updates = [], receipts = [];
   t.mock.method(scope, 'scopedClassroom', async (_tx, actor, id) => {
@@ -63,7 +104,8 @@ function harness(t, count = 1) {
     assert.equal(id, classId);
   });
   const tx = {
-    async $queryRaw(parts) {
+    async $queryRaw(parts, ...args) {
+      if (Prisma.sql(parts, ...args).sql.includes('classroom_teacher_approvals')) return [{ allowed: true }];
       if (parts[0].includes('classroom_commands')) return receipts;
       return [];
     },

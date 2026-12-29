@@ -9,6 +9,21 @@ import { EventEmitter } from 'node:events';
 
 const actor = { uid: 'author', workspaceId: 'test:author', canShare: true };
 
+test('KAN-93 Computer File denies classroom-based minor sharing without changing simultaneous hosted checks', async () => {
+  const { Prisma } = requireBackend('@prisma/client');
+  const { adultFileSharingOnly, eligibleRecipient } = requireBackend('./dist/src/workspace-files/workspace-files.access.js');
+  const eligibility = () => eligibleRecipient(Prisma.sql`source.uid`, Prisma.sql`target.uid`, Prisma.sql`FALSE`).sql;
+  const local = adultFileSharingOnly(async () => {
+    await Promise.resolve();
+    return eligibility();
+  });
+  assert.match(eligibility(), /classroom_teacher_approvals/);
+  const sql = await local;
+  assert.doesNotMatch(sql, /classroom_teacher_approvals/);
+  assert.match(sql, /enrollment\.revoked_at IS NULL\s+AND FALSE/);
+  assert.match(eligibility(), /classroom_teacher_approvals/);
+});
+
 test('Computer File installs and upgrades stop before hosted assignment and career changes', () => {
   const { canonicalMigrations } = requireBackend('./dist/src/data/migration-registry.js');
   const versions = localFileMigrations().map(row => row.version);

@@ -6131,7 +6131,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/device-preparation-transfer.ts",
-      "sha256Lf": "d7f707b15c47007d068124576e183013b75f794bdee0c6a419f080b3a3b59ce2"
+      "sha256Lf": "d031c02b1ef7373c966c07248130a4a10ff0564d6671fc52bae56f14e3b2b8c5"
     },
     {
       "file": "backend/upstream/backend/src/migration/career-direction-transfer.contract.ts",
@@ -6403,11 +6403,15 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
-      "sha256Lf": "7efc68e100a96e90e337fce1373db9c84408e0e447dddb86a7ea1e41452dada0"
+      "sha256Lf": "07723c9c0a7dc2db4ab6b9657802a81835583e18ec1c621f821972e1557377ab"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-scope.ts",
-      "sha256Lf": "4d577f295783884c5d998d8f29da45e1c898993bf8ef38188b853ee31d0c163f"
+      "sha256Lf": "976c84374109b591cfae7f2e11256099c72afc6d0f2d2b0541428c2d0a2945a2"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/teacher-approval.ts",
+      "sha256Lf": "92aa8dd023bd326b47e4d50813fe605e820e51491278b2cea4a54dc6c0b6b09f"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-live.socket.ts",
@@ -6423,7 +6427,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
-      "sha256Lf": "7ec68b2af438f5d96be01b4863ffb06d471c49db1b9bd240f390244b9aaf85f1"
+      "sha256Lf": "7588a11d83b99140fb9e97ebf5f801ebd9d2fea9b695432467d5ae5121d9194f"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
@@ -6431,7 +6435,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",
-      "sha256Lf": "9e682d3e61dc77ff001f4e2f7984466f1e66d12361a02ce6105cf7e647c78437"
+      "sha256Lf": "5dfde38e11db4829ff9f1f70c21f42af54bd0718288f475d7ab4009e43ab4670"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-gradebook.service.ts",
@@ -6815,7 +6819,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.access.ts",
-      "sha256Lf": "25ffbd0fcbed044626ccfdd47e1a5103fe7262144258eb0b203d1650e006981f"
+      "sha256Lf": "e018252518790623ffc98638a43f7f9a3b4f8d328883fe359262a2c686a5e959"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.cleanup.ts",

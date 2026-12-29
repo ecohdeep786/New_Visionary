@@ -66,6 +66,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'projects/project-app.contract.ts', 'projects/project-app-authority.ts', 'projects/project-app-runtime.ts',
   'projects/project-apps.ts', 'projects/project-app-frame.ts',
   'classroom/classroom-contract.ts', 'classroom/classroom-announcements.ts', 'classroom/classroom-database.ts', 'classroom/classroom-scope.ts',
+  'classroom/teacher-approval.ts',
   'classroom/classroom-live.socket.ts', 'classroom/classroom-live.hub.ts', 'classroom/classroom-live.models.ts',
   'classroom/classroom.service.ts', 'classroom/classwork.service.ts', 'classroom/classroom-home.service.ts',
   'classroom/classroom-gradebook.service.ts', 'classroom/classwork-study.service.ts', 'classroom/classroom-curriculum.ts', 'classroom/classroom-teaching.service.ts',

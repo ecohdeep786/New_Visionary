@@ -1,5 +1,12 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Prisma } from '@prisma/client';
+import { teacherApproval } from '../classroom/teacher-approval';
 import { fileScope } from '../file/file-store.sql';
+
+// The separate Computer File schema stops at v106, has no hosted roster and
+// only permits adult sharing. Narrow eligibility for that request only.
+const adultsOnly = new AsyncLocalStorage<true>();
+export const adultFileSharingOnly = <T>(perform: () => T) => adultsOnly.run(true, perform);
 
 /** The caller's active personal workspace is the inbox for personal grants.
  * An organization file stays inside its workspace, even after membership ends.
@@ -32,6 +39,9 @@ export const eligibleRecipient = (owner: Prisma.Sql, recipient: Prisma.Sql, link
           SELECT 1 FROM classrooms course
           JOIN classroom_enrollments enrollment ON enrollment.classroom_id = course.id
           WHERE NOT course.archived AND enrollment.status = 'active' AND enrollment.revoked_at IS NULL
+            AND ${adultsOnly.getStore() ? Prisma.sql`FALSE` : teacherApproval(Prisma.sql`course.teacher_uid`, Prisma.sql`course.workspace_id`)}
+            AND ${fileScope(Prisma.sql`course.teacher_uid`, Prisma.sql`course.workspace_id`)}
+            AND ${fileScope(Prisma.sql`enrollment.learner_uid`, Prisma.sql`enrollment.learner_workspace_id`)}
             AND enrollment.learner_uid = proof.uid
             AND course.teacher_uid = CASE WHEN proof.uid = ${owner} THEN ${recipient} ELSE ${owner} END
         ))

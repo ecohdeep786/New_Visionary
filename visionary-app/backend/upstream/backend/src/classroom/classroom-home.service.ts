@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { ClassroomActor, ClassroomStep } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
 import { latestPreparation } from './classroom-preparation.service';
+import { approvedTeacher } from './teacher-approval';
 import { classHostAuthority, enrollmentAuthority, releasedAudience } from './classroom-scope';
 
 type ClassroomHomeKind = 'CLASSWORK' | 'CLASSROOM_PREPARATION' | 'CLASSROOM_REVIEW' | 'CLASSROOM_ASSIGNMENT';
@@ -121,7 +122,9 @@ export class ClassroomHomeService {
 
   read(actor: ClassroomActor) {
     return this.db.transaction(async tx => {
-      await lockClassroomScopes(tx, [actor]);
+      // Keep personal learning available when there is no teaching approval.
+      await lockClassroomScopes(tx, [{ uid: actor.uid, workspaceId: actor.workspaceId }]);
+      if (actor.role === 'teacher' && !await approvedTeacher(tx, actor)) return null;
       return actor.role === 'teacher' ? teacherHome(tx, actor) : learnerHome(tx, actor);
     });
   }

@@ -1,4 +1,5 @@
 -- This addition is required when the worker handles Classroom questions.
+GRANT SELECT (uid, workspace_id, approved_at, expires_at, revoked_at) ON product.classroom_teacher_approvals TO GUIDE_WORKER_ROLE;
 GRANT SELECT (id, classroom_id, assignment_id, assignment_version, learner_uid, learner_workspace_id, current_revision)
   ON product.submissions TO GUIDE_WORKER_ROLE;
 GRANT SELECT (id, workspace_id, teacher_uid, archived) ON product.classrooms TO GUIDE_WORKER_ROLE;

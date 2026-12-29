@@ -7,6 +7,7 @@ import { classroomConflict, classroomRevisionConflict, classroomUnavailable, com
   type AssignmentPlan, type createClassroom, type manageClassroom, type joinClassroom, type joinApproval, type classroomCover, type classroomCodeChange, type assignmentDraft, type assignmentLifecycle, type assignmentPublish } from './classroom-contract';
 import { changeAssignmentLifecycle, lifecycleFields, lifecycleView, requireAssignmentOpen, type LifecycleRow } from './assignment-lifecycle';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
+import { requireTeacherApproval } from './teacher-approval';
 import { assignedCurriculum, requireCurriculum, sameCurriculumReference, versionWithCurriculum } from './classroom-curriculum';
 import { classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
   lockClassroom, scopedAssignment, scopedClassroom, visibleAssignment, learnerWorkMark, currentWorkMark, type ClassroomRow } from './classroom-scope';
@@ -258,7 +259,7 @@ export class ClassroomService {
         SELECT learner_workspace_id,revoked_at,status FROM classroom_enrollments
         WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${actor.uid}`;
       if (prior && (prior.revoked_at || prior.learner_workspace_id !== actor.workspaceId)) throw classroomUnavailable();
-      return classroomCommand(tx, actor, 'join_class', classroom.id, input, async () => {
+      const receipt = await classroomCommand(tx, actor, 'join_class', classroom.id, input, async () => {
         if (!prior) {
           await tx.$executeRaw`INSERT INTO classroom_enrollments(id,classroom_id,learner_uid,learner_workspace_id,learner_name,learner_photo,status,device)
             VALUES (${randomUUID()}::uuid,${classroom.id}::uuid,${actor.uid},${actor.workspaceId},${actor.name},${actor.photo},'pending',${input.device})`;
@@ -266,6 +267,8 @@ export class ClassroomService {
         }
         return { id: classroom.id, state: prior.status === 'active' ? 'joined' : 'pending', className: classroom.name };
       });
+      await requireTeacherApproval(tx, { uid: classroom.teacher_uid, workspaceId: classroom.workspace_id });
+      return receipt;
     });
   }
 

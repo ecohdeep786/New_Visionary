@@ -1564,6 +1564,22 @@
           "afterSha256": "0626de6f4e26ce6650077d1fccc24ee589e3dcc1cc7ba021c71ee164c25ee3e5"
         }
       ]
+    },
+    {
+      "id": "2026-12-29-classroom-teacher-approvals",
+      "date": "2026-12-29",
+      "decision": "KAN-93 / ROLE-01 independent classroom authority on dev",
+      "reason": "Map migration 111 to time-bound teacher approvals per account and workspace. No automatic grants from onboarding or existing ownership.",
+      "diff": "integration/upstream-patches/2026-12-29-classroom-teacher-approvals.patch",
+      "diffSha256": "af29b70230d13644e8a430889d939dd86f41f4c5f488db43c3e908b3b12eae77",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "0626de6f4e26ce6650077d1fccc24ee589e3dcc1cc7ba021c71ee164c25ee3e5",
+          "afterSha256": "e9dd97392543e15986c3561d087ac9dfa94a8577695c488b9de17d37f8bab389"
+        }
+      ]
     }
   ]
 }

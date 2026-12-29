@@ -61,3 +61,8 @@ run(['--test', '--test-reporter=tap',
   join(root, 'backend/tests/contracts/data-jobs/admission.test.mjs'),
 ]);
 run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/projects/private-projects.test.mjs')]);
+// ROLE-01 depends on the real workspace grants and physical enrollment state.
+run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/classroom/classroom.test.mjs'),
+  join(root, 'backend/tests/contracts/classroom/assignment-lifecycle.sql.test.mjs')]);
+run(['--test', '--test-reporter=tap', '--test-name-pattern=^an identified minor|^bulk sharing enforces classroom eligibility',
+  join(root, 'backend/tests/contracts/workspace-files/files.test.mjs')]);

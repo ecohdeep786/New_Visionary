@@ -6,6 +6,7 @@ export { initializeLocalFiles } from './local-files.database.mjs';
 
 const { WorkspaceFileStorage } = requireBackend('./dist/src/workspace-files/workspace-files.storage.js');
 const { WorkspaceFilesService } = requireBackend('./dist/src/workspace-files/workspace-files.service.js');
+const { adultFileSharingOnly } = requireBackend('./dist/src/workspace-files/workspace-files.access.js');
 const { fileId } = requireBackend('./dist/src/workspace-files/workspace-files.contract.js');
 const { fileUsage } = requireBackend('./dist/src/workspace-files/workspace-files.usage.js');
 const { WorkspaceAppsAuthority } = requireBackend('./dist/src/workspace-apps/workspace-apps.authority.js');
@@ -248,9 +249,9 @@ export async function createLocalFiles(options) {
     await client.$disconnect();
   }
   return {
-    handle: (req, res, principal) => dispatch(req, res, principal, false),
-    handleApps: (req, res, principal) => dispatch(req, res, principal, true),
-    ...(workspaceApps ? { handleCollaboration: dispatchApp.upgrade } : {}),
+    handle: (req, res, principal) => adultFileSharingOnly(() => dispatch(req, res, principal, false)),
+    handleApps: (req, res, principal) => adultFileSharingOnly(() => dispatch(req, res, principal, true)),
+    ...(workspaceApps ? { handleCollaboration: (...args) => adultFileSharingOnly(() => dispatchApp.upgrade(...args)) } : {}),
     close,
   };
 }
