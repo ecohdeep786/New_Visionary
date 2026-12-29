@@ -112,6 +112,47 @@ test('server Home issues no recommendation request and serializes no result on e
   }
 });
 
+test('a shared SSR renderer makes the same Home decision as each browser without a build flag', async t => {
+  const server = await screenServer({
+    'api/firebase/authAdapter.js': 'export const firebaseAuth = {};',
+    'App.jsx': `
+      import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+      import { useContinuityNext } from './hooks/useContinuityNext';
+      import { useHostedWorktree } from './lib/workspace-host-context';
+      export const productRoutes = [{ path: '/dashboard/home', element: null }];
+      function Probe({ role }) {
+        const next = useContinuityNext('viewer', 'school', role);
+        return <span data-paired={useHostedWorktree()}>{next.disabled ? 'paused' : 'available'}</span>;
+      }
+      export default function App({ initialSession }) {
+        return <QueryClientProvider client={new QueryClient()}>
+          <Probe role={initialSession.account.identity} />
+        </QueryClientProvider>;
+      }
+    `,
+  });
+  t.after(() => server.close());
+  const { renderPage } = await server.ssrLoadModule('/src/entry-server.jsx');
+  const { recommendationsPaused } = await server.ssrLoadModule('/src/lib/workspaceProvider.js');
+  const cases = [['student', 'student.localhost:5197'], ['teacher', 'teacher.localhost:5198'],
+    ['student', 'app.example.invalid'], ['teacher', 'teacher.localhost:5197'],
+    ['parent', 'student.localhost:5197'], ['teacher', 'app.example.invalid']];
+  const pages = await Promise.all(cases.map(([identity, host]) => renderPage('<div id="root"></div>',
+    new URL('http://' + host + '/dashboard/home'), async path => {
+      if (path === '/auth/me?passive=1') return { id: 'viewer', identity, onboarding_complete: true };
+      throw Object.assign(Error('No workspace data'), { status: 404 });
+    })));
+  for (const [index, { html, status }] of pages.entries()) {
+    const [role, host] = cases[index];
+    assert.equal(status, 200);
+    const expected = recommendationsPaused(role, host) ? 'paused' : 'available';
+    assert.equal(html.match(/<span [^>]*>(\w+)<\/span>/)?.[1], expected, role + ' on ' + host);
+    const paired = ['student.localhost:5197', 'teacher.localhost:5198'].includes(host);
+    assert.ok(html.includes('data-paired="' + paired + '"'), host);
+    assert.ok(!html.includes(host), 'the request host stays out of the session payload');
+  }
+});
+
 test('hosted Home excludes even a cached recommendation for both classroom roles', async t => {
   const server = await screenServer({
     'lib/workspaceProvider.js': (await readFile(new URL('../src/lib/workspaceProvider.js', import.meta.url), 'utf8'))

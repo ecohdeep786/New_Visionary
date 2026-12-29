@@ -25,6 +25,7 @@ import { accountUpdatesClient, inboxKey, inboxSelection, noticeSummaryKey } from
 import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient, supportsContinuityHome } from './services/continuityClient';
 import { hostedOrigin, recommendationsPaused } from './lib/workspaceProvider';
+import { WorkspaceHostContext } from './lib/workspace-host-context';
 import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
@@ -533,9 +534,11 @@ export async function renderPage(template, url, read, manifest = {}) {
   const context = await handler.query(new Request(url));
   if (context instanceof Response) return { status: context.status, location: context.headers.get('Location') };
   const router = createStaticRouter(handler.dataRoutes, context);
-  const content = await markup(<App initialSession={session}>
-    <StaticRouterProvider router={router} context={context} hydrate={false} />
-  </App>);
+  const content = await markup(<WorkspaceHostContext.Provider value={url.host}>
+    <App initialSession={session}>
+      <StaticRouterProvider router={router} context={context} hydrate={false} />
+    </App>
+  </WorkspaceHostContext.Provider>);
   const data = JSON.stringify(session).replace(/[<>&\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   const title = ROUTE_META[url.pathname]?.title;
   const localized = session.workspace?.status === 'ready'

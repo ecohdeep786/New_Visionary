@@ -47,7 +47,7 @@ import ClassroomReviewQueue from '@/components/dashboard/ClassroomReviewQueue';
 import ClassroomStudyPanel from '@/components/dashboard/ClassroomStudyPanel';
 import TeacherPreparation from '@/components/dashboard/TeacherPreparation';
 import ClassroomLive3d from '@/components/dashboard/ClassroomLive3d';
-import { hostedWorktree } from '@/lib/workspaceProvider';
+import { useHostedWorktree } from '@/lib/workspace-host-context';
 import { useClassroomConnection } from '@/hooks/useClassroomLive3d';
 import { ClassroomLibrary } from '@/components/dashboard/ClassroomCurriculumLibrary';
 import '@/styles/classroom.css';
@@ -81,6 +81,7 @@ export default function AccountClassroom({ prepare = false }) {
 }
 
 function ClassroomPage({ scope, prepare, archiveAllowed }) {
+  const hostedWorktree = useHostedWorktree();
   const { workspaceId, role, locale } = scope;
   const t = classroomCopy(locale);
   const { classId } = useParams();
@@ -690,6 +691,7 @@ function ClassHeading({ title, compact, classroom, back, backLabel, refresh, chi
 }
 
 function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, client, locale, t, reload, onStep, onAccessDenied }) {
+  const hostedWorktree = useHostedWorktree();
   const queries = useQueryClient();
   const { classroom, role } = view.detail;
   const classId = classroom.classId;
