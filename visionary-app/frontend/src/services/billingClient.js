@@ -24,7 +24,7 @@ export function createBillingClient({ getAccountId, request = createAuthTranspor
     check();
     const value = await request(path, { ...(body === undefined ? {} : { method: 'POST', body }), accountId: uid, beforeSend: check });
     check();
-    if (value?.uid && value.uid !== uid) throw new Error('Billing returned a different account. Reload before continuing.');
+    if (value?.uid && value.uid !== uid) throw Object.assign(new Error('Billing returned a different account. Reload before continuing.'), { status: 409 });
     return value;
   }
   return { account: () => call('/account'), catalog: () => call('/catalog'), sync: () => call('/sync', {}), checkout: body => call('/checkouts', body), verify: body => call('/verify', body), cancel: body => call('/cancel', body), invoice: id => call(`/invoices/${encodeURIComponent(id)}`),

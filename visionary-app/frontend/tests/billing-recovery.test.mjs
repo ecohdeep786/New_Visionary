@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { screenRoot, screenServer, findElement } from './helpers/reactScreen.mjs';
-import { openRazorpay } from '../src/services/billingClient.js';
+import { createBillingClient, openRazorpay } from '../src/services/billingClient.js';
 
 test('a disabled catalog preserves only the signed-in account’s confirmed plan', async t => {
   const server = await screenServer({
@@ -43,6 +43,12 @@ test('a disabled catalog preserves only the signed-in account’s confirmed plan
   window.billing.account = async () => { throw Object.assign(Error(), { status: 403 }); };
   await act(async () => { window.dispatchEvent(new Event('focus')); });
   assert.ok(!findElement(tree, el => el?.props?.id === 'plan-current'));
+  let uid = saved.uid;
+  const client = createBillingClient({ getAccountId: () => saved.uid, request: async () => ({ ...saved, uid }) });
+  assert.ok(await load(client.account));
+  uid = 'another';
+  await act(async () => { window.dispatchEvent(new Event('focus')); });
+  assert.ok(!findElement(tree, el => el?.props?.id === 'plan-current'), 'stale plan after identity mismatch');
   for (const bad of [{ uid: 'other' }, { mode: 'live' }, { mode: null }, { plan: 'toString' }]) {
     assert.ok(!await load(async () => ({ ...saved, ...bad })));
   }
