@@ -5,7 +5,9 @@ const unavailable = () => new Error('Model runtime could not be verified.');
 type IdentityHeaders = (audience: string) => Promise<HeadersInit>;
 
 export function modelServiceOrigin(value: string): string {
-  const url = new URL(value);
+  // A native URL parse error retains its input, including malformed credentials.
+  let url: URL;
+  try { url = new URL(value); } catch { throw unavailable(); }
   if (url.origin !== value || url.protocol !== 'https:' || url.port || url.username || url.password ||
       !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.run\.app$/.test(url.hostname)) throw unavailable();
   return url.origin;
