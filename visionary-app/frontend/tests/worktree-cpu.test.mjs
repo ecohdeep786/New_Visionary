@@ -35,3 +35,17 @@ for (const port of [5197, 5198]) {
 test('the paired configuration rejects unrelated listeners', () => {
   assert.throws(() => roleServerOptions(5199), /paired development port/);
 });
+
+test('startup explains cloud reauthentication without printing credentials or CLI output', async () => {
+  const { startupFailure } = await import('../scripts/worktree-rendering.mjs');
+  for (const stderr of ['Reauthentication is required. cannot prompt', 'invalid_rapt', 'Please run gcloud auth login']) {
+    const message = startupFailure({ code: 1, stderr: stderr + ' SYNTHETIC_SECRET' });
+    assert.match(message, /gcloud auth login/);
+    assert.doesNotMatch(message, /SYNTHETIC_SECRET/);
+  }
+  const failure = startupFailure({ code: 'ETIMEDOUT', message: 'SYNTHETIC_SECRET' });
+  assert.match(failure, /timed out/i);
+  assert.doesNotMatch(failure, /SYNTHETIC_SECRET|auth login/);
+  assert.doesNotMatch(startupFailure(Error('SYNTHETIC_SECRET')), /SYNTHETIC_SECRET|auth login/);
+  assert.equal(startupFailure({ name: 'WorktreeConfigError', message: 'Reserved port' }), 'Reserved port');
+});

@@ -62,6 +62,20 @@ export async function startRoleServers(create) {
   return servers;
 }
 
+// Cloud CLI failures can include command output, identities and credential
+// material. Classify locally without forwarding any of that text to the UI.
+export function startupFailure(error) {
+  if (error?.name === 'WorktreeConfigError') return error.message;
+  if (error?.killed || error?.code === 'ETIMEDOUT' || error?.name === 'TimeoutError') {
+    return 'The development service check timed out. Check the network and retry npm run dev.';
+  }
+  if (/reauth|invalid_rapt|gcloud auth login/i.test(error?.stderr || '') ||
+      ['Cloud login required', 'Cloud login expired'].includes(error?.message)) {
+    return 'Google Cloud sign-in is required. Run gcloud auth login with the development account, then retry npm run dev.';
+  }
+  return 'Cannot reach Visionary development. Check network access and development service availability.';
+}
+
 function invalidSettings() {
   throw Object.assign(Error('Use the Visionary development Firebase configuration. Remove conflicting Firebase or emulator variables and retry.'), { name: 'WorktreeConfigError' });
 }

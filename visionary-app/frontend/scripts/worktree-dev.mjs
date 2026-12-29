@@ -1,13 +1,12 @@
 // Serve the UI only. Both roles use the same private development revision.
 import { createServer, loadEnv } from 'vite';
-import { productPorts, roleServerOptions, stagingEnvironment, startRoleServers } from './worktree-rendering.mjs';
+import { productPorts, roleServerOptions, stagingEnvironment, startRoleServers, startupFailure } from './worktree-rendering.mjs';
 
 const servers = [];
 async function close() {
   await Promise.allSettled(servers.splice(0).map(server => server.close()));
 }
 
-const problem = 'Cannot reach Visionary development. Check the network and run gcloud auth login with the development account.';
 try {
   const settings = loadEnv('development', process.cwd(), 'VITE_FIREBASE_');
   const started = performance.now();
@@ -26,6 +25,6 @@ try {
   }
 } catch (error) {
   await close();
-  console.error(error?.name === 'WorktreeConfigError' ? error.message : problem);
+  console.error(startupFailure(error));
   process.exitCode = 1;
 }
