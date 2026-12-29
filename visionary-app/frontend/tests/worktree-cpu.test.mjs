@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
+import { createRequire } from 'node:module';
 import { normalizePath, resolveConfig } from 'vite';
 import { roleServerOptions } from '../scripts/worktree-rendering.mjs';
 
@@ -40,13 +41,37 @@ for (const port of [5197, 5198]) {
     assert.equal(deps.holdUntilCrawlEnd, false);
     assert.equal(Boolean(deps.noDiscovery), false);
     for (const name of ['react', 'react-dom/client', 'react-router-dom', 'firebase/app', 'firebase/auth',
-      '@radix-ui/react-dialog', 'lucide-react', 'pdfjs-dist', 'saxes', 'react-markdown']) {
+      '@radix-ui/react-dialog', 'lucide-react', 'saxes', 'react-markdown']) {
       assert.ok(deps.include.includes(name), name);
     }
     assert.ok(deps.esbuildOptions.plugins.some(p => p.name === 'visionary-firebase-heartbeat'));
     assert.ok(!resolved.environments.ssr.optimizeDeps.include.includes('firebase/auth'));
   });
+
+  test('PDF stays on demand and icon imports use the packaged bundle on ' + port, async () => {
+    const resolved = await resolveConfig({ ...roleServerOptions(port), envFile: false }, 'serve');
+    const deps = resolved.environments.client.optimizeDeps;
+    assert.equal(deps.include.includes('pdfjs-dist'), false);
+    assert.ok(deps.exclude.includes('pdfjs-dist'));
+    assert.equal(deps.esbuildOptions.sourcemap, false);
+    const lookup = resolved.createResolver();
+    const require = createRequire(import.meta.url);
+    for (const [specifier, target] of [
+      ['pdfjs-dist', 'pdfjs-dist/build/pdf.min.mjs'],
+      ['pdfjs-dist/build/pdf.worker.min.mjs', 'pdfjs-dist/build/pdf.worker.min.mjs'],
+      ['lucide-react', 'lucide-react'],
+    ]) {
+      assert.equal(await lookup(specifier), normalizePath(require.resolve(target)), specifier);
+    }
+  });
 }
+
+test('ordinary builds retain PDF and icon ESM entry points', async () => {
+  const config = await resolveConfig({ envFile: false }, 'build');
+  const lookup = config.createResolver();
+  assert.match(await lookup('pdfjs-dist'), /\/build\/pdf\.mjs$/);
+  assert.match(await lookup('lucide-react'), /\/esm\/lucide-react\.js$/);
+});
 
 test('the paired configuration rejects unrelated listeners', () => {
   assert.throws(() => roleServerOptions(5199), /paired development port/);

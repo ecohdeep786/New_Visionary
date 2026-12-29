@@ -1,0 +1,21 @@
+# KAN-210 · PDF and paired server startup
+
+29 December 2026 · [Jira](https://visionary-team.atlassian.net/browse/KAN-210) · Codex · `codex/codex-kan-210-pdf-startup` from `2cd178883210d99e28f41e3ad3aed2e6ff601c60`
+
+## Scope and acceptance
+
+The 79.36 second observation in comment 11325 timed a development HTTP request for FilePdf.jsx. The probe did not open a document. In a repeat under contention even an unrelated module timed out. The current correction covers local development startup. It has no schema, authorization, hosted service or production build changes. The wider nine-role review remains open.
+
+- The paired client uses the installed, minified PDF ESM entry on demand. The exact alias leaves the worker URL alone. Authorized input bytes, rendering limits and the unavailable-preview fallback remain in FilePdf.
+- The paired optimizer uses the single-file Lucide distribution instead of walking the icon tree twice. It omits third-party prebundle maps. Application maps, discovery, per-role writable caches, local host checks and the Firebase adapter remain in place.
+- On Windows with at most two logical processors the launcher temporarily requests AboveNormal for itself and its exact local esbuild service. The timer starts after private staging checks and expires after 30 seconds. Shutdown and startup failure release the adjustment early. The launcher respects explicit starting priorities and manual changes. Denied scheduling falls back to ordinary startup. No global configuration changes.
+
+## Verification before review
+
+Node 24.24.0 on two-core Windows, clean lockfile installation, isolated caches and in-process Vite with listeners prohibited. Layout and import checks passed. The focused suite passed 96 tests including both role configurations, the untouched worker, production entries, timing, shutdown, unrelated processes and denied priority changes. Lint, both TypeScript projects and the browser and SSR builds passed. All 258 chunks passed the existing budget with 607,266 entry bytes and 181,060 gzip bytes.
+
+The control and changed optimizer each transformed the same three application modules and their viewer dependencies on both roles. With the same temporary scheduling assistance, the control used 15,236,792 bytes per role and 5.78 seconds of Node CPU. The changed optimizer used 3,742,563 bytes per role and 3.41 seconds of Node CPU. An additional fresh-cache run using the startup helper took 9.23 seconds for both roles, including the compiler. The two viewer module requests took 86 and 1,823 ms. Normal Node priority was confirmed after cleanup. These are individual measurements under variable load. The compiler, browser and cloud CLI have separate costs.
+
+## Review and integration
+
+The containing commit is the candidate. Record the exact SHA, independent reviewer decision, integrated checks on both ports and remaining device review in Jira. Keep the branch while KAN-210 is still open. Revert this correction on dev if an import, worker or scheduling regression appears. Do not restore an older worktree.

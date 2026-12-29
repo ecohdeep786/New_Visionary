@@ -33,6 +33,15 @@ export function roleServerOptions(port, root = process.cwd()) {
   return {
     define: { 'import.meta.env.VITE_HOSTED_WORKTREE': JSON.stringify('true') },
     cacheDir: 'node_modules/.vite-' + port,
+    // Use the packaged browser PDF module only when the viewer opens.
+    // Keep the worker URL untouched. Lucide's require entry is a single
+    // bundle, avoiding two cold walks of thousands of icon modules.
+    resolve: {
+      alias: [
+        { find: /^pdfjs-dist$/, replacement: require.resolve('pdfjs-dist/build/pdf.min.mjs').replaceAll('\\', '/') },
+        { find: /^lucide-react$/, replacement: require.resolve('lucide-react').replaceAll('\\', '/') },
+      ],
+    },
     // The two local browsers use the same packages, but must not share
     // writable optimizer caches. Seed the direct dependencies discovered on
     // both roles in addition to the core React list from vite.config.js.
@@ -40,8 +49,12 @@ export function roleServerOptions(port, root = process.cwd()) {
       include: [
         '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-popover',
         'class-variance-authority', 'clsx', 'firebase/app', 'firebase/auth', 'input-otp',
-        'lucide-react', 'pdfjs-dist', 'react-markdown', 'saxes', 'tailwind-merge',
+        'lucide-react', 'react-markdown', 'saxes', 'tailwind-merge',
       ],
+      exclude: ['pdfjs-dist'],
+      // Skip vendor maps in paired development. Application source maps
+      // and the browser and SSR production builds are unaffected.
+      esbuildOptions: { sourcemap: false },
       holdUntilCrawlEnd: false,
     },
     plugins: [{

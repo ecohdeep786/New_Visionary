@@ -2,10 +2,13 @@
 import { createServer, loadEnv } from 'vite';
 import styleConfig from '../postcss.config.js';
 import { pairedPostcss } from './worktree-styles.mjs';
+import { beginPairedStartup } from './worktree-startup.mjs';
 import { productPorts, roleServerOptions, stagingEnvironment, startRoleServers, startupFailure } from './worktree-rendering.mjs';
 
 const servers = [];
+let finishStartup;
 async function close() {
+  finishStartup?.();
   await Promise.allSettled(servers.splice(0).map(server => server.close()));
 }
 
@@ -15,6 +18,7 @@ try {
   const environment = await stagingEnvironment(settings);
   const verified = performance.now();
   Object.assign(process.env, environment);
+  finishStartup = beginPairedStartup();
   const postcss = pairedPostcss(process.cwd(), styleConfig);
   const pair = await startRoleServers(port => createServer({ ...roleServerOptions(port), css: { postcss } }));
   servers.push(...pair);
