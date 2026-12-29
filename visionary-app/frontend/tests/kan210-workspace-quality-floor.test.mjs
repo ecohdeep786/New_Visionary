@@ -30,6 +30,17 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (p) => readFileSync(join(root, p), "utf8");
 
+test("KAN-210 notification filters keep readable text on the tinted track in both themes", () => {
+  const css = read("src/styles/student-experience.css");
+  const action = css.match(/\.v-view-switcher \.v-product-action \{([^}]+)\}/)?.[1];
+  const selected = css.match(/\.v-view-switcher \.v-product-action\[aria-current="page"\] \{([^}]+)\}/)?.[1];
+  // At 15px the secondary ink on this tinted track measured only 4.29:1.
+  assert.match(action, /color:\s*var\(--sp-ink\)\s*!important/);
+  assert.match(action, /min-height:\s*44px/);
+  assert.match(selected, /background:\s*var\(--sp-surface\)/);
+  assert.match(selected, /box-shadow:\s*var\(--sp-shadow-sm\)/);
+});
+
 test("KAN-210 reveal law: the scroll-reveal CSS never hides content by default", () => {
   const css = read("src/index.css");
   assert.doesNotMatch(css, /^\.scroll-reveal \{\s*opacity: 0;/m, "the old hide-by-default wrapper rule is gone");

@@ -5126,11 +5126,10 @@ body:has(.visionary-workspace:is([data-role="student"],[data-role="teacher"],[da
   min-height: 44px;
   padding: 8px 16px;
   border-radius: 999px;
-  color: var(--sp-ink-2) !important;
+  color: var(--sp-ink) !important;
 }
 .visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-view-switcher .v-product-action[aria-current="page"] {
   background: var(--sp-surface) !important;
-  color: var(--sp-ink) !important;
   box-shadow: var(--sp-shadow-sm);
 }
 .visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-count { color: var(--sp-ink-2) !important; }
