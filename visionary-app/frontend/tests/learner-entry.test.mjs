@@ -90,6 +90,28 @@ test('selecting a language translates the same student example, including Hindi 
   assert.equal(question().props.lang, 'bn', 'manual choice pauses autoplay');
 });
 
+test('KAN-65 overlapping language layers pass clicks to each dot and keep the selected prompt', async t => {
+  const { default: Dial } = await server.ssrLoadModule('/src/components/landing/persona/premium/PremiumLanguageSection.jsx');
+  const { props } = findElement(StudentPage(), child => child.props?.questions);
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const find = await capture(t, Dial, props);
+  const ring = () => find(item => item.chips && item.onSelect);
+  // The full-size rotated wrappers overlap. A later sibling used to cover
+  // every earlier dot, even though keyboard and next/previous still worked.
+  const layers = [...render(ring()).matchAll(/<div class="([^"]+)"[^>]*><button [^>]*aria-label="Show ([^"]+)"[^>]*class="([^"]+)"/g)];
+  assert.deepEqual(layers.map(m => m[2]), ['Hindi', 'English', 'Bengali']);
+  for (const [, layer, language, button] of layers) {
+    assert.ok(layer.split(' ').includes('pointer-events-none'), language);
+    assert.ok(button.split(' ').includes('pointer-events-auto'), language);
+  }
+  for (const i of [2, 0, 1]) {
+    await act(async () => ring().props.onSelect(i));
+    await act(async () => t.mock.timers.tick(3200));
+    assert.equal(find(item => item.lang).props.lang, ring().props.chips[i].code);
+    assert.equal(ring().props.activeIndex, i);
+  }
+});
+
 test('autoplay advances the question after showing each language', async t => {
   const { default: Dial } = await server.ssrLoadModule('/src/components/landing/persona/premium/PremiumLanguageSection.jsx');
   const { props } = findElement(StudentPage(), child => child.props?.questions);

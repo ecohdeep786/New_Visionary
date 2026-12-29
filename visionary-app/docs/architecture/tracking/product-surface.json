@@ -111931,7 +111931,7 @@
         "onSelect"
       ],
       "disabled": null,
-      "declarationSha256": "c0780d28fef37ce5331f7f9ebbac5d098ccdf63048bfd88aa4253f69feb3550a",
+      "declarationSha256": "fbfcf08ede3155542f9199d73a0c91f76c773fa0ed9c1916a862acee39a902be",
       "routeIds": [
         "/student",
         "/teacher",
@@ -262902,7 +262902,7 @@
     },
     {
       "file": "frontend/src/components/landing/persona/premium/PremiumLanguageSection.jsx",
-      "sourceSha256": "4e2a425cfbccd28ed6e8f32b89838914e77a18dbeccab0180a1e4f49db47d281"
+      "sourceSha256": "22afa9db88fa2504d74d586084bf54eda2b494e4dee2ffb0f8faf684eee96ec7"
     },
     {
       "file": "frontend/src/components/landing/persona/premium/PremiumTrustSection.jsx",
