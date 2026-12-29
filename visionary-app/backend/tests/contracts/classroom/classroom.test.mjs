@@ -9,7 +9,6 @@ const { req, backend, stagingDatabase } = fixture;
 const { ConfigService } = req('@nestjs/config');
 const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { canonicalMigrations, splitSql } = req('./dist/src/data/migration-registry.js');
-const { WorkspaceRuntimeConnection } = req('./dist/src/overview/workspace-runtime-connection.js');
 const { ClassroomDatabase, verifyClassroomAccess } = req('./dist/src/classroom/classroom-database.js');
 const { ClassroomService } = req('./dist/src/classroom/classroom.service.js');
 const { ClassworkService } = req('./dist/src/classroom/classwork.service.js');
@@ -85,7 +84,7 @@ before(async () => {
     AUTH_PUBLIC_ORIGIN: origin, DATA_CLASSROOM_ENABLED: 'true', DATA_NOTIFICATIONS_ENABLED: 'true',
   });
   const config = new ConfigService();
-  connection = new WorkspaceRuntimeConnection(config);
+  connection = f.workspaceConnection(config);
   const db = new ClassroomDatabase(connection);
   await db.transaction(verifyClassroomAccess);
   await db.transaction(tx => verifyAccountUpdatesAccess(tx, 'notifications'));
@@ -101,7 +100,7 @@ before(async () => {
   secondInbox = client();
 });
 after(async () => {
-  await connection?.onModuleDestroy();
+  await connection?.onModuleDestroy?.();
   await f?.close();
 });
 

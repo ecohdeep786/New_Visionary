@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import fixture from '../data-02/postgres-fixture.cjs';
 
 const { stagingDatabase, req, backend } = fixture;
-let f, service, db, actor, recipient, storageRoot, folderId, fileId, withBatchLookup;
+let f, connection, service, db, actor, recipient, storageRoot, folderId, fileId, withBatchLookup;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const command = fields => ({ version: 1, commandId: randomUUID(), ...fields });
 
@@ -43,7 +43,6 @@ before(async () => {
   });
   const { ConfigService } = req('@nestjs/config');
   const config = new ConfigService();
-  const { WorkspaceRuntimeConnection } = req('./dist/src/overview/workspace-runtime-connection.js');
   const { WorkspaceFileStorage } = req('./dist/src/workspace-files/workspace-files.storage.js');
   const { WorkspaceFilesService } = req('./dist/src/workspace-files/workspace-files.service.js');
   const admin = { getAuth: () => ({
@@ -60,7 +59,7 @@ before(async () => {
       throw new Error('not found');
     },
   }) };
-  const connection = new WorkspaceRuntimeConnection(config);
+  connection = f.workspaceConnection(config);
   const storage = new WorkspaceFileStorage(config);
   service = new WorkspaceFilesService(connection, storage, admin, config);
   withBatchLookup = getUsers => new WorkspaceFilesService(connection, storage,
@@ -68,6 +67,7 @@ before(async () => {
 });
 
 after(async () => {
+  await connection?.onModuleDestroy?.();
   if (f) await f.close();
   if (storageRoot) await rm(storageRoot, { recursive: true, force: true }).catch(() => undefined);
 });

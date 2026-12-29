@@ -22,7 +22,18 @@ async function stagingDatabase(options={}){
     await admin.$executeRawUnsafe('GRANT USAGE ON SCHEMA "'+schema+'" TO "'+projectsRole+'"');
     projectsRuntime=client(url(projectsRole));
   }
-  return {admin,db,runtime,schema,migrationRole,runtimeRole,projectsRole,projectsRuntime,config,store,async grantRuntime(){
+  // Only the dedicated emulator database may use the product's emulator pool.
+  // CI uses the restricted runtime client already created in this disposable
+  // schema. Services still verify the actual role, schema and database in SQL.
+  function workspaceConnection(settings) {
+    if (base.pathname === '/visionary_data_test_kan42') {
+      const { WorkspaceRuntimeConnection } = req('./dist/src/overview/workspace-runtime-connection.js');
+      return new WorkspaceRuntimeConnection(settings);
+    }
+    const identity = { role: runtimeRole, schema, database: base.pathname.slice(1) };
+    return { connect: () => ({ client: runtime, identity }) };
+  }
+  return {admin,db,runtime,schema,migrationRole,runtimeRole,projectsRole,projectsRuntime,config,store,workspaceConnection,async grantRuntime(){
     await admin.$executeRawUnsafe('GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA "'+schema+'" TO "'+runtimeRole+'"');
     const [studies] = await admin.$queryRawUnsafe("SELECT to_regclass($1) IS NOT NULL AS present", schema + '.published_topic_studies');
     if (studies.present) {
