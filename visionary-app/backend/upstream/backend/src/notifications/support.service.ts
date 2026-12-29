@@ -131,10 +131,9 @@ export class SupportService {
 
   open(uid: string, input: ReturnType<typeof openCase>, requestId?: string) {
     const { workspaceId } = input;
-    if (!('expectedRevision' in input)) return this.store.command(uid, 'support_open', null, input, async tx => {
-      await requireWorkspace(tx, uid, workspaceId);
-      return { id: await this.recordCase(tx, uid, workspaceId, input, requestId) };
-    });
+    if (!('expectedRevision' in input)) return this.store.command(uid, 'support_open', null, input,
+      async tx => ({ id: await this.recordCase(tx, uid, workspaceId, input, requestId) }),
+      tx => requireWorkspace(tx, uid, workspaceId));
     return this.store.command(uid, 'support_open_intake', workspaceId, input, async tx => {
       const { revision, value } = await intakeRow(tx, uid, workspaceId);
       if (revision !== input.expectedRevision) throw updateChanged();
