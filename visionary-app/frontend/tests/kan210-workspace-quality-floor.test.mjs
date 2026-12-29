@@ -30,6 +30,21 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (p) => readFileSync(join(root, p), "utf8");
 
+test("KAN-210 Home reflows the header with text zoom and preserves the compact invite label", () => {
+  const nav = read("src/styles/workspace-navigation.css");
+  const home = read("src/components/dashboard/home-workspace.css");
+  // At 390px and double text size the label used to grow above the bar and into search.
+  assert.match(nav, /container: workspace-frame \/ inline-size;/);
+  const compact = nav.match(/@container workspace-frame \(max-width: 23rem\) \{[\s\S]*?\n\}/)?.[0];
+  assert.match(compact, /\.workspace-invite-trigger \{[\s\S]*width: 44px;/);
+  assert.match(compact, /& > span \{[\s\S]*clip-path: inset\(50%\)/);
+  const stacked = home.match(/@container workspace-frame \(max-width: 68rem\) \{[\s\S]*?\n\}/)?.[0];
+  assert.match(stacked, /height: auto !important/);
+  assert.match(stacked, /--home-search-row: max\(52px, calc\(1\.5rem \+ 10px\)\)/);
+  assert.match(stacked, /padding-block-end: var\(--home-search-row\)/);
+  assert.match(stacked, /#workspace-home-search \{ inset-block-end: 8px/);
+});
+
 test("KAN-210 notification filters keep readable text on the tinted track in both themes", () => {
   const css = read("src/styles/student-experience.css");
   const action = css.match(/\.v-view-switcher \.v-product-action \{([^}]+)\}/)?.[1];
