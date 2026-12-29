@@ -1,6 +1,6 @@
 // Serve the UI only. Both roles use the same private development revision.
 import { createServer, loadEnv } from 'vite';
-import { productPorts, stagingEnvironment, startRoleServers } from './worktree-rendering.mjs';
+import { productPorts, roleServerOptions, stagingEnvironment, startRoleServers } from './worktree-rendering.mjs';
 
 const servers = [];
 async function close() {
@@ -14,11 +14,7 @@ try {
   const environment = await stagingEnvironment(settings);
   const verified = performance.now();
   Object.assign(process.env, environment);
-  const pair = await startRoleServers(port => createServer({
-    define: { 'import.meta.env.VITE_HOSTED_WORKTREE': JSON.stringify('true') },
-    cacheDir: 'node_modules/.vite-' + port,
-    server: { host: '127.0.0.1', port, strictPort: true, open: false },
-  }));
+  const pair = await startRoleServers(port => createServer(roleServerOptions(port)));
   servers.push(...pair);
   console.log(`Development checks ${Math.round(verified - started)} ms, role servers ${Math.round(performance.now() - verified)} ms`);
   for (const host of productPorts.values()) console.log('http://' + host + '/dashboard/home');

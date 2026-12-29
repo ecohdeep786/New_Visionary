@@ -22,6 +22,26 @@ const revision = `https://${revisionTag}---visionary-staging-x37rmldtdq-el.a.run
 const publicOrigin = 'https://visionary-staging-911732943361.asia-south1.run.app';
 export const productPorts = new Map([[5197, 'student.localhost:5197'], [5198, 'teacher.localhost:5198']]);
 
+// Both roles run in the same process. Keep separate module graphs, but only
+// transform requested client modules. A single guest page or source probe
+// should not start two recursive walks of the application.
+export function roleServerOptions(port, root = process.cwd()) {
+  if (!productPorts.has(port)) throw Error('Use a paired development port.');
+  const ignored = ['artifacts', 'dist', 'build', 'tests'].map(name =>
+    resolve(root, name).replaceAll('\\', '/'));
+  return {
+    define: { 'import.meta.env.VITE_HOSTED_WORKTREE': JSON.stringify('true') },
+    cacheDir: 'node_modules/.vite-' + port,
+    server: {
+      host: '127.0.0.1', port, strictPort: true, open: false,
+      preTransformRequests: false,
+      // Keep polling for Windows rename-on-save. Only exclude root trees,
+      // never same-named application directories such as src/components/build.
+      watch: { usePolling: true, interval: 900, binaryInterval: 1500, ignored },
+    },
+  };
+}
+
 export async function startRoleServers(create) {
   const ports = [...productPorts.keys()];
   const servers = [];
