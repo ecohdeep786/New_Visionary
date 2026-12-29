@@ -224,7 +224,7 @@ test('Teacher Home drops private roster previews on lost access until a new rost
       }`,
     'components/dashboard/TeachingSubjects.jsx': 'export default () => null;',
     'components/dashboard/TeachingCalendar.jsx': 'export default () => null;',
-    'components/dashboard/ReadRecovery.jsx': 'export default () => null;',
+    'components/dashboard/ReadRecovery.jsx': 'export default ({ title }) => title;',
     'components/dashboard/HomeWorkspace.jsx': 'export const HomeUpdates = () => null;',
     'api/firebase/authAdapter.js': 'export const firebaseAuth = {};',
   });
@@ -260,6 +260,13 @@ test('Teacher Home drops private roster previews on lost access until a new rost
     };
     await read(roster, 503);
     assert.ok(draw().includes('Old Learner'), 'temporary outage alone preserves the prior confirmed preview');
+    if (key !== roster) {
+      await read(key, 503);
+      const partial = draw();
+      assert.match(partial, /Some class information may be out of date/);
+      assert.doesNotMatch(partial, /load your classes/);
+      assert.match(partial, /Reading/);
+    }
     const late = Promise.withResolvers();
     const pending = key === roster ? null : cache.fetchQuery({ queryKey: roster, queryFn: () => late.promise }).catch(() => null);
     await read(key, 403);

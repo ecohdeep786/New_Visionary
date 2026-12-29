@@ -525,8 +525,10 @@ function DueClasswork({ rows, more, scope, client, t, locale }) {
       .map(item => ({ ...item, classroom: rows[index] })));
   sortByDeadline(tasks);
   const notice = paused ? 'Reconnect to check classwork.' : failed ? "Classwork couldn't be checked. Open the class to try again."
-    : pending ? 'Checking classwork…' : partial ? 'Open each class to check for more work.' : null;
-  if (!tasks.length && !notice) return null;
+    : pending ? 'Checking classwork…' : partial ? 'Open each class to check for more work.'
+      : tasks.length ? null : 'No upcoming deadlines.';
+  // Keep the agenda column while settling, even when there are no deadlines.
+  // Removing it moves the class links while a learner is activating one.
   return <section className="v-class-agenda" aria-labelledby="v-deadline-title">
     <h2 id="v-deadline-title" data-type="section">{t('Due next')}</h2>
     {tasks.length > 0 && <ul className="v-class-tasks" id="v-deadline-list">

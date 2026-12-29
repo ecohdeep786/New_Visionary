@@ -208,7 +208,8 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
         </div>
         {!offline && readError && <HomeReadError
           message={denied(readError) ? t('This classroom is unavailable.') : readError === insights.error
-            ? t('Review counts could not be checked.') : t("We couldn't load your classes. Please try again.")}
+            ? t('Review counts could not be checked.') : rows.length
+              ? t('Some class information may be out of date.') : t("We couldn't load your classes. Please try again.")}
           error={readError} busy={home.refreshing} retry={home.refetch} locale={locale} t={t} />}
         {!offline && classes.isPending && <WorkspaceSkeleton label={t('Checking your classes…')} rows={2} />}
         {empty && <div className="v-home-first-class">

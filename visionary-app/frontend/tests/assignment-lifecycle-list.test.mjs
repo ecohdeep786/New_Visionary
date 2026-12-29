@@ -34,6 +34,16 @@ test('Due next orders timed work before the three-row cutoff and To do keeps und
   const agenda = render(h(DueClasswork, { ...props, rows: [classroom] }));
   assert.match(agenda, /Earliest.*Morning.*Afternoon/);
   assert.doesNotMatch(agenda, /Evening|All day|Undated|Submitted task/);
+  // The directory uses the agenda's presence to place the class links.
+  // A late empty response must not move a link out from under a pointer.
+  const emptyRoom = { ...classroom, classId: crypto.randomUUID() };
+  const emptyAgenda = more => render(h(DueClasswork, { ...props, rows: [emptyRoom], more }));
+  assert.match(emptyAgenda(false), /v-class-agenda.*Checking classwork/);
+  client.setQueryData(['account', scope.personId, 'class-deadlines', scope.workspaceId, scope.role, emptyRoom.classId],
+    { classroom: emptyRoom, assignments: [], nextAfter: null });
+  assert.match(emptyAgenda(false), /v-class-agenda.*No upcoming deadlines/);
+  assert.doesNotMatch(emptyAgenda(true), /No upcoming deadlines/);
+  assert.match(emptyAgenda(true), /Open each class to check for more work/);
   assert.match(render(h(AssignmentList, { ...props, student: true, detail })), /Earliest.*Morning.*Afternoon.*Evening.*All day.*Undated/);
   assert.match(render(h(ClassDeadlines, { ...props, room: classroom, detail })), /Earliest.*Morning.*Afternoon/);
 });
