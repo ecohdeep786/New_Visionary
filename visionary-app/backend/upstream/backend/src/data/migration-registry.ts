@@ -158,6 +158,7 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     { version: 107, name: 'assignment-lifecycle', directory: '20261227000107_assignment_lifecycle' },
     { version: 108, name: 'self-review-versions', directory: '20261227000108_self_review_versions' },
     { version: 109, name: 'project-guided-brief', directory: '20261229000109_project_guided_brief' },
+    { version: 110, name: 'ai-usage-accounting', directory: '20261229000110_ai_usage_accounting' },
   ].map(({ version, name, directory }) => {
     const statements = splitSql(readFileSync(resolve(backendRoot, 'prisma/migrations', directory, 'migration.sql'), 'utf8'));
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
