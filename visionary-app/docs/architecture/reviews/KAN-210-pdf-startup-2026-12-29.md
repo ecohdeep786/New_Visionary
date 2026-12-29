@@ -23,3 +23,9 @@ Independent review of ef108c856 found that a global CommonJS icon alias failed d
 ## Review and integration
 
 The containing commit is the candidate. Record the exact SHA, independent reviewer decision, integrated checks on both ports and remaining device review in Jira. Keep the branch while KAN-210 is still open. Revert this correction on dev if an import, worker or scheduling regression appears. Do not restore an older worktree.
+
+## Follow-up for the first visit after idle
+
+The approved correction fc2a86f234ad449d5934312720e8a75472a5d6c2 reached both ports from npm in 20.48 seconds. Both optimizer caches rebuilt. The two module probes took 889 and 837 ms, and all 154 checks matched. A fresh Edge profile opening a synthetic PDF after the 30-second interval took 18.07 and 19.95 seconds. Later requests for ordinary CSS also stalled. An isolated diagnostic temporarily adjusted only the role server scheduling class and observed first pages in 1.96 and 1.86 seconds.
+
+The next candidate on the same task uses one ten-second window shared by both roles for the first qualifying GET after 15 seconds of inactivity. It never renews an active window and leaves the compiler at its ordinary runtime priority. It checks the role host, fetch site and path or HTML accept header. It retains no URL, identity or cookie. The operating system, available parallelism and explicit-priority exclusions are the same as at startup. Shutdown removes listeners and releases active scheduling changes. A Windows process probe observed Normal, AboveNormal and Normal again at 10.27 seconds. Focused tests passed 100 of 100 and changed-file lint passed. Recheck actual first-page times on integrated dev. Variability from competing processes remains possible. The exact reviewed revision and results belong in Jira.
