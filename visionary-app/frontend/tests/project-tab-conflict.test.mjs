@@ -98,6 +98,61 @@ function unloadBlocked() {
   return !window.dispatchEvent(event);
 }
 
+test('KAN-73 a saved working copy does not confirm a failed revision and retry keeps its text', async t => {
+  const writes = [];
+  const client = {
+    draftOnly: true, revisionFilesEnabled: true,
+    position: {
+      async read() { return place; },
+      async save(_, base, { content }) { return { ...base, revision: base.revision + 1, draft: content }; },
+    },
+    async save(_, command) {
+      writes.push(command);
+      throw Object.assign(Error('Invalid project command.'), { status: 400 });
+    },
+  };
+  const tab = await mountEditor(t, client, { record: original, position: place });
+  await act(async () => { tab.input().onChange({ target: { value: edits } }); });
+  await tab.flush();
+  await tab.click('Save');
+  assert.equal(writes.length, 1);
+  assert.equal(tab.input().value, edits);
+  assert.equal(tab.label('Saved to your account'), undefined);
+  assert.equal(tab.label('Project saved.'), undefined);
+  assert.ok(tab.label('Working draft saved. The project version is unchanged.'));
+  assert.equal(writes[0].baseRevision, 1);
+  assert.deepEqual(writes[0].fileIds, ['a', 'b']);
+  assert.deepEqual(writes[0].draft, payload(edits));
+  await tab.click('Save');
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes[1].draft, payload(edits));
+});
+
+test('KAN-73 capable workspaces always pin self-review and never retry with fewer fields on an error', async t => {
+  const writes = [];
+  const client = { draftOnly: false, async save(_, command) {
+    writes.push(command);
+    throw Object.assign(Error('Invalid project command.'), { status: 400 });
+  } };
+  const tab = await mountEditor(t, client, { record: original });
+  await act(async () => { tab.input().onChange({ target: { value: edits } }); });
+  await tab.click('Save');
+  assert.equal(writes.length, 1);
+  assert.deepEqual(writes[0].draft, { ...payload(edits), reviewVersion: 1 });
+  assert.equal(tab.input().value, edits);
+});
+
+test('KAN-73 a reviewed head cannot be saved as a plain draft on an older connection', async t => {
+  const reviewed = { ...original, head: { ...original.head, payload: {
+    ...original.head.payload, review: { kind: 'self-review', version: 1 },
+  } } };
+  const tab = await mountEditor(t, { draftOnly: true }, { record: reviewed });
+  await act(async () => { tab.input().onChange({ target: { value: edits } }); });
+  assert.ok(tab.label('Save').disabled);
+  assert.ok(tab.label('Saving this review requires an updated project service. Keep your edits here.'));
+  assert.equal(tab.input().value, edits);
+});
+
 test('a tab whose original base moved must compare before any autosave or manual save', async t => {
   const tab = await conflict(t);
   await tab.click('Keep my edits');

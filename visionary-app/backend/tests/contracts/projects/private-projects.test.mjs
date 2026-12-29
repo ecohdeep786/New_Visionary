@@ -556,6 +556,29 @@ test('v18 preserves populated v17 data and refuses broad default project access'
   assert.ok(await env.db.person.findUnique({ where: { uid: 'already-present' } }));
 });
 
+test('KAN-73 the project capability read advertises supported criteria only to eligible accounts', async () => {
+  const { FirebaseProductController } = fixture.req('./dist/src/auth/firebase-product/firebase-product.controller.js');
+  let adult = true, enabled = true;
+  const accounts = {
+    authenticate: async () => ({ uid: OWNER.uid }),
+    me: async () => ({ id: OWNER.uid, onboarding_complete: true, age_band: adult ? 'adult' : 'minor' }),
+  };
+  const config = { get: name => ({ AUTH_PUBLIC_ORIGIN: 'https://fixture.visionary.example',
+    DATA_BUILD_PROJECTS_ENABLED: String(enabled) })[name] };
+  const auth = new FirebaseProductController(accounts, config);
+  const read = (uid = OWNER.uid) => auth.me({
+    get: name => name === 'X-Visionary-Account' ? uid : undefined,
+    cookies: { '__Host-visionary-session': 'session', '__Host-visionary-device': 'device' },
+  }, '1', undefined, '1');
+  assert.equal((await read()).workspace_features.private_project_review_version, 1);
+  await assert.rejects(read(OTHER.uid), error => error.status === 409);
+  adult = false;
+  assert.equal((await read()).workspace_features.private_project_review_version, undefined);
+  adult = true;
+  enabled = false;
+  assert.equal((await read()).workspace_features.private_project_review_version, undefined);
+});
+
 test('the registered controller derives ownership from the session and fences conflicting editor saves', async (t) => {
   const { svc } = await makeService(t);
   const { ProjectsController } = fixture.req('./dist/src/projects/projects.controller.js');

@@ -50,6 +50,7 @@ export class FirebaseProductController extends ProductRequestAuthority {
         isConsentVersion(policy);
       return { ...profile, workspace_features: {
         private_projects: privateProjects,
+        ...(privateProjects && { private_project_review_version: 1 }),
         private_project_continuity: privateProjects && this.config.get('DATA_CONTINUITY_ENABLED') === 'true',
         private_project_source_editor: sources,
         private_project_copilot: sources && this.config.get('DATA_BUILD_COPILOT_ENABLED') === 'true',

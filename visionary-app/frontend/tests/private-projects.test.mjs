@@ -5,6 +5,23 @@ import { privateProjects } from '../src/services/privateProjects.js';
 
 const scope = { personId: 'owner', workspaceId: 'work' },
   id = 'prj_01234567-0123-4567-89ab-0123456789ab';
+test('KAN-73 an authenticated project profile negotiates draft saves without weakening reviewed revisions', async () => {
+  const features = { private_projects: true };
+  const client = privateProjects(scope, () => scope.personId, () => true,
+    async () => ({ id: scope.personId, workspace_features: features }));
+  assert.equal(client.draftOnly, false);
+  assert.equal(await client.available(), true);
+  assert.equal(client.draftOnly, true);
+  features.private_project_review_version = 1;
+  await client.available();
+  assert.equal(client.draftOnly, false);
+  features.private_project_review_version = 2;
+  await assert.rejects(client.available(), /review version/);
+  features.private_projects = false;
+  assert.equal(await client.available(), false);
+  assert.equal(client.draftOnly, false);
+});
+
 test('guided project reopens a server-pinned brief and refuses tampered criteria or private answer content', async () => {
   const origin = { sessionId: crypto.randomUUID(), sourceRevision: 'b'.repeat(64), title: 'Equal groups' };
   const brief = { objective: origin.title, rubric: 'apply-review-v1', criteriaVersion: 'published-study-v1',

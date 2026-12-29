@@ -442,6 +442,13 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
   const allBuildTools = Boolean(client.sources && client.runs && client.deployments && client.copilot);
   const completed = draft?.milestones.filter(Boolean).length ?? 0;
   const incompleteReview = draft?.status === 'completed' && completed !== milestones.length;
+  const draftOnly = client.draftOnly === true;
+  // A server without versioned criteria may save a plain draft only. A
+  // reviewed head, imported milestone progress or a guided brief must never
+  // lose its version binding, even after editing the document in another tab.
+  const needsReview = draftOnly && Boolean(guided || record?.head?.payload.review ||
+    record?.head?.payload.milestones.some(Boolean) || record?.project.status === 'completed' ||
+    completed || draft?.status !== 'draft');
   const stageLinks = record ? [
     { id: 'project-stage-canvas', label: t('Document'), Icon: FileText },
     ...(client.sources ? [{ id: 'project-stage-sources', label: t('Sources'), Icon: FileCode }] : []),
@@ -520,7 +527,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
           </ProductAction>
           {record && (
             <ProductAction variant="primary" className="v-project-save" busy={busy && Boolean(pending)}
-              disabled={!online || ((saveBlocked || incompleteReview) && !pending) || busy || (!dirty && !pending) || !draft?.title.trim()}
+              disabled={!online || ((saveBlocked || incompleteReview || needsReview) && !pending) || busy || (!dirty && !pending) || !draft?.title.trim()}
               onClick={() =>
                 commit(
                   pending ?? {
@@ -528,7 +535,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                     command: {
                       commandId: crypto.randomUUID(),
                       baseRevision: record.project.currentRevision,
-                      draft: { ...draft, reviewVersion: 1 },
+                      draft: draftOnly ? { ...draft } : { ...draft, reviewVersion: 1 },
                       ...(client.revisionFilesEnabled && { fileIds }),
                       ...(sourceState?.pin && { sourceDraft: sourceState.pin }),
                     },
@@ -584,7 +591,8 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                 </ProductAction>
                 {!newer && (!versionSaved || positionState === 'retry') && (draftNeedsSave || viewNeedsSave || ['saving', 'saved', 'retry'].includes(positionState)) && <p className="v-muted text-sm" role="status">
                   {positionState === 'retry' ? copy('Your project position could not be checked.')
-                    : draftNeedsSave || viewNeedsSave || positionState === 'saving' ? t('Saving your draft…') : copy('Saved to your account')}
+                    : draftNeedsSave || viewNeedsSave || positionState === 'saving' ? t('Saving your draft…')
+                      : documentDirty ? t('Working draft saved. The project version is unchanged.') : t('Reading position saved.')}
                 </p>}
               </>}
             </>
@@ -774,13 +782,16 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                   {completed}/{milestones.length}
                 </span>
               </div>
-              <p className="v-muted">{t('These steps are for your own review. Completion isn’t verified.')}</p>
+              <p className="v-muted" role={needsReview ? 'alert' : undefined}>{draftOnly
+                ? t(needsReview ? 'Saving this review requires an updated project service. Keep your edits here.'
+                  : 'You can save a draft here. Milestone reviews require an updated project service.')
+                : t('These steps are for your own review. Completion isn’t verified.')}</p>
               {milestones.map((label, i) => (
                 <label key={label} className="v-project-check">
                   <input
                     type="checkbox"
                     checked={draft.milestones[i]}
-                    disabled={blocked}
+                    disabled={blocked || draftOnly}
                     onChange={(e) =>
                       setDraft({
                         ...draft,
@@ -796,7 +807,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                 <select
                   className="v-field mt-2"
                   value={draft.status}
-                  disabled={blocked}
+                  disabled={blocked || draftOnly}
                   onChange={(e) => setDraft({ ...draft, status: e.target.value })}
                 >
                   {['draft', 'in-progress', 'completed'].map((s) => (
@@ -806,7 +817,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                   ))}
                 </select>
               </label>
-              {completed !== milestones.length && <p className="v-muted" role={incompleteReview ? 'alert' : undefined}>
+              {!draftOnly && completed !== milestones.length && <p className="v-muted" role={incompleteReview ? 'alert' : undefined}>
                 {t('Finish all three steps to mark this project complete. You can still save a draft.')}
               </p>}
             </section>

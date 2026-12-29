@@ -41,11 +41,15 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   let revisionFilesEnabled = false;
   let downloadPolicy = null;
   let continuityEnabled = false;
+  let draftOnly = false;
   let sourceEditorEnabled = false;
   let runsEnabled = false;
   let deploymentsEnabled = false;
   let copilotEnabled = false;
   function applyFeatures(features) {
+    // Choose the command shape from the signed-in account's capabilities,
+    // never by retrying a rejected write with fewer fields.
+    draftOnly = features?.private_projects === true && !Object.hasOwn(features, 'private_project_review_version');
     uploadsEnabled = features?.private_project_uploads === true;
     const policy = features?.private_project_download_policy;
     downloadPolicy = uploadsEnabled && features.private_projects === true && features.private_project_downloads === true &&
@@ -183,10 +187,14 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       });
     },
     get revisionFilesEnabled() { return revisionFilesEnabled; },
+    get draftOnly() { return draftOnly; },
     get filesEnabled() { return uploadsEnabled; },
     async available() {
       const profile = await send('/auth/me?passive=1&projectFeatures=1');
       if (profile?.id !== personId) throw Error('Unverified account.');
+      const features = profile.workspace_features;
+      if (features?.private_projects === true && Object.hasOwn(features, 'private_project_review_version')
+          && features.private_project_review_version !== 1) throw Error('Unsupported project review version.');
       return applyFeatures(profile.workspace_features);
     },
     async list({ search = '', status = 'all', after = null } = {}) {

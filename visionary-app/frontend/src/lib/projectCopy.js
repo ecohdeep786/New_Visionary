@@ -1,5 +1,9 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ['Working draft saved. The project version is unchanged.', 'काम का मसौदा सहेजा गया। प्रोजेक्ट का संस्करण नहीं बदला है।', 'খসড়া সংরক্ষিত হয়েছে। প্রজেক্টের সংস্করণ অপরিবর্তিত আছে।'],
+ ['Reading position saved.', 'पढ़ने की जगह सहेजी गई।', 'পড়ার অবস্থান সংরক্ষিত হয়েছে।'],
+ ['Saving this review requires an updated project service. Keep your edits here.', 'इस समीक्षा को सहेजने के लिए प्रोजेक्ट सेवा का अपडेट ज़रूरी है। अपने बदलाव यहाँ रखें।', 'এই পর্যালোচনা সংরক্ষণ করতে প্রজেক্ট পরিষেবা আপডেট করতে হবে। আপনার পরিবর্তনগুলো এখানে রাখুন।'],
+ ['You can save a draft here. Milestone reviews require an updated project service.', 'आप यहाँ मसौदा सहेज सकते हैं। चरणों की समीक्षा के लिए प्रोजेक्ट सेवा का अपडेट ज़रूरी है।', 'এখানে খসড়া সংরক্ষণ করতে পারেন। ধাপের পর্যালোচনার জন্য প্রজেক্ট পরিষেবা আপডেট করতে হবে।'],
  ['Self-review v1 · Unassessed', 'स्व-समीक्षा संस्करण 1 · मूल्यांकन बाकी', 'স্ব-পর্যালোচনা সংস্করণ ১ · মূল্যায়ন বাকি'],
  ['Finish all three steps to mark this project complete. You can still save a draft.', 'प्रोजेक्ट पूरा चिह्नित करने के लिए तीनों चरण पूरे करें। आप अभी भी मसौदा सहेज सकते हैं।', 'প্রকল্পটি সম্পূর্ণ দেখাতে তিনটি ধাপ শেষ করুন। আপনি এখনও খসড়া সংরক্ষণ করতে পারেন।'],
  ['Lesson brief', 'पाठ पर आधारित प्रोजेक्ट', 'পাঠভিত্তিক প্রকল্প'],
