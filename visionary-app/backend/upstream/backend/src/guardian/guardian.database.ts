@@ -63,7 +63,7 @@ export class GuardianDatabase {
         await assertWorkspaceRuntimeIdentity(tx, identity);
         if (write && !await lockWorkspaceWriteScope(tx, actor.uid, actor.workspaceId)) throw guardianDenied();
         const [scope] = await tx.$queryRaw<{ personal: boolean }[]>`
-          SELECT (${guardianPersonalScope(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}`)}) AS personal`;
+          SELECT (${guardianPersonalScope(Prisma.sql`${actor.uid}`, Prisma.sql`${actor.workspaceId}::text`)}) AS personal`;
         if (!scope?.personal) throw guardianDenied();
         return read(tx);
       }, { maxWait: 3000, timeout: 8000 });
@@ -78,7 +78,8 @@ export class GuardianDatabase {
     return this.scoped(actor, run, false);
   }
 
-  command<Input extends Command>(actor: GuardianActor, action: string, input: Input, apply: (tx: GuardianTx) => Promise<Receipt>) {
+  command<Input extends Command>(actor: GuardianActor, action: string, input: Input, apply: (tx: GuardianTx) => Promise<Receipt>,
+    authorizeReceipt?: (tx: GuardianTx) => Promise<void>) {
     const kind = 'guardian.' + action;
     const digest = createHash('sha256').update(JSON.stringify([kind,input])).digest('hex');
     return this.scoped(actor, async tx => {
@@ -87,9 +88,11 @@ export class GuardianDatabase {
         WHERE uid=${actor.uid} AND "workspaceId"=${actor.workspaceId} AND "commandId"=${input.commandId} AND status='COMMITTED'`;
       if (prior) {
         if (prior.digest !== digest || prior.kind !== kind) throw new ConflictException({ code: 'guardian_command_conflict', message: 'This request was already used.' });
+        await authorizeReceipt?.(tx);
         return { ...guardianEnvelope(actor), ...prior.receipt, commandId: input.commandId };
       }
       const receipt = await apply(tx);
+      await authorizeReceipt?.(tx);
       await tx.$executeRaw`INSERT INTO command_results
         (id,uid,"workspaceId","commandId",kind,status,"payloadDigest","resultJson","attemptedAt","committedAt",revision)
         VALUES (${randomUUID()},${actor.uid},${actor.workspaceId},${input.commandId},${kind},'COMMITTED',

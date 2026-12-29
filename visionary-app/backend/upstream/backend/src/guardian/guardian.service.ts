@@ -80,10 +80,20 @@ export class GuardianService {
     return link;
   }
 
-  private async position(tx: GuardianTx, actor: GuardianActor) {
-    const [value] = await tx.$queryRaw<Position[]>`SELECT ${viewFields},revision FROM guardian_report_positions
-      WHERE uid=${actor.uid} AND workspace_id=${actor.workspaceId}`;
+  private async position(tx: GuardianTx, actor: GuardianActor, visibleOnly = false) {
+    // A closed link still occupies the account's revision counter. Never send
+    // its report or thread coordinates to the children page.
+    const visible = visibleOnly ? Prisma.sql`AND EXISTS (
+      SELECT 1 FROM guardian_links l WHERE l.id=p.link_id AND (${this.side(actor)})
+        AND l.consented_at IS NOT NULL AND (${this.current()}))` : Prisma.empty;
+    const [value] = await tx.$queryRaw<Position[]>`SELECT ${viewFields},revision FROM guardian_report_positions p
+      WHERE p.uid=${actor.uid} AND p.workspace_id=${actor.workspaceId} ${visible}`;
     return value ?? null;
+  }
+
+  private async requireActive(tx: GuardianTx, actor: GuardianActor, id: string) {
+    const link = await this.link(tx, id, this.side(actor));
+    if (status(link) !== 'active') throw guardianDenied();
   }
 
   links(actor: GuardianActor, after: string | null, children = false) {
@@ -98,7 +108,7 @@ export class GuardianService {
                 ELSE a.guardian_uid=${actor.uid} AND a.guardian_workspace=${actor.workspaceId} END)))
         ORDER BY l.created_at DESC,l.id DESC LIMIT ${pageSize + 1}`;
       return { ...guardianEnvelope(actor), items: rows.slice(0,pageSize).map(link => linkView(link, actor.role === 'learner')),
-        next: rows.length > pageSize ? rows[pageSize-1].id : null, position: children ? await this.position(tx, actor) : null };
+        next: rows.length > pageSize ? rows[pageSize-1].id : null, position: children ? await this.position(tx, actor, true) : null };
     });
   }
 
@@ -281,6 +291,7 @@ export class GuardianService {
       if (!report) return { ...base, periods, report: null, ...noQuestions, position: null, currentView: false };
       const history = await this.questionPage(tx, id, report, questionAfter);
       const position = await this.snapshotViewPosition(tx, id, report.id, active);
+      await this.requireActive(tx, actor, id);
       return { ...base, periods, report: snapshotView(report), ...history, position,
         currentView: active?.linkId === id && active.snapshotId === report.id };
     });
@@ -301,7 +312,7 @@ export class GuardianService {
       const next = current ? current.revision + 1 : 1;
       await this.saveView(tx, actor, input, next);
       return { id: input.snapshotId, revision: next };
-    });
+    }, tx => this.requireActive(tx, actor, input.linkId));
   }
 
   ask(actor: GuardianActor, id: string, input: ReturnType<typeof guardianAskCommand>) {
@@ -321,7 +332,7 @@ export class GuardianService {
       await this.saveView(tx, actor, { linkId: id, snapshotId: report.id, section: saved?.section ?? input.prompt,
         scrollTop: saved?.scrollTop ?? 0, prompt: null, questionId }, revision);
       return { id: questionId, ...(checked && { revision }) };
-    });
+    }, tx => this.requireActive(tx, actor, id));
   }
 
   question(actor: GuardianActor, id: string) {
@@ -334,6 +345,7 @@ export class GuardianService {
       const report = await this.snapshot(tx, link, record.snapshotId);
       const [thread] = await tx.$queryRaw<Question[]>`SELECT ${questionFields} FROM guardian_questions WHERE id=${id}::uuid AND link_id=${link.id}::uuid`;
       if (!thread) throw guardianDenied();
+      await this.requireActive(tx, actor, record.linkId);
       return { ...guardianEnvelope(actor), ...record, ...questionView(thread, report), from: report.from, to: report.to,
         capturedAt: report.capturedAt.toISOString() };
     });
