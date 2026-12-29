@@ -50,6 +50,7 @@ export function createAuthTransport({ fetchImpl = (...args) => fetch(...args), t
       if (!options.method || options.method === 'GET') {
         try { return await http(path, options, null, signal); }
         catch (error) {
+          if (error.status === 503 && error.code === 'development_sign_in_required') throw error;
           if (error.status === 503 && error.code === 'curriculum_place_unconfirmed' &&
               path.split('?')[0] === '/account/learning/curriculum/progress') throw error;
           if (signal.aborted || !(error instanceof TypeError || [502, 503, 504].includes(error.status))) throw error;

@@ -16,7 +16,8 @@ export function readFailure(error) {
   const status = Number.isInteger(error?.status) ? error.status : 0;
   const requestId = requestReference(error?.requestId);
   const retryAt = status === 429 && Number.isSafeInteger(error?.retryAt) ? error.retryAt : undefined;
-  return { status, ...(requestId && { requestId }), ...(retryAt && { retryAt }) };
+  const developmentSignIn = status === 503 && error?.code === 'development_sign_in_required';
+  return { status, ...(requestId && { requestId }), ...(retryAt && { retryAt }), ...(developmentSignIn && { developmentSignIn }) };
 }
 
 export function readState(error, { offline, blocked, workspaceSetup } = {}) {

@@ -261975,7 +261975,7 @@
     },
     {
       "file": "frontend/src/api/firebase/authTransport.js",
-      "sourceSha256": "4325fd7889e525dea97316a2c24f488391e72b9f29f3bea69593c8dd760e41f5"
+      "sourceSha256": "4f597da3bf2e781ca84b31f2993df04a2c87e396a77358c11b702f48e7f21eb4"
     },
     {
       "file": "frontend/src/api/firebase/client.js",
@@ -264015,7 +264015,7 @@
     },
     {
       "file": "frontend/src/lib/readRecovery.js",
-      "sourceSha256": "81323a979675c44e3b2cdd3940a1ba62d82103c071d8e2487eaa15444b3f4453"
+      "sourceSha256": "f379e2b863190249859d7f1a7ed811d77d7445099ffce00a070e68bc933988a0"
     },
     {
       "file": "frontend/src/lib/recentAppWork.js",
@@ -264063,7 +264063,7 @@
     },
     {
       "file": "frontend/src/lib/sessionRecovery.js",
-      "sourceSha256": "1a5b26fa762e9d6c3fd347245b76830ee86ed5679c0020a9237ca080938f97d3"
+      "sourceSha256": "aa602fb6d41ff7b5ad5773b7c3a4c4e6008b63155f176ae347432566260d35e8"
     },
     {
       "file": "frontend/src/lib/settingsCopy.js",

@@ -109,13 +109,18 @@ export async function startRoleServers(create) {
 
 // Cloud CLI failures can include command output, identities and credential
 // material. Classify locally without forwarding any of that text to the UI.
+const loginRequired = 'development_sign_in_required';
+function needsCloudLogin(error) {
+  return error?.code === loginRequired || /reauth|invalid_rapt|gcloud auth login/i.test(error?.stderr || '') ||
+    ['Cloud login required', 'Cloud login expired'].includes(error?.message);
+}
+
 export function startupFailure(error) {
   if (error?.name === 'WorktreeConfigError') return error.message;
   if (error?.killed || error?.code === 'ETIMEDOUT' || error?.name === 'TimeoutError') {
     return 'The development service check timed out. Check the network and retry npm run dev.';
   }
-  if (/reauth|invalid_rapt|gcloud auth login/i.test(error?.stderr || '') ||
-      ['Cloud login required', 'Cloud login expired'].includes(error?.message)) {
+  if (needsCloudLogin(error)) {
     return 'Google Cloud sign-in is required. Run gcloud auth login with the development account, then retry npm run dev.';
   }
   return 'Cannot reach Visionary development. Check network access and development service availability.';
@@ -230,9 +235,17 @@ async function invoker() {
       if (!Number.isFinite(exp) || exp * 1000 <= Date.now()) throw Error('Cloud login expired');
       if (invocation?.token === token) invocation.until = Math.min(Date.now() + 300000, exp * 1000 - 30000);
       return 'Bearer ' + jwt;
+    }).catch(error => {
+      if (needsCloudLogin(error)) {
+        // Several account reads can arrive while the developer is signing in.
+        // Briefly share only the sanitized failure, never the CLI response.
+        if (invocation?.token === token) invocation.until = Date.now() + 5000;
+        throw Object.assign(Error('Development service sign-in required.'), { status: 503, code: loginRequired });
+      }
+      if (invocation?.token === token) invocation = undefined;
+      throw error;
     });
     invocation = { token, until: Date.now() + cloudCliOptions.timeout + 5000 };
-    token.catch(() => { if (invocation?.token === token) invocation = undefined; });
   }
   return invocation.token;
 }
@@ -257,10 +270,15 @@ export function productHeaders(req, host) {
   return result;
 }
 
-function unreachable(res) {
+const privateHeaders = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
+const privateJson = { ...privateHeaders, 'content-type': 'application/json' };
+
+function unreachable(res, error) {
   if (res.headersSent) return res.destroy();
-  res.writeHead(503, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-  res.end(JSON.stringify({ message: 'The development cloud service is unavailable. Try again.' }));
+  res.writeHead(503, privateJson);
+  res.end(JSON.stringify(error?.code === loginRequired
+    ? { code: loginRequired, message: 'Development service sign-in required.' }
+    : { message: 'The development cloud service is unavailable. Try again.' }));
 }
 
 // Reuse the normal classroom detail authority on the private development
@@ -291,28 +309,33 @@ export function hostedRequestAllowed(req, pathname) {
 function productCloud(host) {
   return async (req, res, next) => {
     const headers = productHeaders(req, host);
-    if (!headers) { res.writeHead(403); return res.end(); }
+    if (!headers) { res.writeHead(403, privateHeaders); return res.end(); }
     if (!/^\/api(?:\/|\?|$)/.test(req.url)) return next();
     try {
       const target = new URL(req.url, revision);
       if (target.origin !== revision || !target.pathname.startsWith('/api/') || !['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-        res.writeHead(400); return res.end();
+        res.writeHead(400, privateHeaders); return res.end();
       }
       if (!hostedRequestAllowed(req, target.pathname)) {
-        res.writeHead(409, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.writeHead(409, privateJson);
         return res.end(JSON.stringify({ code: 'workspace_changed', message: 'Keep a copy of your changes before reopening this workspace.' }));
       }
       headers['x-serverless-authorization'] = await invoker();
       if (res.destroyed) return;
       const upstream = request(target, { method: req.method, headers, timeout: 30000 }, response => {
         // No redirects, forwarding headers or invocation credentials leave the bridge.
-        const output = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
+        const mediaType = response.headers['content-type']?.split(';', 1)[0].trim().toLowerCase();
+        if ((response.statusCode >= 300 && response.statusCode < 400) ||
+            mediaType === 'text/html' || mediaType === 'application/xhtml+xml') {
+          response.resume();
+          return unreachable(res);
+        }
+        const output = { ...privateHeaders };
         for (const name of ['content-type', 'content-disposition', 'content-length', 'content-range', 'accept-ranges', 'retry-after', 'x-request-id']) {
           if (response.headers[name]) output[name] = response.headers[name];
         }
         if (response.headers['set-cookie']) output['set-cookie'] = response.headers['set-cookie'].filter(value =>
           /^__Host-visionary-(?:csrf|session|device)=/.test(value) && /;\s*Secure(?:;|$)/i.test(value));
-        if (response.statusCode >= 300 && response.statusCode < 400) { response.resume(); return unreachable(res); }
         res.writeHead(response.statusCode, output);
         response.on('error', () => res.destroy());
         response.pipe(res);
@@ -321,7 +344,7 @@ function productCloud(host) {
       upstream.on('error', () => unreachable(res));
       res.on('close', () => upstream.destroy());
       req.pipe(upstream);
-    } catch { unreachable(res); }
+    } catch (error) { unreachable(res, error); }
   };
 }
 
