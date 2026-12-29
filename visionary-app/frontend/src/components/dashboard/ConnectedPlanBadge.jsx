@@ -21,7 +21,9 @@ export default function ConnectedPlanBadge({ locale = 'en' }) {
     let current = true;
     setLabel(checking);
     if (account?.id) client.account().then(value => {
-      if (current && value.uid === account.id && names[value.plan]) setLabel(value.plan === 'start' ? free : `${names[value.plan]} · ${test}`);
+      if (!current) return;
+      if (value.uid !== account.id || !Object.hasOwn(names, value.plan) || !['test', 'live'].includes(value.mode)) return setLabel(unavailable);
+      setLabel(value.plan === 'start' ? free : value.mode === 'live' ? names[value.plan] : `${names[value.plan]} · ${test}`);
     }).catch(() => { if (current) setLabel(unavailable); });
     return () => { current = false; };
   }, [account?.id, checking, client, free, test, unavailable]);

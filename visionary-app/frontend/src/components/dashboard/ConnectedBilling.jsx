@@ -22,6 +22,9 @@ import '@/styles/billing.css';
 
 const money = amount => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount / 100);
 const names = { start: 'Start (Free)', personal: 'Personal', family: 'Family' };
+const invalidAccount = error => [401, 403, 404, 409, 410].includes(error.status);
+const disabledMode = error => error?.status === 503 &&
+  /^(Test|Live) billing is not configured\. Please retry later\.$/.exec(error.message)?.[1].toLowerCase();
 const features = { start: ['Learning & saved activities', 'Your own learning space'], personal: ['Personal learning & projects', 'Higher guided access · fair use applies'], family: ['Personal benefits for six accounts', 'Private learning for every member'] };
 
 export default function ConnectedBilling({ profile }) {
@@ -40,6 +43,7 @@ export default function ConnectedBilling({ profile }) {
   const [email, setEmail] = useState(''), [inviteLink, setInviteLink] = useState(''), [invitation, setInvitation] = useState(null);
   const mounted = useRef(true), active = useRef(false), popup = useRef(null), sequence = useRef(0), command = useRef(null);
   const invoiceTrigger = useRef(null);
+  const mode = useRef(null);
   const uid = profile?.id;
   const client = useMemo(() => createBillingClient({ getAccountId: () => firebaseAuth.currentProfile?.()?.id }), []);
   const check = useCallback(() => { if (!mounted.current || firebaseAuth.currentProfile?.()?.id !== uid) throw new Error(t('Your account changed. Return to Plans before continuing.')); }, [uid, t]);
@@ -47,12 +51,19 @@ export default function ConnectedBilling({ profile }) {
     if (!mounted.current || firebaseAuth.currentProfile?.()?.id !== uid) return;
     // These are the two provider configuration errors, distinct from an
     // interrupted account read. Never present a provider response verbatim.
-    const disabled = failure.status === 503 && /^(?:Test|Live) billing is not configured\. Please retry later\.$/.test(failure.message);
-    setFailure({ ...readFailure(failure), disabled });
+    if (invalidAccount(failure)) {
+      ++sequence.current;
+      setData(null); setCatalog(null); setReceipt(null); setInvitation(null); setAgreed(false); setCancel(false);
+    }
+    setFailure({ ...readFailure(failure), disabled: Boolean(disabledMode(failure)) });
     if (failure.status === 401) void checkUserAuth({ quiet: true });
   }, [uid, checkUserAuth]);
   const apply = useCallback(value => {
-    check(); if (value?.uid !== uid || !Array.isArray(value.invoices) || !names[value.plan]) throw new Error(t('Billing could not be read safely. Please reload.'));
+    check();
+    if (value?.uid !== uid || !Array.isArray(value.invoices) || !Object.hasOwn(names, value.plan)
+        || !['test', 'live'].includes(value.mode) || value.mode !== mode.current) {
+      throw Object.assign(new Error(t('Billing could not be read safely. Please reload.')), { status: 409 });
+    }
     setData(previous => previous && previous.revision > value.revision ? previous : value);
   }, [check, uid, t]);
   const refresh = useCallback(async (sync = false) => {
@@ -61,25 +72,42 @@ export default function ConnectedBilling({ profile }) {
     if (request === sequence.current) apply(value);
     return value;
   }, [client, apply]);
+  const readPlans = useCallback(async () => {
+    // A disabled merchant must not hide a confirmed account or enable checkout.
+    let disabled;
+    const [offers, account] = await Promise.all([client.catalog().catch(error => {
+      if (!disabledMode(error)) throw error;
+      disabled = error;
+      return null;
+    }), client.account()]);
+    check();
+    mode.current = disabled ? disabledMode(disabled) : offers?.mode;
+    apply(account);
+    setCatalog(offers);
+    if (disabled) reportFailure(disabled);
+  }, [client, check, apply, reportFailure]);
   useEffect(() => {
     mounted.current = true;
     if (!uid) return;
-    Promise.all([client.catalog(), client.account()]).then(([offers, account]) => { check(); setCatalog(offers); apply(account); }).catch(reportFailure);
+    readPlans().catch(reportFailure);
     return () => { mounted.current = false; ++sequence.current; popup.current?.close(); };
-  }, [uid, client, check, apply, reportFailure]);
+  }, [uid, readPlans, reportFailure]);
   useEffect(() => {
-    if (!data || active.current) return;
+    if (!data) return;
     let cancelled = false, timer;
-    const tick = async () => {
-      if (!cancelled && document.visibilityState === 'visible' && !active.current) {
-        try { await refresh(); } catch (failure) { if (failure.status === 401) reportFailure(failure); }
+    const reload = async () => {
+      if (cancelled || document.visibilityState !== 'visible' || active.current) return;
+      try { await refresh(); } catch (failure) {
+        if (!cancelled && invalidAccount(failure)) reportFailure(failure);
       }
+    };
+    const tick = async () => {
+      await reload();
       if (!cancelled) timer = setTimeout(tick, 15000);
     };
     timer = setTimeout(tick, 15000);
-    const foreground = () => { if (document.visibilityState === 'visible' && !active.current) void refresh().catch(failure => { if (failure.status === 401) reportFailure(failure); }); };
-    window.addEventListener('focus', foreground); document.addEventListener('visibilitychange', foreground);
-    return () => { cancelled = true; clearTimeout(timer); window.removeEventListener('focus', foreground); document.removeEventListener('visibilitychange', foreground); };
+    window.addEventListener('focus', reload); document.addEventListener('visibilitychange', reload);
+    return () => { cancelled = true; clearTimeout(timer); window.removeEventListener('focus', reload); document.removeEventListener('visibilitychange', reload); };
   }, [!!data, refresh, reportFailure]);
   useEffect(() => {
     const token = search.get('invite');
@@ -111,7 +139,7 @@ export default function ConnectedBilling({ profile }) {
       // Release Radix focus/pointer containment before the provider mounts its modal.
       await new Promise((resolve, reject) => { const start = performance.now(); const settled = () => { if (!document.querySelector('[data-billing-review]')) resolve(); else if (performance.now() - start > 1500) reject(new Error(t('Checkout could not open. Refresh the saved payment status and retry.'))); else requestAnimationFrame(settled); }; requestAnimationFrame(settled); });
       check();
-      const result = await openRazorpay(checkout, { profile, beforeOpen: check, onReady: instance => { popup.current = instance; } });
+      const result = await openRazorpay(checkout, { profile, mode: catalog.mode, beforeOpen: check, onReady: instance => { popup.current = instance; } });
       popup.current = null; check();
       setSelected(null); setAgreed(false); setBusy(t('Checking your saved payment…'));
       if (result.dismissed) {
@@ -146,14 +174,16 @@ export default function ConnectedBilling({ profile }) {
       : failure.status === 429 ? recoveryText(locale, 'pause') : t('Payment status is unavailable. Refresh before trying again.');
   if (!profile || !data || !catalog) return <div lang={locale} className="v-page billing-page" data-font-surface="product">
     <header className="billing-heading"><div><h1 className="v-title">{workspaceText(locale, 'plans')}</h1></div></header>
+    {paymentsOff && data && data.uid === uid && <section id="plan-current" className="v-card">
+      <p className="v-muted">{t('Current plan')}</p>
+      <h2 className="mt-2 text-3xl font-medium">{names[data.plan]}</h2>
+      {!live && <p className="v-muted mt-2">{t('Test mode · No real charges')}</p>}
+    </section>}
     {!error ? <WorkspaceSkeleton label={t(profile ? 'Loading your saved plan and payment history…' : 'Loading your account…')} /> :
       <ReadRecovery icon={CreditCard} blocked={paymentsOff} error={failure} busy={Boolean(busy)}
         title={paymentsOff ? surface('Payments unavailable') : recoveryText(locale, 'plans')}
         detail={paymentsOff ? surface('You can still use your learning tools.') : undefined}
-        onRetry={() => action(t('Loading billing…'), async () => {
-          const [c, a] = await Promise.all([client.catalog(), client.account()]);
-          check(); setCatalog(c); apply(a);
-        })} retryLabel={t('Retry billing')}
+        onRetry={() => action(t('Loading billing…'), readPlans)} retryLabel={t('Retry billing')}
         alternative={{ to: '/dashboard/home', label: workspaceText(locale, 'home') }} />}
   </div>;
   const settingsCopy = workspaceSettingsCopy(locale);

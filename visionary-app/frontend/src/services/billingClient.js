@@ -46,10 +46,15 @@ export function loadRazorpay() {
   return scriptPromise;
 }
 
-export function openRazorpay(checkout, { profile, beforeOpen, onReady }) {
+export function openRazorpay(checkout, { profile, mode, beforeOpen, onReady }) {
   return new Promise((resolve, reject) => {
+    if (!['test', 'live'].includes(mode) || checkout.mode !== mode ||
+        !checkout.keyId?.startsWith(`rzp_${mode}_`) || !/^rzp_(test|live)_[a-zA-Z0-9]+$/.test(checkout.keyId)) {
+      reject(new Error('Billing environment changed. Review your saved payment before continuing.'));
+      return;
+    }
     let failure = false;
-    const popup = new window.Razorpay({ key: checkout.keyId, subscription_id: checkout.subscriptionId, name: 'Visionary', description: `${checkout.offer.name} · ${checkout.offer.interval === 'annual' ? 'Yearly' : 'Monthly'} · Test mode`,
+    const popup = new window.Razorpay({ key: checkout.keyId, subscription_id: checkout.subscriptionId, name: 'Visionary', description: `${checkout.offer.name} · ${checkout.offer.interval === 'annual' ? 'Yearly' : 'Monthly'}${mode === 'test' ? ' · Test mode' : ''}`,
       prefill: { name: profile.full_name || '', email: profile.email || '' }, theme: { color: '#0071e3' },
       handler: result => resolve(result), modal: { ondismiss: () => resolve({ dismissed: true, failed: failure }) } });
     popup.on('payment.failed', () => { failure = true; });
