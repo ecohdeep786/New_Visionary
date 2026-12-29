@@ -32,6 +32,20 @@ for (const port of [5197, 5198]) {
     assert.deepEqual(server.warmup?.ssrFiles ?? [], []);
     assert.equal(environments.client.dev.preTransformRequests, false);
   });
+
+  test('the paired optimizer prepares browser dependencies without scanning every route on ' + port, async () => {
+    const resolved = await resolveConfig({ ...roleServerOptions(port), envFile: false }, 'serve');
+    const deps = resolved.environments.client.optimizeDeps;
+    assert.deepEqual(deps.entries, []);
+    assert.equal(deps.holdUntilCrawlEnd, false);
+    assert.equal(Boolean(deps.noDiscovery), false);
+    for (const name of ['react', 'react-dom/client', 'react-router-dom', 'firebase/app', 'firebase/auth',
+      '@radix-ui/react-dialog', 'lucide-react', 'pdfjs-dist', 'saxes', 'react-markdown']) {
+      assert.ok(deps.include.includes(name), name);
+    }
+    assert.ok(deps.esbuildOptions.plugins.some(p => p.name === 'visionary-firebase-heartbeat'));
+    assert.ok(!resolved.environments.ssr.optimizeDeps.include.includes('firebase/auth'));
+  });
 }
 
 test('the paired configuration rejects unrelated listeners', () => {

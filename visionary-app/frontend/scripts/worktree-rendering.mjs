@@ -33,6 +33,26 @@ export function roleServerOptions(port, root = process.cwd()) {
   return {
     define: { 'import.meta.env.VITE_HOSTED_WORKTREE': JSON.stringify('true') },
     cacheDir: 'node_modules/.vite-' + port,
+    // The two local browsers use the same packages, but must not share
+    // writable optimizer caches. Seed the direct dependencies discovered on
+    // both roles in addition to the core React list from vite.config.js.
+    optimizeDeps: {
+      include: [
+        '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-popover',
+        'class-variance-authority', 'clsx', 'firebase/app', 'firebase/auth', 'input-otp',
+        'lucide-react', 'pdfjs-dist', 'react-markdown', 'saxes', 'tailwind-merge',
+      ],
+      holdUntilCrawlEnd: false,
+    },
+    plugins: [{
+      name: 'visionary-paired-dependencies',
+      config(config) {
+        // Vite merges array settings by concatenation. Remove only the
+        // default entry scan after merging. Keep discovery on for new imports.
+        const entries = config.optimizeDeps.entries;
+        if (entries?.length === 1 && entries[0] === 'index.html') config.optimizeDeps.entries = [];
+      },
+    }],
     server: {
       host: '127.0.0.1', port, strictPort: true, open: false,
       preTransformRequests: false,
