@@ -6195,7 +6195,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/cloud-run-intelligence-client.ts",
-      "sha256Lf": "992df96d898c78739dc90fae694be16b0561d90ffd7184f567ff039e84cca0f9"
+      "sha256Lf": "21c51276b4eeb2f6edb54c1537a9334f973c40ae584ee21a21f19b3f01330e2a"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide-clip.contract.ts",
@@ -6219,7 +6219,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/ask-run-worker.ts",
-      "sha256Lf": "48be47a80e6c2fb870c72b209bf97a2078c533a80374df75b83a16d82fd9126f"
+      "sha256Lf": "e4680f27e46b8c0c39f84ba891cca86ad154c4e5702fdc89f0a15314da4a671f"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
@@ -6235,7 +6235,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor-worker.ts",
-      "sha256Lf": "9ead72514d43a4ef668256b91856a15274cc139ed38e40886c6b10882b10f182"
+      "sha256Lf": "bb39f7d6a5b44a011e1317b4839c9ac405848def01034a11594cc0a85256bbea"
     },
     {
       "file": "backend/upstream/backend/src/learning/main-tutor-worker.ts",

@@ -22,12 +22,37 @@ export function cloudRunHeaders(): IdentityHeaders {
 }
 
 export async function withinDeadline<T>(promise: Promise<T>, signal: AbortSignal) {
-  signal.throwIfAborted();
   return new Promise<T>((resolve, reject) => {
     const abort = () => reject(signal.reason);
     signal.addEventListener('abort', abort, { once: true });
     promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort)).catch(() => undefined);
+    if (signal.aborted) abort();
   });
+}
+
+// The durable job owns the deadline. A retry or a fresh worker cannot extend it.
+export async function teachingReply<T>(
+  remainingMs: number, outer: AbortSignal | undefined,
+  observe: (cancel: () => void) => () => void,
+  send: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  outer?.throwIfAborted();
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) throw unavailable();
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  const signal = outer ? AbortSignal.any([outer, controller.signal]) : controller.signal;
+  const timer = setTimeout(cancel, Math.min(25000, remainingMs));
+  let unsubscribe: (() => void) | undefined;
+  try {
+    unsubscribe = observe(cancel);
+    signal.throwIfAborted();
+    const result = await withinDeadline(send(signal), signal);
+    signal.throwIfAborted();
+    return result;
+  } finally {
+    clearTimeout(timer);
+    unsubscribe?.();
+  }
 }
 
 // Carry only a delay into the private Ask queue. Never propagate the provider body or headers.
@@ -47,7 +72,11 @@ function retrySeconds(value: string): number | null {
   return Math.max(0, Math.ceil((date.getTime() - Date.now()) / 1000));
 }
 
-async function readJson(response: Response, ask: boolean) {
+async function readJson(response: Response, ask: boolean, signal: AbortSignal) {
+  if (signal.aborted) {
+    void response.body?.cancel().catch(() => undefined);
+    throw unavailable();
+  }
   if (ask && (response.status === 429 || response.status === 503)) {
     const delay = response.headers.get('Retry-After');
     if (delay !== null) {
@@ -60,19 +89,23 @@ async function readJson(response: Response, ask: boolean) {
     throw unavailable();
   }
   const body = response.body.getReader();
+  const cancel = () => { void body.cancel().catch(() => undefined); };
+  signal.addEventListener('abort', cancel, { once: true });
   const decoder = new TextDecoder('utf-8', { fatal: true });
   let bytes = 0;
   let content = '';
   try {
     for (;;) {
       const { done, value } = await body.read();
+      signal.throwIfAborted();
       if (done) return JSON.parse(content + decoder.decode()) as unknown;
       bytes += value.byteLength;
       if (bytes > maxReplyBytes) throw unavailable();
       content += decoder.decode(value, { stream: true });
     }
   } finally {
-    await body.cancel().catch(() => undefined);
+    signal.removeEventListener('abort', cancel);
+    if (!signal.aborted) await body.cancel().catch(() => undefined);
     body.releaseLock();
   }
 }
@@ -88,17 +121,20 @@ export class CloudRunIntelligenceClient {
     const timeout = AbortSignal.timeout(deadline);
     const signal = outer ? AbortSignal.any([outer, timeout]) : timeout;
     try {
+      signal.throwIfAborted();
       const headers = new Headers(await withinDeadline(this.headers(this.origin), signal));
+      signal.throwIfAborted();
       if (!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(headers.get('Authorization') ?? '')) throw unavailable();
       headers.set('Accept', 'application/json');
       if (input) {
         headers.set('Content-Type', 'application/json');
         headers.set('Idempotency-Key', input.key);
       }
-      return await readJson(await this.request(this.origin + path, {
+      const exchange = this.request(this.origin + path, {
         headers, signal, redirect: 'error', cache: 'no-store', method: input ? 'POST' : 'GET',
         ...(input && { body: JSON.stringify(input.body) }),
-      }), path === '/ml/ask');
+      }).then(response => readJson(response, path === '/ml/ask', signal));
+      return await withinDeadline(exchange, signal);
     } catch (error) {
       if (error instanceof AskRetryAfter) throw error;
       throw unavailable();

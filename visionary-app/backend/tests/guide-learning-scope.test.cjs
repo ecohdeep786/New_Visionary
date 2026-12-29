@@ -146,7 +146,8 @@ function queued(input) {
   const request = req('./dist/src/guide/ask-adapter.contract.js').askInput(input);
   return { ...context, contextKind: request.context?.kind ?? null, contextId: request.context?.id ?? null,
     sourceRevision: request.sourceRevision, request, id: request.runId, attempt: 1, conversationId: 'thread',
-    draftRevision: 1, adapterVersion: '1', requestDigest: createHash('sha256').update(JSON.stringify([request])).digest('hex') };
+    draftRevision: 1, adapterVersion: '1', remainingMs: 600000,
+    requestDigest: createHash('sha256').update(JSON.stringify([request])).digest('hex') };
 }
 for (const kind of ['lesson','curriculum']) {
   for (const change of ['contextId','sourceRevision','conversationId','draftRevision','adapterVersion','requestDigest','unchanged']) {
@@ -185,7 +186,7 @@ async function interrupted(status, delay, { allowed = true, attempt = 1, fits = 
       return new Response('private reply', { status, headers: delay === null ? {} : { 'Retry-After': delay } });
     });
   const worker = new AskRunWorker(db, target, adapter, false);
-  worker.claim = async () => ({ id: row.id, token: 'lease', input: row.request, adapterVersion: '1',
+  worker.claim = async () => ({ id: row.id, token: 'lease', input: row.request, adapterVersion: '1', deadline: performance.now() + 600000,
     conversationId: row.conversationId, draftRevision: row.draftRevision });
   await worker.runOne('1');
   assert.equal(calls, 1);
@@ -195,6 +196,102 @@ async function interrupted(status, delay, { allowed = true, attempt = 1, fits = 
   const schedule = writes.find(w => w.sql.includes('requested_at'));
   return { state, schedule };
 }
+
+test('Ask stops an in-flight transport on durable cancellation and cannot save its late answer', { timeout: 5000 }, async () => {
+  const row = queued(askInput);
+  const { db, tx, writes } = fixture(row, { allowed: true, owner: true });
+  const original = tx.$queryRaw;
+  let checks = 0, aborted = false;
+  tx.$queryRaw = async (sql, ...args) => {
+    if (sql.join(' ').includes('AS "stillActive"')) {
+      checks++;
+      assert.match(sql.join(' '), /lease_token/);
+      assert.match(sql.join(' '), /cancel_requested/);
+      return [{ stillActive: false }];
+    }
+    return original(sql, ...args);
+  };
+  const worker = new AskRunWorker(db, target, { reply: async (input, version, signal) => {
+    row.cancelled = true;
+    await new Promise(resolve => {
+      if (!signal) return resolve();
+      signal.addEventListener('abort', () => { aborted = true; resolve(); }, { once: true });
+    });
+    return { outcome: 'answered', answer: 'late' };
+  } }, false);
+  assert.equal(await worker.runOne('1'), true);
+  assert.equal(checks, 1);
+  assert.equal(aborted, true);
+  assert.ok(writes.some(w => w.values.includes('cancelled')));
+  assert.ok(!writes.some(w => /guide_drafts|guide_turns|requested_at/.test(w.sql)));
+});
+
+test('Ask stops reading a partial response when its original queue budget is spent', { timeout: 3000 }, async () => {
+  const row = { ...queued(askInput), remainingMs: 100 };
+  const { db, writes } = fixture(row, { allowed: true, owner: true });
+  let cancelled = false;
+  const adapter = new AskIntelligenceAdapter('https://fixture.run.app', async () => ({ Authorization: 'Bearer a.b.c' }),
+    async () => new Response(new ReadableStream({
+      start(controller) { controller.enqueue(Buffer.from('{"answer":"partial')); },
+      cancel() { cancelled = true; row.expired = true; },
+    }), { headers: { 'Content-Type': 'application/json' } }));
+  const worker = new AskRunWorker(db, target, adapter, false);
+  await worker.runOne('1');
+  assert.ok(cancelled);
+  assert.ok(!writes.some(w => /guide_drafts|guide_turns|requested_at/.test(w.sql)));
+  assert.ok(writes.some(w => w.values.includes('failed')));
+});
+
+test('a stopped worker cannot claim a new Ask request', async () => {
+  const worker = new AskRunWorker({}, target, {}, false);
+  worker.claim = () => assert.fail('a stopped worker claimed more work');
+  assert.equal(await worker.runOne('1', AbortSignal.abort()), false);
+});
+
+test('shutdown interrupts an unanswered teaching call and releases its observer even when the adapter ignores abort', async () => {
+  const { teachingReply } = req('./dist/src/guide/cloud-run-intelligence-client.js');
+  const stop = new AbortController();
+  let cleaned = 0, active, finish;
+  const task = teachingReply(5000, stop.signal, () => () => { cleaned++; }, signal => {
+    active = signal;
+    return new Promise(resolve => { finish = resolve; });
+  });
+  stop.abort();
+  await assert.rejects(task, { name: 'AbortError' });
+  assert.equal(active.aborted, true);
+  assert.equal(cleaned, 1);
+  finish('late');
+  assert.equal(cleaned, 1);
+});
+
+test('an exhausted queue budget never starts a provider or watcher', async () => {
+  const { teachingReply } = req('./dist/src/guide/cloud-run-intelligence-client.js');
+  for (const budget of [0, -1, NaN, Infinity]) {
+    let calls = 0;
+    await assert.rejects(teachingReply(budget, undefined, () => { calls++; }, () => { calls++; }));
+    assert.equal(calls, 0);
+  }
+});
+
+test('leaving a tutor question aborts the provider and releases the job observer', { timeout: 3000 }, async () => {
+  const { TutorWorker } = req('./dist/src/learning/tutor-worker.js');
+  let changed, released = 0, stopped = false;
+  const ref = { onSnapshot(next) { changed = next; return () => { released++; }; } };
+  const worker = new TutorWorker({}, { explain: async (input, version, signal) => {
+    if (!signal || !changed) return null;
+    signal.addEventListener('abort', () => { stopped = true; }, { once: true });
+    changed({ data: () => ({ leaseToken: 'mine' }) });
+    assert.ok(!stopped);
+    changed({ data: () => undefined });
+    return null;
+  } }, async () => true);
+  worker.due = () => ({ get: async () => ({ docs: [{ ref }] }) });
+  worker.claim = async () => ({ ref, token: 'mine', input: {}, adapterVersion: '1', expiresAt: Date.now() + 2000 });
+  worker.finish = async (_, result) => assert.ok(!result || result === 'retry' || result === 'withdrawn');
+  assert.equal(await worker.runOne('1'), true);
+  assert.ok(stopped);
+  assert.equal(released, 1);
+});
 
 test('Ask honors provider delay on throttling and outages without shortening the existing retry floor', async () => {
   for (const [status, delay, expected] of [[429, '90', 90], [503, '125', 125], [429, '1', 10],

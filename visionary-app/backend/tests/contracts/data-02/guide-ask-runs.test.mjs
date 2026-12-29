@@ -206,9 +206,31 @@ test('Ask queues the confirmed draft, fences the worker, and reopens a committed
   assert.deepEqual((await guide.events(actor, retry.runId, null)).items.map(item => item.state),
     ['pending', 'running', 'failed', 'pending', 'running', 'completed']);
 
+  // Use the real worker grant and cancel through the owner while reply() is
+  // waiting. Neither the draft nor the previous turns may be consumed.
+  await guide.save(actor, thread, draft(4));
+  const stopped = await guide.submitTurn(actor, thread, turnInput(command({ expectedRevision: 5 })), runtimeStatus);
+  let interrupted = false;
+  const waiting = new AskRunWorker(workerDb, { ...identity, role: workerRole }, {
+    async reply(input, version, signal) {
+      await guide.cancelRun(actor, stopped.runId, randomUUID());
+      if (!signal.aborted) await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(Error('Cancellation was not observed')), 8000);
+        signal.addEventListener('abort', () => { clearTimeout(timeout); resolve(); }, { once: true });
+      });
+      interrupted = true;
+      return { outcome: 'answered', answer: 'late', sources: [], cards: [] };
+    },
+  }, false);
+  assert.equal(await waiting.runOne(adapterVersion), true);
+  assert.equal(interrupted, true);
+  const afterStop = await guide.detail(actor, thread, null);
+  assert.equal(afterStop.run.status, 'cancelled');
+  assert.equal(afterStop.draft.text, question);
+  assert.equal(afterStop.turns.length, 4);
+
   // A valid reply cannot outlive the conversation's pinned source. Withdrawing
   // it during the provider round-trip must preserve the draft and earlier turns.
-  await guide.save(actor, thread, draft(4));
   await guide.submitTurn(actor, thread, turnInput(command({ expectedRevision: 5 })), runtimeStatus);
   const inFlight = await worker.claim(adapterVersion);
   assert.equal(inFlight.input.history.length, 4);

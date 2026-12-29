@@ -5,7 +5,7 @@ import { fileScope } from '../file/file-store.sql';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { askInput, type AskInput, type askResult } from './ask-adapter.contract';
 import { classworkGuideContext } from './classwork-guide-source';
-import { AskRetryAfter } from './cloud-run-intelligence-client';
+import { AskRetryAfter, teachingReply } from './cloud-run-intelligence-client';
 
 type Tx = Prisma.TransactionClient;
 type Identity = Parameters<typeof assertWorkspaceRuntimeIdentity>[1];
@@ -26,8 +26,11 @@ type RunRow = {
   attempt: number;
   cancelled: boolean;
   expired: boolean;
+  remainingMs: number;
 };
-type Claim = Pick<RunRow, 'id' | 'adapterVersion' | 'conversationId' | 'draftRevision'> & { token: string; input: AskInput };
+type Claim = Pick<RunRow, 'id' | 'adapterVersion' | 'conversationId' | 'draftRevision'> & {
+  token: string; input: AskInput; deadline: number;
+};
 
 function matchesRequest(row: RunRow, input: AskInput) {
   return input.runId === row.id && input.uid === row.uid && input.workspaceId === row.workspaceId &&
@@ -42,7 +45,9 @@ const maximumAttempts = 3;
 const runFields = Prisma.sql`r.id, g.id AS "conversationId", g.uid, g."workspaceId", g."sourceRevision", g."contextKind",
   g."contextId", g."archivedAt" IS NOT NULL AS archived, r."adapterVersion", r."requestDigest",
   j.request, r."draftRevision", j.attempt, j.cancel_requested AS cancelled,
-  j.enqueued_at < clock_timestamp() - interval '10 minutes' AS expired`;
+  j.enqueued_at <= clock_timestamp() - interval '10 minutes' AS expired,
+  greatest(0, least(600000, floor(extract(epoch from
+    (j.enqueued_at + interval '10 minutes' - clock_timestamp())) * 1000)))::int AS "remainingMs"`;
 
 async function event(tx: Tx, id: string, state: string) {
   await tx.$executeRaw`INSERT INTO guide_run_events ("runId",sequence,state)
@@ -105,6 +110,7 @@ export class AskRunWorker {
   }
 
   async claim(version: string | null): Promise<Claim | null> {
+    const started = performance.now();
     return this.transaction(async tx => {
       const [row] = await tx.$queryRaw<RunRow[]>`SELECT ${runFields}
         FROM guide_ask_jobs j JOIN guide_runs r ON r.id=j.run_id JOIN guide_conversations g ON g.id=r."conversationId"
@@ -146,7 +152,7 @@ export class AskRunWorker {
         lease_token=${token}::uuid, lease_until=clock_timestamp() + interval '40 seconds' WHERE run_id=${row.id}`;
       await tx.$executeRaw`UPDATE guide_runs SET status='running', "updatedAt"=clock_timestamp() WHERE id=${row.id}`;
       await event(tx, row.id, 'running');
-      return { id: row.id, token, input, adapterVersion: row.adapterVersion,
+      return { id: row.id, token, input, adapterVersion: row.adapterVersion, deadline: started + row.remainingMs,
         conversationId: row.conversationId, draftRevision: row.draftRevision };
     });
   }
@@ -197,7 +203,8 @@ export class AskRunWorker {
           (${row.conversationId},${turn.sequence + 1},'guide',${response.answer},
             ${JSON.stringify(response.sources)}::jsonb,${JSON.stringify(response.cards)}::jsonb,${row.id})`;
       await tx.$executeRaw`UPDATE guide_conversations SET "updatedAt"=clock_timestamp() WHERE id=${row.conversationId}`;
-      const [fence] = await tx.$queryRaw<{ active: boolean }[]>`SELECT lease_until > clock_timestamp() AS active
+      const [fence] = await tx.$queryRaw<{ active: boolean }[]>`SELECT lease_until > clock_timestamp()
+        AND enqueued_at > clock_timestamp() - interval '10 minutes' AS active
         FROM guide_ask_jobs WHERE run_id=${row.id} AND lease_token=${claim.token}::uuid`;
       if (!fence?.active) throw Error('Guide run lease expired before the reply was committed.');
       await this.terminal(tx, row.id, 'completed');
@@ -205,12 +212,41 @@ export class AskRunWorker {
     });
   }
 
+  private observe(claim: Claim, cancel: () => void) {
+    // Check only the leased job while a provider call is pending. Never hold a
+    // database connection across the call or overlap two reads on a slow pool.
+    let closed = false;
+    const check = async () => {
+      try {
+        const active = await this.transaction(async tx => {
+          const [row] = await tx.$queryRaw<{ stillActive: boolean }[]>`SELECT EXISTS (
+            SELECT 1 FROM guide_ask_jobs
+            WHERE run_id=${claim.id} AND lease_token=${claim.token}::uuid
+              AND lease_until > clock_timestamp() AND NOT cancel_requested
+              AND enqueued_at > clock_timestamp() - interval '10 minutes'
+          ) AS "stillActive"`;
+          return row?.stillActive === true;
+        });
+        if (closed) return;
+        if (!active) cancel();
+        else timer = setTimeout(check, 1000);
+      } catch {
+        if (!closed) cancel();
+      }
+    };
+    let timer = setTimeout(check, 1000);
+    return () => { closed = true; clearTimeout(timer); };
+  }
+
   async runOne(version: string | null, signal?: AbortSignal) {
+    if (signal?.aborted) return false;
     const claim = await this.claim(version);
     if (!claim) return false;
     let response: Reply;
     try {
-      response = await this.adapter.reply(claim.input, claim.adapterVersion, signal);
+      response = await teachingReply(claim.deadline - performance.now(), signal,
+        cancel => this.observe(claim, cancel),
+        active => this.adapter.reply(claim.input, claim.adapterVersion, active));
     } catch (error) {
       await this.finish(claim, null, error instanceof AskRetryAfter ? error.seconds : 0);
       return true;
