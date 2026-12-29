@@ -1,5 +1,6 @@
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ReadingPlaceHelp from './ReadingPlaceHelp';
+import SessionEvidence from './SessionEvidence';
 import { needsReadingSupport } from '@/services/personalCurriculum';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
@@ -252,6 +253,10 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
             {!reading && <span aria-hidden="true">·</span>}
             <time dateTime={item.updatedAt}>{(item.status === 'completed' ? archiveDate : formatter).format(new Date(item.updatedAt))}</time>
           </p>
+          {reading && !offline && status === 'ready' && readState === 'ready' && !query.isError &&
+            item.status === 'active' && !item.archivedExample && confirmation?.id !== item.id &&
+            <SessionEvidence key={JSON.stringify([accountId, workspaceId, item.id, item.updatedAt])}
+              accountId={accountId} workspaceId={workspaceId} sessionId={item.id} t={t} />}
           {item.status === 'active' && confirmation?.id !== item.id &&
             <ProductAction variant="quiet" busy={working} disabled={closeBlocked}
               ref={node => { if (node) closeTriggers.current.set(item.id, node); else closeTriggers.current.delete(item.id); }}

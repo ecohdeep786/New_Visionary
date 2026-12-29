@@ -698,7 +698,8 @@ test('published checks and practice use the reviewed edition across devices and 
     assert.deepEqual([...rows], before);
   });
   rows.set(commandKey, storedCommand);
-  const knowledge = new KnowledgeProjectionService({ getDatabase: () => db });
+  const knowledge = new KnowledgeProjectionService({ getDatabase: () => db },
+    { withOwner: (uid, workspace, operation) => operation() }, catalogue);
   const project = receiptId => knowledge.project('owner', { version: 1, commandId: randomUUID(), sessionId: session.sessionId, receiptId });
   assert.equal(attempts().length, 2);
   // The earlier failure cannot become a pass after a subsequent attempt.

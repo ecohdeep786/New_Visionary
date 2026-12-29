@@ -47,6 +47,7 @@ function LearningEvidence({ accountId, workspaceId, locale, teacher }) {
       <WorkspaceDetails className="v-evidence-source-notes" title={t('How to read your progress')}>
         <p className="v-muted">{t('Recent reading shows up to four places you opened in your curriculum. Opening a page doesn’t complete a lesson.')}</p>
         <p className="v-muted">{t('Lesson status comes from your saved sessions. Practice results show how many of your recent answers were correct.')}</p>
+        <p className="v-muted">{t('Only assessed checks count toward a familiarity estimate. Saved drafts and self-checks stay separate. An estimate is not a grade.')}</p>
       </WorkspaceDetails>
     </footer>
   </div>;

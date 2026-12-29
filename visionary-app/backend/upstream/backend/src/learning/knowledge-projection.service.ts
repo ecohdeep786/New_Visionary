@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
 import { boundedReference, knowledgeId, knowledgeProjectionCommand, KnowledgeProjectionCommand } from './knowledge-command';
-import { isReviewedStudySession } from './published-lesson.source';
+import { isReviewedStudySession, PublishedLessonSource, PublishedSourceChanged } from './published-lesson.source';
+import { LearningWorkspaceAccess } from './learning-workspace-access';
 import { requireModelVersion, selectCalibratedModel } from './knowledge-calibration';
 import { matchesGradingRevision, teachingLoopState, updateKnowledge, TeachingPolicyError, AssessedReceipt, KnowledgeProjection, LearningScope } from './teaching-policy';
 
@@ -35,7 +36,8 @@ function mapTeachingError(error: TeachingPolicyError) {
 // is inferred from a probability.
 @Injectable()
 export class KnowledgeProjectionService {
-  constructor(private readonly accounts: FirebaseProductService) {}
+  constructor(private readonly accounts: FirebaseProductService, private readonly workspaces: LearningWorkspaceAccess,
+    private readonly catalogue: PublishedLessonSource) {}
   private db() { return this.accounts.getDatabase(); }
   private sessions(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningSessions`); }
   private commands(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/knowledgeCommands`); }
@@ -96,7 +98,7 @@ export class KnowledgeProjectionService {
         (loop.phase !== 'check' && assessment.checkId !== loop.checkId))) throw unavailable();
     const assessedAt = Date.parse(assessment.at);
     if (!Number.isSafeInteger(assessedAt) || assessedAt < 0) throw unavailable();
-    return { scope, correct: assessment.passed, digest: assessment.digest, assessedAt };
+    return { scope, correct: assessment.passed, digest: assessment.digest, assessedAt, pin: session.publishedTopic };
   }
   private async verifyReceipt(tx: Transaction, db: Firestore, scope: LearningScope, receiptId: string, evidence: DocumentData) {
     const { sessionId } = evidence;
@@ -107,6 +109,7 @@ export class KnowledgeProjectionService {
     this.requireScope(original.scope, scope);
     if (original.digest !== evidence.digest || original.correct !== evidence.correct || original.assessedAt !== evidence.assessedAt)
       throw unavailable();
+    return original.pin;
   }
   // Older projections may predate the reviewed-only rule. Validate their
   // latest evidence before displaying them or extending the estimate.
@@ -116,7 +119,10 @@ export class KnowledgeProjectionService {
     if (typeof id !== 'string' || !knowledgeId.test(id)) throw unavailable();
     const latest = replay?.id === id ? replay : (await tx.get(this.receipts(db, scope.uid).doc(id))).data();
     if (!latest || latest.digest !== state.lastReceiptDigest || latest.sequence !== state.lastSequence) throw unavailable();
-    await this.verifyReceipt(tx, db, scope, id, latest);
+    // All receipts in this estimate share one content digest. Confirm the
+    // current edition once, including on replay and cached projection reads.
+    const pin = await this.verifyReceipt(tx, db, scope, id, latest);
+    if (!(await this.catalogue.confirm(scope.uid, scope.workspaceId, pin)).study) throw new PublishedSourceChanged();
     if (replay && replay.id !== id) await this.verifyReceipt(tx, db, scope, replay.id, replay);
     if (state.assessedCount !== state.lastSequence || state.revision !== state.lastSequence ||
         !Number.isSafeInteger(state.lastSequence) || state.lastSequence < 1) throw unavailable();
@@ -216,10 +222,18 @@ export class KnowledgeProjectionService {
     const command = knowledgeProjectionCommand(input);
     return this.stored(async () => {
       const db = this.db();
+      // The command carries no workspace claim. Obtain it from the owned
+      // session, then bind the transaction to that same workspace.
+      const session = (await this.sessions(db, uid).doc(command.sessionId).get()).data();
+      if (!session) throw new NotFoundException('No server-assessed learning session was found for this reference.');
+      if (session.uid !== uid || session.sessionId !== command.sessionId || !boundedReference(session.workspaceId)) throw unavailable();
+      if (!isReviewedStudySession(session, uid, session.workspaceId, command.sessionId))
+        throw new NotFoundException('No reviewed lesson was found for this reference.');
+      const workspaceId = session.workspaceId;
       const fingerprint = createHash('sha256').update(JSON.stringify([uid, command.sessionId, command.receiptId])).digest('hex');
       const commandRef = this.commands(db, uid).doc(command.commandId);
       const evidenceRef = this.receipts(db, uid).doc(command.receiptId);
-      return db.runTransaction(async tx => {
+      return this.workspaces.withOwner(uid, workspaceId, () => db.runTransaction(async tx => {
         const previousCommand = (await tx.get(commandRef)).data();
         if (previousCommand && (previousCommand.uid !== uid || previousCommand.kind !== 'knowledge-projected' ||
           previousCommand.fingerprint !== fingerprint || previousCommand.sessionId !== command.sessionId ||
@@ -230,6 +244,7 @@ export class KnowledgeProjectionService {
           if (evidence.sessionId !== command.sessionId || evidence.id !== command.receiptId)
             throw new ConflictException('This assessed receipt belongs to a different saved session.');
           const scope = this.scopeOf(evidence, uid), key = scopeKey(scope);
+          if (scope.workspaceId !== workspaceId) throw unavailable();
           if (previousCommand && previousCommand.projectionKey !== key)
             throw new ConflictException('Saved projection command scope does not match its assessed receipt.');
           const projection = (await tx.get(this.projections(db, uid).doc(key))).data();
@@ -240,9 +255,11 @@ export class KnowledgeProjectionService {
           return this.receipt(uid, estimate, true);
         }
         if (previousCommand) throw new ServiceUnavailableException('Projection continuity data is incomplete for this scope.');
-        const { scope, correct, digest, assessedAt } = await this.assessed(tx, db, uid, command);
+        const { scope, correct, digest, assessedAt, pin } = await this.assessed(tx, db, uid, command);
+        if (scope.workspaceId !== workspaceId) throw unavailable();
         const projectionRef = this.projections(db, uid).doc(scopeKey(scope));
         const saved = (await tx.get(projectionRef)).data();
+        if (!saved && !(await this.catalogue.confirm(uid, workspaceId, pin)).study) throw new PublishedSourceChanged();
         const receipt: AssessedReceipt = { ...scope, id: command.receiptId, digest, sequence: (saved?.lastSequence ?? 0) + 1,
           correct, origin: 'server_assessment', assessedAt };
         const projection = await this.estimate(tx, db, scope, saved, receipt);
@@ -254,17 +271,17 @@ export class KnowledgeProjectionService {
         tx.set(commandRef, { uid, commandId: command.commandId, kind: 'knowledge-projected', fingerprint,
           sessionId: command.sessionId, receiptId: command.receiptId, projectionKey: key, schemaVersion: KNOWLEDGE_VERSION, createdAt: at });
         return this.receipt(uid, projection, false);
-      });
+      }));
     });
   }
   async projection(uid: string, options: { workspaceId: string; conceptId: string; sourceVersion: string; criteriaVersion: string }) {
     return this.stored(async () => {
       const db = this.db(), scope = { ...options, uid };
-      return db.runTransaction(async tx => {
+      return this.workspaces.withOwner(uid, scope.workspaceId, () => db.runTransaction(async tx => {
         const existing = (await tx.get(this.projections(db, uid).doc(scopeKey(scope)))).data();
         if (!existing) throw new NotFoundException('No assessments are projected for this scope yet.');
         return this.receipt(uid, await this.estimate(tx, db, scope, existing), false);
-      }, { readOnly: true });
+      }, { readOnly: true }));
     });
   }
 }

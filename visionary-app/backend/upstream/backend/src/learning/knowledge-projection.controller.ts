@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, HttpCode, Post, Query, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -12,6 +12,7 @@ import { KnowledgeProjectionService } from './knowledge-projection.service';
 export class KnowledgeProjectionController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly knowledge: KnowledgeProjectionService) { super(accounts, config); }
   @Post('project')
+  @Header('Cache-Control', 'no-store')
   @HttpCode(200)
   async project(@Req() req: Request, @Body() body: unknown) {
     this.csrf(req);
@@ -19,6 +20,7 @@ export class KnowledgeProjectionController extends ProductRequestAuthority {
     return this.knowledge.project(uid, body);
   }
   @Get('projections')
+  @Header('Cache-Control', 'no-store')
   async projections(@Req() req: Request, @Query('workspaceId') workspaceId?: string, @Query('conceptId') conceptId?: string,
     @Query('sourceVersion') sourceVersion?: string, @Query('criteriaVersion') criteriaVersion?: string) {
     const { uid } = await this.commandAccount(req, false);

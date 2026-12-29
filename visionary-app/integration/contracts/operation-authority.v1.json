@@ -5907,7 +5907,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
-      "sha256Lf": "84520838bc7477cdb606a67457f73630172f0d8ceecd2d6d3b05e240d65c9ff8"
+      "sha256Lf": "63c5e2128c815aaa0578328c2313ba43aec640a70d17370bf879f12dc82f9481"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
@@ -6527,7 +6527,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
-      "sha256Lf": "48f7b51e786d4422ebf25cfc90141f09d8692a05643d8fbe9cd984cceef47207"
+      "sha256Lf": "7064d1cd8977fb0ca03dacdc90dff22165c929a594a827bfa77c373fb9c80410"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.service.ts",

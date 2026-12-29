@@ -6,6 +6,8 @@ const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebas
 const { LearningService } = req('./dist/src/learning/learning.service.js');
 const { KnowledgeProjectionService } = req('./dist/src/learning/knowledge-projection.service.js');
 const { KnowledgeProjectionController } = req('./dist/src/learning/knowledge-projection.controller.js');
+const { LearningWorkspaceAccess } = req('./dist/src/learning/learning-workspace-access.js');
+const { PublishedLessonSource, PublishedSourceChanged } = req('./dist/src/learning/published-lesson.source.js');
 const { knowledgeProjectionCommand } = req('./dist/src/learning/knowledge-command.js');
 const { selectCalibratedModel, requireModelVersion } = req('./dist/src/learning/knowledge-calibration.js');
 const { billingMemory } = require('./fixtures/billing-memory.cjs');
@@ -15,6 +17,9 @@ const command = (overrides = {}) => ({ version: 1, commandId: uuid(), sessionId:
 const account = uid => `visionary_accounts/${uid}`;
 const assessmentPath = (uid, sessionId, receiptId) => `${account(uid)}/learningSessions/${sessionId}/assessments/${receiptId}`;
 const knowledgeKeys = (m, part) => [...m.rows.keys()].filter(key => key.includes(part));
+const personal = { withOwner: (uid, workspace, operation) => operation() };
+const reviewed = { confirm: async () => ({ study: {} }) };
+const projector = m => new KnowledgeProjectionService({ getDatabase: () => m.db }, personal, reviewed);
 
 // Seed the durable store exactly as the LEARN-10 teaching loop writes it: one
 // owner session with one immutable server assessment. The projection service
@@ -60,7 +65,7 @@ test('calibrated parameters are selected by source/criteria scope and a model ch
 });
 
 test('a server-assessed pass projects a calibrated estimate from the stored verdict, digest and timestamp', async () => {
-  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const m = billingMemory(), service = projector(m);
   const s = seed(m, 'owner'), body = command({ sessionId: s.sessionId, receiptId: s.receiptId });
   const first = await service.project('owner', body);
   assert.equal(first.replay, false); assert.equal(first.uid, 'owner'); assert.equal(first.workspaceId, 'demo-adult:student');
@@ -86,7 +91,7 @@ test('the first estimate refuses a result that disagrees with its saved check wi
     loop => { loop.lastReceiptId = null; },
     loop => { loop.lastReceiptId = uuid(); },
   ]) {
-    const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+    const m = billingMemory(), service = projector(m);
     const { sessionId, receiptId } = seed(m, 'owner', { passed: false });
     change(m.rows.get(`${account('owner')}/learningSessions/${sessionId}`).loop,
       m.rows.get(assessmentPath('owner', sessionId, receiptId)));
@@ -98,7 +103,7 @@ test('the first estimate refuses a result that disagrees with its saved check wi
 });
 
 test('a pending retry can still project the previous failure even though it has a different check', async () => {
-  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const m = billingMemory(), service = projector(m);
   const { sessionId, receiptId } = seed(m, 'owner', { passed: false });
   const session = m.rows.get(`${account('owner')}/learningSessions/${sessionId}`);
   Object.assign(session.loop, { revision: 3, checkId: uuid(), phase: 'check', previousStrategy: 'analogy' });
@@ -108,7 +113,7 @@ test('a pending retry can still project the previous failure even though it has 
 });
 
 test('foreign, missing and tampered evidence is refused without inventing projection records', async () => {
-  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const m = billingMemory(), service = projector(m);
   const foreign = seed(m, 'other');
   await assert.rejects(service.project('owner', command({ sessionId: foreign.sessionId, receiptId: foreign.receiptId })), e => e instanceof NotFoundException);
   const own = seed(m, 'owner');
@@ -123,7 +128,7 @@ test('foreign, missing and tampered evidence is refused without inventing projec
 });
 
 test('identical commands and already-projected evidence replay; altered commands conflict; concurrent retries commit exactly once', async () => {
-  const m = billingMemory(), a = new KnowledgeProjectionService({ getDatabase: () => m.db }), b = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const m = billingMemory(), a = projector(m), b = projector(m);
   const one = seed(m, 'owner'), body = command({ sessionId: one.sessionId, receiptId: one.receiptId });
   const results = await Promise.allSettled(Array.from({ length: 12 }, (_, n) => (n % 2 ? a : b).project('owner', body)));
   for (const row of results) assert.equal(row.status, 'fulfilled');
@@ -147,7 +152,7 @@ test('identical commands and already-projected evidence replay; altered commands
 });
 
 const orderedFixture = (tied = false) => {
-  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const m = billingMemory(), service = projector(m);
   const attempts = [false, true, false].map((passed, n) => seed(m, 'owner', {
     passed, at: new Date(Date.UTC(2026, 9, 18, 6, 0, tied ? 0 : n)).toISOString(),
     receiptId: '10000000-0000-4000-8000-00000000000' + (tied ? n + 1 : 3 - n),
@@ -222,7 +227,7 @@ test('rebuilding refuses missing or changed history atomically and isolates unre
   const f = orderedFixture();
   await f.apply(1);
   const other = seed(f.m, 'owner', { fields: { workspaceId: 'other' } });
-  const different = new KnowledgeProjectionService({ getDatabase: () => f.m.db });
+  const different = projector(f.m);
   await different.project('owner', command({ sessionId: other.sessionId, receiptId: other.receiptId }));
   assert.equal((await f.apply(0)).assessedCount, 2);
 });
@@ -255,7 +260,7 @@ test('in-order writes reuse the estimate without persisting response metadata', 
 });
 
 test('a lost commit response maps to a redacted outage and the same command replays the committed evidence', async () => {
-  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const m = billingMemory(), service = projector(m);
   const s = seed(m, 'owner'), body = command({ sessionId: s.sessionId, receiptId: s.receiptId });
   const runTransaction = m.db.runTransaction.bind(m.db); let lost = false;
   m.db.runTransaction = async action => { const result = await runTransaction(action); if (!lost) { lost = true; throw Error('Internal credentials must not escape'); } return result; };
@@ -266,11 +271,11 @@ test('a lost commit response maps to a redacted outage and the same command repl
 });
 
 test('cross-device reads share one owner projection; a stored model change refuses silent inheritance until replay', async () => {
-  const m = billingMemory(), a = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const m = billingMemory(), a = projector(m);
   const s = seed(m, 'owner');
   const original = command({ sessionId: s.sessionId, receiptId: s.receiptId });
   await a.project('owner', original);
-  const b = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const b = projector(m);
   const seen = await b.projection('owner', s.values);
   assert.equal(seen.uid, 'owner'); assert.equal(seen.modelVersion, 'doc03-reference-calib-v1'); assert.equal(seen.lastReceiptId, s.receiptId);
   assert.equal(seen.lastReceiptDigest, s.digest); assert.equal(seen.assessedCount, 1);
@@ -289,11 +294,53 @@ test('cross-device reads share one owner projection; a stored model change refus
   assert.equal(knowledgeKeys(m, '/knowledgeReceipts/').length, 1);
 });
 
+test('workspace removal and edition withdrawal block first projection, reads and replay without deleting evidence', async () => {
+  const m = billingMemory(), entry = seed(m, 'owner');
+  let active = false, current = true, revokeOnRead = false;
+  const access = new LearningWorkspaceAccess({ async withWorkspace(uid, workspace, operation) {
+    assert.equal(uid, 'owner');
+    assert.equal(workspace, entry.values.workspaceId);
+    const allowed = active;
+    if (revokeOnRead) active = false;
+    return operation({ workspace: { findFirst: async () => ({ id: workspace }) } }, allowed ? 'OWNER' : 'GUEST');
+  } });
+  const source = { async confirm(uid, workspace, pin) {
+    assert.equal(pin.digest, entry.values.sourceVersion);
+    if (!current) throw new PublishedSourceChanged();
+    return { study: {} };
+  } };
+  const service = new KnowledgeProjectionService({ getDatabase: () => m.db }, access, source);
+  const body = command({ sessionId: entry.sessionId, receiptId: entry.receiptId });
+  const project = () => service.project('owner', body);
+  const read = () => service.projection('owner', entry.values);
+  await assert.rejects(project(), { status: 404 });
+  active = true;
+  current = false;
+  await assert.rejects(project(), { status: 409 });
+  assert.equal(knowledgeKeys(m, '/knowledge').length, 0);
+  current = true;
+  assert.equal((await project()).assessedCount, 1);
+  revokeOnRead = true;
+  await assert.rejects(read(), { status: 404 });
+  await assert.rejects(project(), { status: 404 });
+  revokeOnRead = false;
+  active = true;
+  current = false;
+  await assert.rejects(read(), { status: 409 });
+  await assert.rejects(project(), { status: 409 });
+  current = true;
+  assert.equal((await read()).assessedCount, 1);
+  assert.equal((await project()).replay, true);
+  assert.equal(knowledgeKeys(m, '/knowledgeReceipts/').length, 1);
+});
+
 test('knowledge HTTP enforces session, CSRF, expected UID and owner-scoped reads without exposing security or verdict fields', async () => {
   const m = billingMemory(), owner = seed(m, 'owner'), other = seed(m, 'other');
   const auth = { getDatabase: () => m.db, authenticate: async cookie => { if (!['owner', 'other'].includes(cookie)) throw new UnauthorizedException(); return { uid: cookie }; } };
   class FixtureModule {}
-  Module({ controllers: [KnowledgeProjectionController], providers: [KnowledgeProjectionService, { provide: FirebaseProductService, useValue: auth }, { provide: ConfigService, useValue: new ConfigService({ AUTH_PUBLIC_ORIGIN: 'http://localhost:5173', NODE_ENV: 'development' }) }] })(FixtureModule);
+  Module({ controllers: [KnowledgeProjectionController], providers: [KnowledgeProjectionService,
+    { provide: LearningWorkspaceAccess, useValue: personal }, { provide: PublishedLessonSource, useValue: reviewed },
+    { provide: FirebaseProductService, useValue: auth }, { provide: ConfigService, useValue: new ConfigService({ AUTH_PUBLIC_ORIGIN: 'http://localhost:5173', NODE_ENV: 'development' }) }] })(FixtureModule);
   const app = await NestFactory.create(FixtureModule, { logger: false }); app.use(req('cookie-parser')()); app.setGlobalPrefix('api'); await app.listen(0, '127.0.0.1');
   try {
     const base = (await app.getUrl()) + '/api/account/learning/knowledge', token = 'a'.repeat(64);
@@ -308,6 +355,7 @@ test('knowledge HTTP enforces session, CSRF, expected UID and owner-scoped reads
     assert.equal((await post(body)).status, 200); // identical command replays
     const read = await fetch(`${base}/projections?${new URLSearchParams(owner.values)}`, { headers });
     assert.equal(read.status, 200);
+    assert.equal(read.headers.get('cache-control'), 'no-store');
     const projection = await read.json();
     assert.equal(projection.uid, 'owner'); assert.equal(projection.replay, false);
     assert.equal(JSON.stringify(projection).includes('visionary'), false);
@@ -326,7 +374,7 @@ test('installed Firestore SDK accepts every constructed knowledge reference and 
   assert.throws(() => original('visionary_accounts').doc('owner/odd'), /document path/);
   const collections = new Set();
   m.db.collection = name => { sdk.collection(name); collections.add(name); return original(name); };
-  const service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const service = projector(m);
   const one = seed(m, 'owner'), body = command({ sessionId: one.sessionId, receiptId: one.receiptId });
   const result = await service.project('owner', body);
   assert.equal(result.assessedCount, 1);
@@ -340,7 +388,7 @@ test('installed Firestore SDK accepts every constructed knowledge reference and 
 });
 
 test('opaque delimiter-containing scope tuples have independent projections and every read/replay rejects corrupted scope', async () => {
-  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const m = billingMemory(), service = projector(m);
   const a = seed(m, 'owner', { fields: { workspaceId: 'workspace|concept' } });
   const b = seed(m, 'owner', { passed: false, fields: { workspaceId: 'workspace' } });
   const ac = command({ sessionId: a.sessionId, receiptId: a.receiptId });
@@ -366,7 +414,7 @@ test('opaque delimiter-containing scope tuples have independent projections and 
 });
 
 test('already-projected evidence cannot replay under a different own session', async () => {
-  const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+  const m = billingMemory(), service = projector(m);
   const a = seed(m, 'owner'), b = seed(m, 'owner');
   await service.project('owner', command({ sessionId: a.sessionId, receiptId: a.receiptId }));
   const before = JSON.stringify([...m.rows]);
@@ -376,7 +424,7 @@ test('already-projected evidence cannot replay under a different own session', a
 
 test('older failures after three attempts remain bound to the exact assessed revision on replay', async () => {
   for (const passed of [true, false]) {
-    const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+    const m = billingMemory(), service = projector(m);
     const { sessionId, receiptId, values } = seed(m, 'owner', { passed: false });
     const session = m.rows.get(`${account('owner')}/learningSessions/${sessionId}`);
     const attempt = m.rows.get(assessmentPath('owner', sessionId, receiptId));
@@ -430,7 +478,7 @@ test('replay, reads and new estimates require the original reviewed session and 
     (session, assessment) => { assessment.grading = { sourceVersion: session.concept.sourceVersion,
       criteriaVersion: session.concept.criteriaVersion, teachingRevision: session.loop.revision }; },
   ]) {
-    const m = billingMemory(), service = new KnowledgeProjectionService({ getDatabase: () => m.db });
+    const m = billingMemory(), service = projector(m);
     const first = seed(m, 'owner'), next = seed(m, 'owner');
     const body = command({ sessionId: first.sessionId, receiptId: first.receiptId });
     await service.project('owner', body);
