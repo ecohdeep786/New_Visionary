@@ -151,6 +151,10 @@ export class ProjectRuns {
     const rows = await tx.$queryRaw<EventRow[]>`SELECT seq, kind, message, created_at FROM build_run_events
       WHERE project_id=${scope.projectId} AND run_id=${runId}::uuid AND seq > ${after} AND seq <= ${last}
       ORDER BY seq LIMIT 16`;
+    // The cursor and events are committed together. Never let a reconnect
+    // advance beyond a gap, even if a later terminal status is available.
+    if (rows.length !== Math.min(16, last - after) || rows.some((row, index) => row.seq !== after + index + 1))
+      throw new ServiceUnavailableException('Build events could not be confirmed. Retry from the last saved event.');
     const events = rows.map(row => ({ seq: row.seq, kind: row.kind, message: row.message, createdAt: row.created_at.toISOString() }));
     const nextAfter = events.at(-1)?.seq ?? after;
     return { ...state, events, nextAfter, hasMore: nextAfter < last };

@@ -17,6 +17,7 @@ function validRun(run, runId = run?.runId) {
     (activeBuildRun(run.status) ? run.finishedAt === null && run.resultCode === null
       : time(run.finishedAt) && resultCodes.includes(run.resultCode)) &&
     (run.status === 'succeeded' ? run.resultCode === 'ok' : run.resultCode !== 'ok') &&
+    (run.status === 'cancelled') === (run.resultCode === 'cancelled') &&
     range(run.eventCursor, 1, 64) && typeof run.hasPreview === 'boolean' && (!run.hasPreview || run.status === 'succeeded');
 }
 
@@ -43,7 +44,8 @@ export function projectRunClient(uid, workspaceId, projectPath, send) {
     async events(id, runId, after = 0, signal) {
       checkId(runId);
       const reply = await send(base(id) + '/' + runId + '/events?after=' + String(after), { signal });
-      if (!scopedRun(reply, id, runId) || !Array.isArray(reply.events) || reply.events.length > 16 ||
+      if (!scopedRun(reply, id, runId) || !Array.isArray(reply.events) ||
+          reply.events.length !== Math.min(16, reply.run.eventCursor - after) ||
           !reply.events.every((event, index) => event?.seq === after + index + 1 && time(event.createdAt) &&
             ['status', 'stdout', 'stderr'].includes(event.kind) && typeof event.message === 'string' &&
             encoder.encode(event.message).length <= 2048) ||

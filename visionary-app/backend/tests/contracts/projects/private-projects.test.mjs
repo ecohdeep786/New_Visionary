@@ -102,6 +102,86 @@ test('project creation pins a verified lesson and preserves its receipt across i
   }
 });
 
+test('Build reopens pending proposals and ordered run events under the project role after a restart', async t => {
+  const { db, runtime, schema, runtimeRole, project: { projectId } } = await makeService(t);
+  const { ProjectSources } = fixture.req('./dist/src/projects/project-sources.js');
+  const { ProjectRuns } = fixture.req('./dist/src/projects/project-runs.js');
+  const { ProjectCopilot } = fixture.req('./dist/src/projects/project-copilot.js');
+  const { buildProposal, proposalDigest } = fixture.req('./dist/src/projects/build-copilot.contract.js');
+  const { emptySourceManifest } = fixture.req('./dist/src/projects/project-source-contract.js');
+  for (const feature of ['project-source-editor', 'build-worker', 'build-copilot']) {
+    const sql = readFileSync(new URL('../../../../infrastructure/gcp/' + feature + '/grants.sql', import.meta.url), 'utf8');
+    const grants = (sql.match(/^GRANT [^;]+;/gm) ?? []).filter(statement => statement.endsWith(' TO PROJECT_ROLE;'));
+    assert.ok(grants.length);
+    for (const grant of grants) await db.$executeRawUnsafe(
+      grant.replaceAll('product.', '"' + schema + '".').replace('PROJECT_ROLE', '"' + runtimeRole + '"'));
+  }
+  const reopen = () => new PrivateProjectService(runtime, undefined, undefined, undefined, undefined,
+    new ProjectSources(), new ProjectRuns(), undefined, new ProjectCopilot());
+  const first = reopen();
+  // A deterministic worker result isolates the durable contract from model availability.
+  const proposal = buildProposal({ plan: { summary: 'Start', steps: [{ title: 'Create', detail: 'Create the first page' }] },
+    changes: [{ path: 'index.html', before: null, after: '<h1>Garden</h1>' }] });
+  const digest = proposalDigest(proposal);
+  async function ready(target = projectId) {
+    const id = randomUUID();
+    await db.$executeRaw`INSERT INTO build_copilot_runs
+      (run_id,project_id,head_revision,prompt_revision,prompt,source_digest,command_digest,request_digest,adapter_version,status,revision)
+      VALUES (${id}::uuid,${target},0,1,'Page',${emptySourceManifest.digest},${'c'.repeat(64)},${'d'.repeat(64)},'test','ready',3)`;
+    await db.$executeRaw`INSERT INTO build_patch_proposals(run_id,digest,proposal)
+      VALUES (${id}::uuid,${digest},${JSON.stringify(proposal)}::jsonb)`;
+    return id;
+  }
+  const [accept, dismiss, stale] = [await ready(), await ready(), await ready()];
+  const initial = await first.copilotState(projectId, OWNER, accept);
+  assert.equal(initial.run.status, 'ready');
+  assert.equal(initial.run.proposalDigest, digest);
+  const next = reopen();
+  assert.deepEqual((await next.readCopilot(projectId, OWNER, accept, 2)).run, initial.run);
+  assert.equal((await next.readCopilot(projectId, OWNER, accept, 3)).run, null);
+  await assert.rejects(next.readCopilot(projectId, OWNER, accept, 4), { status: 409 });
+  const decision = { commandId: randomUUID(), expectedDraftRevision: 0, proposalDigest: digest };
+  await assert.rejects(next.applyCopilot(projectId, OTHER, accept, decision), { code: 'unavailable' });
+  await assert.rejects(next.applyCopilot(projectId, { ...OWNER, workspaceId: 'ws_other' }, accept, decision), { code: 'unavailable' });
+  const reject = { proposalDigest: digest };
+  assert.equal((await first.rejectCopilot(projectId, OWNER, dismiss, reject)).replayed, false);
+  assert.equal((await next.rejectCopilot(projectId, OWNER, dismiss, reject)).replayed, true);
+  await assert.rejects(next.applyCopilot(projectId, OWNER, dismiss, decision), { status: 409 });
+  const applied = await first.applyCopilot(projectId, OWNER, accept, decision);
+  assert.equal(applied.revision, 1);
+  assert.deepEqual(await reopen().applyCopilot(projectId, OWNER, accept, decision), { ...applied, replayed: true });
+  await assert.rejects(next.applyCopilot(projectId, OWNER, stale, { ...decision, commandId: randomUUID(), expectedDraftRevision: 1 }), { status: 409 });
+  const saved = await next.saveDraft({ projectId, owner: OWNER, saveId: 'build-version', expectedBaseRevision: 0,
+    payload: { title: 'Garden', body: 'A page', milestones: [true, false, false], status: 'in-progress' },
+    sourcePin: { revision: 1, digest: applied.manifestDigest } });
+  assert.equal(saved.outcome, 'committed');
+  await assert.rejects(next.applyCopilot(projectId, OWNER, stale, { ...decision, commandId: randomUUID(), expectedDraftRevision: 2 }), { status: 409 });
+  await db.$executeRaw`INSERT INTO build_runner_health(profile,seen_at) VALUES ('isolated-v1',clock_timestamp())`;
+  const runId = randomUUID(), start = { runId, projectRevision: 1, sourceDigest: applied.manifestDigest };
+  const queued = await first.startRun(projectId, OWNER, start);
+  assert.equal(queued.run.status, 'queued');
+  assert.deepEqual(await next.startRun(projectId, OWNER, start), queued);
+  const before = await first.runEvents(projectId, OWNER, runId, 0);
+  assert.deepEqual(before.events.map(e => e.seq), [1]);
+  assert.equal((await next.cancelRun(projectId, OWNER, runId)).run.status, 'cancelled');
+  const recovered = await reopen().runEvents(projectId, OWNER, runId, before.nextAfter);
+  assert.deepEqual(recovered.events.map(e => e.seq), [2]);
+  assert.equal(recovered.hasMore, false);
+  assert.equal((await first.cancelRun(projectId, OWNER, runId)).run.eventCursor, 2);
+  assert.deepEqual((await next.runEvents(projectId, OWNER, runId, 2)).events, []);
+  await assert.rejects(next.runEvents(projectId, OWNER, runId, 3), { status: 409 });
+  await assert.rejects(next.runEvents(projectId, OTHER, runId, 0), { code: 'unavailable' });
+  await db.$executeRaw`DELETE FROM build_run_events WHERE project_id=${projectId} AND run_id=${runId}::uuid AND seq=1`;
+  await assert.rejects(reopen().runEvents(projectId, OWNER, runId, 0), { status: 503 });
+  const member = await first.createProject(OTHER, 'Member draft', 'member-proposal');
+  const pending = await ready(member.projectId);
+  assert.equal((await first.readCopilot(member.projectId, OTHER, pending, null)).run.status, 'ready');
+  await db.workspaceMembership.deleteMany({ where: { uid: OTHER.uid, workspaceId: OTHER.workspaceId } });
+  await assert.rejects(reopen().applyCopilot(member.projectId, OTHER, pending, decision), { code: 'unavailable' });
+  await assert.rejects(next.readCopilot(member.projectId, OTHER, pending, null), { code: 'unavailable' });
+  assert.equal((await db.projectDraft.count({ where: { projectId: member.projectId } })), 0);
+});
+
 test('migration 55 retains earlier project revisions and requires review on a populated database', async (t) => {
   const env = await fixture.stagingDatabase();
   t.after(() => env.close());

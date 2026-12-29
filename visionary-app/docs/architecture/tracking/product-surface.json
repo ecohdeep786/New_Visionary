@@ -263449,7 +263449,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "ba5c7f0d75d9e16f40d422283e8a0313da55626ccea6de9108646a03f4483f15"
+      "sourceSha256": "f111e9c7ed1e1b5d4b5f09ddeb30542deb2fa8b9feff3e673bd80689e6413d42"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -264657,7 +264657,7 @@
     },
     {
       "file": "frontend/src/services/projectRunClient.js",
-      "sourceSha256": "9189d90afff7804bd9828af666eb2e45d5539c7e9702614906ecee4ae21ec7d2"
+      "sourceSha256": "4d678d2042c58847ed7a1e83311ad512ee009c7ddb322903c22f8b758c238110"
     },
     {
       "file": "frontend/src/services/projectSourceClient.js",

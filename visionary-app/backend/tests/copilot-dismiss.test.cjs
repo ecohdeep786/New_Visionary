@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { ProjectCopilot } = require('../upstream/backend/dist/src/projects/project-copilot.js');
+const { ProjectRuns } = require('../upstream/backend/dist/src/projects/project-runs.js');
 const { copilotRejectCommand, proposalDigest } = require('../upstream/backend/dist/src/projects/build-copilot.contract.js');
 const { normalizeSources } = require('../upstream/backend/dist/src/projects/project-source-contract.js');
 
@@ -9,6 +10,28 @@ const conflict = e => e.getStatus?.() === 409;
 const invalid = e => e.getStatus?.() === 400;
 const unavailable = e => e.code === 'unavailable';
 const manifest = normalizeSources([{ path: 'index.html', text: 'before' }]);
+
+test('run observation refuses missing events and resumes only at a contiguous cursor', async () => {
+  const runId = randomUUID(), scope = { uid: 'owner', workspaceId: 'personal', projectId: 'prj_' + randomUUID() };
+  const events = Array.from({ length: 18 }, (_, i) => ({ seq: i + 1, created_at: new Date(), kind: 'status', message: 'Saved' }));
+  let page = events.slice(0, 16);
+  const tx = { async $queryRaw(sql) {
+    return sql.join(' ').includes('FROM build_run_events') ? page :
+      [{ run_id: runId, status: 'running', revision_no: 1, event_no: 18, created_at: new Date() }];
+  } };
+  const service = new ProjectRuns();
+  const first = await service.events(tx, scope, runId, 0);
+  assert.equal(first.nextAfter, 16);
+  assert.equal(first.hasMore, true);
+  for (page of [[], [events[17]], [events[16], events[16]], [events[16]]]) {
+    await assert.rejects(service.events(tx, scope, runId, 16), { status: 503 });
+  }
+  page = events.slice(16);
+  const next = await new ProjectRuns().events(tx, scope, runId, 16);
+  assert.equal(next.nextAfter, 18);
+  assert.equal(next.hasMore, false);
+  await assert.rejects(service.events(tx, scope, runId, 19), { status: 409 });
+});
 
 // Exercise the real decision and presentation code without a worker or database.
 function fixture(planOnly = false) {
