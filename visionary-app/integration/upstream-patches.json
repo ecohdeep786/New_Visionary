@@ -1548,6 +1548,22 @@
           "afterSha256": "2f4529fdf6f8deeb3c16cb171622de637a7262799237291f8867061cf4e0e58f"
         }
       ]
+    },
+    {
+      "id": "2026-12-29-ai-usage-accounting",
+      "date": "2026-12-29",
+      "decision": "KAN-89 / AI-07 durable reservation store on dev",
+      "reason": "Map migration 110 to scoped budget rows and ordered usage receipts. No runtime grants, initial balances or provider activation.",
+      "diff": "integration/upstream-patches/2026-12-29-ai-usage-accounting.patch",
+      "diffSha256": "66b5ef7906beee3859d7eefd32735953ad116b45a83d00ceba71c587eb99f099",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "4c1ad1ff96ea3dcb17a8c94d2c2cbbe168ad7298b5c028511261ca099a90ed22",
+          "afterSha256": "0626de6f4e26ce6650077d1fccc24ee589e3dcc1cc7ba021c71ee164c25ee3e5"
+        }
+      ]
     }
   ]
 }
