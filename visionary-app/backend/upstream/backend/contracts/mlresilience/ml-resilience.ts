@@ -1,19 +1,4 @@
-// AI-09 (KAN-91) — redaction, provider fairness/resilience, mid-run revocation.
-//
-// Core responsibilities (server-owned; fail closed):
-//   1. redactForLog: replace raw private text with typed length-noting
-//      placeholders; the returned record is PROVABLY free of the original
-//      strings (no raw learner text ever reaches a log).
-//   2. acquireProviderSlot: classroom/NAT fairness — a shared egress window
-//      caps the aggregate rate so one learner cannot starve the classroom;
-//      exhausted windows refuse with `egress_window_exhausted` (fail closed,
-//      honest retry-after, no silent degradation to another provider).
-//   3. onProviderResponse: a 429 or outage refuses with the honest reason
-//      (`provider_rate_limited` / `provider_outage`) — no retry storm inside
-//      the request; the caller retries deliberately.
-//   4. checkpointRun: policy revocation mid-run stops the run — produced
-//      partial stays partial (`final: false`, reason `policy_revoked`), no
-//      further provider work for that caller (KAN-90 semantics composed).
+// KAN-91. Offline policy checks for logging, admission, provider failure and revocation.
 import type {
   MlRunCaller,
   RedactedLogRecord,
@@ -33,36 +18,31 @@ export class MlResilienceService {
    * Redact raw private text out of a log record. Every string field that is
    * private text becomes `learner_text:<len:N>` (length noted, content gone).
    */
-  redactForLog(event: string, fields: Record<string, string | number>): RedactedLogRecord {
-    const redacted: Record<string, string | number> = {};
-    for (const [key, value] of Object.entries(fields)) {
-      if (typeof value === 'number') {
-        redacted[key] = value;
-        continue;
-      }
-      // Private text placeholder: type + length only. The original content is
-      // not embedded in any form (not hashed, not truncated) — gone.
-      redacted[key] = `learner_text:<len:${value.length}>`;
+  redactForLog(event: string, fields: Record<string, unknown>): RedactedLogRecord {
+    const redacted: RedactedLogRecord['fields'] = {};
+    // Treat keys, identifiers, arbitrary metadata and supplied lengths as private.
+    for (const key of ['queryText', 'responseText', 'contextText'] as const) {
+      const value = Object.getOwnPropertyDescriptor(fields ?? {}, key)?.value;
+      if (typeof value === 'string') redacted[key] = `learner_text:<len:${value.length}>`;
     }
-    return { event, fields: redacted, at: this.now().toISOString() };
+    return { event: event === 'ml.teaching_turn' ? event : 'ml.unknown', fields: redacted, at: this.now().toISOString() };
   }
 
-  /** Prove a record carries no raw private text (digests cannot collide with it). */
+  /** Diagnostic only. Inspect values before JSON escaping can conceal a match. */
   static containsRawText(record: RedactedLogRecord, rawText: readonly string[]): boolean {
-    const serialized = JSON.stringify(record);
-    return rawText.some((t) => serialized.includes(t));
+    const parts = [record.event, record.at, ...Object.keys(record.fields), ...Object.values(record.fields)];
+    return rawText.some(text => text.length > 0 && parts.some(value => value?.includes(text)));
   }
 
   /** Fair shared-egress slot: one learner cannot starve the classroom. */
-  async acquireProviderSlot(caller: MlRunCaller, windowKey: string, egressLimit: number): Promise<void> {
-    const granted = await this.store.tryConsumeEgressWindow(caller.egressId, windowKey, egressLimit);
-    if (!granted) throw new ResilienceError('egress_window_exhausted');
+  async acquireProviderSlot(caller: MlRunCaller): Promise<void> {
+    await this.store.consumeSlot(caller);
   }
 
   /** Provider 429/outage handling: honest refusal, no retry storm. */
   onProviderResponse(status: number): void {
     if (status === 429) throw new ResilienceError('provider_rate_limited');
-    if (status >= 500) throw new ResilienceError('provider_outage');
+    if (!Number.isInteger(status) || status < 200 || status >= 300) throw new ResilienceError('provider_outage');
   }
 
   /** Mid-run checkpoint: policy revocation stops the run honestly. */
@@ -71,12 +51,13 @@ export class MlResilienceService {
     caller: MlRunCaller;
     partialBody: unknown | null;
   }): Promise<RevokedRunOutcome | null> {
-    if (await this.store.policyActive(input.caller)) return null; // still authorized
+    const { runId, caller, partialBody } = input;
+    if (await this.store.policyActive(caller)) return null;
     return {
-      runId: input.runId,
+      runId,
       stopped: true,
       reason: 'policy_revoked',
-      partialBody: input.partialBody,
+      partialBody,
       final: false,
     };
   }

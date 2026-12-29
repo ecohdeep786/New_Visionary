@@ -75,7 +75,8 @@ export function askInput(value: unknown): AskInput {
         !/^[a-f0-9]{64}$/.test(sourceRevision ?? '') || data.sources.length)) throw invalid();
   const sources = data.sources.map(value => {
     const item = exact(value, ['id', 'title', 'url']);
-    const url = new URL(text(item.url, 2048));
+    let url: URL;
+    try { url = new URL(text(item.url, 2048)); } catch { throw invalid(); }
     if (url.protocol !== 'https:' || url.username || url.password || url.href !== item.url) throw invalid();
     return { id: token(item.id, sourceId), title: text(item.title, 300), url: url.href };
   });

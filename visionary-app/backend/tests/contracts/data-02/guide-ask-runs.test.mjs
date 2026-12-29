@@ -205,6 +205,23 @@ test('Ask queues the confirmed draft, fences the worker, and reopens a committed
   assert.equal(recovered.turns.length, 4);
   assert.deepEqual((await guide.events(actor, retry.runId, null)).items.map(item => item.state),
     ['pending', 'running', 'failed', 'pending', 'running', 'completed']);
+
+  // A valid reply cannot outlive the conversation's pinned source. Withdrawing
+  // it during the provider round-trip must preserve the draft and earlier turns.
+  await guide.save(actor, thread, draft(4));
+  await guide.submitTurn(actor, thread, turnInput(command({ expectedRevision: 5 })), runtimeStatus);
+  const inFlight = await worker.claim(adapterVersion);
+  assert.equal(inFlight.input.history.length, 4);
+  assert.deepEqual(inFlight.input.history.map(turn => turn.role), ['user', 'guide', 'user', 'guide']);
+  assert.equal(inFlight.input.uid, actor.uid);
+  assert.equal(inFlight.input.workspaceId, actor.workspaceId);
+  const answer = await adapter.reply(inFlight.input, adapterVersion);
+  await db.guideConversation.update({ where: { id: thread }, data: { sourceRevision: 'withdrawn-edition' } });
+  assert.equal(await worker.finish(inFlight, answer), false);
+  assert.equal(await worker.finish(inFlight, answer), false);
+  assert.equal((await db.guideRun.findUniqueOrThrow({ where: { id: inFlight.id } })).status, 'cancelled');
+  assert.equal(await db.guideTurn.count({ where: { conversationId: thread } }), 4);
+  assert.equal((await db.guideDraft.findUniqueOrThrow({ where: { conversationId: thread } })).text, question);
 });
 
 for (const identityRole of ['professional', 'teacher']) test(`an adult ${identityRole} resumes the same private goal in text and voice, with stale runs fenced`, async t => {
