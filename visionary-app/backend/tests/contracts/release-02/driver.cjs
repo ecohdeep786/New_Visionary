@@ -66,15 +66,29 @@ async function freshCsrf(stack, jar, deviceIp) {
   return response.body;
 }
 
-// A generic proxy error is not evidence of controlled admission. Retain
-// only the result of checking the runtime's JSON and Retry-After contract.
+// production-http.ts sets Retry-After for every 503, including outages.
+// Only explicit capacity signals from the runtime count as admission.
+const capacityCodes = new Set(['run_queue_busy', 'copilot_capacity', 'guide_clip_queue_busy']);
+function controlledAdmission(status, body, spec) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      ('statusCode' in body && body.statusCode !== status)) return false;
+  if (status === 429) {
+    return body.statusCode === 429 && !('code' in body) && (
+      body.message === 'Too many authentication requests. Wait a minute and retry.' ||
+      body.message === 'You have sent several notes. Please try again in an hour.');
+  }
+  if (status !== 503) return false;
+  if (spec === 'webhook') return body.statusCode === 503 && !('code' in body) &&
+    body.message === 'Payment adjustment processing is busy. Retry this notification.';
+  return capacityCodes.has(body.code);
+}
+
 function measuredResponse(response, started, spec) {
   const { status, body } = response;
   const delay = response.headers?.['retry-after'];
   const retryable = OVERLOAD_STATUSES.has(status) &&
     typeof delay === 'string' && /^[1-9]\d*$/.test(delay) && Number.isSafeInteger(Number(delay)) &&
-    ((typeof body?.code === 'string' && body.code.trim().length > 0) ||
-      (body?.statusCode === status && typeof body.message === 'string' && body.message.trim().length > 0));
+    controlledAdmission(status, body, spec);
   return { status, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, spec, retryable };
 }
 

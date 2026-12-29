@@ -62,9 +62,14 @@ test('KAN-125 HTTP and webhook drivers require explicit retry timing and a typed
     stack => issue(stack, account, spec, {}),
     stack => postWebhook(stack, { eventId: 'sample', event: {}, secret: 'synthetic' }),
   ];
-  for (const request of send) {
+  for (const [index, request] of send.entries()) {
     for (const status of [429, 503]) {
-      const response = { status, body: { code: 'busy', message: 'internal detail' }, headers: { 'retry-after': '15' } };
+      const body = status === 429
+        ? { statusCode: 429, message: 'Too many authentication requests. Wait a minute and retry.' }
+        : index === 1
+          ? { statusCode: 503, message: 'Payment adjustment processing is busy. Retry this notification.' }
+          : { code: 'run_queue_busy', message: 'internal detail' };
+      const response = { status, body, headers: { 'retry-after': '15' } };
       const read = async overrides => request({ ingressRequest: async () => ({ ...response, ...overrides }) });
       const row = await read({});
       assert.doesNotMatch(JSON.stringify(row), /internal detail/);
@@ -78,6 +83,24 @@ test('KAN-125 HTTP and webhook drivers require explicit retry timing and a typed
         assert.equal(report([ok, await read(change)]).verdict, 'failed');
       }
     }
+  }
+});
+
+test('KAN-125 automatic retry headers never turn configuration or dependency failures into admission control', async () => {
+  const send = [
+    stack => issue(stack, { uid: 'synthetic' }, { id: 'me', method: 'GET', pathname: '/api/auth/me' }, {}),
+    stack => postWebhook(stack, { eventId: 'sample', event: {}, secret: 'synthetic' }),
+  ];
+  for (const request of send) {
+    const read = async body => request({ ingressRequest: async () => ({ status: 503, body, headers: { 'retry-after': '15' } }) });
+    for (const body of [{ statusCode: 503, message: 'Configuration unavailable' }, { code: 'busy' },
+      { code: 'files_unavailable' }, { statusCode: 500, code: 'run_queue_busy' }]) {
+      const row = await read(body);
+      assert.equal(row.retryable, false);
+      assert.equal(report([ok, row]).verdict, 'failed');
+    }
+    const queue = await read({ statusCode: 503, message: 'Payment adjustment processing is busy. Retry this notification.' });
+    assert.equal(queue.retryable, queue.spec === 'webhook');
   }
 });
 
