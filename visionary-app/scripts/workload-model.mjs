@@ -44,11 +44,12 @@ export function summarizeHistogram(histogram) {
   if (!Array.isArray(histogram) || histogram.length === 0) throw new Error('A histogram must be a non-empty array of {value,count}.');
   let total = 0, weighted = 0;
   for (const entry of histogram) {
-    if (!Number.isFinite(entry.value) || entry.value < 0 || !Number.isSafeInteger(entry.count) || entry.count <= 0) {
+    if (!Number.isFinite(entry?.value) || entry.value < 0 || !Number.isSafeInteger(entry.count) || entry.count <= 0) {
       throw new Error(`Invalid histogram entry: ${JSON.stringify(entry)}. value >= 0 finite, count a positive integer.`);
     }
     total += entry.count;
     weighted += entry.value * entry.count;
+    if (!Number.isSafeInteger(total) || !Number.isFinite(weighted)) throw new Error('Invalid histogram totals.');
   }
   let cumulative = 0, p95 = null;
   const sorted = [...histogram].sort((a, b) => a.value - b.value);
@@ -65,18 +66,33 @@ function sumHistograms(a, b) {
   return [...map.entries()].sort((x, y) => x[0] - y[0]).map(([value, count]) => ({ value, count }));
 }
 
+function captureTime(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T\d\d:\d\d:\d\d(?:\.\d{1,3})?(?:Z|[+-]\d\d:\d\d))?$/.test(value)) return NaN;
+  const date = new Date(value.slice(0, 10));
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value.slice(0, 10)) return NaN;
+  return Date.parse(value);
+}
+
 function assertProfile(profile) {
   if (!profile || profile.schemaVersion !== 1) throw new Error('A workload profile must have schemaVersion 1.');
   const capture = profile.capture || {};
   const measured = capture.source === 'beta';
+  if (!measured && capture.source !== 'synthetic') throw new Error('A workload profile must identify beta or synthetic capture.');
   if (measured) {
     // Fail-closed provenance: a beta claim requires real observation metadata.
     for (const key of ['windowStart', 'windowEnd', 'activeUsers', 'daysCaptured']) {
       if (capture[key] == null) throw new Error(`A beta profile must record capture.${key}; refusing a measured claim without it.`);
     }
-    if (capture.activeUsers <= 0 || capture.daysCaptured <= 0) throw new Error('A beta profile needs positive activeUsers and daysCaptured.');
+    if (![capture.activeUsers, capture.daysCaptured].every(n => Number.isSafeInteger(n) && n > 0)) {
+      throw new Error('A beta profile needs positive activeUsers and daysCaptured as integers.');
+    }
+    const start = captureTime(capture.windowStart), end = captureTime(capture.windowEnd);
+    if (!(end > start) || capture.daysCaptured > Math.ceil((end - start) / 86400000)) {
+      throw new Error('The beta capture window must be ordered and cover the reported daysCaptured.');
+    }
   }
-  return { capture, measured };
+  return measured ? { source: 'beta', measured, windowStart: capture.windowStart, windowEnd: capture.windowEnd,
+    activeUsers: capture.activeUsers, daysCaptured: capture.daysCaptured } : { source: 'synthetic', measured };
 }
 
 const mean = histogram => summarizeHistogram(histogram).mean;
@@ -85,11 +101,14 @@ const mean = histogram => summarizeHistogram(histogram).mean;
 // observation context that converts absolute counts into per-DAU-day /
 // per-MAU rates (from a beta profile's capture, or supplied for synthetic ones).
 export function deriveWorkload(profile, denominators = {}) {
-  const { capture, measured } = assertProfile(profile);
+  const capture = assertProfile(profile);
+  const { measured } = capture;
   const d = profile.demand || {};
-  const dau = denominators.dau ?? capture?.activeUsers;
-  const days = denominators.days ?? capture?.daysCaptured;
-  const mau = denominators.mau ?? capture?.activeUsers;
+  // Planning populations are only for synthetic examples. Normalize a beta
+  // measurement within its own cohort before projecting to the launch model.
+  const dau = measured ? capture.activeUsers : denominators.dau;
+  const days = measured ? capture.daysCaptured : denominators.days;
+  const mau = measured ? capture.activeUsers : denominators.mau;
   if (!Number.isFinite(dau) || dau <= 0 || !Number.isFinite(days) || days <= 0 || !Number.isFinite(mau) || mau <= 0) {
     throw new Error('A workload projection needs positive activeUsers/dau, daysCaptured and mau (capture metadata or explicit denominators).');
   }
@@ -116,20 +135,30 @@ export function deriveWorkload(profile, denominators = {}) {
   const mAttempts = retries.attemptsPerPrimaryHistogram
     ? mean(retries.attemptsPerPrimaryHistogram)
     : 1;
-  if (mAttempts < 1) throw new Error('attemptsPerPrimary mean must be >= 1 (one primary attempt minimum).');
+  if (retries.attemptsPerPrimaryHistogram?.some(row => !Number.isSafeInteger(row.value) || row.value < 1)) {
+    throw new Error('Every primary needs at least one integer attempt.');
+  }
 
   const css = d.synchronizedClassStarts || {};
-  const peakMultiplier = (css.peakConcurrencyObserved != null && css.meanConcurrencyDuringSession)
-    ? css.peakConcurrencyObserved / css.meanConcurrencyDuringSession
-    : null;
+  let peakMultiplier = null;
+  if (css.peakConcurrencyObserved != null || css.meanConcurrencyDuringSession != null) {
+    if (!Number.isSafeInteger(css.peakConcurrencyObserved) || !Number.isFinite(css.meanConcurrencyDuringSession) ||
+        css.meanConcurrencyDuringSession <= 0 || css.meanConcurrencyDuringSession > css.peakConcurrencyObserved) {
+      throw new Error('Class concurrency needs a positive mean no greater than the observed peak.');
+    }
+    peakMultiplier = css.peakConcurrencyObserved / css.meanConcurrencyDuringSession;
+  }
 
   // Optional measured sections may be absent: a profile records what beta
   // observed; an absent section is zero demand, never an error (foregroundTurns
   // above is the only mandatory section).
-  const builds = d.buildRuns ?? {};
-  if (builds.runs == null) builds.runs = 0;
+  const builds = { runs: 0, ...d.buildRuns };
   if (!Number.isSafeInteger(builds.runs) || builds.runs < 0) throw new Error('buildRuns.runs must be a non-negative integer.');
   const buildChunks = builds.chunksPerBuildHistogram ? summarizeHistogram(builds.chunksPerBuildHistogram) : { total: 0 };
+  if (builds.chunksPerBuildHistogram && (buildChunks.total !== builds.runs ||
+      builds.chunksPerBuildHistogram.some(row => !Number.isSafeInteger(row.value) || row.value < 1))) {
+    throw new Error('The chunks per Build histogram must cover each of the reported runs once.');
+  }
   // Admission surface = WEIGHTED chunk total (each chunk counted once), not the
   // observation count (runs). summarizeHistogram().total is the run count.
   const buildAdmissionTotal = builds.chunksPerBuildHistogram
@@ -139,8 +168,7 @@ export function deriveWorkload(profile, denominators = {}) {
   const mBuildSec = builds.secondsPerBuildChunkHistogram ? mean(builds.secondsPerBuildChunkHistogram) : 0;
   const mBuildInTok = builds.inputTokensPerBuildChunkHistogram ? mean(builds.inputTokensPerBuildChunkHistogram) : 0;
   const mBuildOutTok = builds.outputTokensPerBuildChunkHistogram ? mean(builds.outputTokensPerBuildChunkHistogram) : 0;
-  const reconnects = builds.offlineReconnects || {};
-  if (reconnects.count == null) reconnects.count = 0;
+  const reconnects = { count: 0, ...builds.offlineReconnects };
   if (!Number.isSafeInteger(reconnects.count) || reconnects.count < 0) throw new Error('offlineReconnects.count must be a non-negative integer.');
   const mReconnectSec = reconnects.secondsPerReconnectReplayHistogram ? mean(reconnects.secondsPerReconnectReplayHistogram) : 0;
 
@@ -156,7 +184,8 @@ export function deriveWorkload(profile, denominators = {}) {
   // Polling law: polls add API request volume + poll seconds, never AI turns.
   const pollRequests = polls.count;
   const coreCalls = questions + pollRequests;
-  const foregroundCoreSec = questions * 0.2; // assumption: the non-AI request handling share
+  const coreTimed = fg.coreSecondsPerTurnHistogram && (!pollRequests || polls.secondsPerPollHistogram);
+  const foregroundCoreSec = questions * (fg.coreSecondsPerTurnHistogram ? mean(fg.coreSecondsPerTurnHistogram) : 0.2);
   const apiMeanCoreSeconds = (foregroundCoreSec + pollRequests * mPollSec) / coreCalls;
   const apiRespKib = mPollRespKib == null
     ? mRespKib
@@ -166,6 +195,10 @@ export function deriveWorkload(profile, denominators = {}) {
     : (questions * mReqKib + pollRequests * mPollReqKib) / coreCalls;
 
   const workItems = builds.runs + reconnects.count;
+  const jobsCounted = d.buildRuns?.runs != null && d.buildRuns?.offlineReconnects?.count != null;
+  const jobsTimed = jobsCounted && workItems > 0 &&
+    (!builds.runs || (buildChunks.total && builds.secondsPerBuildChunkHistogram)) &&
+    (!reconnects.count || reconnects.secondsPerReconnectReplayHistogram);
   const workerSec = workItems > 0
     ? (builds.runs * (mBuildChunks * mBuildSec) + reconnects.count * mReconnectSec) / workItems
     : 0;
@@ -175,6 +208,7 @@ export function deriveWorkload(profile, denominators = {}) {
   // to invent. Either way capture.{source,measured} records whether this is real
   // beta evidence or a synthetic demo.
   const entry = (value, via, kind = 'distribution') => ({ value, via, kind, p95: null });
+  const kind = observed => observed ? 'distribution' : 'assumption';
 
   const workload = {
     // Per-DAU-day rates (planning units the cost engine consumes).
@@ -185,27 +219,30 @@ export function deriveWorkload(profile, denominators = {}) {
     chunksPerTurn: entry(chunksPerTurn, 'chunks / distinctQuestions — chunking law'),
     inputTokensPerTurn: entry(mInputTok * chunksPerTurn, 'mean input tokens per chunk x chunks per logical turn — aggregation law, no double count'),
     outputTokensPerTurn: entry(mOutputTok * chunksPerTurn, 'mean output tokens per chunk x chunks per logical turn — aggregation law, no double count'),
-    providerAttemptMultiplier: entry(mAttempts, 'measured attempts per primary turn — retry law (retries are attempts, never new turns)'),
-    retriesPerTurn: entry(mAttempts - 1, 'attempts per turn - 1 — retry law'),
+    providerAttemptMultiplier: entry(mAttempts, 'attempts per primary turn, defaulting to one if missing', kind(retries.attemptsPerPrimaryHistogram)),
+    retriesPerTurn: entry(mAttempts - 1, 'attempts per turn - 1 — retry law', kind(retries.attemptsPerPrimaryHistogram)),
     aiMeanSeconds: entry(voiceTurnSeconds ?? mTurnSec, voiceEnabled ? 'text turn seconds + capture + ASR + TTS — voice law (audio-duration measured)' : 'mean seconds per turn histogram'),
-    apiMeanCoreSeconds: entry(apiMeanCoreSeconds, 'weighted foreground core + poll seconds — polling law (foreground share assumed 0.2s per request)'),
-    apiResponseKib: entry(apiRespKib, 'foreground + poll response KiB means — byte distribution'),
-    apiRequestKib: entry(apiReqKib, 'foreground + poll request KiB means — byte distribution'),
+    apiMeanCoreSeconds: entry(apiMeanCoreSeconds, 'weighted foreground core and poll seconds', kind(coreTimed)),
+    apiResponseKib: entry(apiRespKib, 'foreground + poll response KiB means — byte distribution', kind(!pollRequests || mPollRespKib != null)),
+    apiRequestKib: entry(apiReqKib, 'foreground + poll request KiB means — byte distribution', kind(!pollRequests || mPollReqKib != null)),
+    aiResponseKib: entry(mRespKib, 'foreground response KiB excluding sync polls'),
     voiceCaptureMinutesPerTurnMean: entry(voice.captureMinutesPerTurnMean ?? 0, 'capture minutes per turn — voice law'),
     asrInputTokensPerTurnMean: entry(asrInputTokens, 'capture minutes x ASR input tokens per minute — voice law'),
     ttsAudioGiBPerTurnMean: entry(ttsSec ? ttsAudioBytes / 2 ** 30 : 0, 'TTS output seconds x audio bytes per second — voice law'),
     peakConcurrencyMultiplier: entry(peakMultiplier, peakMultiplier == null ? 'not measured — synchronized class-start peak/mean ratio absent; capacity steering stays on the baseline assumption' : 'observed peak / observed mean concurrency during synchronized class starts — class-start law', peakMultiplier == null ? 'assumption' : 'distribution'),
-    workerJobsPerMau: entry(workItems / mau, 'logical Build runs + offline reconnects per MAU — Build law (each counted once)'),
-    workerMeanSeconds: entry(workerSec, 'weighted mean of Build (chunks x sec/chunk) and reconnect replay seconds'),
+    workerJobsPerMau: entry(workItems / mau, 'logical Build runs + offline reconnects per MAU — Build law (each counted once)', kind(jobsCounted)),
+    workerMeanSeconds: entry(workerSec, 'weighted mean of Build (chunks x sec/chunk) and reconnect replay seconds', kind(jobsTimed)),
     buildRunsPerMau: entry(builds.runs / mau, 'logical Build runs / mau — one logical run per Build, never per chunk'),
     buildAdmissionsPerMau: entry(buildAdmissionTotal / mau, 'total Build generation chunks / mau — runtime surface distinct from runs'),
     offlineReconnectsPerMau: entry(reconnects.count / mau, 'reconnect replay work items / mau — counted once per reconnect'),
   };
 
-  return { workload, counts: { questions, chunks, pollRequests, attempts: Math.round(questions * mAttempts), retries: Math.round(questions * (mAttempts - 1)), logicalBuildRuns: builds.runs, buildAdmissions: buildAdmissionTotal, offlineReconnects: reconnects.count, mau, dau, days }, capture: { source: capture.source, measured } };
+  return { workload, counts: { questions, chunks, pollRequests, attempts: Math.round(questions * mAttempts),
+    retries: Math.round(questions * (mAttempts - 1)), logicalBuildRuns: builds.runs, buildAdmissions: buildAdmissionTotal,
+    offlineReconnects: reconnects.count, mau, dau, days }, capture };
 }
 
-const OVERRIDE_KEYS = new Set(['coreCallsPerDauDay', 'aiTurnsPerDauDay', 'inputTokensPerTurn', 'outputTokensPerTurn', 'providerAttemptMultiplier', 'aiMeanSeconds', 'apiMeanCoreSeconds', 'apiResponseKib', 'apiRequestKib', 'workerJobsPerMau', 'workerMeanSeconds']);
+const OVERRIDE_KEYS = new Set(['coreCallsPerDauDay', 'aiTurnsPerDauDay', 'inputTokensPerTurn', 'outputTokensPerTurn', 'providerAttemptMultiplier', 'aiMeanSeconds', 'apiMeanCoreSeconds', 'apiResponseKib', 'apiRequestKib', 'aiResponseKib', 'workerJobsPerMau', 'workerMeanSeconds']);
 
 // Bridge to the D-075 cost engine. Emits an overrides object for the keys the
 // existing estimate() accepts, but ONLY from profile-derived shapes
@@ -221,10 +258,9 @@ export function workloadToCostOverrides({ workload, capture = null }) {
     if (!OVERRIDE_KEYS.has(key) || item.kind !== 'distribution' || item.value == null || !Number.isFinite(item.value)) continue;
     overrides[key] = item.value;
   }
-  // aiResponseKib (AI outbound KiB, the cost engine's AI-byte input) maps from
-  // the foreground response KiB mean when that histogram is present.
-  if (workload.apiResponseKib?.kind === 'distribution') overrides.aiResponseKib = workload.apiResponseKib.value;
-  return { overrides, provenance, capture: capture ? { source: capture.source, measured: capture.measured } : { source: 'unknown', measured: false } };
+  const tag = capture?.measured === true ? assertProfile({ schemaVersion: 1, capture })
+    : { source: capture?.source ?? 'unknown', measured: false };
+  return { overrides, provenance, capture: tag };
 }
 
 // ---------------------------------------------------------------------------

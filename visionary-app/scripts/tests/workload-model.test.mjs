@@ -165,9 +165,65 @@ test('provenance fail-closed: a beta claim without observation metadata is refus
   const betaPartial = { ...minimalProfile(), capture: { source: 'beta', windowStart: '2026-11-01', windowEnd: '2026-11-08', activeUsers: 0, daysCaptured: 30 } };
   assert.throws(() => derive(betaPartial), /positive activeUsers/);
   // A complete beta claim is accepted and tagged measured.
-  const betaOk = { ...minimalProfile(), capture: { source: 'beta', windowStart: '2026-11-01', windowEnd: '2026-11-08', activeUsers: 20000, daysCaptured: 30 } };
+  const betaOk = { ...minimalProfile(), capture: { source: 'beta', windowStart: '2026-11-01', windowEnd: '2026-12-01', activeUsers: 20000, daysCaptured: 30 } };
   const { capture: c2 } = derive(betaOk);
   assert.equal(c2.measured, true);
+});
+
+test('KAN-124 beta workload rates use the captured cohort and reject invalid observation windows', () => {
+  const capture = { source: 'beta', windowStart: '2026-11-01', windowEnd: '2026-11-06', activeUsers: 20, daysCaptured: 5 };
+  const observed = derive(minimalProfile({ capture }));
+  assert.equal(observed.workload.aiTurnsPerDauDay.value, 10);
+  assert.deepEqual([observed.counts.dau, observed.counts.days, observed.counts.mau], [20, 5, 20]);
+  assert.equal(observed.capture.windowStart, capture.windowStart);
+  assert.deepEqual(workloadToCostOverrides(observed).capture, { ...capture, measured: true });
+  assert.throws(() => workloadToCostOverrides({ ...observed, capture: { source: 'beta', measured: true } }), /windowStart/);
+  for (const invalid of [{ windowStart: '' }, { windowEnd: '2026-11-01' }, { windowEnd: '2026-10-31' },
+    { windowStart: '2026-02-30' }, { activeUsers: '20' }, { activeUsers: 3.5 }, { daysCaptured: 30 },
+    { daysCaptured: Infinity }, { daysCaptured: '5' }, { source: 'unreviewed' }]) {
+    assert.throws(() => derive(minimalProfile({ capture: { ...capture, ...invalid } })), /capture|profile/i);
+  }
+});
+
+test('KAN-124 impossible retry, class and histogram observations fail before projection', () => {
+  const p = minimalProfile();
+  p.demand.providerRetries = { attemptsPerPrimaryHistogram: [{ value: 0, count: 500 }, { value: 2, count: 500 }] };
+  assert.throws(() => derive(p), /attempt/i);
+  delete p.demand.providerRetries;
+  for (const meanConcurrencyDuringSession of [0, '2', Infinity, 8]) {
+    p.demand.synchronizedClassStarts = { peakConcurrencyObserved: 5, meanConcurrencyDuringSession };
+    assert.throws(() => derive(p), /concurrency/i);
+  }
+  assert.throws(() => summarizeHistogram([{ value: Number.MAX_VALUE, count: 2 }]), /histogram/i);
+});
+
+test('KAN-124 cheap polls cannot dilute AI response bytes or certify assumed timing and retries', () => {
+  const p = minimalProfile();
+  p.demand.deviceSyncPolls.count = 9000;
+  const { overrides, provenance } = workloadToCostOverrides(derive(p));
+  assert.equal(overrides.aiResponseKib, 4);
+  assert.equal(overrides.apiResponseKib, 1.3);
+  for (const key of ['apiMeanCoreSeconds', 'providerAttemptMultiplier', 'workerJobsPerMau', 'workerMeanSeconds']) {
+    assert.equal(provenance[key].kind, 'assumption');
+    assert.ok(!(key in overrides));
+  }
+  delete p.demand.deviceSyncPolls.responseKibHistogram;
+  p.demand.foregroundTurns.coreSecondsPerTurnHistogram = [{ value: 0.3, count: 1000 }];
+  const measured = workloadToCostOverrides(derive(p)).overrides;
+  assert.ok(!('apiResponseKib' in measured));
+  assert.equal(measured.aiResponseKib, 4);
+  assert.equal(measured.apiMeanCoreSeconds, 0.12);
+});
+
+test('KAN-124 omitted replay and build timings stay out of measured worker cost', () => {
+  const p = minimalProfile();
+  p.demand.buildRuns = { runs: 2, chunksPerBuildHistogram: [{ value: 3, count: 2 }],
+    secondsPerBuildChunkHistogram: [{ value: 2, count: 6 }], offlineReconnects: { count: 1 } };
+  assert.ok(!('workerMeanSeconds' in workloadToCostOverrides(derive(p)).overrides));
+  p.demand.buildRuns.offlineReconnects.secondsPerReconnectReplayHistogram = [{ value: 3, count: 1 }];
+  assert.equal(workloadToCostOverrides(derive(p)).overrides.workerMeanSeconds, 5);
+  p.demand.buildRuns.runs = 10;
+  assert.throws(() => derive(p), /runs/i);
 });
 
 test('bridge: workloadToCostOverrides emits only measured cost keys and feeds the D-075 estimate', async () => {
