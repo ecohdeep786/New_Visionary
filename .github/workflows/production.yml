@@ -56,6 +56,8 @@ jobs:
       - run: npm run check
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: visionary-app/backend/upstream/backend
+      - run: npm audit --audit-level=high
+        working-directory: visionary-app/backend/upstream/backend
       - run: npm run data:check
         env:
           DATA_TEST_DATABASE_URL: postgresql://postgres:synthetic-ci-only@127.0.0.1:5432/visionary_data_test_ci

@@ -111,12 +111,13 @@ export function runCiAudit({
       'checks run the product, data, image, and infrastructure suites'),
     check('dependency-secret-checks',
       auditDirectories.every(dir => hasCheckStep('npm audit --omit=dev --audit-level=high', app + '/' + dir))
+        && hasCheckStep('npm audit --audit-level=high', app + '/backend/upstream/backend')
         && !secretPatterns.some(pattern => pattern.test(workflow))
         && authSteps.length === 1 && auth.if === undefined && exact(auth.with, identity)
         && (auth['continue-on-error'] === undefined || auth['continue-on-error'] === false)
         && jobs.flatMap(job => job.steps ?? []).filter(step => typeof step.uses === 'string'
           && step.uses.startsWith(authAction + '@')).length === 1,
-      'runtime, contracts, and data-job dependency audits run with reviewed keyless production authentication'),
+      'backend, runtime, contracts and data-job dependency audits run with reviewed keyless production authentication'),
     check('api-schema-compatibility',
       contractInstall >= 0 && productCheck > contractInstall,
       'the integration contracts package is installed before the product check battery'),

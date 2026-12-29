@@ -1580,6 +1580,28 @@
           "afterSha256": "e9dd97392543e15986c3561d087ac9dfa94a8577695c488b9de17d37f8bab389"
         }
       ]
+    },
+    {
+      "id": "2026-12-29-backend-runtime-alignment",
+      "date": "2026-12-29",
+      "decision": "KAN-129 / RELEASE-06 backend dependency review",
+      "reason": "Align the backend Nest and Express dependencies with the isolated API runtime, remove unused queue packages and update build tools to clear audit findings. No runtime service or deployment changes.",
+      "diff": "integration/upstream-patches/2026-12-29-backend-runtime-alignment.patch",
+      "diffSha256": "81f19d085842d46667c9f62542f5086890eaebf04cf98d4390e175a20f12929d",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/package.json",
+          "beforeSha256": "b795daad1d69f0eeedc7d916b7af978a7faa7995212111d88ff4bb883d833f73",
+          "afterSha256": "15be9486fa97b36a12f2e41f4577c092c2871600dc988475b033a3d6b600593e"
+        },
+        {
+          "source": "backend",
+          "path": "backend/package-lock.json",
+          "beforeSha256": "2f4529fdf6f8deeb3c16cb171622de637a7262799237291f8867061cf4e0e58f",
+          "afterSha256": "0ec9f1e73d22c5803b4f57ec6713205ed4190b830e6f50096fa5ce1e4572bdc6"
+        }
+      ]
     }
   ]
 }
