@@ -7,6 +7,8 @@
 import type { CachePolicyEntry, CachePolicyReport, CachePolicyViolation } from './cache-policy-types';
 
 const BLOCKED='blocked-until-measured-need' as const;
+const learningKeys=['uid','workspaceId','policyRevision','sourceVersion','locale'];
+const learningRevocations=['source withdrawal','membership or consent change'];
 
 function entry(e:Omit<CachePolicyEntry,'activation'>):CachePolicyEntry{
   return {...e,activation:BLOCKED};
@@ -24,7 +26,7 @@ export const CACHE_POLICY:readonly CachePolicyEntry[]=[
     apiCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     fallback:'pass-through',
     invalidationTriggers:['asset digest change','catalog revision bump'],
-    notes:'Public hashed assets CDN only; revalidate HTML/catalog revisions; personalized checkout/auth returns are never publicly cached.',
+    notes:'The 300s ceiling is for mutable public content. HTML revalidates, API responses use no-store. Only fingerprinted static assets can use the separate one-year immutable policy. Personalized checkout/auth returns are never publicly cached.',
   }),
   entry({
     family:'account',
@@ -67,100 +69,100 @@ export const CACHE_POLICY:readonly CachePolicyEntry[]=[
   }),
   entry({
     family:'learn',
-    canonicalStore:'sql-domain',
-    revisionSource:'session revision + committed checkpoint cursor',
-    scopeKeys:['uid','workspaceId','sourceVersion','sessionId'],
+    canonicalStore:'firestore-learning+sql-domain',
+    revisionSource:'Firestore session revision and checkpoint + SQL release and workspace access',
+    scopeKeys:[...learningKeys,'sessionId'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     apiCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     fallback:'fail-closed',
-    invalidationTriggers:['session commit','checkpoint mutation','source withdrawal'],
+    invalidationTriggers:['session commit','checkpoint mutation',...learningRevocations],
     notes:'UID/workspace/source/session revision keys; unsaved local drafts stay separate from committed checkpoints.',
   }),
   entry({
     family:'ask',
-    canonicalStore:'none',
-    revisionSource:'not cached; responses are run-scoped',
-    scopeKeys:['uid','runId'],
+    canonicalStore:'sql-domain',
+    revisionSource:'Guide conversation and draft revisions + authorized run id',
+    scopeKeys:[...learningKeys,'conversationId','runId','modelVersion'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     apiCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     fallback:'fail-closed',
-    invalidationTriggers:['no-store'],
+    invalidationTriggers:['conversation archive','run cancellation',...learningRevocations],
     notes:'Scoped response caching remains off until the AI-05 isolation proof; never a global query-to-answer cache.',
   }),
   entry({
     family:'guide',
     canonicalStore:'sql-domain',
-    revisionSource:'memory policy revision + plan revision',
-    scopeKeys:['uid','policyRevision'],
+    revisionSource:'conversation revision + current memory policy',
+    scopeKeys:[...learningKeys,'conversationId','modelVersion'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     apiCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     fallback:'fail-closed',
-    invalidationTriggers:['memory preference change','policy revision bump','plan mutation commit'],
+    invalidationTriggers:['memory preference change','policy revision bump','conversation archive',...learningRevocations],
     notes:'No unscoped personal-memory cache; current policy and memory preference are checked on each use.',
   }),
   entry({
     family:'practice',
-    canonicalStore:'sql-domain',
-    revisionSource:'attempt/evidence revision',
-    scopeKeys:['uid','workspaceId','criteriaVersion'],
+    canonicalStore:'firestore-learning+sql-domain',
+    revisionSource:'Firestore attempt and evidence revision + SQL release and workspace access',
+    scopeKeys:[...learningKeys,'sessionId','criteriaVersion'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     apiCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     fallback:'fail-closed',
-    invalidationTriggers:['attempt commit','criteria version change'],
+    invalidationTriggers:['attempt commit','criteria version change',...learningRevocations],
     notes:'Answer keys and learner attempts never enter public/shared payloads; derived evidence queries are version-bound.',
   }),
   entry({
     family:'progress',
-    canonicalStore:'sql-domain',
-    revisionSource:'projection revision from immutable evidence',
-    scopeKeys:['uid','workspaceId','projectionRevision'],
+    canonicalStore:'firestore-learning+sql-domain',
+    revisionSource:'Firestore evidence and projection revisions + SQL reading position and published edition',
+    scopeKeys:[...learningKeys,'criteriaVersion','modelVersion','projectionRevision'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     apiCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     fallback:'fail-closed',
-    invalidationTriggers:['evidence commit','projection rebuild start/finish'],
+    invalidationTriggers:['evidence commit','projection rebuild start/finish','reading position update',...learningRevocations],
     notes:'Revisioned owner/workspace/projection keys; stale/rebuilding states are marked and refetched from evidence-backed authority.',
   }),
   entry({
     family:'build',
     canonicalStore:'sql-domain',
     revisionSource:'committed project revision + run snapshot id',
-    scopeKeys:['uid','projectId','runId'],
+    scopeKeys:[...learningKeys,'projectId','runId'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     apiCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     fallback:'fail-closed',
-    invalidationTriggers:['project commit','run snapshot immutabilization'],
+    invalidationTriggers:['project commit','run snapshot immutabilization',...learningRevocations],
     notes:'Per-tab original-base drafts stay separate from immutable committed revisions; stale proposals cannot update head.',
   }),
   entry({
     family:'classroom',
     canonicalStore:'sql-domain',
     revisionSource:'enrollment/submission review revision',
-    scopeKeys:['uid','workspaceId','classroomId','submissionRevision'],
+    scopeKeys:[...learningKeys,'classroomId','submissionRevision'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     apiCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
     fallback:'fail-closed',
-    invalidationTriggers:['enrollment change','submission/review revision bump'],
+    invalidationTriggers:['enrollment change','submission/review revision bump',...learningRevocations],
     notes:'Teachers see only permitted submitted copies/fields; private learner drafts/chat are excluded from any derivative.',
   }),
   entry({
     family:'guardian',
-    canonicalStore:'sql-domain',
-    revisionSource:'relationship purpose/period revision',
-    scopeKeys:['uid','guardianUid','purpose','periodEnd'],
+    canonicalStore:'firestore-learning+sql-domain',
+    revisionSource:'SQL relationship and snapshot revision + Firestore counts at authorized capture',
+    scopeKeys:['uid','workspaceId','guardianUid','policyRevision','purpose','periodStart','periodEnd','snapshotId'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
@@ -173,7 +175,7 @@ export const CACHE_POLICY:readonly CachePolicyEntry[]=[
     family:'professional',
     canonicalStore:'sql-domain',
     revisionSource:'access agreement revision',
-    scopeKeys:['uid','employerContext','agreementRevision'],
+    scopeKeys:['uid','workspaceId','policyRevision','employerContext','agreementRevision'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
@@ -212,7 +214,7 @@ export const CACHE_POLICY:readonly CachePolicyEntry[]=[
     family:'notifications',
     canonicalStore:'sql-domain',
     revisionSource:'inbox revision + unread count projection',
-    scopeKeys:['uid','workspaceId','inboxRevision'],
+    scopeKeys:['uid','workspaceId','policyRevision','inboxRevision'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
@@ -223,9 +225,9 @@ export const CACHE_POLICY:readonly CachePolicyEntry[]=[
   }),
   entry({
     family:'privacy',
-    canonicalStore:'sql-domain',
-    revisionSource:'consent/revocation policy revision',
-    scopeKeys:['uid','policyRevision'],
+    canonicalStore:'firestore-account+sql-domain',
+    revisionSource:'SQL consent and revocation revision + Firestore privacy job status',
+    scopeKeys:['uid','workspaceId','policyRevision','purpose','jobId'],
     privateResponse:true,
     sharedCdnCacheable:false,
     browserCache:{enabled:false,maxAgeSeconds:null,invalidation:'no-store'},
@@ -260,13 +262,20 @@ export function validateCachePolicy(entries:readonly CachePolicyEntry[]):CachePo
     const fam=e.family;
     if(seen.has(fam))violations.push({family:fam,rule:'unique-family',detail:'duplicate policy entry'});
     seen.add(fam);
+    if(e.privateResponse!==(fam!=='public'))violations.push({family:fam,rule:'private-by-default',detail:'only the public family permits shared assets'});
+    if((e.privateResponse&&e.canonicalStore==='none')||!e.revisionSource.trim())violations.push({family:fam,rule:'canonical-revision',detail:'name the authoritative store and revision'});
+    if(['learn','practice','progress','ask','guide','build','classroom'].includes(fam)&&
+       (learningKeys.some(k=>!e.scopeKeys.includes(k))||learningRevocations.some(k=>!e.invalidationTriggers.includes(k)))){
+      violations.push({family:fam,rule:'learning-scope',detail:'bind derivatives to current access, source, policy and locale'});
+    }
     if(e.privateResponse&&e.sharedCdnCacheable)violations.push({family:fam,rule:'private-never-shared-cdn',detail:'private responses must not be shared-CDN cacheable'});
     if(e.privateResponse&&(!e.scopeKeys.includes('uid')))violations.push({family:fam,rule:'private-scope-uid',detail:'private families must scope at least by uid'});
-    if(e.apiCache.enabled)violations.push({family:fam,rule:'no-server-cache-at-launch',detail:'server cache is disabled until the LATER-05 measured-need and isolation gate'});
+    if(e.apiCache.enabled||e.apiCache.invalidation!=='no-store'||e.apiCache.maxAgeSeconds!==null||e.activation!==BLOCKED)violations.push({family:fam,rule:'no-server-cache-at-launch',detail:'server cache is disabled until the LATER-05 measured-need and isolation gate'});
+    if(!e.invalidationTriggers.length)violations.push({family:fam,rule:'invalidation-triggers-required',detail:'name events for invalidating derived views'});
     if(e.browserCache.enabled){
+      if(e.privateResponse||e.browserCache.maxAgeSeconds===null)violations.push({family:fam,rule:'public-bounded-only',detail:'only bounded public assets can use browser response storage'});
       if(e.browserCache.invalidation!=='event-driven')violations.push({family:fam,rule:'event-driven-invalidation',detail:'enabled caches invalidate by event, not by TTL expiry'});
-      if(!e.invalidationTriggers.length)violations.push({family:fam,rule:'invalidation-triggers-required',detail:'an enabled cache must name its invalidation events'});
-    }else if(e.browserCache.invalidation!=='no-store'){
+    }else if(e.browserCache.invalidation!=='no-store'||e.browserCache.maxAgeSeconds!==null){
       violations.push({family:fam,rule:'disabled-means-no-store',detail:'a disabled browser cache must be declared no-store'});
     }
     for(const maxAge of [e.browserCache.maxAgeSeconds,e.apiCache.maxAgeSeconds]){

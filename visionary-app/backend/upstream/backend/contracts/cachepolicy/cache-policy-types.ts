@@ -25,6 +25,8 @@
 
 export type CanonicalStore=
   |'firestore-account'      // account/billing authority (connected locally)
+  |'firestore-account+sql-domain' // account jobs and domain decisions
+  |'firestore-learning+sql-domain' // learner evidence and SQL access, editions or derived records
   |'sql-domain'             // durable workspace/domain authority (DATA work)
   |'object-storage'         // private file generations/manifests (FILE work)
   |'none';                  // stateless/public-asset families with no domain store
@@ -44,6 +46,7 @@ export interface CachePolicyEntry {
   privateResponse:boolean;
   /** Derived guard: must be false whenever privateResponse is true. */
   sharedCdnCacheable:boolean;
+  /** HTTP response storage. In-memory views lose denied data and reset on account switch. */
   browserCache:{
     enabled:boolean;
     /** Freshness bound only; never a deletion mechanism. */

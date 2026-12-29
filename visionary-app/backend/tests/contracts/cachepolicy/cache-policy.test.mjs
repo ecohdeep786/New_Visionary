@@ -121,3 +121,31 @@ test('completeness refuses both missing and orphan policy entries', () => {
   assert.equal(orphan.valid, false);
   assert.ok(orphan.violations.some((v) => v.family === 'ghost-family'));
 });
+
+test('connected learning, Ask, guardian and privacy reads name their actual stores and revocation boundaries', () => {
+  const byId = id => CACHE_POLICY.find(row => row.family === id);
+  for (const id of ['learn', 'practice', 'progress', 'ask', 'guide']) {
+    const row = byId(id);
+    assert.equal(row.canonicalStore, ['ask', 'guide'].includes(id) ? 'sql-domain' : 'firestore-learning+sql-domain', id);
+    for (const key of ['uid', 'workspaceId', 'policyRevision', 'sourceVersion', 'locale']) {
+      assert.ok(row.scopeKeys.includes(key), id + ' missing ' + key);
+    }
+    assert.ok(row.invalidationTriggers.includes('source withdrawal'), id);
+    assert.ok(row.invalidationTriggers.includes('membership or consent change'), id);
+  }
+  assert.equal(byId('privacy').canonicalStore, 'firestore-account+sql-domain');
+  assert.equal(byId('guardian').canonicalStore, 'firestore-learning+sql-domain');
+  assert.ok(byId('practice').scopeKeys.includes('criteriaVersion'));
+  assert.ok(byId('progress').scopeKeys.includes('modelVersion'));
+});
+
+test('a private cache cannot be enabled or lose its access, revision and invalidation contract', () => {
+  const row = CACHE_POLICY.find(row => row.family === 'progress');
+  for (const change of [
+    { canonicalStore: 'none' }, { revisionSource: ' ' }, { invalidationTriggers: [] },
+    { scopeKeys: ['uid'] }, { privateResponse: false, fallback: 'pass-through' },
+    { browserCache: { enabled: true, maxAgeSeconds: 30, invalidation: 'event-driven' } },
+    { apiCache: { enabled: false, maxAgeSeconds: 10, invalidation: 'event-driven' } },
+    { activation: 'enabled' },
+  ]) assert.equal(validateCachePolicy([{ ...row, ...change }]).valid, false, JSON.stringify(change));
+});

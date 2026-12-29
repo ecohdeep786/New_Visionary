@@ -9,6 +9,36 @@ import { updatesAccessLost } from '../src/services/accountUpdatesClient.js';
 import { organizationNotificationUnavailable } from '../src/services/organizationNotificationsClient.js';
 
 const problem = status => Object.assign(Error('Read failed'), { status });
+test('dashboard query defaults forget revoked results even without a feature wrapper', async t => {
+  const { createQueryClient } = await import('../src/lib/queryClientSetup.js');
+  const { resetQueryCache, setQueryClient } = await import('../src/lib/query-client.js');
+  const client = createQueryClient();
+  setQueryClient(client);
+  t.after(() => { client.clear(); setQueryClient(null); });
+  const other = ['account', 'other', 'progress'];
+  client.setQueryData(other, 'Separate');
+  for (const reason of [problem(401), problem(403), problem(404), problem(410),
+    Object.assign(problem(409), {code: 'curriculum_source_changed'}), Object.assign(Error(), {code: 'edition_changed'})]) {
+    const queryKey = ['account', 'reader', 'progress'];
+    client.setQueryData(queryKey, 'Before');
+    let failure = reason, calls = 0;
+    const reader = new QueryObserver(client, { queryKey, enabled: false, retryDelay: 0,
+      queryFn: async () => { calls++; throw failure; } });
+    const stop = reader.subscribe(() => {});
+    const result = await reader.refetch();
+    assert.equal(calls, 1);
+    assert.equal(result.error, reason);
+    assert.equal(result.data, undefined);
+    assert.equal(client.getQueryData(queryKey), undefined);
+    assert.equal(client.getQueryData(other), 'Separate');
+    failure = problem(503);
+    assert.equal((await reader.refetch()).data, undefined);
+    assert.equal(calls, 3);
+    stop();
+  }
+  await resetQueryCache();
+  assert.equal(client.getQueryCache().getAll().length, 0);
+});
 for (const [mode, denied, codes] of [
   ['guardian', guardianAccessLost, [401, 403, 404, 410]],
   ['career', careerAccessLost, [400, 401, 403, 404, 409]],

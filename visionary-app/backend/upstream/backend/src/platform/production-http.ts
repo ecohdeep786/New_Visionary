@@ -20,6 +20,26 @@ type RequestTelemetry = RequestObservation & {
 };
 
 const immutableAsset = 'public, max-age=31536000, immutable';
+const cacheHeader = /^(?:cache-control|cdn-cache-control|surrogate-control)$/i;
+
+// A controller can replace middleware headers at writeHead, even on a streamed
+// response. Keep all API results, including denials and parser errors, private.
+function preventApiCaching(res: Response) {
+  const writeHead = res.writeHead.bind(res);
+  res.writeHead = ((statusCode: number, ...rest: any[]) => {
+    const index = typeof rest[0] === 'string' ? 1 : 0;
+    const headers = rest[index];
+    if (Array.isArray(headers)) {
+      rest[index] = headers.filter((_, i) => !cacheHeader.test(headers[i - i % 2]));
+    } else if (headers) {
+      rest[index] = Object.fromEntries(Object.entries(headers).filter(([key]) => !cacheHeader.test(key)));
+    }
+    if (res.getHeader('Cache-Control') !== 'private, no-store') res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+    res.setHeader('Surrogate-Control', 'no-store');
+    return writeHead(statusCode, ...rest);
+  }) as typeof res.writeHead;
+}
 const compiledAssetName = /^\/assets\/([\w.-]+-[\w-]{8}\.(?:js|css))$/;
 const assetEncodings = [
   { name: 'br', suffix: '.br' },
@@ -97,6 +117,7 @@ export function configureProductionHttp(app: any, options: {
     });
   }
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    preventApiCaching(res);
     const reference = beginProductRequest(res);
     observe(res, reference, () => {
       // Express assigns the route template independently of the URL values.
