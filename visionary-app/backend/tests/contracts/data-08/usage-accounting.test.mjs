@@ -13,11 +13,15 @@ const limits = { maxTokens: 1000, maxAttempts: 1, maxToolLoops: 0 };
 
 test('KAN-89 concurrent reservations, lost responses and measured settlement use one restricted SQL ledger', async t => {
   const f = await stagingDatabase();
-  t.after(() => f.close());
-  await new MigrationRunner(f.store(), canonicalMigrations(backend)).applyAll();
   const { db, runtime, runtimeRole, schema } = f;
   const second = new PrismaClient({ datasources: { db: { url: f.config.runtimeUrl } } });
-  t.after(() => second.$disconnect());
+  t.after(async () => { await second.$disconnect(); await f.close(); });
+  const history = canonicalMigrations(backend);
+  await new MigrationRunner(f.store(), history.filter(m => m.version < 110)).applyAll();
+  const person = await db.person.create({ data: { uid: 'usage-owner' } });
+  await new MigrationRunner(f.store(), history).applyAll();
+  assert.deepEqual(await db.person.findUniqueOrThrow({ where: { uid: person.uid } }), person);
+  assert.deepEqual(await db.$queryRaw`SELECT uid FROM ai_usage_budgets`, []);
   await db.$executeRawUnsafe(`GRANT SELECT, UPDATE (available, revision) ON "${schema}".ai_usage_budgets TO "${runtimeRole}"`);
   await db.$executeRawUnsafe(`GRANT SELECT, INSERT ON "${schema}".ai_usage_events TO "${runtimeRole}"`);
   const owner = { uid: 'usage-owner', workspaceId: 'usage-workspace' };

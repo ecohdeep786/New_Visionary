@@ -111,6 +111,7 @@ COPY backend/upstream/backend/prisma/migrations/20261224000106_form_depth/ ./pri
 COPY backend/upstream/backend/prisma/migrations/20261227000107_assignment_lifecycle/ ./prisma/migrations/20261227000107_assignment_lifecycle/
 COPY backend/upstream/backend/prisma/migrations/20261227000108_self_review_versions/ ./prisma/migrations/20261227000108_self_review_versions/
 COPY backend/upstream/backend/prisma/migrations/20261229000109_project_guided_brief/ ./prisma/migrations/20261229000109_project_guided_brief/
+COPY backend/upstream/backend/prisma/migrations/20261229000110_ai_usage_accounting/ ./prisma/migrations/20261229000110_ai_usage_accounting/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -231,6 +232,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261224000106_form
 COPY --from=build --chown=node:node /build/prisma/migrations/20261227000107_assignment_lifecycle/ ./prisma/migrations/20261227000107_assignment_lifecycle/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261227000108_self_review_versions/ ./prisma/migrations/20261227000108_self_review_versions/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261229000109_project_guided_brief/ ./prisma/migrations/20261229000109_project_guided_brief/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261229000110_ai_usage_accounting/ ./prisma/migrations/20261229000110_ai_usage_accounting/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]
