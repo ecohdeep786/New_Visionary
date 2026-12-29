@@ -1,3 +1,5 @@
+import { digest, fileId } from './projectChecks.js';
+
 const types = {
   pdf: 'application/pdf',
   txt: 'text/plain',
@@ -8,8 +10,6 @@ const types = {
 };
 const maxBytes = 25 * 1024 * 1024;
 const pageSize = 20;
-const fileId = (value) =>
-  typeof value === 'string' && /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(value);
 const states = new Set(['uploading', 'checking', 'ready', 'rejected', 'cancelled', 'expired', 'unavailable']);
 
 function invalidFile(reason) {
@@ -41,8 +41,7 @@ function checked(value, expectedId, expected) {
     value.bytesReceived > value.declaredSize ||
     ((value.state === 'checking' || value.state === 'ready') && value.bytesReceived !== value.declaredSize) ||
     (value.bytesReceived !== value.declaredSize && value.bytesReceived % value.chunkBytes !== 0) ||
-    typeof value.expectedDigest !== 'string' ||
-    !/^[a-f0-9]{64}$/.test(value.expectedDigest) ||
+    !digest(value.expectedDigest) ||
     !Number.isFinite(Date.parse(value.expiresAt)) ||
     !states.has(value.state)
   )

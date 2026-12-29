@@ -166,6 +166,12 @@ test('version file selection uses the scoped save command and verifies generatio
   await client.save(id,{commandId:'first',baseRevision:0,draft:version.payload,fileIds:[uploadId]});
   assert.deepEqual(posted.fileIds,[uploadId]);
   assert.equal((await client.history(id)).items[0].files[0].storageGeneration,'9007199254740993');
+  for (const key of ['uploadId', 'digest']) {
+    const value = file[key];
+    file[key] = [value];
+    await assert.rejects(client.history(id), /Unverified project revision/);
+    file[key] = value;
+  }
   file.storageGeneration=Number(file.storageGeneration);
   await assert.rejects(client.history(id),/Unverified project revision/);
   for(const key of ['Files in this version','Include in version']) {

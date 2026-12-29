@@ -5626,6 +5626,7 @@
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
+        "frontend/src/services/projectChecks.js",
         "frontend/src/services/projectPositionClient.js",
         "frontend/src/services/projectRunClient.js",
         "frontend/src/services/settingsPreferences.js",
@@ -6116,6 +6117,7 @@
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
+        "frontend/src/services/projectChecks.js",
         "frontend/src/services/projectPositionClient.js",
         "frontend/src/services/projectRunClient.js",
         "frontend/src/services/settingsPreferences.js",
@@ -8783,6 +8785,7 @@
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
         "frontend/src/services/projectAppClient.js",
+        "frontend/src/services/projectChecks.js",
         "frontend/src/services/projectCopilotClient.js",
         "frontend/src/services/projectDeploymentClient.js",
         "frontend/src/services/projectPositionClient.js",
@@ -9300,6 +9303,7 @@
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
         "frontend/src/services/projectAppClient.js",
+        "frontend/src/services/projectChecks.js",
         "frontend/src/services/projectCopilotClient.js",
         "frontend/src/services/projectDeploymentClient.js",
         "frontend/src/services/projectPositionClient.js",
@@ -28667,6 +28671,7 @@
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
         "frontend/src/services/projectAppClient.js",
+        "frontend/src/services/projectChecks.js",
         "frontend/src/services/projectCopilotClient.js",
         "frontend/src/services/projectDeploymentClient.js",
         "frontend/src/services/projectPositionClient.js",
@@ -264760,35 +264765,39 @@
     },
     {
       "file": "frontend/src/services/privateProjects.js",
-      "sourceSha256": "0354eb6ae0fab01f607986148811d9e69a1143f103ee8bf4341365755710b563"
+      "sourceSha256": "1cfaf5e0c8759505c7bf4c958040c8e897a071e8962f04407c93f30853c13c0a"
     },
     {
       "file": "frontend/src/services/privateProjectUploads.js",
-      "sourceSha256": "2be5ce54f29d019ce1b70db873d0de77e775beed8569eac38a3f151e9f06906a"
+      "sourceSha256": "c302f65221ade4a46319d739d57e24b0cc87da05cff2667844c9e1f53044d2c8"
     },
     {
       "file": "frontend/src/services/projectAppClient.js",
       "sourceSha256": "c385585cba29dd518e904011d8fd8efbbe7dbc2007ec7b5cdfcbcb8ef077e0c3"
     },
     {
+      "file": "frontend/src/services/projectChecks.js",
+      "sourceSha256": "96bb3a7f7628186241d89a7873d3506a67f12d8ed7fbf07c4f4e58706a7fddee"
+    },
+    {
       "file": "frontend/src/services/projectCopilotClient.js",
-      "sourceSha256": "bc82da4edc66489463df647641f713fee05d55f44f7a68b6ab715834257c65bd"
+      "sourceSha256": "58530eba48d7ef20c36bbb87a7e9abb0e6eb2488cd30b05bd8be2576dc290c74"
     },
     {
       "file": "frontend/src/services/projectDeploymentClient.js",
-      "sourceSha256": "3c4f23853b5da7b035878b4d02cf4acd1496840e75a31f0cb8e0b90420b0c7cf"
+      "sourceSha256": "10272fcb53f2ac9e112e2c1e5bf55bd574d2566a2e96dedc1bd9a663f825e4c0"
     },
     {
       "file": "frontend/src/services/projectPositionClient.js",
-      "sourceSha256": "73f6b4ebd8b5870d83f279fe515454c53c172609c43e2c7902e7df70f5815e59"
+      "sourceSha256": "a3f0b159de715a8ad2164e8d695b702b52019c454045d5242a6df1630c7cf438"
     },
     {
       "file": "frontend/src/services/projectRunClient.js",
-      "sourceSha256": "4d678d2042c58847ed7a1e83311ad512ee009c7ddb322903c22f8b758c238110"
+      "sourceSha256": "d0e6c5c7c4e6491088ea618cdb5428ed64c46995da01aac9ca26b35a141d3fba"
     },
     {
       "file": "frontend/src/services/projectSourceClient.js",
-      "sourceSha256": "62da651ae002093ccd12cae69ae2e00fadbf0023c643c55d417c158ce2c99a48"
+      "sourceSha256": "ad17407a5ea8b72532519b27c65b1c806d7a12323cc9650ef6f0bbe8c9530b23"
     },
     {
       "file": "frontend/src/services/readSavedFile.js",

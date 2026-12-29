@@ -1,10 +1,8 @@
 import { validRunId } from './projectRunClient.js';
+import { digest, range as revision, time } from './projectChecks.js';
 import { validSourcePath, validSourceText, sourceSize, sourceFileLimit } from './projectSourceClient.js';
 
 export const copilotPromptLimit = 4000;
-const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-const revision = (value, min = 0) => Number.isSafeInteger(value) && value >= min && value <= 2147483647;
-const time = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const text = (value, limit) => typeof value === 'string' && sourceSize(value) <= limit && validSourceText(value);
 const statuses = ['queued', 'running', 'ready', 'applied', 'failed', 'cancelled'];
 const unconfirmed = () => Object.assign(new Error('Build Copilot could not be confirmed.'), { status: 503 });

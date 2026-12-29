@@ -1,20 +1,18 @@
 import { validRunId } from './projectRunClient.js';
+import { digest, projectId as validProjectId, range, time } from './projectChecks.js';
 
 const workspacePattern = /^[A-Za-z0-9_:~-]{1,160}$/;
-const projectPattern = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
-const digest = /^[a-f0-9]{64}$/;
 const encoder = new TextEncoder();
 const unconfirmed = () => Object.assign(new Error('The deployment could not be confirmed.'), { status: 503 });
 const unavailable = () => Object.assign(new Error('Deployment unavailable.'), { status: 404 });
-const time = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
-const ordinal = value => Number.isSafeInteger(value) && value > 0 && value <= 2147483647;
+const ordinal = value => range(value, 1);
 const optionalId = id => id === null || validRunId(id);
 
 export function deploymentAddress(params) {
   const workspaceId = params.get('workspace');
   const projectId = params.get('project');
   const deploymentId = params.get('deployment');
-  return workspacePattern.test(workspaceId ?? '') && projectPattern.test(projectId ?? '') && optionalId(deploymentId)
+  return workspacePattern.test(workspaceId ?? '') && validProjectId(projectId) && optionalId(deploymentId)
     ? { workspaceId, projectId, deploymentId } : null;
 }
 
@@ -27,7 +25,7 @@ function address(workspaceId, projectId, deploymentId) {
 function pinned(value) {
   return validRunId(value?.runId) && ordinal(value.projectRevision) && typeof value.title === 'string' &&
     value.title.trim().length > 0 && value.title.length <= 180 &&
-    [value.sourceDigest, value.contentDigest, value.artifactDigest].every(hash => typeof hash === 'string' && digest.test(hash));
+    [value.sourceDigest, value.contentDigest, value.artifactDigest].every(digest);
 }
 
 function structurallyValidHtml(html) {

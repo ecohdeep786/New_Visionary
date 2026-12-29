@@ -1,9 +1,8 @@
+import { digest, range, uuid } from './projectChecks.js';
+
 export const sourceFileLimit = 8192;
 export const sourceSelectionStart = Object.freeze({ start: 0, end: 0, scrollTop: 0 });
 const encoder = new TextEncoder();
-const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const sha256 = /^[a-f0-9]{64}$/;
-const range = (value, lower = 0, upper = 2147483647) => Number.isSafeInteger(value) && value >= lower && value <= upper;
 const unconfirmed = () => Object.assign(new Error('The source draft could not be confirmed.'), { status: 503 });
 const reservedName = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:[.]|$)/i;
 
@@ -23,7 +22,7 @@ export function sourceRevisionParameter(value) {
 }
 
 function entry(value) {
-  return validSourcePath(value?.path) && range(value.size, 0, sourceFileLimit) && sha256.test(value.digest ?? '');
+  return validSourcePath(value?.path) && range(value.size, 0, sourceFileLimit) && digest(value.digest);
 }
 
 function file(value) {
@@ -45,7 +44,7 @@ export function projectSourceClient(uid, workspaceId, projectPath, send) {
       const view = await send(base(id) + (query.size ? '?' + query : ''), { signal });
       if (!owned(view, id) || view.mode !== (revision === null ? 'draft' : 'revision') ||
           !range(view.headRevision) || !range(view.baseRevision, 0, view.headRevision) ||
-          !range(view.revision) || !sha256.test(view.manifestDigest ?? '') ||
+          !range(view.revision) || !digest(view.manifestDigest) ||
           (revision !== null && (view.baseRevision !== revision || view.revision !== 0)) ||
           typeof view.changed !== 'boolean' || !Array.isArray(view.files) || view.files.length > 64 || !view.files.every(entry) ||
           !Array.isArray(view.removed) || view.removed.length > 64 || !view.removed.every(entry) ||
@@ -61,8 +60,8 @@ export function projectSourceClient(uid, workspaceId, projectPath, send) {
       const body = { version: 1, ...command };
       if (sourceSize(JSON.stringify(body)) > 24 * 1024) throw Object.assign(Error(), { status: 413 });
       const receipt = await send(base(id), { method: 'POST', body, signal });
-      if (!owned(receipt, id) || !uuid.test(receipt.commandId ?? '') || receipt.commandId !== command.commandId ||
-          receipt.revision !== command.expectedDraftRevision + 1 || !sha256.test(receipt.manifestDigest ?? '') ||
+      if (!owned(receipt, id) || !uuid(receipt.commandId) || receipt.commandId !== command.commandId ||
+          receipt.revision !== command.expectedDraftRevision + 1 || !digest(receipt.manifestDigest) ||
           typeof receipt.replayed !== 'boolean') throw unconfirmed();
       return receipt;
     },

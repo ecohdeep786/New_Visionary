@@ -1,4 +1,5 @@
 import { readSavedFile } from './readSavedFile.js';
+import { digest, fileId, projectId, uuid } from './projectChecks.js';
 import { privateProjectUploads } from './privateProjectUploads.js';
 import { projectPositionClient } from './projectPositionClient.js';
 import { projectSourceClient } from './projectSourceClient.js';
@@ -9,10 +10,6 @@ import { projectCopilotClient } from './projectCopilotClient.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
-const projectId = (id) =>
-  typeof id === 'string' && /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
-const lessonSession = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const lessonRevision = /^[a-f0-9]{64}$/;
 export const projectReviewCriteria = Object.freeze([
   'Define the idea and success criteria', 'Create and check your artifact', 'Reflect on evidence and limitations',
 ]);
@@ -29,7 +26,7 @@ function confirmedBrief(origin) {
     brief.objective === origin.title && brief.criteriaVersion === 'published-study-v1' &&
     brief.rubric === 'apply-review-v1' && Number.isInteger(brief.practiceCount) &&
     brief.practiceCount >= 1 && brief.practiceCount <= 8 &&
-    typeof brief.evidenceDigest === 'string' && lessonRevision.test(brief.evidenceDigest));
+    digest(brief.evidenceDigest));
 }
 export function privateProjects(scope, currentAccount, active, request = transport, initialFeatures) {
   const { personId, workspaceId } = scope;
@@ -115,8 +112,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     )
       throw Error('Unverified project.');
     const origin = p.learningOrigin;
-    if (origin !== undefined && (!origin || typeof origin.sessionId !== 'string' || !lessonSession.test(origin.sessionId) ||
-        typeof origin.sourceRevision !== 'string' || !lessonRevision.test(origin.sourceRevision) ||
+    if (origin !== undefined && (!origin || !uuid(origin.sessionId) || !digest(origin.sourceRevision) ||
         typeof origin.title !== 'string' || !origin.title.trim() || origin.title.length > 240 ||
         Object.keys(origin).some(key => !['title', 'sourceRevision', 'sessionId', 'brief'].includes(key)) || !confirmedBrief(origin)))
       throw Error('Unverified project lesson.');
@@ -126,11 +122,11 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     const files = revision?.files;
     if (files === undefined) return revision?.manifest?.filesDigest === undefined;
     if (!Array.isArray(files) || !files.length || files.length > 100 ||
-      !/^[a-f0-9]{64}$/.test(revision.manifest?.filesDigest ?? '')) return false;
+      !digest(revision.manifest?.filesDigest)) return false;
     return new Set(files.map(f => f?.uploadId)).size === files.length && files.every(f =>
-      /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(f?.uploadId ?? '') &&
+      fileId(f?.uploadId) &&
       typeof f.name === 'string' && f.name.length > 0 && f.name.length <= 180 &&
-      /^[a-f0-9]{64}$/.test(f.digest ?? '') && typeof f.type === 'string' &&
+      digest(f.digest) && typeof f.type === 'string' &&
       Number.isSafeInteger(f.size) && f.size > 0 && f.size <= 25 * 1024 * 1024 &&
       typeof f.storageGeneration === 'string' && /^[1-9][0-9]{0,18}$/.test(f.storageGeneration) &&
       Number.isSafeInteger(f.generation) && f.generation > 0 && typeof f.objectId === 'string');
@@ -143,8 +139,8 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       r.savedBy?.workspaceId !== workspaceId ||
       !Number.isSafeInteger(r.revisionNo) ||
       r.revisionNo < 1 ||
-      !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '') ||
-      (r.manifest.sourceFilesDigest !== undefined && !/^[a-f0-9]{64}$/.test(r.manifest.sourceFilesDigest)) ||
+      !digest(r.manifest?.contentDigest) ||
+      (r.manifest.sourceFilesDigest !== undefined && !digest(r.manifest.sourceFilesDigest)) ||
       typeof r.payload?.body !== 'string'
     ) throw Error('Unverified project revision.');
     if (r.payload.deviceTextOnly === true) {
@@ -173,7 +169,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       r?.projectId !== id ||
       !['committed', 'duplicate'].includes(r.outcome) ||
       r.revisionNo !== command.baseRevision + 1 ||
-      !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '') ||
+      !digest(r.manifest?.contentDigest) ||
       (suffix === '/restore' && (!Number.isSafeInteger(fromRevision) || fromRevision < 1 ||
         r.manifest.restoredFrom !== fromRevision)) ||
       (command.sourceDraft && r.manifest.sourceFilesDigest !== command.sourceDraft.digest)
@@ -195,7 +191,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       const policy = downloadPolicy;
       const confirmationEpoch = downloadEpoch;
       if (!policy || typeof confirmDownload !== 'function' || !Number.isSafeInteger(version) || version < 1 ||
-          !/^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(file?.uploadId ?? ''))
+          !fileId(file?.uploadId))
         throw Error('File unavailable.');
       const url = path(id) + '/revisions/' + version + '/files/' + file.uploadId;
       signal?.throwIfAborted();

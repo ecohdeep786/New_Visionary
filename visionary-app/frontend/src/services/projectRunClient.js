@@ -1,18 +1,16 @@
-const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const digest = /^[a-f0-9]{64}$/;
+import { digest, range, time, uuid } from './projectChecks.js';
+
 const states = ['queued', 'running', 'succeeded', 'failed', 'cancelled'];
 const resultCodes = ['ok', 'cancelled', 'time_limit', 'program_error', 'preview_limit',
   'worker_error', 'source_unavailable', 'access_revoked', 'queue_expired'];
 const encoder = new TextEncoder();
-const range = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
-const time = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const unconfirmed = () => Object.assign(new Error('The Build run could not be confirmed.'), { status: 503 });
-export const validRunId = value => typeof value === 'string' && uuid.test(value);
+export const validRunId = uuid;
 export const activeBuildRun = status => status === 'queued' || status === 'running';
 
 function validRun(run, runId = run?.runId) {
   return validRunId(runId) && run?.runId === runId && range(run.projectRevision, 1, 2147483647) &&
-    digest.test(run.sourceDigest ?? '') && digest.test(run.contentDigest ?? '') && states.includes(run.status) &&
+    digest(run.sourceDigest) && digest(run.contentDigest) && states.includes(run.status) &&
     time(run.createdAt) && (run.startedAt === null || time(run.startedAt)) &&
     (activeBuildRun(run.status) ? run.finishedAt === null && run.resultCode === null
       : time(run.finishedAt) && resultCodes.includes(run.resultCode)) &&
