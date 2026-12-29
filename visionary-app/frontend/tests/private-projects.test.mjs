@@ -238,6 +238,102 @@ test('private downloads check the exact bytes and account before handing a file 
   }
 });
 
+test('KAN-58 a confirmed file cannot outlive download permission or an account change', async () => {
+  const { createAuthTransport } = await import('../src/api/firebase/authTransport.js');
+  const { createHash } = await import('node:crypto');
+  const file = { uploadId: 'file_01234567-0123-4567-89ab-0123456789ab', name: 'note.txt',
+    type: 'text/plain', size: 5, digest: createHash('sha256').update('hello').digest('hex') };
+  const features = { private_projects: true, private_project_uploads: true,
+    private_project_downloads: true, private_project_download_policy: 'v1' };
+  for (const scenario of ['withdrawn', 'replaced', 'restored', 'wrong account', 'unconfirmed', 'cancelled', 'same']) {
+    const controller = new AbortController();
+    let client, posts = 0, reads = 0;
+    const current = { ...features };
+    const transport = createAuthTransport({ basePath: '/api', pause: async () => {}, fetchImpl: async (path, init) => {
+      if (path === '/api/auth/csrf') return Response.json({ token: 'c'.repeat(64) });
+      assert.equal(init.headers['X-Visionary-Account'], scope.personId);
+      if (path === '/api/auth/me?passive=1&projectFeatures=1') {
+        reads++;
+        assert.equal(init.method, 'GET');
+        assert.equal(init.cache, 'no-store');
+        if (scenario === 'unconfirmed') return Response.json({}, { status: 503 });
+        if (scenario === 'cancelled') controller.abort();
+        return Response.json({ id: scenario === 'wrong account' ? 'another' : scope.personId, workspace_features: current });
+      }
+      assert.equal(init.method, 'POST');
+      posts++;
+      if (scenario === 'withdrawn') current.private_project_downloads = false;
+      if (scenario === 'replaced') current.private_project_download_policy = 'v2';
+      if (scenario === 'restored') {
+        current.private_project_downloads = false;
+        await client.available();
+        current.private_project_downloads = true;
+        await client.available();
+      }
+      return new Response('hello', { headers: { 'Content-Type': 'application/octet-stream' } });
+    } });
+    client = privateProjects(scope, () => scope.personId, () => true, transport, features);
+    const pending = client.downloadFile(id, 8, file, controller.signal, () => true);
+    if (scenario === 'same') {
+      assert.equal(await (await pending).blob.text(), 'hello');
+      assert.equal(reads, 1);
+    } else if (scenario === 'unconfirmed') await assert.rejects(pending, { status: 503 });
+    else if (scenario === 'cancelled') await assert.rejects(pending, { name: 'AbortError' });
+    else if (scenario === 'wrong account') await assert.rejects(pending, /Unverified account/);
+    else await assert.rejects(pending, { code: 'download_permission' }, scenario);
+    assert.equal(posts, 1, 'permission checks never repeat a download');
+  }
+});
+
+test('KAN-58 a newer feature read cannot be undone by a slower, older allow response', async () => {
+  const older = Promise.withResolvers();
+  const permissions = { private_projects: true, private_project_uploads: true,
+    private_project_downloads: true, private_project_download_policy: 'v1' };
+  let reads = 0;
+  const client = privateProjects(scope, () => scope.personId, () => true, async () => ++reads === 1 ? older.promise :
+    { id: scope.personId, workspace_features: { ...permissions, private_project_downloads: false } });
+  const first = client.available();
+  assert.equal(await client.available(), true);
+  older.resolve({ id: scope.personId, workspace_features: permissions });
+  await assert.rejects(first, { status: 409 });
+  assert.equal(client.downloadsEnabled, false);
+});
+
+test('KAN-58 two independent files can finish together and a withdrawn confirmation cannot send a POST', async () => {
+  const { createAuthTransport } = await import('../src/api/firebase/authTransport.js');
+  const { createHash } = await import('node:crypto');
+  const features = { private_projects: true, private_project_uploads: true,
+    private_project_downloads: true, private_project_download_policy: 'v1' };
+  let client, posts = 0, reads = 0, withdraw = false;
+  const bothReady = Promise.withResolvers();
+  const transport = createAuthTransport({ basePath: '/api', fetchImpl: async (url, init) => {
+    if (url === '/api/auth/csrf') {
+      if (withdraw) {
+        features.private_project_downloads = false;
+        await client.available();
+      }
+      return Response.json({ token: 'c'.repeat(64) });
+    }
+    if (url.startsWith('/api/auth/me')) {
+      if (++reads === 2) bothReady.resolve();
+      await bothReady.promise;
+      return Response.json({ id: scope.personId, workspace_features: features });
+    }
+    assert.equal(init.method, 'POST');
+    posts++;
+    return new Response('hello', { headers: { 'Content-Type': 'application/octet-stream' } });
+  } });
+  client = privateProjects(scope, () => scope.personId, () => true, transport, features);
+  const save = name => client.downloadFile(id, 1, { uploadId: 'file_' + crypto.randomUUID(), name,
+    size: 5, type: 'text/plain', digest: createHash('sha256').update('hello').digest('hex') },
+    new AbortController().signal, () => true);
+  const files = await Promise.all([save('one.txt'), save('two.txt')]);
+  assert.deepEqual(files.map(file => file.name), ['one.txt', 'two.txt']);
+  withdraw = true;
+  await assert.rejects(save('three.txt'), { code: 'download_permission' });
+  assert.equal(posts, 2);
+});
+
 test('project status keeps the server value separate from its localized display name', () => {
   const keys = ['all', 'draft', 'in-progress', 'completed'];
   for (const [locale, labels] of Object.entries({
