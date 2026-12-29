@@ -15,7 +15,7 @@ import { useClassroomPages } from '@/hooks/useClassroomPages';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { classroomLink, preparationLink } from '@/services/classroomClient';
-import { curriculumCatalogParams, curriculumCatalogSelection } from '@/services/classroomCurriculum';
+import { curriculumCatalogParams, curriculumCatalogSelection, topicSearchSelection } from '@/services/classroomCurriculum';
 import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import ProductState from '@/components/ui/ProductState';
 import StudyArt from '@/components/ui/StudyArt';
@@ -201,6 +201,8 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
   const { releaseId, topicId, query, after } = selection;
   const key = JSON.stringify([releaseId, topicId, query, after]);
   const [boardFilter, setBoardFilter] = useState('');
+  const topicInput = useRef(null);
+  const clearedRelease = useRef(null);
   const lastSearch = useRef(null);
   const [retry, setRetry] = useState(0);
   const [read, setRead] = useState({ key, ...initial });
@@ -224,6 +226,19 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
   const topicsLink = lastSearch.current?.releaseId === releaseId ? lastSearch.current : { ...rootSelection, releaseId };
   const view = read.key === key ? read : null;
   const catalog = view?.data;
+  // Reloading the results unmounts SearchField. Restore its focus only after
+  // an explicit clear, and only if the reader hasn't moved to another control.
+  useEffect(() => {
+    if (!clearedRelease.current) return;
+    if (clearedRelease.current !== releaseId || topicId || query || after) {
+      clearedRelease.current = null;
+      return;
+    }
+    if (!view?.data && !view?.failed) return;
+    clearedRelease.current = null;
+    const input = topicInput.current;
+    if (input && document.activeElement === document.body) input.focus({ preventScroll: true });
+  }, [after, query, releaseId, topicId, view]);
   const draftId = teaching?.drafts.get(JSON.stringify([releaseId, topicId]));
   const text = teaching && subjectCopy(teaching.locale);
   const lookup = teaching?.pending ? 'loading' : teaching?.failed ? 'failed' : teaching?.partial ? 'limited' : null;
@@ -237,7 +252,7 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
   function search(event) {
     event.preventDefault();
     const input = new FormData(event.currentTarget);
-    onSelect({ releaseId, topicId: null, query: String(input.get('q') ?? '').trim(), after: null });
+    onSelect(topicSearchSelection(releaseId, input.get('q')));
   }
 
   return <div className="v-classroom-card v-curriculum-catalog">
@@ -278,6 +293,13 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
       <form className="v-classroom-fields library-lookup" method="get" action={standalone ? libraryPath : undefined} onSubmit={search}>
         <input type="hidden" name="release" value={releaseId} />
         <SearchField key={releaseId + ':' + query} label={t('Find a topic')} clearLabel={t('Clear search')}
+          inputRef={topicInput}
+          onClear={() => {
+            if (query) {
+              if (standalone) clearedRelease.current = releaseId;
+              onSelect(topicSearchSelection(releaseId));
+            }
+          }}
           defaultValue={query} inputProps={{ name: 'q', maxLength: 100 }} />
         <ProductAction type="submit" aria-label={t('Search topics')}><Search size={20} aria-hidden="true"/><span className="sr-only">{t('Search topics')}</span></ProductAction>
       </form>

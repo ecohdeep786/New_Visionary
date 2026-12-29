@@ -6,7 +6,7 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { organizationCopy } from '@/lib/organizationCopy';
-import { sameCurriculum } from '@/services/classroomCurriculum';
+import { sameCurriculum, topicSearchSelection } from '@/services/classroomCurriculum';
 import { emptyCurriculumDraft, initialCatalogue, initialCurriculumSelection, organizationCurriculumClient,
   organizationCurriculumKey, organizationCurriculumLink, organizationCurriculumParams, organizationCurriculumSelection,
   validAssignmentDraft } from '@/services/organizationCurriculumClient';
@@ -285,10 +285,11 @@ function OrganizationCatalogue({ catalogue, blocked, tc, t, source, onBrowse, on
       <p className="v-muted mt-2">{releaseEdition(catalogue.release, tc)}</p>
       <form className="mt-4 flex flex-wrap gap-3 items-end" onSubmit={event => {
         event.preventDefault();
-        if (!blocked) onBrowse({ ...initialCatalogue, releaseId, query: String(new FormData(event.currentTarget).get('q') ?? '').trim() });
+        if (!blocked) onBrowse(topicSearchSelection(releaseId, new FormData(event.currentTarget).get('q')));
       }}>
         <SearchField key={releaseId + ':' + query} label={tc('Find a topic')} clearLabel={tc('Clear search')}
-          defaultValue={query} inputProps={{ id: 'organization-curriculum-search', name: 'q', maxLength: 100 }} />
+          onClear={() => { if (!blocked && query) onBrowse(topicSearchSelection(releaseId)); }}
+          defaultValue={query} inputProps={{ id: 'organization-curriculum-search', name: 'q', maxLength: 100, disabled: blocked }} />
         <ProductAction type="submit" disabled={blocked}>{tc('Search topics')}</ProductAction>
       </form>
       {catalogue.topics.length ? <ul className="divide-y mt-4">

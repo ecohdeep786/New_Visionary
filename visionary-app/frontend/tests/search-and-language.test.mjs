@@ -10,9 +10,34 @@ import { projectCopy } from '../src/lib/projectCopy.js';
 import { roomCopy } from '../src/lib/roomCopy.js';
 import { workspaceAppsCopy } from '../src/lib/workspaceAppsCopy.js';
 import { workspaceText } from '../src/lib/workspaceStrings.js';
+import * as curriculum from '../src/services/classroomCurriculum.js';
 
 const locales = ['en', 'hi', 'bn'];
 const read = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');
+
+test('KAN-65 clearing a published topic search keeps the release and resets the query and cursor', () => {
+  const release = 'up-msp-class10-hi';
+  for (const text of ['Algebra', 'बीजगणित', 'বীজগণিত']) {
+    const search = curriculum.topicSearchSelection(release, ' ' + text + ' ');
+    const page = curriculum.curriculumCatalogParams({ ...search, after: 'previous-topic' });
+    const active = curriculum.curriculumCatalogSelection(page);
+    assert.equal(active.query, text);
+    const cleared = curriculum.topicSearchSelection(active.releaseId);
+    assert.deepEqual(cleared, { releaseId: release, topicId: null, query: '', after: null });
+    assert.equal(curriculum.curriculumCatalogParams(cleared).toString(), 'release=' + release);
+  }
+});
+
+test('KAN-65 both topic forms clear an applied filter without submitting an empty search', () => {
+  for (const [component, handler] of [['ClassroomCurriculumLibrary', 'onSelect'], ['AccountOrganizationCurriculum', 'onBrowse']]) {
+    const source = read('components/dashboard/' + component + '.jsx');
+    const field = source.match(/<SearchField\b[^<]*?Find a topic[\s\S]*?\/>/)?.[0];
+    assert.ok(field?.includes('onClear='), component);
+    assert.ok(field.includes(handler + '(topicSearchSelection(releaseId))'), component);
+    assert.match(field, /if \((?:!blocked && )?query\)/);
+    if (handler === 'onBrowse') assert.match(field, /!blocked && query/);
+  }
+});
 
 test('page titles and launch actions use the same names as navigation in each language', () => {
   for (const locale of locales) {
