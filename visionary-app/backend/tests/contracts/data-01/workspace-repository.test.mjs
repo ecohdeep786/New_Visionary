@@ -501,6 +501,15 @@ test('actual consent HTTP service pages by signed account scope and commits owne
     assert.equal((await db.shareGrant.findUniqueOrThrow({ where: { id: share.id } })).revokedAt.toISOString(), receipt.revokedAt);
     assert.equal(await db.auditEvent.count({ where: { uid, operation: 'consent.revoked' } }), 1);
     assert.equal(await db.outboxEvent.count({ where: { uid, topic: 'consent.revoked' } }), 1);
+    // The HTTP withdrawal is effective before the outbox worker runs. An
+    // already queued delivery cannot use the receipt as permission to commit.
+    assert.equal((await db.consentJob.findUniqueOrThrow({ where: { id: selected.id } })).state, 'PENDING');
+    let delivered = false;
+    await assert.rejects(repo.withConsentDelivery(uid, 'downloads', page.grants[0].resourceId,
+      'http-v1', async () => { delivered = true; }), error => error.getStatus() === 403);
+    assert.equal(delivered, false);
+    await assert.rejects(enqueue(uid, page.grants[0].resourceId), error => error.getStatus() === 403);
+    await repo.assertConsent(uid, 'downloads', page.grants[1].resourceId, 'http-v1');
     const store = new PostgresOutboxDeliveryStore(db, beforeRevoke);
     const [delivery] = await store.claimDueOutbox(1, new Date(), 5, 90_000);
     assert.equal(delivery.payload.id, receipt.id);

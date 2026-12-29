@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { act, createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { consentsKey } from '../src/services/consentClient.js';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
@@ -214,6 +214,23 @@ for (const [index, target] of [[0, active], [1, scheduled]]) {
   });
 }
 
+test('a visible shared view cannot fall back to initial data while rechecking a withdrawal', async t => {
+  const view = await setup(t);
+  const queryKey = ['account', uid, 'workspace-files', 'workspace'];
+  const observer = new QueryObserver(view.client, {
+    queryKey, initialData: 'Before', staleTime: Infinity, retry: false,
+    queryFn: async () => { throw Error('Service unavailable'); },
+  });
+  const stop = observer.subscribe(() => {});
+  t.after(stop);
+  assert.equal(observer.getCurrentResult().data, 'Before');
+  await view.click(0, 'Withdraw consent');
+  await view.click(0, 'Confirm withdrawal');
+  assert.equal(observer.getCurrentResult().data, undefined);
+  assert.equal(observer.getCurrentResult().error?.message, 'Service unavailable');
+  assert.match(view.row(0), /Revoked/);
+});
+
 test('a lost withdrawal receipt uses the verified readback without repeating the request', async t => {
   const view = await setup(t);
   const send = window.consents.request;
@@ -229,6 +246,36 @@ test('a lost withdrawal receipt uses the verified readback without repeating the
   assert.match(view.html(), /Consent revoked\./);
   assert.doesNotMatch(view.html(), /Could not confirm/);
 });
+
+for (const [purpose, scope] of [['document_sharing','portfolio'], ['downloads','workspace-files'],
+  ['model_context','guide-conversation'], ['learning_sessions','saved-learning']]) {
+  test(purpose + ' withdrawal discards cached and in-flight views even when receipt and refresh are lost', async t => {
+    const view = await setup(t);
+    await view.change({ ...active, purpose });
+    const key = ['account', uid, scope, 'workspace'];
+    const other = ['account', 'other', scope, 'workspace'];
+    const untouched = ['account', uid, 'workspace-preferences', 'workspace'];
+    const previous = consentsKey(uid, 'other-page');
+    for (const k of [key, other, untouched, previous]) view.client.setQueryData(k, 'Before');
+    const wait = Promise.withResolvers();
+    const pending = view.client.fetchQuery({ queryKey: key, queryFn: () => wait.promise }).catch(() => null);
+    const send = window.consents.request;
+    window.consents.request = async (...args) => {
+      if (args[0] === '/revoke') await send(...args);
+      throw Error('Connection interrupted');
+    };
+    await view.click(0, 'Withdraw consent');
+    await view.click(0, 'Confirm withdrawal');
+    wait.resolve('Late result');
+    await pending;
+    assert.equal(view.client.getQueryData(key), undefined);
+    assert.equal(view.client.getQueryData(previous), undefined);
+    assert.equal(view.client.getQueryData(other), 'Before');
+    assert.equal(view.client.getQueryData(untouched), 'Before');
+    assert.deepEqual(view.writes, [{ grantId: active.id }]);
+    assert.match(view.html(), /Could not confirm/);
+  });
+}
 
 test('updated terms or a changed account cannot reuse the previous confirmation', async t => {
   const view = await setup(t);

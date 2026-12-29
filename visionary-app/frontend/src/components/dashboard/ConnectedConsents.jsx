@@ -5,7 +5,7 @@ import { dateLocale } from '@/lib/datetime';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
-import { consentsKey, createConsentClient } from '@/services/consentClient';
+import { consentsKey, createConsentClient, forgetConsentViews } from '@/services/consentClient';
 
 const states = { active: 'Active', pending: 'Scheduled', expired: 'Expired', revoked: 'Revoked' };
 const purposes = new Map([
@@ -99,6 +99,7 @@ export default function ConnectedConsents({ accountId }) {
     try {
       // A dropped receipt can still mean the permission ended. Read once, never retry the write.
       const received = await client.revoke(selected.id).then(() => true, () => false);
+      forgetConsentViews(cache, accountId, selected.purpose);
       await query.refetch({ throwOnError: true });
       setNotice({ grantId: selected.id, received });
     } catch {
