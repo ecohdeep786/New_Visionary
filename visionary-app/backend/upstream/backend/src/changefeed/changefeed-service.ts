@@ -38,16 +38,44 @@ import { ChangefeedError, RELEASED_SURFACES } from './changefeed-types';
 import type { ChangefeedStore } from './changefeed-lookups';
 import { randomUUID } from 'node:crypto';
 
-/** Field-name substrings that indicate raw private content in a record. */
-const PRIVATE_CONTENT_HINTS: readonly string[] = [
-  'learner_text',
-  'rawquery',
-  'rawresponse',
-  'retrievedcontext',
-  'fulltranscript',
-  'transcript',
-  'audio',
-];
+// The owning service supplies opaque IDs. Never copy an arbitrary payload
+// into a feed, even if its property names look harmless.
+const REFERENCE_KEYS = new Set([
+  'accountId', 'workspaceId', 'membershipId', 'organizationId', 'invoiceId',
+  'paymentId', 'subscriptionId', 'orderId', 'entitlementId', 'projectId',
+  'documentId', 'revisionId', 'fileId', 'runId', 'proposalId', 'conversationId',
+  'turnId', 'sessionId', 'lessonId', 'attemptId', 'classId', 'assignmentId',
+  'sourceId', 'editionId', 'publicationId', 'reviewId', 'reportId', 'eventId',
+]);
+const RUN_STATES = new Set(['queued', 'running', 'succeeded', 'failed', 'cancelled']);
+
+function checkedReferences(kind: string, refs: FeedEvent['refs']): FeedEvent['refs'] {
+  if (typeof kind !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(kind)
+      || !refs || typeof refs !== 'object' || Array.isArray(refs)) {
+    throw new ChangefeedError('private_content_refused');
+  }
+  const verified: FeedEvent['refs'] = {};
+  for (const [key, value] of Object.entries(refs)) {
+    const valid = key === 'status'
+      ? kind === 'run_status' && RUN_STATES.has(value)
+      : REFERENCE_KEYS.has(key) && typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
+    if (!valid) throw new ChangefeedError('private_content_refused');
+    verified[key] = value;
+  }
+  if (kind === 'run_status' && !verified.runId) throw new ChangefeedError('private_content_refused');
+  return verified;
+}
+
+// Revalidate older rows before delivery. A rejected page must leave the
+// caller's position unchanged so the owning API can be refetched.
+function checkedEvent(row: FeedEvent, surface: FeedSurface): FeedEvent {
+  const { kind, refs, seq, at } = row;
+  if (row.surface !== surface || row.isCommitProof !== false || !Number.isSafeInteger(seq) || seq < 1
+      || typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at) {
+    throw new ChangefeedError('private_content_refused');
+  }
+  return { surface, seq, kind, refs: checkedReferences(kind, refs), at, isCommitProof: false };
+}
 
 export class ChangefeedService {
   constructor(
@@ -66,23 +94,18 @@ export class ChangefeedService {
     refs: Record<string, string>,
   ): Promise<FeedEvent> {
     if (!RELEASED_SURFACES.includes(surface)) throw new ChangefeedError('unknown_surface');
-    // Reference ids only: the feed never carries raw private content.
-    for (const key of Object.keys(refs)) {
-      if (PRIVATE_CONTENT_HINTS.some((h) => key.toLowerCase().includes(h))) {
-        throw new ChangefeedError('private_content_refused');
-      }
-    }
+    const verified = checkedReferences(kind, refs);
     // The sequence fence lives INSIDE the store's atomic append (the
     // read-then-write shape here would let two concurrent appends collide on
     // the same seq); the committed event comes back with its assigned seq.
     const event: FeedEvent = await this.store.appendEvent(owner, surface, {
       surface,
       kind,
-      refs: { ...refs },
+      refs: verified,
       at: new Date().toISOString(),
       isCommitProof: false,
     });
-    return event;
+    return checkedEvent(event, surface);
   }
 
   /** Issue a fresh opaque scoped cursor at the current revision. */
@@ -140,7 +163,7 @@ export class ChangefeedService {
     const latest = await this.store.latestSeq(owner, surface);
     if (afterSeq < latest - this.limits.retentionWindow) throw new ChangefeedError('cursor_expired');
     const window = await this.store.eventsAfter(owner, surface, afterSeq, limit + 1);
-    const events = window.slice(0, limit);
+    const events = window.slice(0, limit).map(row => checkedEvent(row, surface));
     await this.assertNotRevoked(owner);
     if (events.length) {
       nextCursor = await this.savePosition(owner, surface, events[events.length - 1].seq);

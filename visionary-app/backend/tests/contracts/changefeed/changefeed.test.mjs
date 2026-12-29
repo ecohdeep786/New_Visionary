@@ -324,3 +324,63 @@ test('the sequence fence is ATOMIC inside the store: concurrent appends never co
   assert.equal(first.seq, 1);
   assert.equal(second.seq, 2, 'the second append continues the store-assigned sequence');
 });
+
+test('KAN-139 only accepts bounded identifiers and run states before assigning a sequence', async () => {
+  const { store, service } = await makeService();
+  const invalid = [
+    ['project_revised', { note: 'private learner remark' }],
+    ['project_revised', { projectId: 'private learner remark' }],
+    ['project_revised', { projectId: 'private@example.test' }],
+    ['project_revised', { projectId: { body: 'private' } }],
+    ['project_revised', { projectId: 'p'.repeat(300) }],
+    ['project_revised', { learnerText: 'private' }],
+    ['project_revised', { raw_query: 'private' }],
+    ['project_revised', { status: 'running' }],
+    ['run_status', { runId: 'run_7', status: 'private' }],
+    ['run_status', { status: 'running' }],
+    ['private learner remark', { projectId: 'proj_1' }],
+  ];
+  for (const [kind, refs] of invalid) {
+    await assert.rejects(() => service.recordEvent(OWNER, 'build', kind, refs),
+      (error) => error.code === 'private_content_refused' && !error.message.includes('private learner'));
+  }
+  assert.equal(await store.latestSeq(OWNER, 'build'), 0);
+  const saved = await service.recordEvent(OWNER, 'build', 'run_status', { runId: 'run_7', status: 'running' });
+  assert.equal(saved.seq, 1);
+});
+
+test('KAN-139 reconnect refuses previously stored private fields without advancing either client', async () => {
+  const { store, service } = await makeService();
+  const other = new ChangefeedService(store);
+  const before = await service.issueCursor(OWNER, 'build');
+  await service.recordEvent(OWNER, 'build', 'project_revised', { projectId: 'proj_1' });
+  await store.appendEvent(OWNER, 'build', {
+    surface: 'build', kind: 'project_revised', refs: { note: 'private learner remark' },
+    at: new Date().toISOString(), isCommitProof: false,
+  });
+  const x = await other.poll(OWNER, 'build', before.token, 1);
+  assert.deepEqual(x.events.map(e=>e.seq), [1]);
+  assert.equal(x.hasMore, true);
+  for (const client of [service, other]) {
+    await assert.rejects(() => client.poll(OWNER, 'build', x.nextCursor.token, 2),
+      (error) => error.code === 'private_content_refused' && !error.message.includes('private learner'));
+  }
+  assert.equal((await store.cursor(x.nextCursor.token)).seq, 1);
+  assert.equal((await other.issueCursor(OWNER, 'build')).seq, 2);
+});
+
+test('KAN-139 reconnect delivers only the public event envelope and refuses a foreign surface', async () => {
+  const { store, service } = await makeService();
+  const reader = new ChangefeedService(store);
+  const pos = await reader.issueCursor(OWNER, 'build');
+  await service.recordEvent(OWNER, 'build', 'project_revised', { projectId: 'proj_1' });
+  const original = store.eventsAfter.bind(store);
+  store.eventsAfter = async (...args) => (await original(...args)).map(row => ({ ...row, privateNote: 'hidden' }));
+  const result = await reader.poll(OWNER, 'build', pos.token, 10);
+  assert.equal(result.events.length, 1);
+  assert.deepEqual(result.events[0].refs, { projectId: 'proj_1' });
+  assert.equal('privateNote' in result.events[0], false);
+  store.eventsAfter = async (...args) => (await original(...args)).map(row => ({ ...row, surface: 'billing' }));
+  await assert.rejects(() => reader.poll(OWNER, 'build', pos.token, 10),
+    (error) => error.code === 'private_content_refused');
+});

@@ -26,6 +26,7 @@ run([join(root, 'scripts/ingestion-check.mjs')]);
 run([join(root, 'scripts/publication-check.mjs')]);
 run([join(root, 'scripts/catalogadapter-check.mjs')]);
 run([join(root, 'scripts/domain-ddl.mjs')]);
+run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/changefeed/changefeed.test.mjs')]);
 const tests = readdirSync(join(root, 'backend/tests/contracts/data-01')).filter((f) => f.endsWith('.test.mjs'));
 run(['--test', '--test-reporter=tap', ...tests.map((f) => join(root, 'backend/tests/contracts/data-01', f))]);
 const migrationTests = readdirSync(join(root, 'backend/tests/contracts/data-02')).filter((f) => f.endsWith('.test.mjs'));
