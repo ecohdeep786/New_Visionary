@@ -21,6 +21,7 @@ import roleFixture from '../data-01/postgres-fixture.cjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import fixture from '../data-02/postgres-fixture.cjs';
+import { completedLesson } from '../../fixtures/connected-journey.mjs';
 
 const { PrivateProjectService } = fixture.req('./dist/src/projects/project-service.js');
 const { canonicalMigrations, registerMigration } = fixture.req('./dist/src/data/migration-registry.js');
@@ -58,6 +59,57 @@ async function makeService(t) {
   const project = await svc.createProject(OWNER, 'Solar system model', 'create1');
   return { ...env, svc, project };
 }
+
+test('KAN-73 two product clients resume assessed work in a private SQL project after conflicts, failure and session expiry', async t => {
+  const { db, runtime } = await makeService(t);
+  const { first, device, reference, replaceEdition, withdraw } = await completedLesson(OWNER, async () => new PrivateProjectService(runtime));
+  const project = await first.projects.create('rows-build', 'Make equal rows', reference);
+  const id = project.projectId;
+  assert.equal(project.learningOrigin.brief.objective, 'Equal rows');
+  assert.equal(project.learningOrigin.brief.practiceCount, 1);
+  const command = (baseRevision, body) => ({ commandId: randomUUID(), baseRevision,
+    draft: { title: 'Make equal rows', body, milestones: [true, false, false], status: 'in-progress', reviewVersion: 1 } });
+  const initial = command(0, 'Two rows of five.');
+  assert.equal((await first.projects.save(id, initial)).outcome, 'committed');
+  const second = device();
+  const reopened = await second.projects.current(id);
+  assert.deepEqual(reopened.project.learningOrigin, project.learningOrigin);
+  assert.equal(reopened.head.payload.body, initial.draft.body);
+  const resumed = await second.lesson(reopened.project.learningOrigin.sessionId).read();
+  assert.equal(resumed.session.sourceVersion, reference.sourceRevision);
+  assert.equal(resumed.practice.question, null);
+  assert.equal((await second.projects.save(id, initial)).outcome, 'duplicate');
+
+  // Only this test's isolated schema is changed. Force an actual insert failure
+  // and verify the transaction rolled back before retrying the same command.
+  const edits = [command(1, 'Five per row.'), command(1, 'Ten in all.')];
+  await db.$executeRawUnsafe('ALTER TABLE build_revisions ADD CONSTRAINT test_interrupted_save CHECK (revision_no <> 2) NOT VALID');
+  try {
+    await assert.rejects(first.projects.save(id, edits[0]), { status: 503 });
+    assert.deepEqual(await second.projects.current(id), reopened);
+  } finally {
+    await db.$executeRawUnsafe('ALTER TABLE build_revisions DROP CONSTRAINT test_interrupted_save');
+  }
+  const clients = [first, second];
+  const race = await Promise.allSettled(clients.map((client, i) => client.projects.save(id, edits[i])));
+  const winner = race.findIndex(r => r.status === 'fulfilled');
+  assert.ok(winner >= 0);
+  assert.equal(race[1 - winner].reason?.status, 412);
+  assert.equal((await second.projects.current(id)).head.payload.body, edits[winner].draft.body);
+  const retry = command(2, edits[1 - winner].draft.body);
+  first.expire();
+  await assert.rejects(first.projects.save(id, retry), { status: 401 });
+  await assert.rejects(first.lesson(reference.sessionId).read(), { status: 401 });
+  assert.equal((await second.projects.current(id)).head.revisionNo, 2);
+  assert.equal((await second.projects.save(id, retry)).revisionNo, 3);
+  replaceEdition();
+  await assert.rejects(second.lesson(reference.sessionId).read(), { status: 409 });
+  await assert.rejects(second.projects.create('rows-after-change', 'Old edition', reference), { status: 409 });
+  withdraw();
+  await assert.rejects(second.lesson(reference.sessionId).read(), { status: 409 });
+  await assert.rejects(second.projects.create('rows-after-withdrawal', 'Unavailable', reference), { status: 409 });
+  assert.equal((await device().projects.current(id)).head.payload.body, retry.draft.body);
+});
 
 test('project creation pins a verified lesson and preserves its receipt across independent reads and retries', async (t) => {
   const { db, runtime, svc, project } = await makeService(t);
