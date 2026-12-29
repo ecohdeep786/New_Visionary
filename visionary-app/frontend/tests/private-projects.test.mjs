@@ -5,6 +5,24 @@ import { privateProjects } from '../src/services/privateProjects.js';
 
 const scope = { personId: 'owner', workspaceId: 'work' },
   id = 'prj_01234567-0123-4567-89ab-0123456789ab';
+test('guided project reopens a server-pinned brief and refuses tampered criteria or private answer content', async () => {
+  const origin = { sessionId: crypto.randomUUID(), sourceRevision: 'b'.repeat(64), title: 'Equal groups' };
+  const brief = { objective: origin.title, rubric: 'apply-review-v1', criteriaVersion: 'published-study-v1',
+    practiceCount: 2, evidenceDigest: 'a'.repeat(64) };
+  const project = { projectId: id, owner: { uid: scope.personId, workspaceId: scope.workspaceId },
+    currentRevision: 0, title: 'Garden', status: 'draft' };
+  const client = privateProjects(scope, () => 'owner', () => true, async () => ({ project, head: null }));
+  assert.equal((await client.current(id)).project.learningOrigin, undefined);
+  project.learningOrigin = origin;
+  assert.equal((await client.current(id)).project.learningOrigin.brief, undefined);
+  origin.brief = brief;
+  assert.deepEqual((await client.current(id)).project.learningOrigin.brief, brief);
+  for (const change of [{ rubric: 'other' }, { criteriaVersion: 'other' }, { practiceCount: 0 }, { practiceCount: 9 },
+    { evidenceDigest: '' }, { objective: 'unrelated' }, { mastered: true }, { selection: 0 }]) {
+    origin.brief = { ...brief, ...change };
+    await assert.rejects(client.current(id), /Unverified project lesson/);
+  }
+});
 test('the project client binds reads and writes to the active account and workspace', async () => {
   let uid = 'owner',
     active = true,

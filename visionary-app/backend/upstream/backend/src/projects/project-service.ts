@@ -120,7 +120,7 @@ export class PrivateProjectService {
     }, timeout ? { timeout } : undefined);
   }
   async createProject(actor: ProjectOwner, title: string, key: string,
-    lesson?: ProjectLessonReference & { resolveTitle: () => Promise<string> }) {
+    lesson?: ProjectLessonReference & { resolveOrigin: () => Promise<Pick<ProjectLearningOrigin, 'title' | 'brief'>> }) {
     commandKey(key);
     if (
       typeof title !== 'string' ||
@@ -149,7 +149,8 @@ export class PrivateProjectService {
       });
       if (prior) return prior;
       // The catalogue uses a separate database connection. Resolve it outside the project locks.
-      origin = { sessionId: lesson.sessionId, sourceRevision: lesson.sourceRevision, title: await lesson.resolveTitle() };
+      const { title, brief } = await lesson.resolveOrigin();
+      origin = { sessionId: lesson.sessionId, sourceRevision: lesson.sourceRevision, title, ...(brief && { brief }) };
     }
     return this.scoped(actor, async (tx, owner) => {
       await tx.$executeRaw`INSERT INTO build_projects(id,owner_uid,workspace_id,create_key,initial_title,title,learning_origin)

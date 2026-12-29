@@ -1,5 +1,10 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ['Lesson brief', 'पाठ पर आधारित प्रोजेक्ट', 'পাঠভিত্তিক প্রকল্প'],
+ ['Show how {objective} works in an example of your own.', 'अपने उदाहरण से दिखाएँ कि {objective} कैसे काम करता है।', 'নিজের উদাহরণ দিয়ে দেখান {objective} কীভাবে কাজ করে।'],
+ ['At creation, you passed the lesson check and all {practiceCount} practice questions.', 'प्रोजेक्ट बनाते समय आप पाठ की जाँच और अभ्यास के सभी {practiceCount} प्रश्नों में सफल थे।', 'প্রকল্প তৈরির সময় আপনি পাঠের যাচাই এবং অনুশীলনের সব {practiceCount}টি প্রশ্নে সফল হয়েছিলেন।'],
+ ['Explain your choices, test the result and describe one limitation.', 'अपने चुनाव समझाएँ, नतीजा जाँचें और एक सीमा बताएँ।', 'নিজের সিদ্ধান্ত ব্যাখ্যা করুন, ফলাফল পরীক্ষা করুন এবং একটি সীমাবদ্ধতা জানান।'],
+ ['Review criteria v1 · The project itself is unassessed.', 'समीक्षा मानदंड संस्करण 1 · प्रोजेक्ट का मूल्यांकन बाकी है।', 'পর্যালোচনার মানদণ্ড সংস্করণ ১ · প্রকল্পটির মূল্যায়ন হয়নি।'],
  ['Remember this view when you reopen the project','प्रोजेक्ट फिर खोलने पर इसी जगह से शुरू करें','প্রকল্পটি আবার খুললে এই জায়গা থেকে শুরু করুন'],
  ['Open project','प्रोजेक्ट खोलें','প্রকল্প খুলুন'],
  ['Find a project','प्रोजेक्ट खोजें','প্রজেক্ট খুঁজুন'],

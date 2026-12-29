@@ -25,7 +25,7 @@ import { FilePolicyError } from '../file/upload.service';
 import { learningId } from '../learning/learning.contract';
 import { LearningService } from '../learning/learning.service';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
-import { PublishedSourceChanged } from '../learning/published-lesson.source';
+import { projectLessonOrigin } from './project-lesson-origin';
 import { projectHistoryPage } from './project-lookups';
 import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './project-source-contract';
 import { buildRunCursor, buildRunId, startBuildRun } from './project-runs';
@@ -204,14 +204,10 @@ export class ProjectsController extends ProductRequestAuthority {
       const [sessionId, sourceRevision] = [value(ref.sessionId), value(ref.sourceRevision)];
       if (!learningId.test(sessionId) || !/^[a-f0-9]{64}$/.test(sourceRevision))
         throw new BadRequestException('Choose a published lesson.');
+      const reference = { sessionId, sourceRevision };
       return this.learningAccess.withOwner(o.uid, o.workspaceId, () => s.createProject(o, title, key, {
-        sessionId, sourceRevision, resolveTitle: async () => {
-          const { session } = await this.lessons.readResume(o.uid, o.workspaceId, sessionId);
-          if (!session.publishedTopic || !session.title || session.status !== 'active')
-            throw new NotFoundException('This published lesson is unavailable.');
-          if (session.publishedTopic.digest !== sourceRevision) throw new PublishedSourceChanged();
-          return session.title as string;
-        },
+        ...reference,
+        resolveOrigin: async () => projectLessonOrigin(o, reference, await this.lessons.readResume(o.uid, o.workspaceId, sessionId)),
       }));
     });
   }

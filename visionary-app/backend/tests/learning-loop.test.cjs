@@ -843,6 +843,30 @@ test('published checks and practice use the reviewed edition across devices and 
   assert.equal((await first.checkpointResume('owner', session.sessionId, submit)).replayed, true);
   const finish = await first.checkpointResume('owner', session.sessionId, practice(scored, 'next'));
   assert.equal(finish.practice.question, null);
+  await t.test('guided project pins a reviewed objective, check and complete practice without copying answers', async () => {
+    const { projectLessonOrigin } = req('./dist/src/projects/project-lesson-origin.js');
+    const owner = { uid: 'owner', workspaceId: scope.workspaceId };
+    const reference = { sessionId: session.sessionId, sourceRevision: session.concept.sourceVersion };
+    const view = await read();
+    const project = data => projectLessonOrigin(owner, reference, data);
+    const origin = project(view);
+    assert.equal(origin.title, curriculum.node.title);
+    assert.equal(origin.brief.objective, curriculum.node.title);
+    assert.equal(origin.brief.rubric, 'apply-review-v1');
+    assert.equal(origin.brief.practiceCount, 1);
+    assert.match(origin.brief.evidenceDigest, /^[a-f0-9]{64}$/);
+    assert.doesNotMatch(JSON.stringify(origin), /answerIndex|selection|prompt|check-two|practice-one|feedback|assessedAt/);
+    assert.deepEqual(project(await read(first)), origin);
+    for (const incomplete of [initial, retryView, unlocked, { ...view, lastAssessment: undefined },
+      { ...view, practiceEvidence: [] }, { ...view, practiceEvidence: [{ ...view.practiceEvidence[0], passed: false }] }]) {
+      assert.deepEqual(project(incomplete), { title: curriculum.node.title });
+    }
+    assert.notEqual(project({ ...view, lastAssessment: { ...view.lastAssessment, id: randomUUID() } }).brief.evidenceDigest, origin.brief.evidenceDigest);
+    for (const change of [{ sessionId: randomUUID() }, { uid: 'other' }, { workspaceId: 'other' }, { status: 'cancelled' }]) {
+      assert.throws(() => project({ ...view, session: { ...view.session, ...change } }), { status: 404 });
+    }
+    assert.throws(() => projectLessonOrigin(owner, { ...reference, sourceRevision: 'f'.repeat(64) }, view), { status: 409 });
+  });
   assert.deepEqual((await second.practice('owner', scope.workspaceId)).items, []);
   const record = [...rows.entries()].find(([key]) => key.endsWith('/learningSessions/' + session.sessionId))[1];
   assert.ok(record.practiceResults.length === 1 && record.practiceResults[0].passed);

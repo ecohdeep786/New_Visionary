@@ -62,7 +62,7 @@ async function makeService(t) {
 test('project creation pins a verified lesson and preserves its receipt across independent reads and retries', async (t) => {
   const { db, runtime, svc, project } = await makeService(t);
   const reference = { sessionId: '74e2fe24-696c-4751-bf48-f3ee710d6ea0', sourceRevision: 'a'.repeat(64) };
-  const lesson = { ...reference, resolveTitle: async () => 'Discovery of Cell' };
+  const lesson = { ...reference, resolveOrigin: async () => ({ title: 'Discovery of Cell' }) };
   const secondary = new PrivateProjectService(runtime);
   const [a, b] = await Promise.all([
     svc.createProject(OWNER, 'Microscope journal', 'study-project', lesson),
@@ -72,13 +72,13 @@ test('project creation pins a verified lesson and preserves its receipt across i
   const expected = { ...reference, title: 'Discovery of Cell' };
   assert.deepEqual(a.learningOrigin, expected);
   assert.equal(project.learningOrigin, undefined);
-  const lostSource = { ...lesson, resolveTitle: async () => assert.fail('A confirmed command must replay its original receipt') };
+  const lostSource = { ...lesson, resolveOrigin: async () => assert.fail('A confirmed command must replay its original receipt') };
   assert.deepEqual(await secondary.createProject(OWNER, 'Microscope journal', 'study-project', lostSource), a);
   await assert.rejects(svc.createProject(OWNER, 'Microscope journal', 'study-project'), { code: 'command_conflict' });
   await assert.rejects(svc.createProject(OWNER, 'Microscope journal', 'study-project',
     { ...lostSource, sourceRevision: 'b'.repeat(64) }), { code: 'command_conflict' });
   await assert.rejects(secondary.createProject(OWNER, 'Microscope journal', 'new-study-project',
-    { ...lesson, resolveTitle: async () => { throw Error('Source unavailable'); } }), /Source unavailable/);
+    { ...lesson, resolveOrigin: async () => { throw Error('Source unavailable'); } }), /Source unavailable/);
   assert.deepEqual((await secondary.current(a.projectId, OWNER)).project.learningOrigin, expected);
   await assert.rejects(secondary.current(a.projectId, OTHER), { code: 'unavailable' });
   const list = await secondary.list(OWNER);
@@ -86,6 +86,20 @@ test('project creation pins a verified lesson and preserves its receipt across i
   assert.deepEqual(list.items.find(item => item.projectId === a.projectId)?.learningOrigin, expected);
   await assert.rejects(runtime.$executeRaw`UPDATE build_projects SET learning_origin=NULL WHERE id=${a.projectId}`);
   await assert.rejects(db.$executeRaw`UPDATE build_projects SET learning_origin='{"title":"Unverified"}'::jsonb WHERE id=${a.projectId}`);
+  const brief = { objective: expected.title, criteriaVersion: 'published-study-v1', rubric: 'apply-review-v1',
+    practiceCount: 2, evidenceDigest: 'b'.repeat(64) };
+  const guided = await svc.createProject(OWNER, 'Guided journal', 'guided-project', {
+    ...lesson, resolveOrigin: async () => ({ title: expected.title, brief }),
+  });
+  assert.deepEqual(guided.learningOrigin, { ...expected, brief });
+  assert.deepEqual(await secondary.createProject(OWNER, 'Guided journal', 'guided-project', lostSource), guided);
+  assert.deepEqual((await secondary.current(guided.projectId, OWNER)).project.learningOrigin, guided.learningOrigin);
+  await assert.rejects(secondary.current(guided.projectId, OTHER), { code: 'unavailable' });
+  for (const change of [{ objective: 'Different topic' }, { rubric: 'old' }, { practiceCount: 0 },
+    { evidenceDigest: null }, { answerIndex: 2 }, { mastered: true }]) {
+    const value = JSON.stringify({ ...expected, brief: { ...brief, ...change } });
+    await assert.rejects(db.$executeRaw`UPDATE build_projects SET learning_origin=${value}::jsonb WHERE id=${guided.projectId}`);
+  }
 });
 
 test('migration 55 retains earlier project revisions and requires review on a populated database', async (t) => {
@@ -440,6 +454,35 @@ test('the registered controller derives ownership from the session and fences co
   const controller = new ProjectsController(accounts, config, { open: async () => svc });
   const ws = OWNER.workspaceId;
   const project = await controller.create(req, ws, { commandId: 'editor-create', title: 'My draft' });
+  assert.equal(project.learningOrigin, undefined);
+  const lesson = { sessionId: randomUUID(), sourceRevision: 'a'.repeat(64) };
+  const pin = { releaseId: 'edition', topicId: 'cells', title: 'Cells', digest: lesson.sourceRevision };
+  const source = { async readResume(uid, workspaceId, sessionId) {
+    assert.deepEqual({ uid, workspaceId }, OWNER);
+    assert.equal(sessionId, lesson.sessionId);
+    return { session: { uid, workspaceId, sessionId, title: pin.title, status: 'active', publishedTopic: pin, revision: 2,
+      phase: 'check_passed', concept: { conceptId: 'published-topic:' + pin.digest, sourceId: pin.releaseId,
+        sourceVersion: pin.digest, criteriaVersion: 'published-study-v1' } },
+      lastAssessment: { passed: true, id: randomUUID(), checkId: 'cells-1' },
+      publishedLesson: { pin, study: { practiceTotal: 1 } },
+      practice: { round: 1, total: 1, question: null },
+      practiceEvidence: [{ questionId: 'practice-1', passed: true, assessedAt: new Date().toISOString() }] };
+  } };
+  let permitted = true;
+  const access = { withOwner(uid, workspaceId, operation) {
+    if (!permitted) throw new (fixture.req('@nestjs/common').NotFoundException)();
+    return operation();
+  } };
+  const guidedController = new ProjectsController(accounts, config, { open: async () => svc }, source, access);
+  const creation = { title: 'Cell model', commandId: 'lesson-brief', lesson };
+  await assert.rejects(guidedController.create(req, ws, { ...creation, lesson: { ...lesson, brief: {} } }), { status: 400 });
+  await assert.rejects(guidedController.create(req, ws, { ...creation, lesson: { ...lesson, sourceRevision: 'f'.repeat(64) } }), { status: 409 });
+  const linked = await guidedController.create(req, ws, creation);
+  assert.equal(linked.learningOrigin.brief.objective, pin.title);
+  assert.deepEqual(await guidedController.create(req, ws, creation), linked);
+  assert.deepEqual((await controller.getProject(req, ws, linked.projectId)).project.learningOrigin, linked.learningOrigin);
+  permitted = false;
+  await assert.rejects(guidedController.create(req, ws, creation), { status: 404 });
   const draft = {
     title: 'Renamed draft',
     body: 'A private note',

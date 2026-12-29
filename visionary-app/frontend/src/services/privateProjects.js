@@ -13,6 +13,14 @@ const projectId = (id) =>
   typeof id === 'string' && /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
 const lessonSession = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const lessonRevision = /^[a-f0-9]{64}$/;
+function confirmedBrief(origin) {
+  const brief = origin.brief;
+  return brief === undefined || Boolean(brief && Object.keys(brief).length === 5 &&
+    brief.objective === origin.title && brief.criteriaVersion === 'published-study-v1' &&
+    brief.rubric === 'apply-review-v1' && Number.isInteger(brief.practiceCount) &&
+    brief.practiceCount >= 1 && brief.practiceCount <= 8 &&
+    typeof brief.evidenceDigest === 'string' && lessonRevision.test(brief.evidenceDigest));
+}
 export function privateProjects(scope, currentAccount, active, request = transport, initialFeatures) {
   const { personId, workspaceId } = scope;
   function guard() {
@@ -77,7 +85,8 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     const origin = p.learningOrigin;
     if (origin !== undefined && (!origin || typeof origin.sessionId !== 'string' || !lessonSession.test(origin.sessionId) ||
         typeof origin.sourceRevision !== 'string' || !lessonRevision.test(origin.sourceRevision) ||
-        typeof origin.title !== 'string' || !origin.title.trim() || origin.title.length > 240))
+        typeof origin.title !== 'string' || !origin.title.trim() || origin.title.length > 240 ||
+        Object.keys(origin).some(key => !['title', 'sourceRevision', 'sessionId', 'brief'].includes(key)) || !confirmedBrief(origin)))
       throw Error('Unverified project lesson.');
     return p;
   }

@@ -430,6 +430,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
   }
   const versionSaved = message === 'Project saved.' && !dirty && !sourceState?.unsaved;
   const brief = suggestedProjectBrief(projectIdea, record, draft, locale);
+  const guided = record?.project.learningOrigin?.brief;
   const blocked = busy || copilotApplying || Boolean(pending) || Boolean(newer) || Boolean(client.position && !draftLoaded);
   const restoreBlocked = !online || blocked || dirty || positionBlocksCommit;
   const saveBlocked = !online || blocked || positionBlocksCommit || Boolean(client.position && positionState === 'unavailable') ||
@@ -756,6 +757,13 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
                 }}
               />
             )}
+            {guided && <section className="v-project-milestones">
+              <h2>{t('Lesson brief')}</h2>
+              <p>{t('Show how {objective} works in an example of your own.', guided)}</p>
+              <p className="v-muted">{t('At creation, you passed the lesson check and all {practiceCount} practice questions.', guided)}</p>
+              <p>{t('Explain your choices, test the result and describe one limitation.')}</p>
+              <p className="v-muted">{t('Review criteria v1 · The project itself is unassessed.')}</p>
+            </section>}
             <section id="project-milestones" className="v-project-milestones">
               <div className="v-project-section-head">
                 <h2>{t('Milestones')}</h2>

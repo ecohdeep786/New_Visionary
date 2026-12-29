@@ -12,6 +12,13 @@ export interface ProjectLessonReference {
 
 export interface ProjectLearningOrigin extends ProjectLessonReference {
   title: string;
+  brief?: {
+    objective: string;
+    criteriaVersion: 'published-study-v1';
+    rubric: 'apply-review-v1';
+    practiceCount: number;
+    evidenceDigest: string;
+  };
 }
 
 export interface BuildProject {

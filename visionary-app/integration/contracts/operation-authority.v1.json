@@ -5967,7 +5967,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "efe3a8012970d4f63c57500a35b1b1f7a05d0b9c4588eaec443656ea3c16fa42"
+      "sha256Lf": "e50b9b5bbc14880797838f41bb529ffb2785be5304846c721e0349ae5585bde7"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -6583,7 +6583,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "8f63e1d6de3aa85126ecdbf9a9203754a7d892105bdb84b0f1726f4aa2937dd3"
+      "sha256Lf": "3e307b9d54b4a04061b7fc5e1d53a8159935c04ae524d9934275ee307e900e26"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
@@ -6591,7 +6591,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
-      "sha256Lf": "7fe7e8a572193ac49e34e319fed8930ec88b4e2a7d5211c657cf6ed762443c4a"
+      "sha256Lf": "4d68e5416e3b92640afbab599029dcaab6a5cd478db0f76d8d30b4d610472975"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-lesson-origin.ts",
+      "sha256Lf": "403d1d68b6b983b6626003e14f2df24f25eaf8274c8eda8903fb96e97b4989d8"
     },
     {
       "file": "backend/upstream/backend/src/file/file-store.sql.ts",
