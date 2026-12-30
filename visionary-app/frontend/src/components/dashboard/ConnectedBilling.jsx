@@ -178,7 +178,7 @@ export default function ConnectedBilling({ profile }) {
   const paymentsOff = savedOnly || failure?.disabled;
   const invoices = confirmed ? data.invoices.filter(row => payerInvoice(row, uid, data.mode) &&
     typeof row.number === 'string' && typeof row.status === 'string' && Number.isSafeInteger(row.amount) &&
-    typeof row.paidAt === 'string' && Number.isFinite(Date.parse(row.paidAt)) && Object.hasOwn(names, row.plan)) : [];
+    (row.paidAt === null || (typeof row.paidAt === 'string' && Number.isFinite(Date.parse(row.paidAt)))) && Object.hasOwn(names, row.plan)) : [];
   function viewInvoice(event, id) {
     invoiceTrigger.current = event.currentTarget;
     return action(t('Loading invoice…'), async () => {
@@ -196,7 +196,7 @@ export default function ConnectedBilling({ profile }) {
     <p className="v-muted mt-2">{live ? t('Receipts · Latest 50 · Not tax invoices') : t('Test receipts · Latest 50 · Not tax invoices')}</p>
     {invoices.length ? invoices.map(invoice => <div className="v-list-row flex-wrap gap-3" key={invoice.id}>
       <div><p className="text-sm">{names[invoice.plan]} · {invoice.number}</p>
-        <p className="v-muted mt-1">{date(invoice.paidAt)} · {invoice.status.replaceAll('_', ' ')}</p></div>
+        <p className="v-muted mt-1">{Number.isFinite(Date.parse(invoice.paidAt ?? invoice.issuedAt)) && <>{date(invoice.paidAt ?? invoice.issuedAt)} · </>}{invoice.status.replaceAll('_', ' ')}</p></div>
       <div className="flex items-center gap-4"><span>{money(invoice.amount)}</span>
         <button className="v-button" disabled={!!busy} onClick={event => viewInvoice(event, invoice.id)}>{t('View invoice')}</button>
       </div>

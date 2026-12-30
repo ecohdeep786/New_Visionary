@@ -45,6 +45,17 @@ test('a disabled catalog preserves the confirmed plan and payer receipts without
   const view = () => findElement(tree, el => el?.type === 'button' && el.props.children === 'View invoice');
   const dialog = () => findElement(tree, el => el?.props?.receipt);
   const open = () => act(async () => { await view().props.onClick({ currentTarget: {} }); });
+  const undated = { ...invoice, issuedAt: invoice.paidAt, paidAt: null };
+  for (const catalog of [down, async () => ({ mode: 'test', plans: [] })]) {
+    window.billing = { account: async () => ({ ...saved, invoices: [undated] }), catalog, invoice: async () => undated };
+    await act(async () => root.render(h(MemoryRouter, { key: ++n }, h(Capture))));
+    assert.ok(view());
+    await open();
+    assert.equal(dialog().props.receipt, undated);
+    await act(async () => dialog().props.onClose());
+  }
+  await load(async () => ({ ...saved, invoices: [{ ...invoice, paidAt: 'invalid' }] }));
+  assert.ok(!view());
   await load(payer);
   assert.ok(view());
   const pending = Promise.withResolvers();
