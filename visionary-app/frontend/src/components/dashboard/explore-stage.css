@@ -165,6 +165,32 @@
     & > div { display:flex; align-items:center; justify-content:center; gap:clamp(.125rem,1cqi,1.375rem); }
     & button:nth-child(3) svg { height:24px; width:24px; }
   }
+  & .lesson-talk {
+    display:grid; justify-items:center; min-width:0; gap:.875rem;
+    padding:.5rem var(--ls-pad) max(1rem,env(safe-area-inset-bottom));
+    & .lesson-turn {
+      text-align:center; text-wrap:pretty; font-size:clamp(1rem,1.5cqi,1.15rem); line-height:1.4;
+      max-width:min(100%,58ch); overflow-wrap:anywhere; max-height:24dvh; overflow:auto;
+      & span { display:flex; align-items:center; justify-content:center; gap:.375rem;
+        color:var(--ls-muted); font-size:.875rem; margin-bottom:.375rem; }
+    }
+    & .lesson-talk-choices {
+      display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.5rem;
+      & button { min-width:4rem; max-width:100%; padding:.5rem 1rem; color:var(--ls-blue);
+        background:var(--ls-card); box-shadow:var(--ls-lift); overflow-wrap:anywhere; }
+    }
+    & .lesson-talk-controls {
+      display:flex; align-items:center; justify-content:center; flex-wrap:wrap; max-width:100%; min-width:0;
+      gap:.25rem; background:var(--ls-card); box-shadow:var(--ls-lift); border-radius:2rem; padding:.375rem;
+      & button { padding-inline:.625rem; color:var(--ls-blue); font-weight:500; }
+      & [aria-pressed=true] { background:var(--ls-quiet); }
+      & button.talk-active { background:var(--ls-blue); color:var(--ls-card); }
+      & form { min-width:0; display:flex; align-items:center; flex:1 1 15rem; }
+      & input { flex:1; min-width:0; padding:.625rem; border:0; border-radius:.75rem; background:var(--ls-quiet);
+        color:var(--ls-ink); font-size:1rem; }
+    }
+  }
+  & .lesson-actions[hidden] { display:none; }
   & .lesson-actions {
     display:flex; align-items:center; flex-wrap:wrap; gap:.8rem; margin:0;
     padding:clamp(.625rem,2.5dvh,2rem) var(--ls-pad) max(env(safe-area-inset-bottom),clamp(1rem,4.4dvh,3.25rem));

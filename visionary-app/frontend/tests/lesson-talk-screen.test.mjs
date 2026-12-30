@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { act, createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
+import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
+
+async function conversation(t, teacher) {
+  const server = await screenServer({
+    'lib/lessonTalkAudio.js': `export function lessonTalkAudio({ onQuestion }) {
+      window.heard = onQuestion;
+      return {
+        stop() { window.spoken = null; },
+        speak(lines) { window.spoken = lines; },
+        dispose() { window.released = true; },
+      };
+    }`,
+  });
+  globalThis.document = new EventTarget();
+  t.after(() => server.close());
+  const root = screenRoot(t);
+  t.after(() => { delete globalThis.document; });
+  const { default: LessonTalk } = await server.ssrLoadModule('/src/components/dashboard/LessonTalk.jsx');
+  const content = lessonContent('current', 'en');
+  const frames = lessonFrames('current', content, 'en');
+  let tree, practice = 0;
+  function Screen() {
+    tree = LessonTalk({ locale: 'en', content, frames, model: 'current', step: 2, teacher,
+      practice: () => practice++, move: assert.fail, close: assert.fail });
+    return null;
+  }
+  await act(async () => root.render(h(Screen)));
+  return {
+    click: label => act(async () => {
+      const control = findElement(tree, node => node.type === 'button' && node.props.children === label);
+      assert.ok(control, label);
+      control.props.onClick();
+    }),
+    say: text => act(async () => window.heard(text)),
+    html: () => renderToStaticMarkup(tree),
+    practice: () => practice,
+    content,
+  };
+}
+
+test('teacher can wait, discuss, give a hint and control exactly when a solution appears', async t => {
+  const screen = await conversation(t, true);
+  await screen.click('Predict');
+  assert.deepEqual(window.spoken, [screen.content.question]);
+  for (const label of ['Discuss in pairs', 'Give a hint', 'Back to question']) {
+    await screen.click(label);
+    assert.doesNotMatch(screen.html(), /Type a question|Ask by voice|It doubles|<input|draft|twice the current/i);
+  }
+  await screen.click('Reveal answer');
+  assert.deepEqual(window.spoken, ['It doubles', screen.content.why]);
+  await screen.click('Explain why');
+  assert.match(window.spoken[0], /your own words/);
+  assert.equal(screen.practice(), 0);
+});
+
+test('student can interrupt to compare, then answer the same question and enter practice', async t => {
+  const screen = await conversation(t, false);
+  await screen.click('Predict');
+  await screen.say('It halves');
+  assert.deepEqual(window.spoken, [screen.content.hint, screen.content.question]);
+  await screen.say('Compare these steps');
+  assert.match(screen.html(), /Back to question/);
+  await screen.click('Back to question');
+  await screen.say('It doubles');
+  assert.deepEqual(window.spoken, [screen.content.why]);
+  await screen.say('Show me a real world example');
+  await screen.say('9 A');
+  assert.match(screen.html(), /6 V and 2 A/);
+  await screen.say('four amps');
+  assert.match(screen.html(), /gives 4 A/);
+  await screen.say('practice');
+  assert.equal(screen.practice(), 1);
+});

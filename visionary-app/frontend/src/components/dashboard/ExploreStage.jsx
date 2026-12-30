@@ -1,10 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NotebookPen, Bookmark, Captions, ChevronLeft, ChevronRight, Maximize, Mic, Minimize, PanelRight,
+import { AudioLines, NotebookPen, Bookmark, Captions, ChevronLeft, ChevronRight, Maximize, Mic, Minimize, PanelRight,
   Paperclip, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { lessonCopy, lessonGuidance, lessonQuestions } from '@/lib/visualLesson';
 import { questionDictation, readLessonHelp } from '@/lib/lessonQuestion';
 import LessonCanvas from './LessonCanvas';
 import LessonApplication from './LessonApplication';
+import LessonTalk from './LessonTalk';
 import './explore-stage.css';
 
 function Tool({name,icon:Icon,solid,...props}) {
@@ -13,7 +14,7 @@ function Tool({name,icon:Icon,solid,...props}) {
   </button>;
 }
 
-function Question({locale,onAsk,pause,reading,guidance}) {
+function Question({locale,onAsk,pause,reading,guidance,suspended}) {
   const t=lessonCopy(locale);
   const hintId=useId();
   const [focused,focus]=useState(false);
@@ -23,6 +24,7 @@ function Question({locale,onAsk,pause,reading,guidance}) {
   const showHint=focused && !text && !listening && guidance;
   const [failure,fail]=useState(false);
   const speech=useRef(null), field=useRef(null);
+  useLayoutEffect(()=>{ if(suspended) speech.current?.cancel(); },[suspended]);
   useEffect(()=>{
     const controller=questionDictation({locale,listen,fail,change,
       Recognition:window.SpeechRecognition || window.webkitSpeechRecognition});
@@ -195,6 +197,13 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) play(true);
   },[]);
   const personalModel=!teacher && !live && !reading;
+  const [talk, setTalk]=useState(false);
+  const talkButton=useRef(null);
+  const talking=talk && !checking && !live && !reading && !transcript;
+  function closeTalk() {
+    setTalk(false);
+    requestAnimationFrame(()=>talkButton.current?.focus({preventScroll:true}));
+  }
   const [cc,captions]=useState(personalModel), [narrate,speak]=useState(false);
   const [full,expand]=useState(false), [index,showIndex]=useState(false), [explain,showExplanation]=useState(false);
   const stage=useRef(null), progress=useRef(null);
@@ -244,7 +253,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
   },[explain,checking]);
   const pause=()=>play(false);
   const following=live?.following;
-  const running=playing && !following && !checking && !explain && !index;
+  const running=playing && !following && !checking && !explain && !index && !talking;
   useEffect(()=>{
     if(following) {
       play(false);
@@ -286,18 +295,23 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
     explainButton.current?.focus();
   }
   function tab(show) {
+    setTalk(false);
     showExplanation(false); showIndex(false);
     onState({transcript:show?'1':undefined,check:undefined});
   }
   function practiceMode(enable) {
+    setTalk(false);
     pause(); showExplanation(false); showIndex(false);
     onState({check:enable?'1':undefined,setting:String(setting),frame:String(step)});
   }
   const readout=content.results[setting];
-  const caption=cc?frame.text:failed?t('Voice unavailable. Follow the transcript.'):'';
+  const caption=talking?'':cc?frame.text:failed?t('Voice unavailable. Follow the transcript.'):'';
   const captionHasResult=caption.includes(readout);
   return <article ref={stage} className="lesson-stage" lang={locale} data-full={full || undefined}
     data-check={checking || undefined} data-teacher={teacher || undefined} data-live={live?.mode} onKeyDown={event=>{
+      if(talking && event.key==='Escape') {
+        event.preventDefault();event.stopPropagation();closeTalk();return;
+      }
       if(event.target.closest('input,textarea,select') || event.altKey || event.metaKey || event.ctrlKey) return;
       if(event.key==='Escape' && (index || explain || (full && !document.fullscreenElement))) {
         event.preventDefault(); event.stopPropagation();
@@ -308,7 +322,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
         event.preventDefault(); event.stopPropagation();
         move(step+(event.key==='ArrowLeft'?-1:1));
       }
-      if(event.key===' ' && !event.target.closest('button,a')) {event.preventDefault();toggle();}
+      if(!talking && event.key===' ' && !event.target.closest('button,a')) {event.preventDefault();toggle();}
     }}>
     <header className="lesson-head">
       <div className="lesson-title">
@@ -379,7 +393,8 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
           {!personalModel && <p>{reading?content.why:content.hint}</p>}
         </aside>}
       </div>
-      <div className="lesson-playback">
+      {talking ? <LessonTalk key={model + locale} {...{model, content, frames, step, locale, teacher, move}}
+        close={closeTalk} practice={()=>practiceMode(true)} /> : <div className="lesson-playback">
         <progress max="1" ref={progress} aria-label={frame.name}/>
         <div>
           <Tool icon={Captions} name={t('Captions')} aria-pressed={cc} onClick={()=>{captions(!cc);if(transcript) tab(false);}}/>
@@ -390,16 +405,20 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
           {!following && <Tool icon={narrate?Volume2:VolumeX} name={t('Narration')} aria-pressed={narrate}
             onClick={()=>{speak(!narrate);if(!narrate) {showExplanation(false);showIndex(false);play(true);}}}/>}
         </div>
-      </div>
+      </div>}
     </>}
-    <footer className="lesson-actions" data-practice-next={personalModel && last && !checking && !practiceComplete || undefined}>
+    <footer className="lesson-actions" hidden={talking} data-practice-next={personalModel && last && !checking && !practiceComplete || undefined}>
+      {!checking && !reading && !live && !transcript &&
+        <button type="button" ref={talkButton} onClick={()=>{
+          pause();showIndex(false);showExplanation(false);setTalk(true);
+        }}><AudioLines size={18} aria-hidden="true"/>{t('Talk')}</button>}
       {!checking && <button type="button" aria-pressed={explain} ref={explainButton}
         onClick={()=>{pause();showIndex(false);showExplanation(!explain);}}>{t('Re-explain')}</button>}
       {!checking && <button type="button" className="lesson-practice" onClick={()=>practiceMode(true)}>{t(teacher?'Ask the class':'Practice')}</button>}
       {tools}
       {reading && source && <a href={source} target="_blank" rel="noopener noreferrer" onClick={pause}>{t('Open source')}</a>}
       {(last || checking) && completion}
-      {onAsk && <Question locale={locale} onAsk={onAsk} pause={pause} reading={reading}
+      {onAsk && <Question locale={locale} onAsk={onAsk} pause={pause} reading={reading} suspended={talking}
         guidance={!checking && !explain && lessonGuidance(frames,frame)}/>}
     </footer>
   </article>;
