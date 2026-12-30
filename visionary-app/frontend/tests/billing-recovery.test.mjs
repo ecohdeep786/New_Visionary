@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { screenRoot, screenServer, findElement } from './helpers/reactScreen.mjs';
 import { createBillingClient, openRazorpay } from '../src/services/billingClient.js';
 
-test('a disabled catalog preserves only the signed-in account’s confirmed plan', async t => {
+test('a disabled catalog preserves the confirmed plan and payer receipts without enabling checkout', async t => {
   const server = await screenServer({
     'lib/AuthContext.jsx': 'const checkUserAuth=()=>{};export const useAuth=()=>({account:{id:"qa"},checkUserAuth});',
     'hooks/ConnectedWorkspaceProvider.jsx': 'export const useConnectedWorkspace=()=>({});',
@@ -39,6 +39,38 @@ test('a disabled catalog preserves only the signed-in account’s confirmed plan
   assert.ok(current);
   assert.ok(findElement(current, el => el?.props?.children === 'Start (Free)'));
   assert.ok(!findElement(current, el => el?.type === 'button'));
+  const invoice = { id: 'inv_QA109', uid: 'qa', mode: 'test', billingAccountId: 'qa', number: 'TEST-QA-109',
+    paidAt: '2026-12-01T12:00:00Z', status: 'paid', amount: 100, plan: 'personal' };
+  const payer = async () => ({ ...saved, invoices: [invoice] });
+  const view = () => findElement(tree, el => el?.type === 'button' && el.props.children === 'View invoice');
+  const dialog = () => findElement(tree, el => el?.props?.receipt);
+  const open = () => act(async () => { await view().props.onClick({ currentTarget: {} }); });
+  await load(payer);
+  assert.ok(view());
+  const pending = Promise.withResolvers();
+  window.billing.invoice = async id => { assert.equal(id, invoice.id); return pending.promise; };
+  await act(async () => { void view().props.onClick({ currentTarget: {} }); });
+  assert.ok(view().props.disabled);
+  assert.ok(findElement(tree, el => el?.props?.id === 'plan-current'));
+  assert.ok(!findElement(tree, el => el?.props?.id === 'plan-compare'));
+  await act(async () => { pending.resolve(invoice); });
+  assert.equal(dialog().props.receipt, invoice);
+  await act(async () => dialog().props.onClose());
+  for (const bad of [{ uid: 'other' }, { billingAccountId: 'other' }, { id: 'inv_other' }, { mode: 'live' }]) {
+    await load(payer);
+    window.billing.invoice = async () => ({ ...invoice, ...bad });
+    await open();
+    assert.ok(!dialog() && !view());
+    await load(async () => ({ ...saved, invoices: [{ ...invoice, ...bad }] }));
+    if (!bad.id) assert.ok(!view());
+  }
+  await load(payer, async () => { throw Object.assign(Error('Temporary outage'), { status: 503 }); });
+  assert.ok(!view());
+  await load(payer);
+  window.billing.invoice = async () => { throw Object.assign(Error(), { status: 403 }); };
+  await open();
+  assert.ok(!view() && !dialog());
+  await load(async () => saved);
   document.visibilityState = 'visible';
   window.billing.account = async () => { throw Object.assign(Error(), { status: 403 }); };
   await act(async () => { window.dispatchEvent(new Event('focus')); });
