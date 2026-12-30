@@ -2,6 +2,10 @@ import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useCurriculumProgress } from '@/hooks/useCurriculumProgress';
+import { needsReadingSupport } from '@/services/personalCurriculum';
+import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
+import ReadingPlaceHelp from './ReadingPlaceHelp';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
 import { exampleCopy, exampleFor, exampleContent } from '@/lib/chapterExamples';
 import { examplePath } from '@/lib/curriculumLinks';
 import { studyArt } from '@/lib/studyArt';
@@ -46,7 +50,25 @@ function LastChapterCheck({ locale }) {
   const { ctx, active } = useWorkspace();
   const enabled = ctx.role === 'student' && active?.isPersonal && active.role === 'OWNER';
   const place = useCurriculumProgress(account.id, ctx.workspaceId, enabled);
-  const saved = enabled && place.isSuccess && !place.isPaused && place.data.progress;
+  if (!enabled) return null;
+  if (needsReadingSupport(place.error)) return <ReadingPlaceHelp locale={locale} error={place.error} />;
+  if (place.isError || place.isPaused) {
+    const copy = personalCurriculumCopy(locale);
+    const retry = () => place.refetch({ cancelRefetch: false });
+    if ([400, 401, 403, 404, 409, 410].includes(place.error?.status)) {
+      return <ReadRecovery item error={place.error} blocked={place.error.status === 409}
+        busy={place.isFetching} onRetry={retry} />;
+    }
+    return <ProductPanel as="div" variant="soft" role="status" className="flex flex-wrap items-center gap-3">
+      <div className="min-w-0 flex-[1_1_18rem]">
+        <p>{copy(place.isPaused ? 'Reconnect to check your saved place.' : 'Your saved place could not be confirmed.')}</p>
+        <RequestReference id={place.error?.requestId} locale={locale} />
+      </div>
+      {!place.isPaused && <RetryRead variant="quiet" locale={locale} error={place.error} label={copy('Try again')}
+        busy={place.isFetching} onRetry={retry} />}
+    </ProductPanel>;
+  }
+  const saved = place.isSuccess && place.data?.progress;
   if (!['chapter','topic','concept'].includes(saved?.kind)) return null;
   const model = exampleFor(saved.title, studyArt({ subject: saved.trail[0].title }));
   if (!model) return null;

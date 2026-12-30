@@ -6742,13 +6742,15 @@
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:890:29",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:894:19",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:900:9",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:29:5",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:7",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:85:17",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:97:18",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:113:28",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:127:18",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:138:44",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:33:5",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:14",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:67:27",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:81:7",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:107:17",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:119:18",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:135:28",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:149:18",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:160:44",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:30:5",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:43:7",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:111:7",
@@ -7682,13 +7684,15 @@
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:890:29",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:894:19",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:900:9",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:29:5",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:7",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:85:17",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:97:18",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:113:28",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:127:18",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:138:44",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:33:5",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:14",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:67:27",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:81:7",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:107:17",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:119:18",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:135:28",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:149:18",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:160:44",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:30:5",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:43:7",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:111:7",
@@ -8305,13 +8309,15 @@
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:890:29",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:894:19",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:900:9",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:29:5",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:7",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:85:17",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:97:18",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:113:28",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:127:18",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:138:44",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:33:5",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:14",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:67:27",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:81:7",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:107:17",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:119:18",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:135:28",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:149:18",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:160:44",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:30:5",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:43:7",
         "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx:111:7",
@@ -63531,9 +63537,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:29:5",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:33:5",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 29,
+      "line": 33,
       "column": 5,
       "tag": "Link",
       "events": [],
@@ -63558,9 +63564,73 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:7",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:14",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
       "line": 59,
+      "column": 14,
+      "tag": "ReadRecovery",
+      "events": [
+        {
+          "event": "onRetry",
+          "expression": "{retry}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "f577cd1780dda5a0c43b467f26ab880303160f8200becb3047865b800abcf187",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the personal workspace owner's active sessions with a passed check or suggested review.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/practice"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:67:27",
+      "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
+      "line": 67,
+      "column": 27,
+      "tag": "RetryRead",
+      "events": [
+        {
+          "event": "onRetry",
+          "expression": "{retry}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "28f8bc7aa3c21ed03a6957fac9d72c8b0a78479611678edd382ad3223c90b7d8",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the personal workspace owner's active sessions with a passed check or suggested review.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/practice"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:81:7",
+      "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
+      "line": 81,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -63585,9 +63655,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:85:17",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:107:17",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 85,
+      "line": 107,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -63619,9 +63689,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:97:18",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:119:18",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 97,
+      "line": 119,
       "column": 18,
       "tag": "ProductAction",
       "events": [],
@@ -63647,9 +63717,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:113:28",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:135:28",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 113,
+      "line": 135,
       "column": 28,
       "tag": "ProductAction",
       "events": [],
@@ -63675,9 +63745,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:127:18",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:149:18",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 127,
+      "line": 149,
       "column": 18,
       "tag": "ProductAction",
       "events": [],
@@ -63702,9 +63772,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:138:44",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:160:44",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 138,
+      "line": 160,
       "column": 44,
       "tag": "ProductAction",
       "events": [
@@ -262381,7 +262451,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "sourceSha256": "ecd67527cb38eefda7134bf4676bc3ca91e4e2ed98071b69fa4ea57f88d5dbaf"
+      "sourceSha256": "27b0d0b2c02b7e0818d0b268ecace024c49c1ac026e6647cbf5ee56d0d0ab243"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx",
@@ -270625,11 +270695,11 @@
   "counts": {
     "routes": 84,
     "registeredEndpoints": 424,
-    "controlDeclarations": 5188,
-    "routeReachableDeclarations": 5127,
+    "controlDeclarations": 5190,
+    "routeReachableDeclarations": 5129,
     "controlFiles": 284,
     "states": {
-      "connected": 4966,
+      "connected": 4968,
       "preview": 108,
       "missing": 50,
       "intentionally-unreleased": 64
