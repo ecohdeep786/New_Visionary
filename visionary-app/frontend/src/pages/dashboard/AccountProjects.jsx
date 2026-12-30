@@ -10,6 +10,7 @@ import ProductState from '@/components/ui/ProductState';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
+import { useHydrated } from '@/hooks/useHydrated';
 import { projectCopy } from '@/lib/projectCopy';
 import { roomCopy } from '@/lib/roomCopy';
 import RequestReference from '@/components/ui/RequestReference';
@@ -26,8 +27,13 @@ function ProjectAccess({scope, personal}) {
   const {personId,workspaceId,locale}=scope;
   const { serverSession } = useAuth();
   const location = useLocation();
-  const initial = serverSession?.path === location.pathname + location.search &&
-    serverSession.build?.workspaceId === workspaceId ? serverSession.build : null;
+  // Even browser Back can restore the same URL and history key. Use the
+  // document's record and saved position only for its first hydration.
+  const hydrated = useHydrated();
+  const visit = useMemo(() => ({ path: location.pathname + location.search }), [location]);
+  const [entry] = useState(() => !hydrated && serverSession?.path === visit.path &&
+    serverSession.build?.workspaceId === workspaceId ? { visit, build: serverSession.build } : null);
+  const initial = entry?.visit === visit && entry.build === serverSession?.build ? entry.build : null;
   const [initialFeatures] = useState(initial?.features);
   const [attempt,setAttempt]=useState(0);
   const [available,setAvailable]=useState(initial?.failed ? 'error' : initial?.features?.private_projects ?? null);

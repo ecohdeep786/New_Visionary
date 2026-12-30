@@ -26,6 +26,41 @@ const newer = head(2, 'Saved by the other tab', ['c']);
 const place = { id: 'activity', open: true, step: 'editor', offset: 0, revision: 4 };
 const edits = 'Changes in this tab';
 
+test('KAN-73 returning to the original document address never reuses the first project or position', async t => {
+  const app = await screenServer({
+    'hooks/useWorkspace.js': 'export const useWorkspace = () => ({ctx: {personId:"one", workspaceId:"personal", locale:"en"}});',
+    'lib/AuthContext.jsx': 'export const useAuth = () => ({serverSession: window.firstVisit});',
+    'hooks/useHydrated.js': 'export const useHydrated = () => window.hydrated;',
+    'api/firebase/authAdapter.js': 'export const firebaseAuth = {};',
+    'services/privateProjects.js': 'export const privateProjects = () => ({available: async () => true});',
+    'components/dashboard/PrivateProjectEditor.jsx': 'export default function Editor() {}',
+    'components/dashboard/PrivateProjectList.jsx': 'export default function List() {}',
+  });
+  t.after(() => app.close());
+  const { default: Projects } = await app.ssrLoadModule('/src/pages/dashboard/AccountProjects.jsx');
+  const root = screenRoot(t);
+  const path = '/dashboard/build?artifact=' + id;
+  window.firstVisit = { path, build: { workspaceId: 'personal', projectId: id, activityId: null,
+    features: { private_projects: true }, record: original, position: place } };
+  window.hydrated = false;
+  let view;
+  function Capture() {
+    const access = Projects();
+    view = access.type(access.props);
+    return null;
+  }
+  const router = createMemoryRouter([{ path: '/dashboard/build', Component: Capture }], { initialEntries: [path] });
+  t.after(() => router.dispose());
+  await act(async () => root.render(createElement(RouterProvider, { router })));
+  assert.equal(view.props.initial.record, original);
+  window.hydrated = true;
+  await act(async () => view.props.onBack());
+  assert.equal(view.props.initialPage, undefined);
+  await act(async () => router.navigate(-1));
+  assert.equal(router.state.location.search, '?artifact=' + id);
+  assert.equal(view.props.initial, null, 'the editor must request the current revision and position again');
+});
+
 async function conflict(t, { latest = newer, filesEdited = false, firstReadFails = '', remoteDraft, tools = false } = {}) {
   const writes = [];
   let reads = 0, positions = 0;

@@ -8675,6 +8675,7 @@
         "frontend/src/hooks/useClassroomCommand.js",
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/useExploreChecks.js",
+        "frontend/src/hooks/useHydrated.js",
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useProjectPosition.js",
         "frontend/src/hooks/useQueryReconnect.js",
@@ -9131,16 +9132,16 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:56:20",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:98:15",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:101:5",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:117:16",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:120:5",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:123:32",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:124:40",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:125:5",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:131:9",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:132:9",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:62:20",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:104:15",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:107:5",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:123:16",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:126:5",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:129:32",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:130:40",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:131:5",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:137:9",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:138:9",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9"
       ],
@@ -123144,9 +123145,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:56:20",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:62:20",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 56,
+      "line": 62,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -123177,9 +123178,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:98:15",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:104:15",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 98,
+      "line": 104,
       "column": 15,
       "tag": "PrivateProjectEditor",
       "events": [
@@ -123225,9 +123226,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:101:5",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:107:5",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 101,
+      "line": 107,
       "column": 5,
       "tag": "PrivateProjectList",
       "events": [
@@ -123255,9 +123256,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:117:16",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:123:16",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 117,
+      "line": 123,
       "column": 16,
       "tag": "ProductAction",
       "events": [],
@@ -123281,9 +123282,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:120:5",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:126:5",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 120,
+      "line": 126,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -123313,9 +123314,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:123:32",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:129:32",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 123,
+      "line": 129,
       "column": 32,
       "tag": "input",
       "events": [],
@@ -123338,9 +123339,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:124:40",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:130:40",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 124,
+      "line": 130,
       "column": 40,
       "tag": "textarea",
       "events": [],
@@ -123363,9 +123364,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:125:5",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:131:5",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 125,
+      "line": 131,
       "column": 5,
       "tag": "ProductAction",
       "events": [],
@@ -123389,9 +123390,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:131:9",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:137:9",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 131,
+      "line": 137,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -123415,9 +123416,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:132:9",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:138:9",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 132,
+      "line": 138,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -264424,7 +264425,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "sourceSha256": "7359793dee255e389edc358f898c008273b71aca23efc7167ebdf8fbbed13e7a"
+      "sourceSha256": "11e4e3597cf349914bb18bf704c9656febe18779b17b87d1c88470b26598fcae"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
