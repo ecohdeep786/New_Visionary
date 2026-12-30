@@ -29,6 +29,15 @@ import type {
 import { ConceptGraphError } from './concept-graph-types';
 import type { ConceptGraphStore } from './concept-graph-lookups';
 
+const hasText = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+
+function reviewedFor(concept: CanonicalConcept, edition: string): boolean {
+  const source = concept.provenance;
+  return concept.reviewed === true && hasText(edition) && source.edition === edition &&
+    hasText(source.provider) && hasText(source.version) && hasText(source.verificationRef) &&
+    typeof source.verifiedAt === 'string' && Number.isFinite(Date.parse(source.verifiedAt));
+}
+
 export class ConceptGraphService {
   constructor(
     private readonly store: ConceptGraphStore,
@@ -116,7 +125,7 @@ export class ConceptGraphService {
     const reviewed: string[] = [];
     const provisional: string[] = [];
     for (const c of concepts) {
-      if (c.provenance.edition === edition && c.reviewed) reviewed.push(c.conceptId);
+      if (reviewedFor(c, edition)) reviewed.push(c.conceptId);
       else provisional.push(c.conceptId);
     }
     const known = new Set([...reviewed, ...provisional]);
@@ -134,23 +143,20 @@ export class ConceptGraphService {
 
   /** Build a source-versioned exam view; weights require calibration provenance. */
   async examView(metadata: ExamView['metadata'], sections: ExamView['sections']): Promise<ExamView> {
-    for (const section of sections) {
-      for (const weight of section.weights) {
-        if (!weight.calibrationRef) throw new ConceptGraphError('weight_without_provenance');
-        if (!(await this.store.byConceptId(weight.conceptId))) throw new ConceptGraphError('unknown_concept');
-      }
-    }
+    const exam = structuredClone({ metadata, sections });
     const coverage: { conceptId: string; state: CurationState }[] = [];
     const seen = new Set<string>();
-    for (const section of sections) {
+    for (const section of exam.sections) {
       for (const weight of section.weights) {
+        if (!hasText(weight.calibrationRef)) throw new ConceptGraphError('weight_without_provenance');
         if (seen.has(weight.conceptId)) continue;
         seen.add(weight.conceptId);
         const concept = await this.store.byConceptId(weight.conceptId);
-        coverage.push({ conceptId: weight.conceptId, state: concept?.reviewed ? 'reviewed' : 'provisional' });
+        if (!concept) throw new ConceptGraphError('unknown_concept');
+        coverage.push({ conceptId: weight.conceptId, state: reviewedFor(concept, exam.metadata.edition) ? 'reviewed' : 'provisional' });
       }
     }
-    const view: ExamView = { metadata: { ...metadata }, sections, coverage };
+    const view: ExamView = { ...exam, coverage };
     await this.store.saveExamView(view);
     return view;
   }

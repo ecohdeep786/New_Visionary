@@ -248,6 +248,40 @@ test('exam view: official metadata preserved; weight without calibration provena
   assert.equal(byId.get('c_unverified'), 'provisional', 'unverified concept stays provisional inside the exam view');
 });
 
+test('exam and curriculum coverage require verification for the same source edition', async () => {
+  const svc = new ConceptGraphService(new InMemoryConceptGraphStore());
+  const edition = 'ed-2025';
+  for (const [id, input] of [
+    ['current', { edition }], ['old', { edition: 'ed-2024' }],
+    ['missing', { edition, verificationRef: ' ' }], ['unversioned', { edition, version: '' }],
+  ]) await svc.registerCanonical(reviewedConcept(id, id, input));
+  const curriculum = await svc.curriculumView(edition);
+  const exam = await svc.examView({ examId: 'e', board: 'board', year: '2025', sourceClass: 'official_exam', edition },
+    [{ name: 'A', weights: ['current', 'old', 'missing', 'unversioned'].map(conceptId =>
+      ({ conceptId, weight: 0.25, calibrationRef: 'reference' })) }]);
+  assert.deepEqual(exam.coverage.map(item => item.state), ['reviewed', 'provisional', 'provisional', 'provisional']);
+  assert.deepEqual(curriculum.reviewed, ['current']);
+  assert.deepEqual(curriculum.provisional, ['missing', 'old', 'unversioned']);
+});
+
+test('an exam cannot use blank calibration or mutate its saved coverage through a returned view', async () => {
+  const store = new InMemoryConceptGraphStore();
+  const svc = new ConceptGraphService(store);
+  await svc.registerCanonical(reviewedConcept('a', 'Energy'));
+  const metadata = { examId: 'e', board: 'board', year: '2024', sourceClass: 'official_exam', edition: 'ed-2024' };
+  const sections = [{ name: 'Section', weights: [{ conceptId: 'a', weight: 1, calibrationRef: '  ' }] }];
+  await assert.rejects(svc.examView(metadata, sections), { code: 'weight_without_provenance' });
+  sections[0].weights[0].calibrationRef = 'cal';
+  const view = await svc.examView(metadata, sections);
+  sections[0].weights[0].weight = 0;
+  view.coverage[0].state = 'provisional';
+  (await store.examViews())[0].metadata.edition = 'replaced';
+  const [saved] = await store.examViews();
+  assert.equal(saved.sections[0].weights[0].weight, 1);
+  assert.equal(saved.coverage[0].state, 'reviewed');
+  assert.equal(saved.metadata.edition, 'ed-2024');
+});
+
 test('a gap queue entry never creates syllabus coverage and never promises a replacement deadline', async () => {
   const store = new InMemoryConceptGraphStore();
   const svc = new ConceptGraphService(store);
