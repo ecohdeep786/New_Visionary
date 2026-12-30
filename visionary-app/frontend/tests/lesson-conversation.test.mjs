@@ -575,6 +575,27 @@ test('stop cancels an in-flight sample before any audio reaches the model', asyn
   assert.deepEqual(c.moves, []);
 });
 
+test('a stalled sample releases the controls and a late decode cannot disturb the next lesson turn', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pending = Promise.withResolvers();
+  const c = classroom(t, { sample: () => pending.promise });
+  await c.session.start();
+  const first = c.session.turn({ example: true });
+  t.mock.timers.tick(8000);
+  assert.equal(c.samplesRequested[0].signal.aborted, true);
+  await first;
+  assert.equal(c.state().ready, true);
+  assert.equal(c.state().busy, false);
+  assert.equal(c.state().error, 'sample');
+  await c.session.turn({ text: 'Give me a hint' });
+  pending.resolve(samples());
+  await settle();
+  assert.deepEqual(c.recordings, []);
+  assert.deepEqual(c.spoken, [[c.content.hint]]);
+  assert.equal(c.engines.length, 1);
+  assert.deepEqual(c.microphones, []);
+});
+
 test('a failed example never falls back to recording the microphone', async t => {
   const c = classroom(t, { sample: () => { throw Error('device detail'); } });
   await c.session.start();

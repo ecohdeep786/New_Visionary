@@ -1,4 +1,4 @@
-import { lessonEngine, lessonAudioSample } from './lessonEngine.js';
+import { lessonEngine, lessonAudioSample, loadLessonSample } from './lessonEngine.js';
 import { checkChoice, directedTurn, groundedTurn, lessonCheck, needsReadback, teachingCommand,
   teachingStep, verifySpokenText } from './lessonIntelligence.js';
 import { lessonTalkAudio } from './lessonTalkAudio.js';
@@ -11,6 +11,11 @@ export function lessonConversation({ lesson, update, move, environment = window,
   createEngine = lessonEngine, createMic = openLessonMic, createAudio = lessonTalkAudio, sample = lessonAudioSample }) {
   let model, modelTicket, request = 0, closed = false, busy = false, ready = false, mic, expiry;
   let step = lesson.step, previous, previousIndex, confirmation, sampleSignal, recognizing;
+  let recording, preload;
+  function clearRecording() {
+    preload?.abort();
+    recording = preload = undefined;
+  }
   let next = null, narrating = false, advanceTimer, question;
   // Measure only the fixed, public voice sample. No prompts, device readings
   // or performance events are sent or persisted.
@@ -71,6 +76,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
     question = previous = previousIndex = undefined;
     timing = null;
     sampleSignal?.abort();
+    clearRecording();
     confirmation = null;
     audio.stop();
     endMic();
@@ -111,6 +117,13 @@ export function lessonConversation({ lesson, update, move, environment = window,
           if (!lesson.teacher && status === 'transcribing') show({ status, heard: verifySpokenText(partial) });
         } else if (busy) show({ status });
       });
+      // Only the authored recording is decoded during startup. Do not open
+      // a microphone, analyze a turn or wait for this optional file.
+      if (sample === lessonAudioSample && environment.fetch && environment.OfflineAudioContext) {
+        preload = new AbortController();
+        const signal = AbortSignal.any([preload.signal, AbortSignal.timeout(12000)]);
+        recording = loadLessonSample(environment, lesson.content.question, signal).catch(() => null);
+      }
       await model.open();
       if (ticket !== request) return;
       busy = false;
@@ -186,9 +199,28 @@ export function lessonConversation({ lesson, update, move, environment = window,
         if (ticket !== request) return;
       }
       if (example) {
-        sampleSignal = new AbortController();
+        const controller = sampleSignal = new AbortController();
         show({ status: 'sample' });
-        samples = await sample(environment, lesson.content.question, sampleSignal.signal);
+        // decodeAudioData and worklet.addModule can outlive a cancelled
+        // fetch. Bound the complete sample acquisition, including those steps.
+        const cancelled = new Promise((_, reject) =>
+          controller.signal.addEventListener('abort', () => reject(Error('sample')), { once: true }));
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        try {
+          samples = await Promise.race([cancelled,
+            sample(environment, lesson.content.question, controller.signal, undefined, recording)]);
+        } catch {
+          if (ticket !== request) return;
+          clearRecording();
+          timing = null;
+          busy = false;
+          mic?.control?.setMuted(false);
+          show({ status: 'ready', error: 'sample' });
+          return;
+        } finally {
+          clearTimeout(timeout);
+          if (sampleSignal === controller) sampleSignal = undefined;
+        }
         if (ticket !== request) return;
         timing.decoded = now();
       }

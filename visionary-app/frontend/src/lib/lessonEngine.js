@@ -86,21 +86,32 @@ export function lessonEngine(lesson, onProgress, factory = startWorker) {
 
 // Test the actual speech path without taking permission to use the device.
 // Use the exact approved example question, never user text or remote audio.
-export async function lessonAudioSample(environment, question, signal, capture = recordedLessonTurn) {
+export async function loadLessonSample(environment, question, signal) {
+  signal.throwIfAborted();
   const options = { credentials: 'omit', redirect: 'error', signal };
   const path = '/lesson-audio.local/en/';
   const index = await environment.fetch(path + 'index.json', options);
   if (!index.ok) throw Error('sample');
   const data = await index.json();
+  signal.throwIfAborted();
   const id = data.version === 1 && data.locale === 'en' && Array.isArray(data.lines) ? data.lines.indexOf(question) : -1;
   if (id < 0 || id >= 5000) throw Error('sample');
   const file = await environment.fetch(path + id + '.wav', options);
   if (!file.ok) throw Error('sample');
   const buffer = await file.arrayBuffer();
+  signal.throwIfAborted();
   if (buffer.byteLength > 1500000) throw Error('sample');
   const ctx = new environment.OfflineAudioContext(1, 1, 16000);
   const audio = await ctx.decodeAudioData(buffer);
   signal.throwIfAborted();
   if (audio.numberOfChannels !== 1 || audio.duration > 15) throw Error('sample');
-  return capture(environment, audio, signal);
+  return { question, audio };
+}
+
+export async function lessonAudioSample(environment, question, signal, capture = recordedLessonTurn, prepared) {
+  const clip = await prepared ?? await loadLessonSample(environment, question, signal);
+  signal.throwIfAborted();
+  if (clip.question !== question) throw Error('sample');
+  // Run capture, pause detection and recognition anew on every click.
+  return capture(environment, clip.audio, signal);
 }

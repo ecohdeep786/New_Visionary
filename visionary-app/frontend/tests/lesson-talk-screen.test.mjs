@@ -83,6 +83,7 @@ test('a hosted label belongs only to a matched answer, while voice stays on the 
     'lib/lessonEngine.js': `export function lessonEngine() {
       return { open() {}, ask: () => ({ index: 2, method: 'semantic', hosted: window.hosted }), dispose() {} };
     }
+    export async function loadLessonSample() { return null; }
     export function lessonAudioSample() { throw Error('unexpected sample'); }`,
     'lib/lessonTalkAudio.js': 'export const lessonTalkAudio = () => ({ stop() {}, speak() {}, dispose() {} });',
     'lib/lessonMicrophone.js': `export async function openLessonMic({ onStatus }) {

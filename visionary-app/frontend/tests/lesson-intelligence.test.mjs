@@ -165,6 +165,30 @@ test('timeouts terminate the worker and idle worker loss is reported exactly onc
   assert.equal(idle.worker.terminations, 1);
 });
 
+test('preparing the public sample shares only a decoded recording and still captures every turn', async () => {
+  const { loadLessonSample } = await import('../src/lib/lessonEngine.js');
+  const fetches = [];
+  let turns = 0;
+  const env = {
+    async fetch(url) {
+      fetches.push(url);
+      return { ok: true, async json() { return { version: 1, locale: 'en', lines: [content.question] }; },
+        async arrayBuffer() { return new ArrayBuffer(2); } };
+    },
+    OfflineAudioContext: class {
+      async decodeAudioData() { return { numberOfChannels: 1, duration: 1 }; }
+    },
+  };
+  const signal = new AbortController().signal;
+  const clip = loadLessonSample(env, content.question, signal);
+  const capture = () => ++turns;
+  assert.equal(await lessonAudioSample(env, content.question, signal, capture, clip), 1);
+  assert.equal(await lessonAudioSample(env, content.question, signal, capture, clip), 2);
+  assert.equal(fetches.length, 2);
+  await assert.rejects(lessonAudioSample(env, 'another topic', signal, capture, clip), /sample/);
+  assert.equal(turns, 2);
+});
+
 test('the recorded sample fetches only a numbered local clip without credentials and decodes at 16 kHz', async () => {
   const calls = [], abort = new AbortController();
   const env = {
