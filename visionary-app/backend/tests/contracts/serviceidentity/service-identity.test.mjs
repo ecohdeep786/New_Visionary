@@ -32,6 +32,36 @@ async function makeService() {
   return { store, svc: new ServiceIdentityService(store) };
 }
 
+test('KAN-85 an authorization requires an explicit negative revocation answer for the requested grant', async () => {
+  const { svc, store } = await makeService();
+  const grant = await svc.issueGrant({ owner: OWNER, subject: 'svc.worker', audience: 'ml.retrieval',
+    runId: 'run_1', scopes: ['retrieval.read'], ttlSeconds: 60 });
+  const check = { grantId: grant.grantId, audience: grant.audience, runId: grant.runId, requiredScope: 'retrieval.read' };
+  for (const decision of [undefined, null, 0, '', true]) {
+    store.isGrantRevoked = async () => decision;
+    await assert.rejects(svc.authorizeWithGrant(check), { code: 'grant_revoked' });
+  }
+  store.isGrantRevoked = async () => false;
+  store.byGrantId = async () => ({ ...grant, grantId: 'wrong' });
+  await assert.rejects(svc.authorizeWithGrant(check), { code: 'unknown_grant' });
+  await assert.rejects(svc.revokeGrant(grant.grantId, OWNER), { code: 'unknown_grant' });
+  store.byGrantId = async () => ({ ...grant, scopes: 'retrieval.read' });
+  await assert.rejects(svc.authorizeWithGrant(check), { code: 'scope_missing' });
+  store.byGrantId = async () => ({ ...grant, runId: undefined });
+  await assert.rejects(svc.authorizeWithGrant({ ...check, runId: undefined }), { code: 'run_mismatch' });
+});
+
+test('KAN-85 an in-flight lookup cannot switch to the revocation state of another grant', async () => {
+  const { svc } = await makeService();
+  const grant = await svc.issueGrant({ owner: OWNER, subject: 'svc.worker', audience: 'ml.retrieval',
+    runId: 'run_1', scopes: ['retrieval.read'], ttlSeconds: 60 });
+  await svc.revokeGrant(grant.grantId, OWNER);
+  const request = { grantId: grant.grantId, audience: grant.audience, runId: grant.runId, requiredScope: 'retrieval.read' };
+  const result = svc.authorizeWithGrant(request);
+  request.grantId = 'another';
+  await assert.rejects(result, { code: 'grant_revoked' });
+});
+
 // ---------------------------------------------------------------------------
 
 test('server-issued grants authorize with matching audience/run/scope; the context carries no secret material', async () => {
