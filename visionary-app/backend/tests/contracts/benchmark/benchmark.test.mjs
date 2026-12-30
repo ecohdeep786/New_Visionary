@@ -145,6 +145,25 @@ test('quota decisions, released locales and source references are part of the re
   }
 });
 
+test('the exact cost limit is inclusive for repeated equal measurements', async () => {
+  const harness = await makeHarness(() => ({ ...goodScores(), totalPerUseCost: 0.05 }));
+  const input = scoreInput();
+  input.scenarios[2].locale = 'en';
+  const result = await harness.runBenchmark(input);
+  assert.equal(pin(harness, result).provider, CANDIDATE_A.provider);
+});
+
+test('a missing question, source or evidence reference stops the entire run before scoring', async () => {
+  let calls = 0;
+  const harness = await makeHarness(() => { calls++; return goodScores(); });
+  for (const key of ['scenarioId', 'locale', 'sourceId', 'question', 'expectedEvidenceRef']) {
+    const input = scoreInput();
+    input.scenarios[2][key] = ' ';
+    await assert.rejects(harness.runBenchmark(input), { code: 'invalid_measurement' });
+  }
+  assert.equal(calls, 0);
+});
+
 test('source and candidate are captured before permission checks', async () => {
   const input = scoreInput();
   const seen = [];

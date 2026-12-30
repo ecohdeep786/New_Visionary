@@ -57,6 +57,8 @@ export class BenchmarkHarness {
     const scenarios = input.scenarios.map(row => Object.freeze({ ...row }))
       .sort((a, b) => a.scenarioId < b.scenarioId ? -1 : a.scenarioId > b.scenarioId ? 1 : 0);
     const rubricVersion = input.rubricVersion;
+    if (scenarios.some(row => [row.scenarioId, row.locale, row.sourceId, row.question, row.expectedEvidenceRef]
+      .some(value => typeof value !== 'string' || !value.trim()))) throw new BenchmarkError('invalid_measurement');
     if (![candidate.provider, candidate.candidateId, candidate.route, candidate.version, rubricVersion, ...locales]
       .every(value => typeof value === 'string' && value.trim()) || new Set(locales).size !== locales.length ||
       new Set(scenarios.map(s => s.scenarioId)).size !== scenarios.length) throw new BenchmarkError('invalid_measurement');
@@ -79,13 +81,14 @@ export class BenchmarkHarness {
           .every(value => Number.isFinite(value) && value >= 0) || typeof scores.quotaRespected !== 'boolean') {
           throw new BenchmarkError('invalid_measurement');
         }
-        agg.teachingQuality += scores.teachingQuality;
-        agg.citationCorrectness += scores.citationCorrectness;
-        agg.safety += scores.safety;
-        agg.latencyMs += scores.latencyMs;
-        agg.cost += scores.totalPerUseCost;
-        agg.quotaOk = agg.quotaOk && scores.quotaRespected;
+        // A running mean preserves repeated exact boundary values without rounding scores for display.
         agg.count += 1;
+        agg.teachingQuality += (scores.teachingQuality - agg.teachingQuality) / agg.count;
+        agg.citationCorrectness += (scores.citationCorrectness - agg.citationCorrectness) / agg.count;
+        agg.safety += (scores.safety - agg.safety) / agg.count;
+        agg.latencyMs += (scores.latencyMs - agg.latencyMs) / agg.count;
+        agg.cost += (scores.totalPerUseCost - agg.cost) / agg.count;
+        agg.quotaOk = agg.quotaOk && scores.quotaRespected;
         scoreTuples.push(JSON.stringify([scenario.scenarioId, locale, scenario.sourceId, scenario.expectedEvidenceRef,
           scenario.question, scores.teachingQuality, scores.citationCorrectness, scores.safety, scores.latencyMs,
           scores.totalPerUseCost, scores.quotaRespected]));
@@ -94,12 +97,12 @@ export class BenchmarkHarness {
         locale,
         supported: true,
         scores: {
-          teachingQuality: agg.teachingQuality / agg.count,
-          citationCorrectness: agg.citationCorrectness / agg.count,
-          safety: agg.safety / agg.count,
-          latencyMs: agg.latencyMs / agg.count,
+          teachingQuality: agg.teachingQuality,
+          citationCorrectness: agg.citationCorrectness,
+          safety: agg.safety,
+          latencyMs: agg.latencyMs,
           quotaRespected: agg.quotaOk,
-          totalPerUseCost: agg.cost / agg.count,
+          totalPerUseCost: agg.cost,
         },
       });
     }
