@@ -4,9 +4,13 @@ import { act, createElement } from 'react';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 import { guideClipMinimumBytes, guideClipPacketBytes } from '../src/services/guideClient.js';
 
-let server, Composer, audio;
+let server, Composer, Controls, audio;
 before(async () => {
   server = await screenServer({
+    'hooks/useLiveVoice.js': `
+      export const useLiveVoice = ({available}) => ({
+        runtime: available ? 'ready' : 'awaiting_model_runtime', phase: 'idle', mode: 'text', loaded: true
+      });`,
     'services/liveVoiceAudio.js': `
       export const audio = {};
       export class LiveVoiceAudio {
@@ -17,6 +21,7 @@ before(async () => {
   });
   ({ audio } = await server.ssrLoadModule('/src/services/liveVoiceAudio.js'));
   ({ default: Composer } = await server.ssrLoadModule('/src/components/dashboard/GuideClipComposer.jsx'));
+  ({ default: Controls } = await server.ssrLoadModule('/src/components/dashboard/LiveVoiceControls.jsx'));
 });
 after(() => server?.close());
 
@@ -26,7 +31,7 @@ const classwork = { kind: 'classwork', state: 'ready', historical: false, curric
 const withdrawn = { ...classwork, curriculum: { status: 'unavailable' } };
 const transcript = { id: 'recording', status: 'ready', transcript: 'A synthetic question' };
 
-async function mount(t, context, clip = null) {
+async function mount(t, context, clip = null, live = false) {
   const root = screenRoot(t);
   const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
@@ -53,14 +58,21 @@ async function mount(t, context, clip = null) {
   };
   let tree;
   const detail = { conversation: { id: 'thread' }, draft: { revision: 4 }, context, voiceClips: { state: 'ready', clip } };
-  function Harness() {
-    tree = Composer({ detail, locale: 'en', ready: true, client, onRead: () => {}, onCaptureChange });
+  function Clip(props) {
+    tree = Composer(props);
     return null;
   }
-  const render = (next, state = 'ready') => act(async () => {
+  function Harness({ available }) {
+    const props = { detail, locale: 'en', ready: true, client, onRead: () => {}, onCaptureChange };
+    if (!live) return createElement(Clip, props);
+    const controls = Controls({ enabled: true, available, locale: 'en', clipProps: props });
+    const child = findElement(controls, el => el.type === Composer);
+    return child && createElement(Clip, { ...child.props, key: child.key });
+  }
+  const render = (next, state = 'ready', available = true) => act(async () => {
     detail.context = next;
     detail.voiceClips.state = state;
-    root.render(createElement(Harness));
+    root.render(createElement(Harness, { available }));
   });
   const button = label => findElement(tree, el => el.props?.onClick && [el.props.children].flat().includes(label))?.props;
   const click = label => act(async () => { await button(label).onClick(); });
@@ -68,8 +80,32 @@ async function mount(t, context, clip = null) {
     for (let i = 0; i < guideClipMinimumBytes; i += guideClipPacketBytes) audio.send(new ArrayBuffer(guideClipPacketBytes));
   };
   await render(context);
-  return { button, click, render, frames, calls, capture };
+  return { button, click, render, frames, calls, capture, client };
 }
+
+test('a staged recording and retry use the same blob and clip ID across live service loss and recovery', async t => {
+  const page = await mount(t, lesson, null, true);
+  const uploads = [];
+  page.client.uploadClip = async (id, clipId, data, signal) => {
+    uploads.push({ id, clipId, data, signal });
+    if (uploads.length === 1) throw Error('Unconfirmed upload');
+  };
+  await page.click('Record a clip');
+  page.frames();
+  await page.render(lesson, 'ready', false);
+  await page.click('Stop recording');
+  await page.render(lesson, 'ready', true);
+  await page.click('Transcribe clip');
+  await page.render(lesson, 'ready', false);
+  assert.ok(page.button('Retry upload'));
+  await page.render(lesson, 'ready', true);
+  await page.click('Retry upload');
+  assert.equal(uploads.length, 2);
+  assert.equal(uploads[0].clipId, uploads[1].clipId);
+  assert.equal(uploads[0].data, uploads[1].data);
+  assert.ok(uploads[0].data.size >= guideClipMinimumBytes);
+  assert.equal(page.button('Discard recording'), undefined);
+});
 
 test('losing a lesson during microphone permission closes capture and ignores a late grant', async t => {
   const page = await mount(t, lesson);

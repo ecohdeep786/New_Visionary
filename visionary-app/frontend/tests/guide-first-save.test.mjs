@@ -191,8 +191,31 @@ async function conversationReadback(t) {
   assert.equal(client, titleControl.props.client);
   const readBack = () => client.detail(id, new AbortController().signal).then(onRead);
   return { cache, key, earlier, unrelated, before, composer, shows, flush, readBack, onRead,
+    controls: () => findElement(tree, node => node.props?.sessionId === 'guide-' + id),
     respond(code, data) { status = code; next = data; } };
 }
+
+test('Guide keeps the same keyed clip owner through Ask and voice outages', async t => {
+  const { cache, key, before, flush, controls } = await conversationReadback(t);
+  const clips = { state: 'ready', adapterVersion: 'review', clip: null };
+  await act(async () => { cache.setQueryData(key, { ...before, voiceClips: clips }); });
+  let first;
+  for (const [ask, voice] of [[true, true], [false, true], [true, false], [false, false], [true, true]]) {
+    const capabilities = Object.entries({ ask, voice }).map(([capability, up]) => ({
+      capability, state: up ? 'ready' : 'degraded', adapterVersion: up ? 'test' : null,
+    }));
+    await act(async () => { cache.setQueriesData({ queryKey: ['account', 'reader', 'guide-history', 'personal'] },
+      data => ({ ...data, capabilities })); });
+    await flush();
+    const current = controls();
+    assert.ok(current);
+    first ??= current;
+    assert.equal(current.key, first.key);
+    assert.equal(current.type, first.type);
+    assert.equal(current.props.available, ask && voice);
+    assert.equal(current.props.clipProps.ready, true);
+  }
+});
 
 for (const pending of [false, true]) test('a late action cannot restore a transcript across a ' +
     (pending ? 'pending' : 'completed') + ' conversation refresh', async t => {

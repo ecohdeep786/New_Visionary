@@ -304,7 +304,6 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const readOnly = detail?.conversation.archivedAt || historical || scope.before;
   // A saved clip does not imply a live speech adapter or a running Ask worker.
   const liveVoice = !repliesUnavailable && !voiceUnavailable;
-  const showClips = detail?.voiceClips?.state === 'ready' || detail?.voiceClips?.clip;
   const draftNotice = liveList && ready && repliesUnavailable && privateDraftNotice(t, !liveVoice);
   const availability = liveList && ready && !readOnly && !liveVoice &&
     <div className="guide-account-summary v-ask-availability" data-voice-only={!repliesUnavailable || undefined}>
@@ -438,11 +437,10 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
             <RequestReference id={conversation.error?.requestId} locale={locale} />
             <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>
           </div>}
-          {!readOnly && liveVoice &&
+          {!readOnly &&
             <LiveVoiceControls key={'guide-' + id} uid={uid} workspaceId={workspaceId} sessionId={'guide-' + id}
+              available={liveVoice}
               locale={locale} enabled={viewReady} clipProps={clipProps} onTurn={() => { void conversation.refetch(); }} />}
-          {!readOnly && !liveVoice && showClips && clipProps &&
-            <GuideClipComposer key={'clip-' + id} {...clipProps} />}
           {!scope.before && clipProps && (detail.conversation.archivedAt || historical) && detail.voiceClips.clip &&
             <GuideClipComposer key={'archived-clip-' + id} {...clipProps} readOnly />}
           {['pending', 'running'].includes(detail.run?.status) && <p className="guide-run-status v-muted" role="status">

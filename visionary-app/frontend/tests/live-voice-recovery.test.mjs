@@ -89,7 +89,7 @@ async function mount(t, mode, kind = 'guide', status = 'pending') {
   };
   let tree;
   function Harness() {
-    tree = Controls({ ...account, enabled: state.enabled, locale: 'en' });
+    tree = Controls({ ...account, enabled: state.enabled, available: state.available, locale: 'en' });
     return null;
   }
   const render = () => act(async () => root.render(createElement(QueryClientProvider, { client: cache }, createElement(Harness))));
@@ -109,6 +109,20 @@ async function mount(t, mode, kind = 'guide', status = 'pending') {
   assert.ok(find(question));
   return { state, requests, find, click, refresh, render, account, base, permission, data: () => cache.getQueryData(key) };
 }
+
+test('a stale ready session cannot start during an Ask outage and saved voice can still be turned off', async t => {
+  const { state, refresh, requests, click, find, data, account, base } = await mount(t, 'hands_free');
+  state.available = false;
+  state.runtime = 'ready';
+  await refresh();
+  assert.equal(find('Enable voice'), undefined);
+  assert.equal(find('Push to talk'), undefined);
+  assert.ok(find('Use text only'));
+  state.receipt = { ...account, preference: { mode: 'text', consented: false, revision: 5, updatedAt: 1500 } };
+  await click('Use text only');
+  assert.equal(data().preference.mode, 'text');
+  assert.deepEqual(requests, ['GET ' + base, 'GET ' + base, 'POST ' + base + '/mode']);
+});
 
 for (const mode of ['hands_free', 'push_to_talk', 'paused']) {
   test('retry with saved ' + mode + ' checks readiness without starting voice or changing settings', async t => {
