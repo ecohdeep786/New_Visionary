@@ -94,6 +94,25 @@ for (const teacher of [false, true]) test((teacher ? 'teacher' : 'student') +
   }
 });
 
+for (const teacher of [true, false]) test('the extra passage and replay keep the requested voltage, teacher=' + teacher, async t => {
+  const c = classroom(t, { teacher, ask: () => ({ index: 3, method: 'semantic', hosted: true }) });
+  await c.session.start();
+  let calls = 0;
+  c.engines[0].coach = async (...args) => {
+    calls++;
+    assert.equal(args.length, 1);
+    assert.ok(args[0] instanceof AbortSignal);
+    return { selections: [null,null,null,1,null,null] };
+  };
+  await c.session.turn({ text: 'What happens at nine volts?' });
+  await settle();
+  assert.equal(calls, 1);
+  assert.deepEqual(c.state().lines, [c.frames[3].text]);
+  assert.equal(c.state().method, 'semantic');
+  c.session.repeat();
+  assert.deepEqual(c.spoken, [[c.frames[3].text], [c.frames[3].text]]);
+});
+
 test('a verified account denial during a coaching turn clears the transcript and closes the microphone', async t => {
   const c = classroom(t);
   const mic = await c.startVoice();

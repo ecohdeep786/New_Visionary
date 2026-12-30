@@ -193,7 +193,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
   // The first answer never waits on a remote token. Add at most one more
   // reviewed passage. An update can be read or replayed, never autoplayed
   // over a new question, a microphone or an interruption.
-  async function supplement(ticket, answer, index, last) {
+  async function supplement(ticket, answer, index, last, localQuestion) {
     if (!model?.coach || question || !['idea', 'explain', 'reason', 'hint'].includes(answer.kind)) return;
     const controller = coaching = new AbortController();
     try {
@@ -208,7 +208,9 @@ export function lessonConversation({ lesson, update, move, environment = window,
       if (result.limit) { show({ limit: result.limit }); return; }
       const choice = result.selections?.[index];
       if (choice === index || choice === last) return;
-      const extra = groundedTurn(lesson, { index: choice });
+      // Apply the same unit and value constraints as the spoken first line.
+      // The original question is used only here, never sent to the coach.
+      const extra = groundedTurn(lesson, { index: choice }, localQuestion);
       if (!extra || !['idea', 'explain', 'hint'].includes(extra.kind) ||
           extra.lines.some(line => answer.lines.includes(line))) return;
       show({ lines: [...answer.lines, ...extra.lines], method: 'provider', hosted: true });
@@ -330,7 +332,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
       const answer = groundedTurn(lesson, selection, text);
       previousIndex = answer ? selection.index : undefined;
       finish(answer ?? directed, answer ? selection.method : 'guided', Boolean(answer && selection.hosted));
-      if (answer && !example && ticket === request) void supplement(ticket, answer, previousIndex, last);
+      if (answer && !example && ticket === request) void supplement(ticket, answer, previousIndex, last, text);
     } catch {
       if (ticket !== request) return;
       stop();
