@@ -6219,7 +6219,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/ask-run-worker.ts",
-      "sha256Lf": "77361aa1c4fdefccd9f7bd3405a28925db754f184a6c9edc83f64aba3b7b4f83"
+      "sha256Lf": "8f2a66248388a812bede6389e148d91a865a30932d04462f3ea6cd990d262aed"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
@@ -6235,7 +6235,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor-worker.ts",
-      "sha256Lf": "bb39f7d6a5b44a011e1317b4839c9ac405848def01034a11594cc0a85256bbea"
+      "sha256Lf": "b2e10a8e57de29ffdb2e5f3e84ae0a6b527c48c484c313bbb32a32cbaaf14e2c"
     },
     {
       "file": "backend/upstream/backend/src/learning/main-tutor-worker.ts",
