@@ -56,6 +56,24 @@ test('short follow-ups use the active reading, and concrete clues can retrieve a
   assert.deepEqual(lesson('current').ask('Explain 9 V').lines, [lesson('current').frames[3].text]);
 });
 
+test('students can ask about the change they see, ask for a hint, or interrupt in their own words', () => {
+  const { ask, frames, content } = lesson('current');
+  assert.deepEqual(ask('Why does doubling the voltage double the current at fixed resistance?').lines, [content.why]);
+  assert.deepEqual(ask('How do we get 2 amps?').lines, [frames[2].text]);
+  assert.deepEqual(ask('What is Ohm’s law?').lines, [content.note]);
+  assert.deepEqual(ask('Give me a hint').lines, [content.hint]);
+  assert.equal(ask('Can you show me 9 volts?').step, 3);
+  assert.equal(ask('Show me 900 volts'), null);
+  const { ask: plates, content: capacitor } = lesson();
+  assert.deepEqual(plates('Why does a wider gap between plates lower the capacitance?').lines, [capacitor.note]);
+  for (const [language, phrase] of [['en', 'I am confused'], ['en', 'I didn’t understand'], ['hi', 'मुझे समझ नहीं आया'], ['bn', 'আমি বুঝতে পারিনি']]) {
+    const current = lesson('current', language);
+    assert.deepEqual(current.ask(phrase).lines, [current.content.hint]);
+    assert.equal(current.ask(phrase, current.ask(phrase)).kind, 'compare');
+  }
+  assert.equal(ask('I am confused about France'), null);
+});
+
 test('English, Hindi and Bengali commands stay in the active language', () => {
   for (const [locale, why, compare, next, back, repeat, example, practice] of [
     ['en', 'Why is that?', 'Compare these steps', 'Next step', 'Go back', 'Say that again', 'Give me a real-life example', 'Quiz me'],

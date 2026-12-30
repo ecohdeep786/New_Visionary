@@ -1,3 +1,5 @@
+import { lessonTalkAudio } from './lessonTalkAudio.js';
+
 // The browser history contains an opaque key, never the learner's words.
 // Hand off once, only after Ask has independently verified the same node.
 let pending;
@@ -19,32 +21,16 @@ export function takeQuestion(key,uid,workspaceId,nodeId) {
 
 // One explicit read of an authored explanation. Leave other audio alone
 // and ignore late callbacks after the question or language changes.
-export function readLessonHelp({ speech, Utterance, lines, locale, finish }) {
-  let active = true;
-  const end = ok => {
-    if (!active) return;
-    active = false;
-    finish(ok);
-  };
-  try {
-    if (!speech || !Utterance || speech.speaking || speech.pending) {
-      end(false);
-      return () => {};
-    }
-    const utterance = new Utterance(lines.join(' '));
-    utterance.lang = { en: 'en-IN', hi: 'hi-IN', bn: 'bn-IN' }[locale] || 'en-IN';
-    utterance.rate = .96;
-    utterance.onend = () => end(true);
-    utterance.onerror = () => end(false);
-    speech.speak(utterance);
-  } catch {
-    end(false);
-  }
-  return () => {
-    if (!active) return;
-    active = false;
-    speech.cancel();
-  };
+export function readLessonHelp({ speech, Utterance, lines, locale, finish, playClips }) {
+  const session = lessonTalkAudio({
+    environment: { speechSynthesis: speech, SpeechSynthesisUtterance: Utterance },
+    locale, playClips,
+    onState(state) {
+      if (state === 'idle' || state === 'voice-unavailable') finish(state === 'idle');
+    },
+  });
+  session.speak(lines);
+  return session.dispose;
 }
 
 // The recognizer belongs to one selected language. Invalidate it before

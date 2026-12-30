@@ -3,6 +3,7 @@ import { AudioLines, NotebookPen, Bookmark, Captions, ChevronLeft, ChevronRight,
   Paperclip, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { lessonCopy, lessonGuidance, lessonQuestions } from '@/lib/visualLesson';
 import { questionDictation, readLessonHelp } from '@/lib/lessonQuestion';
+import { lessonClips } from '@/lib/lessonClips';
 import LessonCanvas from './LessonCanvas';
 import LessonApplication from './LessonApplication';
 import LessonTalk from './LessonTalk';
@@ -61,6 +62,13 @@ function Question({locale,onAsk,pause,reading,guidance,suspended}) {
   </form>;
 }
 
+function narration(lines, locale, finish) {
+  return readLessonHelp({
+    speech: window.speechSynthesis, Utterance: window.SpeechSynthesisUtterance, lines, locale, finish,
+    playClips: import.meta.env.DEV ? lessonClips(window, locale) : null,
+  });
+}
+
 function SpokenHelp({ lines, locale, t }) {
   const [status, setStatus] = useState('idle');
   const cancel = useRef(null);
@@ -78,10 +86,7 @@ function SpokenHelp({ lines, locale, t }) {
   }, []);
   function read() {
     setStatus('reading');
-    cancel.current = readLessonHelp({
-      speech: window.speechSynthesis, Utterance: window.SpeechSynthesisUtterance, lines, locale,
-      finish: ok => setStatus(ok ? 'idle' : 'failed'),
-    });
+    cancel.current = narration(lines, locale, ok => setStatus(ok ? 'idle' : 'failed'));
   }
   const active = status === 'reading';
   return <>
@@ -142,22 +147,14 @@ function usePlayback({playing,play,step,frame,advance,locale,narrate,mute,progre
     if(!playing) return;
     let previous=performance.now();
     const duration=Math.max(10000,frame.text.length*89+2400);
-    const synth=window.speechSynthesis;
-    let utterance,done=!narrate,alive=true;
+    let cancel,done=!narrate,alive=true;
     function fallback() {
       if(!alive) return;
       done=true;failed(true);mute(false);
     }
     if(narrate) {
-      try {
-        utterance=new SpeechSynthesisUtterance(frame.text);
-        utterance.lang={en:'en-IN',hi:'hi-IN',bn:'bn-IN'}[locale];
-        utterance.rate=.96;
-        utterance.onend=()=>{done=true;};
-        utterance.onerror=fallback;
-        synth.speak(utterance);
-        failed(false);
-      } catch { fallback(); }
+      failed(false);
+      cancel=narration([frame.text],locale,ok=>{ if(ok) done=true; else fallback(); });
     }
     const id=setInterval(()=>{
       const now=performance.now();
@@ -176,7 +173,7 @@ function usePlayback({playing,play,step,frame,advance,locale,narrate,mute,progre
       alive=false;
       document.removeEventListener('visibilitychange',hide);
       clearInterval(id);
-      if(utterance && !done) synth?.cancel();
+      cancel?.();
     };
   },[step,frame.text,playing,narrate,locale,play,mute,progress]);
   return silent;

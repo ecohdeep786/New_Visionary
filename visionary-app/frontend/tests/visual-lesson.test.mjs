@@ -34,6 +34,7 @@ test('KAN-71 explicit read aloud cancels once and ignores callbacks after a chan
   const requests = [];
   let cancels = 0;
   const speech = {
+    getVoices: () => ['hi-IN','bn-IN'].map(lang => ({ lang, localService: true })),
     speak: message => requests.push(message),
     cancel() { cancels++; requests.at(-1).onerror(); },
   };

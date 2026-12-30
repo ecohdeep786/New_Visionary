@@ -5,6 +5,10 @@ import { exampleContent } from './chapterExamples.js';
 // as C/2 and 6 V distinct: a number alone must not match an unrelated unit.
 function words(text) {
   return text.normalize('NFC').toLowerCase()
+    .replace(/\b(doubling|doubled)\b/g, 'double')
+    .replace(/\bamps?\b/g, 'amperes')
+    .replace(/\bohm[’']s\b/g, 'ohms')
+    .replace(/\b(lower|lowers|drop|drops)\b/g, 'fall')
     .replace(/[०-९০-৯]/gu, digit => String('०१२३४५६७८९০১২৩৪৫৬৭৮৯'.indexOf(digit) % 10))
     .replace(/वोल्ट|ভোল্ট/gu, 'volts')
     .replace(/(\d)\s*(volts?|v|amperes?|a|ohms?|ω)(?![\p{L}\p{M}\p{N}])/gu,
@@ -16,7 +20,8 @@ function words(text) {
 const vocabulary = text => new Set(words(text));
 const intent = Object.entries({
   practice: 'practice practise quiz exercise question अभ्यास सवाल प्रश्न অনুশীলন প্রশ্ন',
-  predict: 'predict prediction hint अनुमान संकेत অনুমান ইঙ্গিত',
+  predict: 'predict prediction अनुमान অনুমান',
+  hint: 'hint clue संकेत ইঙ্গিত',
   example: 'example उदाहरण উদাহরণ',
   compare: 'compare difference differs comparison तुलना अंतर फर्क তুলনা পার্থক্য',
   idea: 'idea concept summary summarize principle विचार अवधारणा सार ধারণা ভাব সারাংশ',
@@ -28,7 +33,7 @@ const intent = Object.entries({
 const filler = vocabulary(
   'a an the it its this that these those to of for in and at on from with when between here there if ' +
   'what is are was do does did should can could would you i please tell me us say show give go take have ask about ' +
-  'main key real world life practical step steps reading now simpler simple terms words happen become ' +
+  'main key real world life practical step steps reading now simpler simple terms words happen become we get ' +
   'यह यहाँ ऐसा इस इसे ये इन का की के को पर में और से मुझे आप है हैं होता होती करो करें बताओ बताइए ' +
   'एक दो कराओ मुख्य चरण चरणों कदम कृपया दीजिए जीवन असली व्यावहारिक लगाना चाहिए होगा मुझसे पूछो ' +
   'এটা এখানে এমন এই এর হয় হচ্ছে হয়েছিল করে করো করুন বলো বলুন দাও দিন আমি আমাকে এ হবে ' +
@@ -40,7 +45,7 @@ function rank(content, frames, focus, clues) {
   const passages = frames.slice(1, -1).map((frame, i) => ({
     frame, i, score: 0, terms: vocabulary([frame.name, frame.text, content.results[i]].join(' ')),
   }));
-  const topic = vocabulary([content.name, content.input, content.note].join(' '));
+  const topic = vocabulary([content.name, content.input, content.note, content.why].join(' '));
   for (const term of clues) {
     const hits = passages.filter(p => p.terms.has(term));
     if (!hits.length && !topic.has(term)) return null;
@@ -79,20 +84,47 @@ export function lessonReply({ text, content, frames, step, locale, previous, mod
       : { kind: 'retry', lines: [target.hint, target.question] };
   }
   if (/[−+-]\s*\p{N}/u.test(text)) return null;
+  // Short requests for help stay on the current concept. A second request
+  // shows the nearby readings instead of repeating the same hint.
+  const phrase = text.trim().toLowerCase().replace(/[’']/gu, '').replace(/[.!?।]+$/u, '').trim();
+  const stuck = /^(?:i (?:do not|did not|dont|didnt) (?:get it|understand)|(?:im|i am) (?:stuck|confused)|i have a doubt|मुझे समझ नहीं आया|समझ नहीं आया|मैं नहीं समझा|আমি বুঝতে পারিনি|বুঝতে পারছি না)$/u.test(phrase);
+  if (stuck && previous?.kind !== 'hint') return { kind: 'hint', lines: [target?.hint ?? content.hint] };
+  if (stuck) {
+    const i = frames[step].setting;
+    return { kind: 'compare', lines: frames.slice(Math.max(1, i), Math.max(1, i) + 2).map(f => f.text) };
+  }
   const query = vocabulary(text);
   const actions = intent.filter(([, terms]) => [...query].some(word => terms.has(word)));
   const action = actions[0]?.[0];
   if (actions.some(([kind]) => kind !== action && kind !== 'explain')) return null;
   const clues = [...query].filter(word => !commands.has(word) && !filler.has(word));
+  const sameModel = locale === 'en' && model && exampleContent(model, locale)?.question === content.question;
+  if (sameModel && !action && model === 'current' && clues.length === 2 && query.has('ohms') && query.has('law')) {
+    return { kind: 'idea', lines: [content.note] };
+  }
+  const gapChange = sameModel && model === 'plates' && (query.has('gap') || query.has('plate')) &&
+    (query.has('wider') || query.has('closer'));
   if (!action && !clues.length) return null;
   // A bare "why?" can refer to the reading just retrieved. Match it back
   // to this lesson instead of trusting text passed from a prior turn.
   const earlier = action === 'explain' && query.size === 1 && previous?.kind === 'explain'
     ? frames.find(f => f.text === previous.lines?.[0]) : null;
-  const ranked = rank(content, frames, (earlier ?? frames[step]).setting, clues);
+  const ranked = rank(content, frames, (earlier ?? frames[step]).setting,
+    gapChange ? clues.filter(word => !['wider', 'closer'].includes(word)) : clues);
   if (!ranked?.length) return null;
   const current = ranked[0].frame.text;
   const example = application?.question ?? content.brief;
+  if (!action || action === 'explain') {
+    if (gapChange) return { kind: 'idea', lines: [content.note] };
+    if (!target && sameModel && model === 'current' && query.has('double') && query.has('voltage') &&
+        query.has('current') && query.has('resistance') && query.has('fixed')) {
+      return { kind: 'explain', lines: [content.why] };
+    }
+    if (query.has('show') && ranked[0].score > (ranked[1]?.score ?? 0) &&
+        clues.some(term => /\d/u.test(term))) {
+      return { kind: 'step', step: ranked[0].i + 1, lines: [current] };
+    }
+  }
   switch (action) {
     case 'next':
     case 'back': {
@@ -108,6 +140,7 @@ export function lessonReply({ text, content, frames, step, locale, previous, mod
     }
     case 'compare':
       return { kind: action, lines: ranked.slice(0, 2).sort((a, b) => a.i - b.i).map(p => p.frame.text) };
+    case 'hint': return { kind: action, lines: [target?.hint ?? content.hint] };
     case 'predict': return { kind: action, lines: [content.question] };
     case 'practice': return { kind: action, lines: [content.question] };
     case 'idea': return { kind: action, lines: [content.note] };
