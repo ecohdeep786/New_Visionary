@@ -34,7 +34,8 @@
 //        capture minutes, TTS output bytes from spoken seconds, turn wall-time
 //        includes capture + ASR + TTS
 //   4. Provenance is fail-closed: a profile that claims source 'beta' must carry
-//      a capture window, activeUsers and daysCaptured; synthetic profiles say so.
+//      a capture window, activeUsers and daysCaptured. Daily rates also need
+//      activeUserDays, the sum of each day's distinct active user count.
 //
 // Real beta capture is a HOSTED gate (no hosted beta exists on this box): the
 // committed profile under scripts/tests/fixtures/ is explicitly synthetic and
@@ -90,12 +91,25 @@ function assertProfile(profile) {
     if (!(end > start) || capture.daysCaptured > Math.ceil((end - start) / 86400000)) {
       throw new Error('The beta capture window must be ordered and cover the reported daysCaptured.');
     }
+    const { activeUsers, activeUserDays, daysCaptured } = capture;
+    if (activeUserDays != null && (!Number.isSafeInteger(activeUserDays) ||
+        activeUserDays < activeUsers || activeUserDays > activeUsers * daysCaptured)) {
+      throw new Error('Invalid capture.activeUserDays for the distinct users and observed days.');
+    }
   }
   return measured ? { source: 'beta', measured, windowStart: capture.windowStart, windowEnd: capture.windowEnd,
+    ...(capture.activeUserDays == null ? {} : { activeUserDays: capture.activeUserDays }),
     activeUsers: capture.activeUsers, daysCaptured: capture.daysCaptured } : { source: 'synthetic', measured };
 }
 
 const mean = histogram => summarizeHistogram(histogram).mean;
+
+// The launch model uses a rolling 30-day month. A partial or disjoint sample
+// does not establish a monthly rate per distinct user.
+const fullMonth = capture => capture.daysCaptured === 30 &&
+  captureTime(capture.windowEnd) - captureTime(capture.windowStart) === 30 * 86400000;
+const missingDaily = 'Missing capture.activeUserDays';
+const missingMonthly = 'Requires a complete 30-day cohort';
 
 // Core counting-law derivations over ONE profile. `denominators` carries the
 // observation context that converts absolute counts into per-DAU-day /
@@ -106,10 +120,10 @@ export function deriveWorkload(profile, denominators = {}) {
   const d = profile.demand || {};
   // Planning populations are only for synthetic examples. Normalize a beta
   // measurement within its own cohort before projecting to the launch model.
-  const dau = measured ? capture.activeUsers : denominators.dau;
   const days = measured ? capture.daysCaptured : denominators.days;
-  const mau = measured ? capture.activeUsers : denominators.mau;
-  if (!Number.isFinite(dau) || dau <= 0 || !Number.isFinite(days) || days <= 0 || !Number.isFinite(mau) || mau <= 0) {
+  const dau = measured ? (capture.activeUserDays == null ? null : capture.activeUserDays / days) : denominators.dau;
+  const mau = measured ? (fullMonth(capture) ? capture.activeUsers : null) : denominators.mau;
+  if (!measured && ![dau, days, mau].every(n => Number.isFinite(n) && n > 0)) {
     throw new Error('A workload projection needs positive activeUsers/dau, daysCaptured and mau (capture metadata or explicit denominators).');
   }
 
@@ -209,13 +223,19 @@ export function deriveWorkload(profile, denominators = {}) {
   // beta evidence or a synthetic demo.
   const entry = (value, via, kind = 'distribution') => ({ value, via, kind, p95: null });
   const kind = observed => observed ? 'distribution' : 'assumption';
+  const daily = (count, label) => dau == null
+    ? entry(null, missingDaily, 'assumption')
+    : entry(measured ? count / capture.activeUserDays : count / dau / days, label + ' / active user-days');
+  const monthly = (count, label, observed = true) => mau == null
+    ? entry(null, missingMonthly, 'assumption')
+    : entry(count / mau, label + ' / monthly active users', kind(observed));
 
   const workload = {
     // Per-DAU-day rates (planning units the cost engine consumes).
-    aiTurnsPerDauDay: entry(questions / dau / days, 'logical distinct questions / dau / days — chunking law (never chunk count)'),
-    aiAdmissionsPerDauDay: entry(chunks / dau / days, 'chunks / dau / days — runtime & token admission surface, distinct from turns'),
-    coreCallsPerDauDay: entry(coreCalls / dau / days, 'logical turns + device-sync polls / dau / days — polling law (polls are requests, never turns)'),
-    pollRequestsPerDauDay: entry(pollRequests / dau / days, 'deviceSyncPolls.count / dau / days — polling law'),
+    aiTurnsPerDauDay: daily(questions, 'logical distinct questions'),
+    aiAdmissionsPerDauDay: daily(chunks, 'admitted chunks'),
+    coreCallsPerDauDay: daily(coreCalls, '(logical turns + device-sync polls)'),
+    pollRequestsPerDauDay: daily(pollRequests, 'device-sync polls'),
     chunksPerTurn: entry(chunksPerTurn, 'chunks / distinctQuestions — chunking law'),
     inputTokensPerTurn: entry(mInputTok * chunksPerTurn, 'mean input tokens per chunk x chunks per logical turn — aggregation law, no double count'),
     outputTokensPerTurn: entry(mOutputTok * chunksPerTurn, 'mean output tokens per chunk x chunks per logical turn — aggregation law, no double count'),
@@ -230,11 +250,11 @@ export function deriveWorkload(profile, denominators = {}) {
     asrInputTokensPerTurnMean: entry(asrInputTokens, 'capture minutes x ASR input tokens per minute — voice law'),
     ttsAudioGiBPerTurnMean: entry(ttsSec ? ttsAudioBytes / 2 ** 30 : 0, 'TTS output seconds x audio bytes per second — voice law'),
     peakConcurrencyMultiplier: entry(peakMultiplier, peakMultiplier == null ? 'not measured — synchronized class-start peak/mean ratio absent; capacity steering stays on the baseline assumption' : 'observed peak / observed mean concurrency during synchronized class starts — class-start law', peakMultiplier == null ? 'assumption' : 'distribution'),
-    workerJobsPerMau: entry(workItems / mau, 'logical Build runs + offline reconnects per MAU — Build law (each counted once)', kind(jobsCounted)),
+    workerJobsPerMau: monthly(workItems, '(logical Build runs + offline reconnects)', jobsCounted),
     workerMeanSeconds: entry(workerSec, 'weighted mean of Build (chunks x sec/chunk) and reconnect replay seconds', kind(jobsTimed)),
-    buildRunsPerMau: entry(builds.runs / mau, 'logical Build runs / mau — one logical run per Build, never per chunk'),
-    buildAdmissionsPerMau: entry(buildAdmissionTotal / mau, 'total Build generation chunks / mau — runtime surface distinct from runs'),
-    offlineReconnectsPerMau: entry(reconnects.count / mau, 'reconnect replay work items / mau — counted once per reconnect'),
+    buildRunsPerMau: monthly(builds.runs, 'logical Build runs', d.buildRuns?.runs != null),
+    buildAdmissionsPerMau: monthly(buildAdmissionTotal, 'total Build generation chunks', !!builds.chunksPerBuildHistogram),
+    offlineReconnectsPerMau: monthly(reconnects.count, 'reconnect replay work items', builds.offlineReconnects?.count != null),
   };
 
   return { workload, counts: { questions, chunks, pollRequests, attempts: Math.round(questions * mAttempts),
@@ -253,13 +273,19 @@ const OVERRIDE_KEYS = new Set(['coreCallsPerDauDay', 'aiTurnsPerDauDay', 'inputT
 // beta measurement.
 export function workloadToCostOverrides({ workload, capture = null }) {
   const overrides = {}, provenance = {};
+  const tag = capture?.measured === true || capture?.source === 'beta' ? assertProfile({ schemaVersion: 1, capture })
+    : { source: capture?.source ?? 'unknown', measured: false };
   for (const [key, item] of Object.entries(workload)) {
+    // Older saved workload reports predate the separate cohort denominators.
+    if (tag.measured && ((key.endsWith('PerDauDay') && tag.activeUserDays == null) ||
+        (key.endsWith('PerMau') && !fullMonth(tag)))) {
+      provenance[key] = { value: null, kind: 'assumption', via: key.endsWith('PerMau') ? missingMonthly : missingDaily, p95: null };
+      continue;
+    }
     provenance[key] = { value: item.value, kind: item.kind, via: item.via, p95: item.p95 ?? null };
     if (!OVERRIDE_KEYS.has(key) || item.kind !== 'distribution' || item.value == null || !Number.isFinite(item.value)) continue;
     overrides[key] = item.value;
   }
-  const tag = capture?.measured === true ? assertProfile({ schemaVersion: 1, capture })
-    : { source: capture?.source ?? 'unknown', measured: false };
   return { overrides, provenance, capture: tag };
 }
 

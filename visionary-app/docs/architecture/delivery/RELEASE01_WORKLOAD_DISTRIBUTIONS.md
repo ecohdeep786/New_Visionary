@@ -82,6 +82,13 @@ must be attributable. Synthetic profiles say so explicitly and are never passed 
 as measurements. No real beta capture exists on this host; that is the recorded
 hosted gate.
 
+`activeUsers` counts distinct users across the entire capture. Record
+`activeUserDays` as the sum of the daily distinct user counts. A person active
+on three days contributes one user and three user-days. The daily request and
+turn rates use this second count. When it is missing, the model leaves those
+rates unset and keeps the cost scenario's baseline. Monthly Build and replay
+rates require all 30 days in a single 30-day window, matching the launch model.
+
 ### The profile schema (demonstrated by)
 `scripts/tests/fixtures/workload-profile.synthetic.json` — a versioned document with
 a `capture` header and per-demand-class histograms: foreground turns (distinct

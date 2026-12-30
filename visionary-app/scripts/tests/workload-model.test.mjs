@@ -171,17 +171,63 @@ test('provenance fail-closed: a beta claim without observation metadata is refus
 });
 
 test('KAN-124 beta workload rates use the captured cohort and reject invalid observation windows', () => {
-  const capture = { source: 'beta', windowStart: '2026-11-01', windowEnd: '2026-11-06', activeUsers: 20, daysCaptured: 5 };
+  const capture = { source: 'beta', windowStart: '2026-11-01', windowEnd: '2026-11-06', activeUsers: 20, daysCaptured: 5, activeUserDays: 100 };
   const observed = derive(minimalProfile({ capture }));
   assert.equal(observed.workload.aiTurnsPerDauDay.value, 10);
-  assert.deepEqual([observed.counts.dau, observed.counts.days, observed.counts.mau], [20, 5, 20]);
+  assert.deepEqual([observed.counts.dau, observed.counts.days, observed.counts.mau], [20, 5, null]);
   assert.equal(observed.capture.windowStart, capture.windowStart);
   assert.deepEqual(workloadToCostOverrides(observed).capture, { ...capture, measured: true });
   assert.throws(() => workloadToCostOverrides({ ...observed, capture: { source: 'beta', measured: true } }), /windowStart/);
   for (const invalid of [{ windowStart: '' }, { windowEnd: '2026-11-01' }, { windowEnd: '2026-10-31' },
     { windowStart: '2026-02-30' }, { activeUsers: '20' }, { activeUsers: 3.5 }, { daysCaptured: 30 },
-    { daysCaptured: Infinity }, { daysCaptured: '5' }, { source: 'unreviewed' }]) {
-    assert.throws(() => derive(minimalProfile({ capture: { ...capture, ...invalid } })), /capture|profile/i);
+    { daysCaptured: Infinity }, { daysCaptured: '5' }, { source: 'unreviewed' },
+    ...[19, 101, '40', 20.5, NaN, Infinity].map(activeUserDays => ({ activeUserDays }))]) {
+    assert.throws(() => derive({ ...minimalProfile(), capture: { ...capture, ...invalid } }), /capture|profile/i);
+  }
+});
+
+test('KAN-124 active user-days recover the observed calls and turns independently of the monthly cohort', () => {
+  const capture = { source: 'beta', windowStart: '2026-11-01', windowEnd: '2026-12-01',
+    activeUsers: 10000, daysCaptured: 30, activeUserDays: 60000 };
+  const measured = derive({ ...profile, capture });
+  assert.equal(measured.counts.dau, 2000);
+  assert.equal(measured.counts.mau, 10000);
+  const { overrides, provenance } = workloadToCostOverrides(measured);
+  assert.equal(overrides.aiTurnsPerDauDay, 0.8);
+  assert.equal(overrides.coreCallsPerDauDay, 4.8);
+  assert.equal(provenance.aiAdmissionsPerDauDay.value, 61200 / 60000);
+  assert.equal(provenance.pollRequestsPerDauDay.value, 4);
+  assert.equal(overrides.workerJobsPerMau, 2880 / 10000);
+  const legacyShape = { ...measured, capture: { ...measured.capture, activeUserDays: null, daysCaptured: 5 } };
+  const filtered = workloadToCostOverrides(legacyShape);
+  assert.ok(!('coreCallsPerDauDay' in filtered.overrides));
+  assert.ok(!('aiTurnsPerDauDay' in filtered.overrides));
+  assert.ok(!('workerJobsPerMau' in filtered.overrides));
+  assert.equal(filtered.provenance.coreCallsPerDauDay.kind, 'assumption');
+  const config = JSON.parse(fs.readFileSync(path.join(root, 'infrastructure/cost/launch-scenarios.json'), 'utf8'));
+  const rates = JSON.parse(fs.readFileSync(path.join(root, 'infrastructure/cost/rates-2026-10-15.json'), 'utf8'));
+  const result = estimate(config, rates, { id: 'observed-cohort', overrides: { ...overrides, mau: 10000, dailyActiveFraction: 0.2 } });
+  assert.equal(result.turns, 48000);
+  assert.equal(result.coreRequests, 288000);
+});
+
+test('KAN-124 missing daily counts and partial months cannot override the corresponding planning rates', () => {
+  const capture = { source: 'beta', windowStart: '2026-11-01', windowEnd: '2026-12-01', activeUsers: 10000, daysCaptured: 30 };
+  const legacy = derive({ ...profile, capture });
+  assert.equal(legacy.counts.dau, null);
+  const { overrides, provenance } = workloadToCostOverrides(legacy);
+  for (const name of ['aiTurnsPerDauDay', 'aiAdmissionsPerDauDay', 'coreCallsPerDauDay', 'pollRequestsPerDauDay']) {
+    assert.equal(provenance[name].kind, 'assumption');
+    assert.equal(provenance[name].value, null);
+    assert.ok(!(name in overrides));
+  }
+  assert.equal(overrides.workerJobsPerMau, 2880 / 10000);
+  for (const change of [{ daysCaptured: 29 }, { windowEnd: '2026-12-02' }, { windowStart: '2026-11-01T01:00:00Z' }]) {
+    const partial = derive({ ...profile, capture: { ...capture, ...change, activeUserDays: 10000 } });
+    const bridge = workloadToCostOverrides(partial);
+    assert.equal(bridge.overrides.aiTurnsPerDauDay, 4.8);
+    assert.ok(!('workerJobsPerMau' in bridge.overrides));
+    assert.equal(bridge.provenance.buildRunsPerMau.value, null);
   }
 });
 
