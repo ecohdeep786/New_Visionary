@@ -159,6 +159,25 @@ test('flat permitted fields do not imply approval for nested records or inherite
   assert.deepEqual(result.fields, { conceptId: 'approved' });
 });
 
+test('both primary and fallback require valid field and tool lists, provider and purpose', async () => {
+  const base = contract({ approvedFallbacks: [{ provider: 'providerB', region: 'eu-west' }] });
+  const second = contract({ provider: 'providerB', region: 'eu-west' });
+  for (const [patch, request] of [
+    [{ permittedFields: 'questionId' }, { ...REQUEST, fields: { question: 'q' } }],
+    [{ permittedTools: 'tutor_turn' }, { ...REQUEST, tool: 'turn' }],
+    [{ approvedFallbacks: [{ provider: '', region: '' }] }, REQUEST],
+  ]) {
+    const primary = await makeGate([contract(patch)]);
+    await assert.rejects(primary.gate.authorize('providerA', request), { code: 'contract_not_active' });
+    const fallback = await makeGate([{ ...base, permittedTools: [request.tool] }, { ...second, ...patch }]);
+    await assert.rejects(fallback.gate.authorizeFallback('providerA', 'providerB', request), { code: 'contract_not_active' });
+  }
+  const { gate, store } = await makeGate([contract({ provider: ' ' }), contract({ purpose: 'other' })]);
+  store.allowCaller(CALLER, 'other');
+  await assert.rejects(gate.authorize(' ', REQUEST), { code: 'contract_not_active' });
+  await assert.rejects(gate.authorize('providerA', { ...REQUEST, purpose: 'other' }), { code: 'contract_not_active' });
+});
+
 test('a fallback cannot extend the scope of the primary contract', async () => {
   const { gate } = await makeGate([
     contract({ approvedFallbacks: [{ provider: 'providerB', region: 'eu-west' }] }),

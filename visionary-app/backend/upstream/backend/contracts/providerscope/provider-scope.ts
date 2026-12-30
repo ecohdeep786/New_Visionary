@@ -18,6 +18,9 @@ import type {
 import { ProviderScopeError } from './provider-scope-types';
 import type { ProviderContractStore } from './provider-scope-lookups';
 
+const identifier = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+const identifiers = (values: unknown) => Array.isArray(values) && values.every(identifier);
+
 export class ProviderScopeGate {
   constructor(private readonly store: ProviderContractStore) {}
 
@@ -51,8 +54,12 @@ export class ProviderScopeGate {
   }
 
   private bind(provider: string, contract: ProviderContract, request: ProviderRequest): MinimizedRequest {
-    if (contract?.status !== 'active' || contract.provider !== provider || contract.purpose !== request.purpose ||
-      !contract.contractId?.trim() || !contract.region?.trim() || !Number.isSafeInteger(contract.version) || contract.version < 1 ||
+    if (contract?.status !== 'active' || !identifier(provider) || contract.provider !== provider ||
+      contract.purpose !== request.purpose || !['teaching', 'evaluation', 'transcription', 'summarization'].includes(contract.purpose) ||
+      !identifier(contract.contractId) || !identifier(contract.region) || !Number.isSafeInteger(contract.version) || contract.version < 1 ||
+      !identifiers(contract.permittedTools) || !identifiers(contract.permittedFields) ||
+      !Array.isArray(contract.approvedFallbacks) || !contract.approvedFallbacks.every(entry =>
+        identifier(entry?.provider) && identifier(entry?.region)) ||
       !['none', 'session', 'days30', 'contractual'].includes(contract.retention)) throw new ProviderScopeError('contract_not_active');
     if (!contract.permittedTools.includes(request.tool)) throw new ProviderScopeError('tool_not_permitted');
 
@@ -62,14 +69,14 @@ export class ProviderScopeGate {
     const notPermitted = requestedKeys.filter((k) => !contract.permittedFields.includes(k));
     if (notPermitted.length > 0) throw new ProviderScopeError('field_not_permitted');
 
-    return {
+    return Object.freeze({
       provider: contract.provider,
       contractVersion: contract.version,
       region: contract.region,
       retention: contract.retention,
       tool: request.tool,
       fields: Object.freeze(Object.fromEntries(requestedKeys.map(key => [key, request.fields[key]]))),
-    };
+    });
   }
 }
 
