@@ -25,6 +25,8 @@ import type { RestoreStore } from './restore-tombstone-lookups';
 
 /** Learning-data classes that a consent revocation guards. */
 const CONSENT_GUARDED_CLASSES = new Set(['learning_text', 'conversations']);
+const scalar = (value: unknown) => value === null || typeof value === 'boolean' ||
+  typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value));
 
 export class RestoreTombstoneService {
   constructor(private readonly store: RestoreStore) {}
@@ -55,12 +57,15 @@ export class RestoreTombstoneService {
         if (CONSENT_GUARDED_CLASSES.has(dataClass) && tombstones.some(t => t.kind === 'consent_revocation')) {
           return 'consent_revocation';
         }
+        // These policies grant individual scalar fields. A parent field cannot
+        // carry a nested identity or an unrestricted copy of an old document.
+        if (!permitted || payload.uid !== owner.uid ||
+            Object.entries(payload).some(([key, value]) => !permitted.includes(key) || !scalar(value))) {
+          return 'current_policy';
+        }
         if (fragments?.length) {
           const serialized = JSON.stringify(payload);
           if (fragments.some(text => serialized.includes(text))) return 'raw_private_text';
-        }
-        if (!permitted || payload.uid !== owner.uid || Object.keys(payload).some(key => !permitted.includes(key))) {
-          return 'current_policy';
         }
         return null;
       });

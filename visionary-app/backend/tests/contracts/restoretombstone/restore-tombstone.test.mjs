@@ -17,6 +17,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { mkdtempSync, rmdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { DatabaseSync, backup } from 'node:sqlite';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,6 +48,66 @@ test('an unknown policy and a primary record without ownership cannot be restore
   ] });
   assert.equal(receipt.dropped, 2);
   assert.equal(store.restoredRecords().length, 0);
+});
+
+test('the flat policy cannot authorize a nested transcript, owner or array by its parent field', async () => {
+  const { svc, store } = await makeService();
+  const receipt = await svc.restore({ owner: OWNER, backupId: 'nested', records: [
+    lesson({ turnBody: { fullTranscript: 'legacy' } }),
+    lesson({ conversationId: { uid: 'another', workspaceId: 'another' } }),
+    lesson({ turnBody: ['legacy'] }),
+    lesson({ turnBody: 'permitted text' }),
+  ] });
+  assert.equal(receipt.restored, 1);
+  assert.deepEqual(receipt.drops.map(drop => drop.reason), Array(3).fill('current_policy'));
+  assert.equal(store.restoredRecords()[0].payload.turnBody, 'permitted text');
+});
+
+test('an isolated backup reopened after deletion and consent withdrawal restores only the surviving row', async () => {
+  // Synthetic, local recovery exercise. The current policy and deletion journal
+  // are outside the old backup. No production or staging connection is used.
+  const dir = mkdtempSync(resolve(tmpdir(), 'kan112-'));
+  const archived = resolve(dir, 'archive.sqlite');
+  const destination = resolve(dir, 'restored.sqlite');
+  const source = new DatabaseSync(':memory:');
+  try {
+    source.exec('CREATE TABLE records (body TEXT NOT NULL)');
+    const insert = source.prepare('INSERT INTO records VALUES (?)');
+    for (const record of [
+      lesson({ turnBody: 'withdrawn' }), { ...lesson({}), dataClass: 'source_files' },
+      { ...lesson({}), dataClass: 'caches' }, { ...lesson({ detail: 'old' }), dataClass: 'preferences' },
+      { ...lesson({ locale: 'en' }), dataClass: 'preferences' },
+    ]) insert.run(JSON.stringify(record));
+    await backup(source, archived);
+    const archive = new DatabaseSync(archived, { readOnly: true });
+    let records;
+    try {
+      records = archive.prepare('SELECT body FROM records ORDER BY rowid').all().map(row => JSON.parse(row.body));
+    } finally { archive.close(); }
+    const { store, svc } = await makeService();
+    store.seedTombstone({ ownerUid: OWNER.uid, dataClass: 'source_files', kind: 'deletion', at: 'after backup' });
+    store.seedTombstone({ ownerUid: OWNER.uid, dataClass: 'learning_text', kind: 'consent_revocation', at: 'after backup' });
+    store.seedFieldPolicy('preferences', ['uid', 'locale']);
+    const result = await svc.restore({ owner: OWNER, backupId: 'pre-withdrawal', records });
+    assert.equal(result.restored, 1);
+    assert.deepEqual(result.drops.map(item => item.reason),
+      ['consent_revocation', 'deletion_tombstone', 'derived_not_revived', 'current_policy']);
+    const target = new DatabaseSync(destination);
+    try {
+      target.exec('CREATE TABLE survivors (body TEXT NOT NULL)');
+      for (const row of store.restoredRecords()) target.prepare('INSERT INTO survivors VALUES (?)').run(JSON.stringify(row));
+    } finally { target.close(); }
+    const reopened = new DatabaseSync(destination, { readOnly: true });
+    try {
+      assert.deepEqual(reopened.prepare('SELECT body FROM survivors').all().map(row => JSON.parse(row.body)),
+        [{ dataClass: 'preferences', ownerUid: OWNER.uid, workspaceId: OWNER.workspaceId, payload: { uid: OWNER.uid, locale: 'en' } }]);
+    } finally { reopened.close(); }
+  } finally {
+    source.close();
+    rmSync(archived, { force: true });
+    rmSync(destination, { force: true });
+    rmdirSync(dir);
+  }
 });
 
 test('a consent withdrawal between records blocks the remaining restore', async () => {
