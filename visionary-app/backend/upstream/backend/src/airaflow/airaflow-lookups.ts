@@ -16,6 +16,10 @@ export interface CurrentVersions {
 }
 
 export interface AiraFlowStore {
+  // All services sharing this store must coordinate writes to the same run.
+  // A stop takes only the short commit lock, never the tool execution lock.
+  exclusive<T>(runId: string, scope: 'execution' | 'commit', work: () => Promise<T>): Promise<T>;
+
   // Typed allowlisted tool registry (server-owned).
   registerTool(spec: ToolSpec): Promise<void>;
   tool(toolName: string): Promise<ToolSpec | undefined>;
@@ -53,6 +57,23 @@ function cloneFlow(flow: AiraFlow): AiraFlow {
 
 /** Contract-true in-memory store; every seam fails closed. */
 export class InMemoryAiraFlowStore implements AiraFlowStore {
+  private readonly queues = new Map<string, Promise<void>>();
+
+  async exclusive<T>(runId: string, scope: 'execution' | 'commit', work: () => Promise<T>): Promise<T> {
+    const key = scope + ':' + runId;
+    const previous = this.queues.get(key);
+    let release: () => void;
+    const next = new Promise<void>(resolve => { release = resolve; });
+    this.queues.set(key, next);
+    try {
+      await previous;
+      return await work();
+    } finally {
+      if (this.queues.get(key) === next) this.queues.delete(key);
+      release();
+    }
+  }
+
   private tools = new Map<string, ToolSpec>();
   private capabilities = new Set<string>();
   private usageBalances = new Map<string, number>();

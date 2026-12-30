@@ -35,9 +35,8 @@ import { fileURLToPath } from 'node:url';
 const backendRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../upstream/backend');
 const req = createRequire(resolve(backendRoot, 'package.json'));
 
-const { AiraFlowService } = req('./dist/src/airaflow/airaflow-service.js');
-const { InMemoryAiraFlowStore } = req('./dist/src/airaflow/airaflow-lookups.js');
-const { AiraFlowError } = req('./dist/src/airaflow/airaflow-types.js');
+req('ts-node').register({ project: resolve(backendRoot, 'tsconfig.json'), transpileOnly: true });
+const { AiraFlowService, InMemoryAiraFlowStore, AiraFlowError } = req('./src/airaflow/index.ts');
 
 const OWNER = { uid: 'uid_learner_1', workspaceId: 'ws_personal' };
 const STRANGER = { uid: 'uid_stranger', workspaceId: 'ws_personal' };
@@ -543,6 +542,80 @@ test('STOP conditions: an owner stop is terminal, and final-step success complet
     () => service.stop(flow2.runId, OWNER, 'late_stop'),
     (e) => e.code === 'flow_not_active',
   );
+});
+
+for (const delay of ['tool', 'executeTool']) {
+  test('KAN-143 a stop during ' + delay + ' survives a late result across service instances', { timeout: 5000 }, async () => {
+    const { service, store } = await makeHarness();
+    const peer = new AiraFlowService(store);
+    const { runId, steps: [{ stepId }] } = await service.startFlow(OWNER, 'proj_1', PINNED, [
+      { tool: 'save_revision', params: { revisionPayload: { doc: 'v1' } } },
+    ]);
+    const started = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const original = store[delay].bind(store);
+    store[delay] = async (...args) => {
+      const result = await original(...args);
+      started.resolve();
+      await release.promise;
+      return result;
+    };
+    const pending = service.executeStep(runId, OWNER, stepId);
+    await started.promise;
+    const stopped = await peer.stop(runId, OWNER, 'owner_requested');
+    release.resolve();
+    await assert.rejects(pending, { code: 'flow_not_active' });
+    assert.equal(stopped.status, 'stopped');
+    assert.deepEqual(await service.getFlow(runId, OWNER), stopped);
+    assert.equal(await store.effectCount(runId, stepId), 0);
+    assert.equal(stopped.measuredUsage, delay === 'tool' ? 0 : 2);
+    assert.equal(await store.usageDebited(OWNER), stopped.measuredUsage);
+    assert.equal(stopped.checkpoints.length, 1);
+    await assert.rejects(service.restart(runId, OWNER), { code: 'flow_not_active' });
+  });
+}
+
+test('KAN-143 concurrent distinct steps preserve both outcomes, checkpoints and usage', async () => {
+  const { service, store } = await makeHarness();
+  const peer = new AiraFlowService(store);
+  const { runId, steps } = await service.startFlow(OWNER, 'proj_1', PINNED, [
+    { tool: 'save_revision', params: { revisionPayload: { doc: 'v1' } } },
+    { tool: 'save_revision', params: { revisionPayload: { doc: 'v2' } } },
+  ]);
+  const accepted = await Promise.all([service.executeStep(runId, OWNER, steps[0].stepId),
+    peer.executeStep(runId, OWNER, steps[1].stepId)]);
+  assert.deepEqual(accepted.map(r => r.observation.effect), ['applied', 'applied']);
+  const current = await peer.getFlow(runId, OWNER);
+  assert.equal(current.status, 'succeeded');
+  assert.deepEqual(current.steps.map(step => step.status), ['succeeded', 'succeeded']);
+  assert.equal(new Set(current.checkpoints).size, 3);
+  assert.equal(current.measuredUsage, 4);
+  assert.equal(await store.usageDebited(OWNER), 4);
+  for (const step of steps) assert.equal(await store.effectCount(runId, step.stepId), 1);
+  const latest = await store.restoreLatestCheckpoint(runId);
+  assert.deepEqual(latest.steps, current.steps);
+  assert.equal(latest.measuredUsage, 4);
+});
+
+test('KAN-143 a concurrent step that exhausts usage cannot apply its effect or erase prior work', async () => {
+  const { service, store } = await makeHarness();
+  store.seedUsage(OWNER, 2);
+  const { runId, steps } = await service.startFlow(OWNER, 'proj_1', PINNED, [
+    { tool: 'save_revision', params: { revisionPayload: { doc: 'v1' } } },
+    { tool: 'save_revision', params: { revisionPayload: { doc: 'v2' } } },
+  ]);
+  const results = await Promise.allSettled(steps.map(step => service.executeStep(runId, OWNER, step.stepId)));
+  const saved = await service.getFlow(runId, OWNER);
+  assert.equal(saved.status, 'stopped');
+  assert.equal(saved.measuredUsage, 2);
+  assert.equal(await store.usageDebited(OWNER), 2);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  for (const [index, result] of results.entries()) {
+    const applied = result.status === 'fulfilled';
+    if (!applied) assert.equal(result.reason.code, 'usage_exhausted');
+    assert.equal(saved.steps[index].status, applied ? 'succeeded' : 'pending');
+    assert.equal(await store.effectCount(runId, steps[index].stepId), applied ? 1 : 0);
+  }
 });
 
 test('the harness never executes an unknown step and reports unknown steps honestly', async () => {
