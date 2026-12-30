@@ -187,7 +187,7 @@ test('an outdated export is unavailable before storage is read', async t => {
   assert.equal(events.includes('download_authorized'), false);
 });
 
-test('a new policy never aliases an earlier queued export, including during retries', async () => {
+function syntheticRequestStore() {
   const { PrivacyJobsStore } = require('../upstream/backend/dist/src/privacycore/privacy-jobs.store.js');
   const records = new Map();
   const ref = path => ({ path, collection: name => ref(path + '/' + name), doc: key => ref(path + '/' + (key ?? records.size)) });
@@ -198,7 +198,12 @@ test('a new policy never aliases an earlier queued export, including during retr
       create: (key, value) => { assert.ok(!records.has(key.path)); records.set(key.path, value); },
       set: (key, value) => records.set(key.path, { ...records.get(key.path), ...value }),
     }),
-  });
+  }, () => 100);
+  return { records, store };
+}
+
+test('a new policy never aliases an earlier queued export, including during retries', async () => {
+  const { store } = syntheticRequestStore();
   const request = (command, version) => store.request('owner', 'export', command,
     { policyVersion: version, policyDigest: 'digest-' + version }, 'personal');
   const first = await request('first', '1');
@@ -209,6 +214,20 @@ test('a new policy never aliases an earlier queued export, including during retr
   assert.equal(newer.created, true);
   assert.notEqual(newer.job.id, first.job.id);
   assert.equal((await request('replay', '2')).job.id, newer.job.id);
+});
+
+test('a new command replaces an invalid deadline while a prior command remains idempotent', async () => {
+  for (const deadline of ['500', 500.5, 8640000000000001, 100, 500]) {
+    const { records, store } = syntheticRequestStore();
+    const request = key => store.request('owner', 'export', key, { policyVersion: '1', policyDigest: 'digest' }, 'personal');
+    const first = await request('first');
+    const stored = records.get('visionary_privacy_jobs/' + first.job.id);
+    Object.assign(stored, { state: 'ready', downloadUntil: deadline });
+    assert.equal(privacyJobView(stored, 100).state, deadline === 500 ? 'ready' : 'expired');
+    const next = await request('next');
+    assert.equal(next.created, deadline !== 500);
+    assert.equal((await request('first')).job.id, first.job.id);
+  }
 });
 
 const emulator = process.env.VISIONARY_PRIVACY_QA_FIRESTORE_HOST;
