@@ -70,6 +70,17 @@ test('versioned search sends filters in a request body and validates the authori
     .list({ paths: true }), /Invalid folder/);
 });
 
+test('KAN-58 a temporary storage failure keeps its retry status without broadening private search', async () => {
+  const paths = [];
+  const failure = Object.assign(Error('Temporary failure'), { status: 503, code: 'files_unavailable' });
+  const client = create(async (url, options) => {
+    paths.push([url, options.method]);
+    throw failure;
+  });
+  await assert.rejects(client.list({ recursive: true, parentId: folder.id }), err => err === failure);
+  assert.deepEqual(paths, [['/workspaces/class/files/search', 'POST']]);
+});
+
 test('a legacy server, unavailable route or unversioned response never falls back to a broader list', async () => {
   for (const failure of [{ status: 404 }, { status: 405 }, { status: 404, code: 'files_unavailable' }, null]) {
     const paths = [];

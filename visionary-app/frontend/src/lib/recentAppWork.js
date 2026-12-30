@@ -14,9 +14,12 @@ const libraryViews = ['home', 'my', 'recent'];
 const supported = { view: libraryViews, scope: ['name', 'all'], type: ['all'], owner: ['any'], date: ['any'],
   sort: ['updated'], direction: ['desc'], display: ['grid', 'list'] };
 
+// Only the explicit missing-service response permits a native library fallback.
+export const storageDisconnected = error => error?.status === 404 && error?.code === 'files_unavailable';
+
 // Strip the token without dropping the failed-link context on reload.
 export const failedFileLink = error => '/dashboard/files?linkError=' +
-  (error?.code === 'files_unavailable' ? 'storage' : !error || error?.status === 404 ? 'expired' : 'unavailable');
+  (storageDisconnected(error) ? 'storage' : !error || error?.status === 404 ? 'expired' : 'unavailable');
 export const isFailedFileLink = params => params.has('linkError') ||
   (params.has('link') && (!params.get('link') || params.getAll('link').length !== 1));
 
@@ -28,8 +31,7 @@ export function canReadAppWork(error, { online, folderId, selectedId, linkToken,
     }
   }
   return online && !folderId && !selectedId && !linkToken &&
-    libraryViews.includes(view) &&
-    error?.status === 404 && error?.code === 'files_unavailable';
+    libraryViews.includes(view) && storageDisconnected(error);
 }
 
 export const appAccessLost = error => [401, 403, 409].includes(error?.status) ||

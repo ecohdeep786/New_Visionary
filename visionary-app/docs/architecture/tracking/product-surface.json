@@ -167556,7 +167556,7 @@
         "setDragOver"
       ],
       "disabled": null,
-      "declarationSha256": "5565a465e7b7be39b93e468b25fc5ed64c4e9c991afe42c713a9c4d595d22283",
+      "declarationSha256": "a638eac4d716ffc07066eee66cc13478d20ba911569e647632f21209da4ea19c",
       "routeIds": [
         "/dashboard/files"
       ],
@@ -264152,7 +264152,7 @@
     },
     {
       "file": "frontend/src/lib/recentAppWork.js",
-      "sourceSha256": "e298c371d2edf07306c866ee60155cd6f57a91f9e8aa91117dbe0176e4ec934c"
+      "sourceSha256": "c8d4c7052932e101b769b33d0e73c37aa18a50c3ccb71496eee69777e79b55b0"
     },
     {
       "file": "frontend/src/lib/representationEngagementCopy.js",
@@ -264480,7 +264480,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceFiles.jsx",
-      "sourceSha256": "4ae943b13345b2f55f0fee6bd37c9ce1c3da8734258228602af3bb5950e68c76"
+      "sourceSha256": "f457359bab1a3ce126107de1ef84c5fd58e4677190ac270c97b50b39bd7004ef"
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceForms.jsx",
@@ -264940,7 +264940,7 @@
     },
     {
       "file": "frontend/src/services/workspaceFilesClient.js",
-      "sourceSha256": "1a463e7e397d378769a346ca6799f2eaac3db326ae257ee4e5953c28a9f360c6"
+      "sourceSha256": "78736fac1e69219f6725f8b093729bc8e6606153858e867878f008f6f544cf00"
     }
   ],
   "backendSources": [

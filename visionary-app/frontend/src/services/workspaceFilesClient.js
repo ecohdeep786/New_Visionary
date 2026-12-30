@@ -117,7 +117,7 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
             method: 'POST', signal, body: { version: 1, query: Object.fromEntries(query), people, recursive, starred, paths, title },
           });
         } catch (error) {
-          if (([404, 405, 501].includes(error.status) && error.code !== 'file_unavailable') || error.code === 'files_unavailable') throw unsupported();
+          if ([404, 405, 501].includes(error.status) && error.code !== 'file_unavailable') throw unsupported();
           throw error;
         }
         // Fail closed on older servers. Never retry this as a broad list.

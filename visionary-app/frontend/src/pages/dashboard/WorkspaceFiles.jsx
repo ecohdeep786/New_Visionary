@@ -7,7 +7,7 @@ import {
   LayoutGrid, Link2, List, ListTodo, Loader2, LockKeyhole, Menu, MessageSquare, MoreVertical, NotebookPen, Pencil, Plus, Presentation, RotateCcw,
   Search, Settings, Share2, Shapes, SlidersHorizontal, Star, Trash2, Triangle, UploadCloud, Users, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
-import { canReadAppWork, failedFileLink, isFailedFileLink, nativeLabels } from '@/lib/recentAppWork';
+import { canReadAppWork, failedFileLink, isFailedFileLink, nativeLabels, storageDisconnected } from '@/lib/recentAppWork';
 import SavedAppLibrary from '@/components/dashboard/SavedAppLibrary';
 import { conversationName } from '@/lib/messageFormat';
 import { forgetRenamedItem } from '@/lib/editorWrites';
@@ -875,17 +875,17 @@ function FileBrowser() {
   const longPress = useRef(null);
   const fileSurface = useRef(null);
   const heldRow = useRef(null);
-  useEffect(() => {
-    const surface = fileSurface.current;
-    // Suppress only the compatibility mouse events generated on release of a
-    // completed hold. Their default focus change dismisses an open menu.
-    const finishHold = event => {
-      if (heldRow.current?.contains(event.target) && event.cancelable) event.preventDefault();
-      heldRow.current = null;
-    };
-    surface.addEventListener('touchend', finishHold, { passive: false });
-    return () => surface.removeEventListener('touchend', finishHold);
+  // Suppress compatibility clicks only for a completed long press.
+  const finishHold = useCallback(event => {
+    if (heldRow.current?.contains(event.target) && event.cancelable) event.preventDefault();
+    heldRow.current = null;
   }, []);
+  const attachFileSurface = useCallback(surface => {
+    fileSurface.current?.removeEventListener('touchend', finishHold);
+    fileSurface.current = surface;
+    heldRow.current = null;
+    surface?.addEventListener('touchend', finishHold, { passive: false });
+  }, [finishHold]);
   const dragged = useRef(null);
   const range = useRef(null);
   const selectionAnchor = useRef(null);
@@ -983,8 +983,8 @@ function FileBrowser() {
     enabled: Boolean(accountId && workspaceId && online && !linkToken && !expiredSearch && view !== 'storage' && view !== 'activity'),
     retry: false,
     staleTime: 0, gcTime: 0,
-    refetchOnWindowFocus: query => query.state.error?.code !== 'files_unavailable',
-    refetchInterval: query => query.state.error?.code === 'files_unavailable' ? false : ['shared', 'requests'].includes(listView) ? 5000 : 20000,
+    refetchOnWindowFocus: query => !storageDisconnected(query.state.error),
+    refetchInterval: query => storageDisconnected(query.state.error) ? false : ['shared', 'requests'].includes(listView) ? 5000 : 20000,
     initialPageParam: null,
     queryFn: ({ signal, pageParam }) => client.list({
       view: listView,
@@ -1202,8 +1202,8 @@ function FileBrowser() {
   useEffect(() => { if (!viewerOpen) return undefined; const onKey = event => { if (event.key === 'Escape') { setViewerOpen(false); } }; window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey); }, [viewerOpen]);
 
   const activeQuery = view === 'storage' ? storageQuery : view === 'activity' ? activityQuery : listQuery;
-  const rateLimited = activeQuery.error?.status === 429;
   const blocked = activeQuery.error?.code === 'files_unavailable';
+  const disconnected = storageDisconnected(activeQuery.error);
   const searchUnavailable = activeQuery.error?.code === 'file_search_unavailable';
   const activityUnavailable = view === 'activity' && [404, 405].includes(activeQuery.error?.status);
   const computerMode = computerWorkspace();
@@ -1223,11 +1223,11 @@ function FileBrowser() {
   const canCreate = canBrowse && online && view !== 'requests';
   const addParentId = view === 'my' ? folderId : null;
   const selectable = !reviewing && view !== 'shared' && view !== 'storage' && view !== 'activity';
-  const pages = listQuery.data?.pages || [];
+  const pages = online && listQuery.isSuccess ? listQuery.data?.pages || [] : [];
   const firstPage = pages[0];
   const trashRetention = firstPage?.trashRetentionDays === 30;
-  const items = listQuery.isError || !online ? [] : pages.flatMap(page => page.items || []).filter(item => view !== 'recent' || Boolean(item.openedAt));
-  const storagePages = storageQuery.data?.pages || [];
+  const items = pages.flatMap(page => page.items || []).filter(item => view !== 'recent' || Boolean(item.openedAt));
+  const storagePages = online && storageQuery.isSuccess ? storageQuery.data?.pages || [] : [];
   const storageItems = storagePages.flatMap(page => page.items || []).filter(item => item.kind === 'file');
   const activityEvents = (activityQuery.data?.pages || []).flatMap(page => page.items || []);
   const usage = checkedUsage((view === 'storage' ? storagePages[0] : firstPage)?.usage);
@@ -2586,7 +2586,7 @@ function FileBrowser() {
       view={view} namesOnly={searchScope === 'name'} search={search} />;
   }
 
-  return (<div ref={fileSurface} className="v-page v-files-page" lang={locale} data-density={preferences.density}
+  return (<div ref={attachFileSurface} className="v-page v-files-page" lang={locale} data-density={preferences.density}
     data-rail-open={railOpen || undefined} data-details={detailsOpen || undefined}
     onDragEnter={event => { if (canAdd && event.dataTransfer?.types?.includes('Files')) { event.preventDefault(); setDragOver(true); } }}
     onDragOver={event => { if (canAdd && event.dataTransfer?.types?.includes('Files')) event.preventDefault(); }}
@@ -2853,11 +2853,11 @@ function FileBrowser() {
         <ProductAction onClick={clearFilters}>{t('Clear filters')}</ProductAction>
         {!expiredSearch && <ProductAction onClick={() => activeQuery.refetch()} busy={activeQuery.isFetching}>{t('Try again')}</ProductAction>}
       </StateMessage> : activeQuery.isError ? <StateMessage
-        tone={blocked ? 'blocked' : 'error'} icon={CircleAlert}
-        title={blocked ? t('Files unavailable') : activityUnavailable ? t('Activity is unavailable in this workspace.') : activeQuery.error?.code === 'file_unavailable' ? t('This workspace is unavailable.') : t('Files could not be loaded.')}
-        detail={rateLimited ? t('Too many requests. Wait a moment and try again.') : blocked ? t('File storage is not connected in this workspace yet.') : activityUnavailable ? t('Activity needs a newer Files backend.') : t('Check your connection and try again.')}>
+        tone={disconnected ? 'blocked' : 'error'} icon={CircleAlert}
+        title={disconnected ? t('Files unavailable') : activityUnavailable ? t('Activity is unavailable in this workspace.') : activeQuery.error?.code === 'file_unavailable' ? t('This workspace is unavailable.') : t('Files could not be loaded.')}
+        detail={activeQuery.error?.status === 429 ? t('Too many requests. Wait a moment and try again.') : disconnected ? t('File storage is not connected in this workspace yet.') : activityUnavailable ? t('Activity needs a newer Files backend.') : t('Check your connection and try again.')}>
         <ProductAction variant="primary" onClick={() => activeQuery.refetch()} disabled={!online} busy={activeQuery.isFetching}>{t('Try again')}</ProductAction>
-        {blocked && activeQuery.error?.status === 404 && !computerMode
+        {disconnected && !computerMode
           ? <ProductAction variant="quiet" to="/dashboard/files?view=recent">{t('Open File')}</ProductAction>
           : blocked && <ProductAction variant="quiet" to="/dashboard/support">{t('Help & feedback')}</ProductAction>}
       </StateMessage> : view === 'storage' ? <section className="files-content files-storage-view" aria-busy={storageQuery.isPending || (storageQuery.isFetching && !storageQuery.isPending) || undefined}>
