@@ -28,7 +28,7 @@ import TeachingPresentation from './TeachingPresentation';
 import { LessonPages } from './AssignmentInstructions';
 
 const unconfirmed = () => new Error('The saved lesson draft could not be confirmed.');
-const denied = error => [400, 401, 403, 404].includes(error?.status);
+const denied = error => [400, 401, 403, 404, 409, 410].includes(error?.status) || error?.code === 'workspace_unavailable';
 const validTitle = title => title.trim().length > 0 && title.length <= 180 && !/[\x00-\x1f\x7f\p{Surrogate}]/u.test(title);
 const validInstructions = text => new TextEncoder().encode(text).length <= 12000 &&
   !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(text);

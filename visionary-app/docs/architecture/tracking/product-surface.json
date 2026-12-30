@@ -262829,7 +262829,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/TeacherPreparation.jsx",
-      "sourceSha256": "e6559a354df770a7b230a7b4fb69906198e762b38c98fda570dffa0082081a07"
+      "sourceSha256": "78e3c94b34f13375ed38222b13e1545eb66dcc2fdac22645c72415b3484490ef"
     },
     {
       "file": "frontend/src/components/dashboard/TeachingCalendar.jsx",
@@ -264141,7 +264141,7 @@
     },
     {
       "file": "frontend/src/lib/queryClientSetup.js",
-      "sourceSha256": "46cf29d47aaacea05262810e8cb7fc7fda047d2bcdb3cd6d4362ac814d019edf"
+      "sourceSha256": "2ce521ef5ec2a0986e54233e5f91dc39097c56bdc918f27be849753af156ccf1"
     },
     {
       "file": "frontend/src/lib/readRecovery.js",
