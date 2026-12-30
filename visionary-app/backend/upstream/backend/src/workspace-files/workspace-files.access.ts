@@ -1,14 +1,25 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Prisma } from '@prisma/client';
+import { teacherApproval } from '../classroom/teacher-approval';
 import { fileScope } from '../file/file-store.sql';
+
+// The separate Computer File schema stops at v106, has no hosted roster and
+// only permits adult sharing. Narrow eligibility for that request only.
+const adultsOnly = new AsyncLocalStorage<true>();
+export const adultFileSharingOnly = <T>(perform: () => T) => adultsOnly.run(true, perform);
 
 /** The caller's active personal workspace is the inbox for personal grants.
  * An organization file stays inside its workspace, even after membership ends.
  * A link must still match the granting item and be active at the time of use.
  */
-export const liveFileShare = Prisma.sql`
+// Managers can see and renew an expired named permission. Every authority
+// check, including inherited access and Classroom preflight, uses liveFileShare.
+export const managedFileShare = Prisma.sql`
   s.revoked_at IS NULL AND s.capability IN ('viewer', 'commenter', 'editor')
   AND (s.link_id IS NULL OR (l.id IS NOT NULL AND l.item_id = s.item_id
     AND l.revoked_at IS NULL AND (l.expires_at IS NULL OR l.expires_at > clock_timestamp())))`;
+export const liveFileShare = Prisma.sql`
+  ${managedFileShare} AND (s.expires_at IS NULL OR s.expires_at > clock_timestamp())`;
 
 export const validFileOwner = (owner: Prisma.Sql, workspace: Prisma.Sql) => Prisma.sql`
   EXISTS (SELECT 1 FROM workspaces source_workspace
@@ -28,6 +39,9 @@ export const eligibleRecipient = (owner: Prisma.Sql, recipient: Prisma.Sql, link
           SELECT 1 FROM classrooms course
           JOIN classroom_enrollments enrollment ON enrollment.classroom_id = course.id
           WHERE NOT course.archived AND enrollment.status = 'active' AND enrollment.revoked_at IS NULL
+            AND ${adultsOnly.getStore() ? Prisma.sql`FALSE` : teacherApproval(Prisma.sql`course.teacher_uid`, Prisma.sql`course.workspace_id`)}
+            AND ${fileScope(Prisma.sql`course.teacher_uid`, Prisma.sql`course.workspace_id`)}
+            AND ${fileScope(Prisma.sql`enrollment.learner_uid`, Prisma.sql`enrollment.learner_workspace_id`)}
             AND enrollment.learner_uid = proof.uid
             AND course.teacher_uid = CASE WHEN proof.uid = ${owner} THEN ${recipient} ELSE ${owner} END
         ))
@@ -75,7 +89,8 @@ export function incomingWorkspaceFiles(uid: Prisma.Sql, workspaceId: Prisma.Sql)
       SELECT ${uid}::text AS actor_uid, ${workspaceId}::text AS actor_workspace
     ), grants AS (
       SELECT i.id AS item_id, i.workspace_id, i.kind, s.id AS share_id, s.item_id AS source_id,
-        i.name AS source_name, s.capability, s.link_id IS NOT NULL AS via_link, s.created_at, 0 AS distance
+        i.name AS source_name, s.capability, s.link_id IS NOT NULL AS via_link, s.created_at,
+        COALESCE(s.expires_at, l.expires_at) AS expires_at, 0 AS distance
       FROM inbox
       JOIN workspace_item_shares s ON s.recipient_uid = inbox.actor_uid
       LEFT JOIN workspace_item_links l ON l.id = s.link_id
@@ -87,7 +102,7 @@ export function incomingWorkspaceFiles(uid: Prisma.Sql, workspaceId: Prisma.Sql)
         AND ${liveFileShare}
       UNION ALL
       SELECT child.id, child.workspace_id, child.kind, g.share_id, g.source_id, g.source_name,
-        g.capability, g.via_link, g.created_at, g.distance + 1
+        g.capability, g.via_link, g.created_at, g.expires_at, g.distance + 1
       FROM grants g JOIN workspace_items child ON child.parent_id = g.item_id
       WHERE g.kind = 'folder' AND child.workspace_id = g.workspace_id AND child.trashed_at IS NULL
     ), ranked AS (

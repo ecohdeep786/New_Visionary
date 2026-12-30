@@ -121,7 +121,9 @@ export function noteCalendarHref(content) {
   const link = noteEventLink(content);
   if (!link) return '';
   const base = `/dashboard/calendar?event=${encodeURIComponent(link.eventId)}`;
-  return `${base}${link.date ? `&date=${link.date}` : ''}&view=day`;
+  const instant = content.linkedEventStartsAt || content.eventStartsAt;
+  const date = instant && Number.isFinite(Date.parse(instant)) ? new Date(instant).toISOString() : link.date;
+  return `${base}${date ? `&date=${encodeURIComponent(date)}` : ''}&view=day`;
 }
 // Time-of-day choices inside "Select date and time" (live Keep hours: 8, 13, 18, 20).
 export const REMINDER_PRESETS = Object.freeze([
@@ -683,4 +685,9 @@ export function fromDateTimeLocal(value) {
   if (!value) return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+// The editor models an unsorted position as null. The API accepts finite positions only.
+export function notePayload(note) {
+  return note.order === null ? { ...note, order: undefined } : note;
 }

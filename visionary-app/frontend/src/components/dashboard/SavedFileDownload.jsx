@@ -11,9 +11,10 @@ export default function SavedFileDownload({ client, projectId, version, file, t 
     request.current = controller;
     setState('downloading');
     try {
-      const { blob, name } = await client.downloadFile(projectId, version, file, controller.signal);
+      const saved = await client.downloadFile(projectId, version, file, controller.signal, details =>
+        window.confirm(t('Save a copy of “{name}” from version {version} on this device?', details)));
       if (controller.signal.aborted) return;
-      downloadBlob(name, blob);
+      if (saved) downloadBlob(saved.name, saved.blob);
       setState('');
     } catch (error) {
       if (!controller.signal.aborted) {

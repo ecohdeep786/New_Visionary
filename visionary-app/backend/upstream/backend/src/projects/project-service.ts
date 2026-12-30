@@ -1,4 +1,3 @@
-import { activeDeliveryGrant } from '../consent/delivery-grant';
 import { isConsentVersion } from '../consent/consent-types';
 import { ManifestError } from '../file/manifest-types';
 import type { QuarantineStorage } from '../file/file-store';
@@ -15,7 +14,7 @@ import type { ProjectSources } from './project-sources';
 import { ProjectRuns, type startBuildRun } from './project-runs';
 import type { ProjectDeployments, prepareDeployment, confirmDeployment } from './project-deployments';
 import type { ProjectCopilot } from './project-copilot';
-import type { copilotApplyCommand, copilotPromptCommand, copilotStartCommand } from './build-copilot.contract';
+import type { copilotApplyCommand, copilotPromptCommand, copilotRejectCommand, copilotStartCommand } from './build-copilot.contract';
 import type { ProjectApps } from './project-apps';
 import type { buildAppCommand, BuildAppTarget } from './project-app.contract';
 import {
@@ -102,7 +101,7 @@ function projectId(id: string) {
 export class PrivateProjectService {
   constructor(private readonly db: PrismaClient, private readonly quarantine?: QuarantineStorage,
     private readonly wakeInspection?: () => Promise<void>, private readonly originals?: GenerationReader,
-    private readonly downloadPolicyVersion?: string, private readonly sources?: ProjectSources,
+    private readonly downloadPolicyVersion?: string | (() => string | undefined), private readonly sources?: ProjectSources,
     private readonly runs?: ProjectRuns, private readonly deployments?: ProjectDeployments, private readonly copilot?: ProjectCopilot,
     private readonly apps?: ProjectApps) {}
 
@@ -121,7 +120,7 @@ export class PrivateProjectService {
     }, timeout ? { timeout } : undefined);
   }
   async createProject(actor: ProjectOwner, title: string, key: string,
-    lesson?: ProjectLessonReference & { resolveTitle: () => Promise<string> }) {
+    lesson?: ProjectLessonReference & { resolveOrigin: () => Promise<Pick<ProjectLearningOrigin, 'title' | 'brief'>> }) {
     commandKey(key);
     if (
       typeof title !== 'string' ||
@@ -150,7 +149,8 @@ export class PrivateProjectService {
       });
       if (prior) return prior;
       // The catalogue uses a separate database connection. Resolve it outside the project locks.
-      origin = { sessionId: lesson.sessionId, sourceRevision: lesson.sourceRevision, title: await lesson.resolveTitle() };
+      const { title, brief } = await lesson.resolveOrigin();
+      origin = { sessionId: lesson.sessionId, sourceRevision: lesson.sourceRevision, title, ...(brief && { brief }) };
     }
     return this.scoped(actor, async (tx, owner) => {
       await tx.$executeRaw`INSERT INTO build_projects(id,owner_uid,workspace_id,create_key,initial_title,title,learning_origin)
@@ -267,24 +267,39 @@ export class PrivateProjectService {
     return this.uploadProgress(id, owner, uploadId);
   }
 
-  async downloadFile(id: string, actor: ProjectOwner, version: number, uploadId: string, confirmSession: () => Promise<void>, signal?: AbortSignal) {
+  async downloadFile(id: string, actor: ProjectOwner, version: number, uploadId: string, confirmSession: () => Promise<void>,
+    signal?: AbortSignal, confirmation?: unknown) {
     projectId(id);
     selectedFileIds([uploadId]);
     if (!Number.isSafeInteger(version) || version < 1 || version >= 2147483647)
       throw new ProjectError('invalid_project');
     if (!this.originals?.read) throw Error('Private original read unavailable.');
-    const policy = this.downloadPolicyVersion;
-    if (!isConsentVersion(policy)) throw new ProjectError('download_permission');
-    // Like other file-scoped consumers, use the exact resource, purpose and policy.
-    // Both the workspace check and consent revocation serialize on the subject's person row.
-    const pin = () => this.scoped(actor, async (tx, owner) => {
+    const currentPolicy = () => typeof this.downloadPolicyVersion === 'function'
+      ? this.downloadPolicyVersion() : this.downloadPolicyVersion;
+    const policy = currentPolicy();
+    const input = confirmation as Record<string, unknown> | null;
+    if (!isConsentVersion(policy) || !input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).sort().join(',') !== 'confirmationId,confirmed,policy' ||
+        input.confirmed !== true || input.policy !== policy || typeof input.confirmationId !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(input.confirmationId))
+      throw new ProjectError('download_permission');
+    // The same decision cannot be replayed against another file, policy or revision.
+    const subject = { ...actor };
+    const receipt = 'once_' + contentDigest(JSON.stringify([subject.uid, input.confirmationId]));
+    const resource = 'saved_' + version + '_' + contentDigest(JSON.stringify([
+      receipt, subject.workspaceId, id, version, uploadId, policy,
+    ]));
+    // Serialize with withdrawal on the person lock, but never hold SQL open during storage I/O.
+    const pin = (action: 'issue' | 'consume') => this.scoped(subject, async (tx, owner) => {
       const file = await savedFileForDownload(tx, owner, id, version, uploadId);
-      const consent = await activeDeliveryGrant(tx, owner.uid, 'downloads', uploadId, policy);
-      if (!consent) throw new ProjectError('download_permission');
-      return { file, consent };
+      if (currentPolicy() !== policy) throw new ProjectError('download_permission');
+      const [result] = await tx.$queryRaw<Array<{ accepted: boolean }>>`
+        SELECT saved_download_once(${owner.uid}, ${receipt}, ${resource}, ${policy}, ${action}) AS accepted`;
+      if (result?.accepted !== true) throw new ProjectError('download_permission');
+      return file;
     });
     signal?.throwIfAborted();
-    const { file: before, consent } = await pin();
+    const before = await pin('issue');
     let bytes: Uint8Array;
     try {
       bytes = await this.originals.read(before, before.storageGeneration, signal);
@@ -295,8 +310,8 @@ export class PrivateProjectService {
     // The object read happens outside SQL. Recheck the session and current membership before delivering bytes.
     signal?.throwIfAborted();
     await confirmSession();
-    const { file: after, consent: confirmed } = await pin();
-    if (consent !== confirmed) throw new ProjectError('download_permission');
+    const after = await pin('consume');
+    if (currentPolicy() !== policy) throw new ProjectError('download_permission');
     signal?.throwIfAborted();
     if (before.objectId !== after.objectId || before.generation !== after.generation ||
         before.storageGeneration !== after.storageGeneration || before.digest !== after.digest ||
@@ -379,6 +394,11 @@ export class PrivateProjectService {
   cancelCopilot(id: string, actor: ProjectOwner, runId: string) {
     const copilot = this.copilotStore();
     return this.withSources(id, actor, (_sources, tx, scope) => copilot.cancel(tx, scope, runId));
+  }
+
+  rejectCopilot(id: string, actor: ProjectOwner, runId: string, command: ReturnType<typeof copilotRejectCommand>) {
+    const copilot = this.copilotStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => copilot.reject(tx, scope, runId, command));
   }
 
   applyCopilot(id: string, actor: ProjectOwner, runId: string, command: ReturnType<typeof copilotApplyCommand>) {
@@ -581,6 +601,12 @@ export class PrivateProjectService {
       if ('from' in action && (source?.payload as { deviceTextOnly?: unknown } | undefined)?.deviceTextOnly === true)
         throw new ProjectError('invalid_project');
       const text = 'text' in action ? action.text : encodePayload(source!.payload);
+      const data = JSON.parse(text);
+      // A restore preserves its original evidence and status. New completion
+      // claims require all three self-review steps, including from older clients.
+      if ('text' in action && data?.status === 'completed' && (!Array.isArray(data.milestones) ||
+          data.milestones.length !== 3 || !data.milestones.every((step: unknown) => step === true)))
+        throw new ProjectError('invalid_project');
       const ids = ('text' in action ? action.fileIds : undefined) ?? (source?.files ?? []).map(f => f.uploadId);
       const files = await resolveRevisionFiles(tx, owner, id, ids);
       const digest = filesDigest(files);
@@ -592,7 +618,6 @@ export class PrivateProjectService {
         VALUES (${id},${no},${base},${saveId},${text},${contentDigest(text)},${from}::int,${digest}) RETURNING ${revisionColumns}`;
       await retainRevisionFiles(tx, id, no, files);
       if (sources) await this.sources!.attach(tx, id, base, no, sources);
-      const data = JSON.parse(text);
       const title =
         data && typeof data.title === 'string' && data.title.trim() && data.title.length <= 180
           ? data.title.trim()

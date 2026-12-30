@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -78,6 +79,8 @@ test('policy proposals remain distinct from observed enforcement and cover regis
   assert.equal(policy.currentRoutes['POST /api/billing/webhooks/razorpay'], 'webhook');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/classes/:classId/assignments'], 'classroom-assignment-command');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft'], 'classroom-assignment-command');
+  assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle'], 'existing-json');
+  assert.equal(policy.currentRoutes['GET /api/workspaces/:workspaceId/submissions/:submissionId/history'], 'existing-json');
   assert.equal(policy.currentRoutes['POST /api/account/migration/local/:migrationId/batches'], 'device-transfer-batch');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring'], 'existing-json');
   assert.equal(policy.files.inlineBase64Allowed, false);
@@ -114,11 +117,23 @@ test('observed parser order, byte budgets, field units and deadline stay source-
   assert.match(read(`${backend}auth/firebase-product/profile.ts`), /JSON\.stringify\(input\)\.length > 16000/);
   for (const [id, p] of Object.entries(policy.profiles)) {
     for (const key of ['responseBytes', 'depth', 'arrayItems', 'objectKeys', 'serverDeadlineMs']) assert.ok(Number.isSafeInteger(p[key]) && p[key] > 0, `${id}.${key}`);
-    if (p.wireFormat?.endsWith(' attachment')) assert.equal(p.requestBytes, 0);
+    if (p.wireFormat?.endsWith(' attachment') && id !== 'confirmed-project-download') assert.equal(p.requestBytes, 0);
     else assert.ok(Number.isSafeInteger(p.requestBytes) && p.requestBytes > 0);
     if (p.clientDeadlineMs !== null) assert.ok(p.serverDeadlineMs < p.clientDeadlineMs);
     for (const cap of Object.values(p.text || {})) { assert.ok(cap.max > 0); assert.ok(['utf16', 'codepoints'].includes(cap.unit)); }
   }
+});
+
+test('only the reviewed Classroom join command fits a full batch in the ordinary byte budget', () => {
+  const route = 'POST /api/workspaces/:workspaceId/classes/:classId/join-requests';
+  const profile = policy.currentRoutes[route];
+  const batch = { commandId: randomUUID(), enrollmentIds: Array.from({ length: 500 }, () => randomUUID()) };
+  assert.equal(policy.profiles[profile].requestBytes, policy.observed.normalJsonBytes);
+  assert.equal(checkJson(profile, JSON.stringify(batch)).ok, true);
+  assert.equal(checkJson('existing-json', JSON.stringify(batch)).ok, false);
+  assert.deepEqual(Object.keys(policy.currentRoutes).filter(key => policy.currentRoutes[key] === profile), [route]);
+  batch.enrollmentIds.push(randomUUID());
+  assert.equal(checkJson(profile, JSON.stringify(batch)).code, 'STRUCTURE_LIMIT');
 });
 
 function exactJsonBytes(bytes, seed = 'x') {
@@ -127,11 +142,14 @@ function exactJsonBytes(bytes, seed = 'x') {
   return JSON.stringify({ text: seed.repeat(Math.floor(remaining / width)) + 'x'.repeat(remaining % width) });
 }
 const attachmentLimits = { 'account-export-download': 8 * 1024 * 1024, 'organization-export-download': 65536,
-  'saved-file-download': policy.observed.projectUploadFileBytes };
+  'saved-file-download': policy.observed.projectUploadFileBytes, 'confirmed-project-download': policy.observed.projectUploadFileBytes };
 for (const [id, profile] of Object.entries(policy.profiles)) {
   if (profile.wireFormat?.endsWith(' attachment')) {
-    test(`${id} has a bodyless request and can deliver every supported file size`, () => {
-      assert.equal(profile.requestBytes, 0);
+    test(`${id} bounds the request and can deliver every supported file size`, () => {
+      if (id === 'confirmed-project-download') {
+        assert.equal(profile.requestBytes, 256);
+        assert.ok(checkJson(id, JSON.stringify({ confirmationId: randomUUID(), confirmed: true, policy: 'p'.repeat(64) }), 'request').ok);
+      } else assert.equal(profile.requestBytes, 0);
       assert.equal(profile.responseBytes, attachmentLimits[id]);
       assert.equal(profile.serverDeadlineMs, 25000);
     });

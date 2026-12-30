@@ -68,10 +68,12 @@ const LOCAL_WORKER_RATE = Number(process.env.RELEASE02_RATE || 25);
 
 function scaledProfiles(scale = 1) {
   const core = Math.max(1, Math.round(LOCAL_WORKER_RATE * scale));
+  const learning = Math.max(1, Math.round(core / 8));
   return [
     { id: 'core-sustained', label: 'core sustained (per worker)', arrivalPerSecond: core, durationSeconds: 10, kind: 'core', baseline: documented.corePerSecond },
     { id: 'core-burst', label: 'core burst (per worker)', arrivalPerSecond: core * 2, durationSeconds: 5, kind: 'core', baseline: documented.coreBurstPerSecond },
-    { id: 'ai-sustained', label: 'learning-run sustained (per worker)', arrivalPerSecond: Math.max(1, Math.round(core / 8)), durationSeconds: 10, kind: 'ai', baseline: documented.aiRunsPerSecond },
+    { id: 'ai-sustained', label: 'learning-run sustained (per worker)', arrivalPerSecond: learning, durationSeconds: 10, kind: 'ai', baseline: documented.aiRunsPerSecond },
+    { id: 'ai-burst', label: 'learning-run burst (per worker)', arrivalPerSecond: learning * 2, durationSeconds: 5, kind: 'ai', baseline: documented.aiBurstPerSecond },
     { id: 'payment-storm', label: 'payment webhook storm (per worker)', arrivalPerSecond: 20, durationSeconds: 5, kind: 'webhook', baseline: 27.8 },
     { id: 'class-start', label: 'synchronized class start (per worker)', arrivalPerSecond: core * 2, durationSeconds: 4, kind: 'core', baseline: 300 },
   ];
@@ -82,6 +84,7 @@ function baselineProfiles() {
     { id: 'core-sustained', label: 'core sustained', arrivalPerSecond: documented.corePerSecond, durationSeconds: 3600, kind: 'core' },
     { id: 'core-burst', label: 'core burst', arrivalPerSecond: documented.coreBurstPerSecond, durationSeconds: 300, kind: 'core' },
     { id: 'ai-sustained', label: 'learning-run sustained', arrivalPerSecond: documented.aiRunsPerSecond, durationSeconds: 3600, kind: 'ai' },
+    { id: 'ai-burst', label: 'learning-run burst', arrivalPerSecond: documented.aiBurstPerSecond, durationSeconds: 300, kind: 'ai' },
     { id: 'payment-storm', label: 'payment webhook storm', arrivalPerSecond: documented.duplicateEventsPerHour / 3600, durationSeconds: 3600, kind: 'webhook' },
     { id: 'class-start', label: 'synchronized class start', arrivalPerSecond: documented.classEventUsers, durationSeconds: 1, kind: 'core' },
   ];

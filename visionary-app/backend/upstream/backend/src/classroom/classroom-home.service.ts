@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client';
 import type { ClassroomActor, ClassroomStep } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
 import { latestPreparation } from './classroom-preparation.service';
-import { classHostAuthority, enrollmentAuthority, releasedForEnrollment } from './classroom-scope';
+import { approvedTeacher } from './teacher-approval';
+import { classHostAuthority, enrollmentAuthority, releasedAudience } from './classroom-scope';
 
 type ClassroomHomeKind = 'CLASSWORK' | 'CLASSROOM_PREPARATION' | 'CLASSROOM_REVIEW' | 'CLASSROOM_ASSIGNMENT';
 type ClassroomHomeStep = ClassroomStep | 'prepare' | 'study';
@@ -40,11 +41,13 @@ async function learnerHome(tx: ClassroomTx, actor: ClassroomActor) {
     JOIN classrooms c ON c.id=e.classroom_id AND NOT c.archived
     JOIN submissions s ON s.classroom_id=e.classroom_id AND s.learner_uid=e.learner_uid
       AND s.learner_workspace_id=e.learner_workspace_id
+    JOIN assignments a ON a.id=s.assignment_id AND a.classroom_id=c.id
     JOIN assignment_versions v ON v.assignment_id=s.assignment_id AND v.version_no=s.assignment_version
     JOIN classwork_drafts d ON d.submission_id=s.id
     LEFT JOIN classwork_studies st ON st.submission_id=s.id AND st.assignment_version=s.assignment_version
-    WHERE e.learner_uid=${uid} AND e.status='active' AND e.revoked_at IS NULL AND s.state IN ('draft','returned')
+    WHERE e.learner_uid=${uid} AND s.state IN ('draft','returned')
       AND e.learner_workspace_id IN (${viewerWorkspaces(uid)})
+      AND a.lifecycle_state='open' AND (${releasedAudience})
       AND (${classHostAuthority}) AND (${enrollmentAuthority})
       AND NOT EXISTS (SELECT 1 FROM classroom_work_marks m WHERE m.enrollment_id=e.id AND m.assignment_id=s.assignment_id
         AND m.status='excused' AND s.current_revision=0)
@@ -57,8 +60,8 @@ async function learnerHome(tx: ClassroomTx, actor: ClassroomActor) {
     JOIN classrooms c ON c.id=e.classroom_id AND NOT c.archived
     JOIN assignments a ON a.classroom_id=c.id
     JOIN assignment_versions v ON v.assignment_id=a.id AND v.version_no=a.current_version
-    WHERE e.learner_uid=${uid} AND e.learner_workspace_id=${workspaceId} AND e.status='active' AND e.revoked_at IS NULL
-      AND (${classHostAuthority}) AND (${releasedForEnrollment})
+    WHERE e.learner_uid=${uid} AND e.learner_workspace_id=${workspaceId} AND a.lifecycle_state='open'
+      AND (${classHostAuthority}) AND (${releasedAudience})
       AND NOT EXISTS (SELECT 1 FROM classroom_work_marks m WHERE m.enrollment_id=e.id AND m.assignment_id=a.id AND m.status='excused')
       AND NOT EXISTS (SELECT 1 FROM submissions s WHERE s.assignment_id=a.id AND s.learner_uid=e.learner_uid)
     ORDER BY "dueSoon" DESC,CASE WHEN v.due_date BETWEEN ${today} AND ${today}+7 THEN v.due_date END,
@@ -78,7 +81,7 @@ async function teacherHome(tx: ClassroomTx, actor: ClassroomActor) {
         a.title,c.name AS "classroomName",'CLASSROOM_PREPARATION' AS kind,'prepare' AS step,a.updated_at AS "updatedAt"
       FROM owned_classes c JOIN assignments a ON a.classroom_id=c.id
       LEFT JOIN assignment_versions v ON v.assignment_id=a.id AND v.version_no=a.current_version
-      WHERE a.draft_revision IS DISTINCT FROM v.draft_revision
+      WHERE a.lifecycle_state='open' AND a.draft_revision IS DISTINCT FROM v.draft_revision
       UNION ALL
       SELECT c.id,s.assignment_id,s.id,c.workspace_id,v.title,c.name,'CLASSROOM_REVIEW','review',d.updated_at
       FROM owned_classes c JOIN submissions s ON s.classroom_id=c.id AND s.state='submitted'
@@ -119,7 +122,9 @@ export class ClassroomHomeService {
 
   read(actor: ClassroomActor) {
     return this.db.transaction(async tx => {
-      await lockClassroomScopes(tx, [actor]);
+      // Keep personal learning available when there is no teaching approval.
+      await lockClassroomScopes(tx, [{ uid: actor.uid, workspaceId: actor.workspaceId }]);
+      if (actor.role === 'teacher' && !await approvedTeacher(tx, actor)) return null;
       return actor.role === 'teacher' ? teacherHome(tx, actor) : learnerHome(tx, actor);
     });
   }

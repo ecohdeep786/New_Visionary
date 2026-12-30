@@ -1,6 +1,6 @@
 import { firebaseConfigFromEnvironment, firebaseEmulatorFromEnvironment } from './config.js';
+import { appName, retireHeartbeat } from './heartbeat.js';
 
-const appName = 'visionary-auth';
 let clientPromise;
 
 // Firebase credentials stay in memory; the server owns the durable session.
@@ -18,6 +18,7 @@ export function getFirebaseAuthClient() {
       const { initializeAuth, inMemoryPersistence, browserPopupRedirectResolver, connectAuthEmulator } = sdk;
       const config = firebaseConfigFromEnvironment(import.meta.env);
       const emulator = firebaseEmulatorFromEnvironment(import.meta.env, config);
+      void retireHeartbeat(config.appId);
       const existing = getApps().find(app => app.name === appName);
       if (existing && Object.keys(config).some(key => existing.options[key] !== config[key])) {
         throw new Error('The Firebase project configuration changed. Reload before continuing.');

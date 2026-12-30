@@ -2,11 +2,16 @@ import React, { startTransition, useCallback, useContext, useEffect, useRef, use
 import { openSessionChannel } from '@/api/firebase/sessionSignal';
 import { AuthContext } from './auth-context.js';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { retireHeartbeat } from '@/api/firebase/heartbeat';
 import { resetQueryCache } from '@/lib/query-client';
 import { authErrorMessage, authFlowError } from '@/lib/authErrors';
 import { readFailure } from '@/lib/readRecovery';
 export const AuthProvider = ({ children, initialSession }) => {
   const [user, setUser] = useState(initialSession?.account ?? null);
+  // Server-restored accounts need never initialize the Firebase client.
+  useEffect(() => {
+    if (user?.id) void retireHeartbeat(import.meta.env.VITE_FIREBASE_APP_ID?.trim());
+  }, [user?.id]);
   const [isLoadingAuth, setIsLoadingAuth] = useState(!initialSession);
   const [authError, setAuthError] = useState(initialSession?.unavailable
     ? { type: 'unavailable', message: 'Your account could not be loaded. Please retry.', failure: initialSession.failure, requestId: initialSession.requestId } : null);

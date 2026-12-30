@@ -1,0 +1,99 @@
+/* A static model has one native link across the entire preview.
+   Only the teaching stage accepts gestures and starts playback. */
+.visionary-workspace #main .lesson-feature {
+  min-width: 0;
+  container: lesson-feature / inline-size;
+  & .sp-reading {
+    --inset: clamp(1.5rem, 4.5cqi, 4rem);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 47%;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    padding-inline: var(--inset) 1rem;
+    border-radius: var(--v-feature-radius);
+    background: var(--v-soft);
+    color: var(--v-text);
+  }
+  & .sp-reading-copy {
+    min-width: 0;
+    padding-block: var(--inset);
+    overflow-wrap: anywhere;
+  }
+  & .sp-reading-location {
+    margin: 0 0 .625rem;
+    color: var(--v-muted);
+    font-size: 1rem;
+    line-height: 1.4;
+    font-weight: 500;
+    text-wrap: pretty;
+    font-variant-numeric: tabular-nums;
+  }
+  & .sp-reading h2 {
+    margin: 0;
+    text-wrap: balance;
+    color: var(--v-text);
+    &:is(:lang(hi),:lang(bn)) { letter-spacing: normal; line-height: 1.4; }
+  }
+  & .sp-reading-preview {
+    display: grid;
+    place-items: center;
+    height: clamp(13rem, 26cqi, 21rem);
+    min-width: 0;
+    pointer-events: none;
+    & .lesson-preview { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+    & .home-thumbnail {
+      width: auto;
+      height: 70%;
+      aspect-ratio: .88;
+      border-radius: .5rem .875rem .875rem .5rem;
+      box-shadow: 0 1px 2px #0002, 0 12px 20px -12px #0005;
+    }
+  }
+  & .sp-reading .v-product-action-primary {
+    position: static;
+    transform: none;
+    overflow: visible;
+    display: inline-flex;
+    gap: .5625rem;
+    min-height: 46px;
+    margin: clamp(1.375rem, 2.4cqi, 2rem) 0 0;
+    padding-inline: 1.5rem;
+    border-radius: 999px;
+    text-decoration: none;
+    & svg { flex: none; }
+    &::after { content: ""; position: absolute; inset: 0; border-radius: var(--v-feature-radius); }
+    &:focus-visible::after { outline: 3px solid var(--v-action); outline-offset: 3px; }
+  }
+  @media (hover: hover) {
+    & .sp-reading:hover .v-product-action-primary { background-color: var(--v-action-hover, var(--v-action)); }
+  }
+
+  @container lesson-feature (max-width: 36rem) {
+    & .sp-reading {
+      grid-template-columns: minmax(0,1fr);
+      padding: 0 1.25rem 1.5rem;
+      gap: 0;
+      text-align: center;
+    }
+    & .sp-reading-preview { grid-row: 1; height: clamp(8rem, 43cqi, 12rem); }
+    & .sp-reading-location { font-size: .9375rem; margin-bottom: .5rem; }
+    & .sp-reading-copy { padding: 0; }
+    & .sp-reading .v-product-action-primary { margin-top: 1.25rem; min-width: 9.5rem; }
+  }
+}
+
+@layer product-typography {
+  .visionary-workspace #main .v-page .lesson-feature .sp-reading h2 {
+    font-size: clamp(1.5rem, 3.25cqi, 2.5rem) !important;
+    font-weight: 650 !important;
+    line-height: 1.13 !important;
+    letter-spacing: -.033em !important;
+    &:is(:lang(hi),:lang(bn)) { line-height: 1.4 !important; letter-spacing: normal !important; }
+  }
+}
+@media (forced-colors: active) {
+  .visionary-workspace #main .sp-reading { border: 1px solid CanvasText; }
+}

@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { ConnectedWorkspaceContext } from './workspaceContext.js';
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { onboardingLearningContext } from '@/lib/onboardingLearningContext';
@@ -8,6 +9,7 @@ import { createConnectedWorkspaceContext } from '@/services/connectedWorkspaceCo
 import { createConnectedWorkspaces } from '@/services/connectedWorkspaces';
 import { workspaceSettingsKey } from '@/services/settingsPreferences';
 import { readFailure } from '@/lib/readRecovery';
+import { watchWorkspaceReturn } from '@/lib/workspaceReturn';
 
 /**
  * Production workspace context (FHE-05). Mounted by the connected composition
@@ -16,8 +18,6 @@ import { readFailure } from '@/lib/readRecovery';
  * to a browser-local store. Each device retains its live selection while
  * new sessions restore the last workspace confirmed by the server.
  */
-const ConnectedWorkspaceContext = createContext(null);
-
 const languageCodes = { English: 'en', Hindi: 'hi', Bengali: 'bn', বাংলা: 'bn' };
 
 export function accountLocale(account, preference) {
@@ -103,16 +103,11 @@ function AccountWorkspaces({ children }) {
 		// The initial document already completed the authenticated membership read.
 		// Every later mount, explicit retry, workspace switch and return from a hidden tab rechecks it.
 		if (!serverSession?.workspace) load(null);
-		// Recheck membership on return to this tab. Popup/window focus changes
-		// alone do not interrupt the open workspace controls.
-		const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
-		document.addEventListener('visibilitychange', onVisible);
-		window.addEventListener('online', refresh);
+		const stopWatching = watchWorkspaceReturn(refresh);
 		return () => {
 			revision.current++;
 			context?.reset();
-			document.removeEventListener('visibilitychange', onVisible);
-			window.removeEventListener('online', refresh);
+			stopWatching();
 		};
 	}, [context, load, refresh]);
 	const active = useMemo(() => state.workspaces.find(row => row.id === state.activeId) || null, [state.workspaces, state.activeId]);

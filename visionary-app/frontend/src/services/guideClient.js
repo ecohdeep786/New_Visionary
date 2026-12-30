@@ -1,5 +1,5 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
-import { confirmedScene } from './lessonTutorClient.js';
+import { confirmedScene, intelligenceStatus } from './lessonTutorClient.js';
 
 const request = createAuthTransport({ basePath: '/api/workspaces' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -68,7 +68,7 @@ export function guideSelection(search) {
   return { id, archived: search.get('archived') === '1', after: historyCursor(after) ? after : null,
     q: '', search: search.get('search') === '1', filter: guideHistoryFilters.includes(filter) ? filter : 'all',
     learning: search.get('learning'), before,
-    resume: !['conversation','archived','after','search','filter','learning','curriculum','before','history'].some(key => search.has(key)) };
+    resume: !['conversation','archived','after','search','filter','learning','curriculum','rehearsal','before','history'].some(key => search.has(key)) };
 }
 
 export function resolvedGuideSelection(scope, list) {
@@ -192,14 +192,11 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
         ...(after && { after }), ...(archived && { archived: '1' }), ...(search && { search: '1' }), ...(filter && filter !== 'all' && { filter }),
       });
       const reply = await send(base + (params.size ? '?' + params : ''), signal);
-      const capabilities = reply.intelligence?.capabilities;
+      let capabilities;
+      try { capabilities = intelligenceStatus(reply.intelligence); }
+      catch { throw unconfirmed(); }
       if (!Array.isArray(reply.items) || reply.items.length > 20 ||
-          (reply.nextCursor !== null && (typeof reply.nextCursor !== 'string' || reply.nextCursor.length !== 61)) ||
-          reply.intelligence?.version !== 1 || !Array.isArray(capabilities) || capabilities.length !== 5 ||
-          capabilities.some(item => !['ask', 'tutor', 'voice', 'practice', 'build'].includes(item?.capability) ||
-            !['ready', 'awaiting_model_runtime', 'degraded'].includes(item.state) ||
-            (item.state === 'ready' ? typeof item.adapterVersion !== 'string' : item.adapterVersion !== null)) ||
-          new Set(capabilities.map(item => item.capability)).size !== 5) throw unconfirmed();
+          (reply.nextCursor !== null && (typeof reply.nextCursor !== 'string' || reply.nextCursor.length !== 61))) throw unconfirmed();
       return { items: reply.items.map(historyItem), nextCursor: reply.nextCursor, capabilities,
         view: reply.view === undefined ? null : viewed(reply.view) };
     },

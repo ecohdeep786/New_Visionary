@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import fixture from './postgres-fixture.cjs';
+import checkHealth from './guide-ask-health.cjs';
 
 const { backend, req, stagingDatabase } = fixture;
 const { PrismaClient } = req('@prisma/client');
@@ -11,7 +12,7 @@ const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { checkGuideAccess } = req('./dist/src/platform/production-readiness.js');
 const { GuideService } = req('./dist/src/guide/guide.service.js');
 const { IntelligenceGateway } = req('./dist/src/guide/intelligence-gateway.js');
-const { AskRunWorker } = req('./dist/src/guide/ask-run-worker.js');
+const { AskRunWorker, guideWorkerScope } = req('./dist/src/guide/ask-run-worker.js');
 const { AskIntelligenceAdapter } = req('./dist/src/guide/ask-intelligence-adapter.js');
 const { createConversation, draftInput, historyQuery, turnInput } = req('./dist/src/guide/guide.contract.js');
 const { CareerDatabase, verifyCareerAccess } = req('./dist/src/career/career-database.js');
@@ -36,6 +37,8 @@ function modelContract() {
   let badCitation = false;
   const transport = async (url, options) => {
     assert.equal(options.headers.get('Authorization'), authToken);
+    assert.equal(options.cache, 'no-store');
+    assert.equal(options.headers.get('Cache-Control'), 'no-cache, no-store');
     assert.equal(options.redirect, 'error');
     if (url === modelOrigin + '/ml/capabilities') {
       assert.equal(options.method, 'GET');
@@ -101,11 +104,19 @@ async function guideFixture(t) {
   return { db, runtime, workerDb, workerRole, identity, connection, applyGrants };
 }
 
+test('KAN-71 Ask readiness follows the latest confirmed capability for both roles', async t => {
+  const { workerDb, workerRole, identity, connection } = await guideFixture(t);
+  const config = { get: key => ['DATA_GUIDE_ENABLED', 'DATA_GUIDE_RUNS_ENABLED'].includes(key) ? 'true' : 'false' };
+  await checkHealth(adapter => new AskRunWorker(workerDb, { ...identity, role: workerRole }, adapter, false),
+    new IntelligenceGateway(config, connection));
+});
+
 test('Ask queues the confirmed draft, fences the worker, and reopens a committed reply under restricted grants', async t => {
   const { db, runtime, workerDb, workerRole, identity, connection } = await guideFixture(t);
   await runtime.$transaction(tx => checkGuideAccess(tx, false, true));
   await assert.rejects(runtime.$queryRaw`SELECT request FROM guide_ask_jobs`, /permission denied/);
   await assert.rejects(workerDb.$queryRaw`SELECT "createdAt" FROM persons`, /permission denied/);
+  await assert.rejects(workerDb.$queryRaw`SELECT name FROM workspaces`, /permission denied/);
 
   const actor = { uid: 'guide-ask-learner', workspaceId: 'guide-ask-personal' };
   const outsider = { uid: 'guide-ask-stranger', workspaceId: actor.workspaceId };
@@ -114,6 +125,18 @@ test('Ask queues the confirmed draft, fences the worker, and reopens a committed
     id: actor.workspaceId, uid: actor.uid, isPersonal: true, name: 'Learning', slug: actor.workspaceId,
     memberships: { create: [{ uid: actor.uid, role: 'OWNER', source: 'direct' }, { uid: outsider.uid, role: 'MEMBER', source: 'direct' }] },
   } });
+  const shared = { uid: actor.uid, workspaceId: 'guide-ask-shared' };
+  await db.workspace.create({ data: {
+    id: shared.workspaceId, uid: shared.uid, isPersonal: false, name: 'Shared', slug: shared.workspaceId,
+    memberships: { create: [{ uid: shared.uid, role: 'OWNER', source: 'direct' }] },
+  } });
+  for (const contextKind of ['curriculum', 'lesson']) {
+    const context = { contextKind, contextId: 'released-topic', sourceRevision: 'guides-edition-1', archived: false };
+    const allowed = who => workerDb.$transaction(tx => guideWorkerScope(tx, { ...who, ...context }, false));
+    assert.equal(await allowed(actor), true);
+    assert.equal(await allowed(shared), false);
+    assert.equal(await allowed(outsider), false);
+  }
   const config = { get: key => ['DATA_GUIDE_ENABLED', 'DATA_GUIDE_RUNS_ENABLED'].includes(key) ? 'true' : undefined };
   const guide = new GuideService(connection, null, null, curriculum, config);
   const gateway = new IntelligenceGateway(config, connection);
@@ -192,6 +215,45 @@ test('Ask queues the confirmed draft, fences the worker, and reopens a committed
   assert.equal(recovered.turns.length, 4);
   assert.deepEqual((await guide.events(actor, retry.runId, null)).items.map(item => item.state),
     ['pending', 'running', 'failed', 'pending', 'running', 'completed']);
+
+  // Use the real worker grant and cancel through the owner while reply() is
+  // waiting. Neither the draft nor the previous turns may be consumed.
+  await guide.save(actor, thread, draft(4));
+  const stopped = await guide.submitTurn(actor, thread, turnInput(command({ expectedRevision: 5 })), runtimeStatus);
+  let interrupted = false;
+  const waiting = new AskRunWorker(workerDb, { ...identity, role: workerRole }, {
+    async reply(input, version, signal) {
+      await guide.cancelRun(actor, stopped.runId, randomUUID());
+      if (!signal.aborted) await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(Error('Cancellation was not observed')), 8000);
+        signal.addEventListener('abort', () => { clearTimeout(timeout); resolve(); }, { once: true });
+      });
+      interrupted = true;
+      return { outcome: 'answered', answer: 'late', sources: [], cards: [] };
+    },
+  }, false);
+  assert.equal(await waiting.runOne(adapterVersion), true);
+  assert.equal(interrupted, true);
+  const afterStop = await guide.detail(actor, thread, null);
+  assert.equal(afterStop.run.status, 'cancelled');
+  assert.equal(afterStop.draft.text, question);
+  assert.equal(afterStop.turns.length, 4);
+
+  // A valid reply cannot outlive the conversation's pinned source. Withdrawing
+  // it during the provider round-trip must preserve the draft and earlier turns.
+  await guide.submitTurn(actor, thread, turnInput(command({ expectedRevision: 5 })), runtimeStatus);
+  const inFlight = await worker.claim(adapterVersion);
+  assert.equal(inFlight.input.history.length, 4);
+  assert.deepEqual(inFlight.input.history.map(turn => turn.role), ['user', 'guide', 'user', 'guide']);
+  assert.equal(inFlight.input.uid, actor.uid);
+  assert.equal(inFlight.input.workspaceId, actor.workspaceId);
+  const answer = await adapter.reply(inFlight.input, adapterVersion);
+  await db.guideConversation.update({ where: { id: thread }, data: { sourceRevision: 'withdrawn-edition' } });
+  assert.equal(await worker.finish(inFlight, answer), false);
+  assert.equal(await worker.finish(inFlight, answer), false);
+  assert.equal((await db.guideRun.findUniqueOrThrow({ where: { id: inFlight.id } })).status, 'cancelled');
+  assert.equal(await db.guideTurn.count({ where: { conversationId: thread } }), 4);
+  assert.equal((await db.guideDraft.findUniqueOrThrow({ where: { conversationId: thread } })).text, question);
 });
 
 for (const identityRole of ['professional', 'teacher']) test(`an adult ${identityRole} resumes the same private goal in text and voice, with stale runs fenced`, async t => {

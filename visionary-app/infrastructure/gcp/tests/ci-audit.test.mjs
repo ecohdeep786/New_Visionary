@@ -13,6 +13,9 @@ test('the committed workflow passes the nine CI checks', () => {
 });
 
 const mutations = [
+  ['skipping build dependencies in the backend audit', 'dependency-secret-checks',
+    'npm audit --audit-level=high\n        working-directory: visionary-app/backend/upstream/backend',
+    'npm audit --omit=dev --audit-level=high\n        working-directory: visionary-app/backend/upstream/backend'],
   ['an unpinned action', 'pinned-actions', /actions\/checkout@[a-f0-9]{40}/, 'actions/checkout@v6'],
   ['an action with a suffix after its SHA', 'pinned-actions', /actions\/checkout@[a-f0-9]{40}/, '$&-fake'],
   ['an unreviewed branch', 'triggers', '[dev, main, beta]', '[dev, main, beta, extra]'],

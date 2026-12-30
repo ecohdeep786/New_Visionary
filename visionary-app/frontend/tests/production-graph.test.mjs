@@ -10,12 +10,70 @@
  *    law in scripts/production-graph.mjs. */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { auditBundleGraph, parseChunkEdges, parseSourceImports, scanSourceOrphans } from "../scripts/production-graph.mjs";
+import { auditBundleGraph, auditFixtureMarkers, parseChunkEdges, parseSourceImports, scanSourceOrphans } from "../scripts/production-graph.mjs";
 
 const read = specifier => readFileSync(new URL(specifier, import.meta.url), "utf8");
+
+test("the standard build checks both emitted outputs without requiring the test tree", t => {
+  const base = mkdtempSync(join(tmpdir(), "visionary-postbuild-"));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  mkdirSync(join(base, "scripts"));
+  mkdirSync(join(base, "dist", "assets"), { recursive: true });
+  mkdirSync(join(base, "build", "server"), { recursive: true });
+  const script = join(base, "scripts", "production-graph.mjs");
+  writeFileSync(script, read("../scripts/production-graph.mjs"));
+  writeFileSync(join(base, "dist", "index.html"), '<script src="/assets/main.js"></script>');
+  const main = join(base, "dist", "assets", "main.js");
+  const entry = join(base, "build", "server", "entry-server.cjs");
+  writeFileSync(main, "export const app = true;");
+  writeFileSync(entry, "module.exports = {};");
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: base, encoding: "utf8", windowsHide: true });
+  const clean = run("--bundles-only");
+  assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+  assert.equal(run().status, 1, "full audit still requires sources");
+  for (const path of [main, entry]) {
+    const prior = readFileSync(path);
+    writeFileSync(path, "seedConnectedFixtures()");
+    const bad = run("--bundles-only");
+    assert.equal(bad.status, 1);
+    assert.equal(JSON.parse(bad.stdout).laws.noFixtureMarkers, false);
+    writeFileSync(path, prior);
+  }
+  assert.equal(JSON.parse(read("../package.json")).scripts.postbuild, "node scripts/production-graph.mjs --bundles-only");
+});
+
+test("both production outputs reject fixture markers, including deferred and public scripts", t => {
+  const base = mkdtempSync(join(tmpdir(), "visionary-outputs-"));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const client = join(base, "dist");
+  const server = join(base, "server");
+  mkdirSync(join(client, "assets", "deferred"), { recursive: true });
+  mkdirSync(server);
+  const audit = () => auditFixtureMarkers(client, server, ["main.js"]);
+  const main = join(client, "assets", "main.js");
+  const renderer = join(server, "entry-server.cjs");
+  writeFileSync(main, "export const app = true;");
+  assert.throws(audit, /entry-server/);
+  writeFileSync(renderer, "  ");
+  assert.throws(audit, /entry-server/);
+  writeFileSync(renderer, "module.exports = {};");
+  writeFileSync(main, "   ");
+  assert.throws(audit, /main\.js/);
+  writeFileSync(main, "export const app = true;");
+  writeFileSync(join(client, "main.js.map"), "seedDemo");
+  writeFileSync(join(client, "copy.js"), 'const hint = "name@visionary.test";');
+  assert.deepEqual(audit(), []);
+  writeFileSync(join(client, "assets", "deferred", "next.MJS"), "seedConnectedFixtures()");
+  writeFileSync(join(client, "copy.js"), "enterDemo()");
+  writeFileSync(renderer, "const preview = DemoPreview;");
+  assert.deepEqual(audit(), [
+    "client/assets/deferred/next.MJS", "client/copy.js", "server/entry-server.cjs",
+  ]);
+});
 
 test("chunk edges separate executed static imports from deferred dynamic fetches", () => {
   const source = [
@@ -81,6 +139,38 @@ test("source import parsing resolves relative, aliased and dynamic specifiers", 
   // Bare package specifiers are collected here and simply fail to resolve
   // against the src graph during the walk — they never become edges.
   assert.ok(specs.includes("react"));
+});
+
+test("source scan follows emitted workers and Vite URL imports without hiding unused scripts", t => {
+  const dir = mkdtempSync(join(tmpdir(), "visionary-workers-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "main.jsx"), [
+    "import sound from './capture.js?url&no-inline';",
+    "const view = new Worker(new URL('./preview.js', import.meta.url), {type:'module'});",
+    "const remote = new Worker(new URL('./unused.js', remoteSite));",
+  ].join("\n"));
+  for (const file of ["capture.js", "preview.js", "unused.js"]) writeFileSync(join(dir, file), "void 0;");
+  const result = scanSourceOrphans(dir);
+  assert.deepEqual(result.orphans, [join(dir, "unused.js")]);
+  assert.equal(result.reachableFromEntry, 3);
+});
+
+test("literal source reads through a test helper count only as engineering usage", t => {
+  const base = mkdtempSync(join(tmpdir(), "graph-reader-"));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const src = join(base, "src"), tests = join(base, "tests");
+  mkdirSync(src);
+  mkdirSync(tests);
+  for (const name of ["main.jsx", "checked.jsx", "unread.jsx"]) writeFileSync(join(src, name), "export {};");
+  writeFileSync(join(tests, "source.test.mjs"), [
+    'const read = path => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");',
+    'read("checked.jsx");',
+  ].join("\n"));
+  writeFileSync(join(tests, "other.test.mjs"), 'read("unread.jsx");');
+  const result = scanSourceOrphans(src, readFileSync, [tests]);
+  assert.deepEqual(result.productDead, [join(src, "checked.jsx")]);
+  assert.deepEqual(result.orphans, [join(src, "unread.jsx")]);
+  assert.equal(result.reachableFromEntry, 1);
 });
 
 test("orphan scan classifies entry-reachable, engineering-only and orphan files", () => {

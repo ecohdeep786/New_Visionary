@@ -4,14 +4,18 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { canReadWorkspaceFile } from '../workspace-files/workspace-files.access';
 import { WorkspaceFilesService } from '../workspace-files/workspace-files.service';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, completeRubric, type ClassroomActor,
-  type AssignmentPlan, type createClassroom, type manageClassroom, type joinClassroom, type classroomCover, type classroomCodeChange, type assignmentDraft, type assignmentPublish } from './classroom-contract';
+  type AssignmentPlan, type createClassroom, type manageClassroom, type joinClassroom, type joinApproval, type classroomCover, type classroomCodeChange, type assignmentDraft, type assignmentLifecycle, type assignmentPublish } from './classroom-contract';
+import { changeAssignmentLifecycle, lifecycleFields, lifecycleView, requireAssignmentOpen, type LifecycleRow } from './assignment-lifecycle';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
+import { requireTeacherApproval } from './teacher-approval';
 import { assignedCurriculum, requireCurriculum, sameCurriculumReference, versionWithCurriculum } from './classroom-curriculum';
 import { classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
   lockClassroom, scopedAssignment, scopedClassroom, visibleAssignment, learnerWorkMark, currentWorkMark, type ClassroomRow } from './classroom-scope';
 
 const cursor = (id: string | null) => id ?? '00000000-0000-0000-0000-000000000000';
 const pageSize = 20;
+// Matches liveDocumentReference in the web client. Ordinary notes can also mention the label.
+const liveDocumentMarker = '^Visionary live document · [a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$';
 
 /* Eight digits are easy to read aloud and still leave enough space for a
    unique class code. Retry inside the same write transaction if a code is
@@ -177,11 +181,15 @@ export class ClassroomService {
               teacher_device,teacher_photo,cover_design,cover_tint,cover_photo)
             VALUES (${id}::uuid,${actor.workspaceId},${actor.uid},${input.name},${input.subject},${await freshClassCode(tx)},
               ${actor.name},${source.teacher_device},${actor.photo},${source.cover_design},${source.cover_tint},${source.cover_photo})`;
-          // Copy each current draft once, with a fresh identity and no release, due date, audience or student data.
+          // A live document is bound to the original assignment and class. Leave it there.
           await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,
               curriculum_link,rubric,checks,materials,plan)
             SELECT gen_random_uuid(),${id}::uuid,title,instructions,max_points,practice_questions,curriculum_link,
-              rubric,checks,materials,jsonb_build_object('recipients','[]'::jsonb,'topic',coalesce(plan->>'topic',''),
+              rubric,checks,COALESCE((
+                SELECT jsonb_agg(item ORDER BY position)
+                FROM jsonb_array_elements(materials) WITH ORDINALITY AS material(item, position)
+                WHERE NOT (item->>'kind'='note' AND item->>'content' ~ ${liveDocumentMarker})
+              ), '[]'::jsonb),jsonb_build_object('recipients','[]'::jsonb,'topic',coalesce(plan->>'topic',''),
                 'releaseAt',null,'dueTime',null)
             FROM assignments WHERE classroom_id=${classId}::uuid`;
           return { id };
@@ -251,7 +259,7 @@ export class ClassroomService {
         SELECT learner_workspace_id,revoked_at,status FROM classroom_enrollments
         WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${actor.uid}`;
       if (prior && (prior.revoked_at || prior.learner_workspace_id !== actor.workspaceId)) throw classroomUnavailable();
-      return classroomCommand(tx, actor, 'join_class', classroom.id, input, async () => {
+      const receipt = await classroomCommand(tx, actor, 'join_class', classroom.id, input, async () => {
         if (!prior) {
           await tx.$executeRaw`INSERT INTO classroom_enrollments(id,classroom_id,learner_uid,learner_workspace_id,learner_name,learner_photo,status,device)
             VALUES (${randomUUID()}::uuid,${classroom.id}::uuid,${actor.uid},${actor.workspaceId},${actor.name},${actor.photo},'pending',${input.device})`;
@@ -259,6 +267,8 @@ export class ClassroomService {
         }
         return { id: classroom.id, state: prior.status === 'active' ? 'joined' : 'pending', className: classroom.name };
       });
+      await requireTeacherApproval(tx, { uid: classroom.teacher_uid, workspaceId: classroom.workspace_id });
+      return receipt;
     });
   }
 
@@ -274,13 +284,13 @@ export class ClassroomService {
       const [roster] = teacher ? await tx.$queryRaw<{ count: number }[]>`
         SELECT count(*)::integer AS count FROM classroom_enrollments e
         WHERE e.classroom_id=${classId}::uuid AND e.status='active' AND e.revoked_at IS NULL AND (${enrollmentAuthority})` : [];
-      const assignments = await tx.$queryRaw<{ id: string; title: string; current_version: number | null; draft_revision: number; published_draft: number | null;
-        submission_id: string | null; state: string | null; due_date: string | null; topic: string; due_time: string | null; release_at: string | null; mark: string | null }[]>`
+      const assignments = await tx.$queryRaw<(LifecycleRow & { id: string; title: string; current_version: number | null; draft_revision: number; published_draft: number | null;
+        submission_id: string | null; state: string | null; due_date: string | null; topic: string; due_time: string | null; release_at: string | null; mark: string | null })[]>`
         SELECT a.id,${teacher ? Prisma.sql`a.title` : Prisma.sql`v.title`} AS title,v.version_no AS current_version,a.draft_revision,
           v.draft_revision AS published_draft,s.id AS submission_id,s.state,
           CASE WHEN v.version_no IS NULL THEN a.plan->>'topic' ELSE v.details->>'topic' END AS topic,
           CASE WHEN v.version_no IS NULL THEN a.plan->>'dueTime' ELSE v.details->>'dueTime' END AS due_time,
-          a.plan->>'releaseAt' AS release_at,
+          a.plan->>'releaseAt' AS release_at,${lifecycleFields},
           ${teacher ? Prisma.sql`NULL::text` : learnerWorkMark(actor)} AS mark,
           to_char(CASE WHEN v.version_no IS NULL THEN a.due_date ELSE v.due_date END,'YYYY-MM-DD') AS due_date
         FROM assignments a
@@ -291,7 +301,7 @@ export class ClassroomService {
           ${teacher ? Prisma.empty : Prisma.sql`AND v.version_no IS NOT NULL AND ${visibleAssignment(actor)}`} ORDER BY a.id LIMIT ${pageSize + 1}`;
       return { ...classEnvelope(actor), classroom: classView(actor, classroom),
         announcementsAvailable: true, ...(roster && { learnerCount: roster.count }),
-        assignments: assignments.slice(0, pageSize).map(row => ({ assignmentId: row.id, title: row.title,
+        assignments: assignments.slice(0, pageSize).map(row => ({ assignmentId: row.id, title: row.title, lifecycle: lifecycleView(row),
           version: row.current_version || null, dueDate: row.due_date, topic: row.topic, dueTime: row.due_time,
           ...(teacher ? { releaseAt: row.release_at, draftChanged: row.draft_revision !== row.published_draft }
             : { submissionId: row.submission_id, state: row.state, ...(row.mark && { workMark: row.mark }) }) })),
@@ -335,21 +345,25 @@ export class ClassroomService {
         SELECT e.id,e.learner_name,e.learner_photo,e.device,e.joined_at FROM classroom_enrollments e
         WHERE e.classroom_id=${classId}::uuid AND e.status='pending' AND e.revoked_at IS NULL AND (${enrollmentAuthority})
           AND e.id>${cursor(after)}::uuid ORDER BY e.id LIMIT ${pageSize + 1}`;
-      return { ...classEnvelope(actor), classId, items: rows.slice(0, pageSize).map(row => ({
+      return { ...classEnvelope(actor), classId, approvalMode: 'reviewed_ids' as const, items: rows.slice(0, pageSize).map(row => ({
         enrollmentId: row.id, name: row.learner_name, photo: row.learner_photo, device: row.device, requestedAt: row.joined_at.toISOString() })),
       nextAfter: rows.length > pageSize ? rows[pageSize - 1].id : null };
     });
   }
 
-  approveJoinRequests(actor: ClassroomActor, classId: string, input: { commandId: string }) {
+  approveJoinRequests(actor: ClassroomActor, classId: string, input: ReturnType<typeof joinApproval>) {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await scopedClassroom(tx, actor, classId, true);
       return classroomCommand(tx, actor, 'approve_join_requests', classId, input, async () => {
-        const approved = await tx.$queryRaw<{ id: string }[]>`UPDATE classroom_enrollments
+        const approved = await tx.$executeRaw`UPDATE classroom_enrollments e
           SET status='active',joined_at=clock_timestamp()
-          WHERE classroom_id=${classId}::uuid AND status='pending' AND revoked_at IS NULL RETURNING id`;
-        return { id: classId, state: 'joined', approved: approved.length };
+          WHERE e.classroom_id=${classId}::uuid AND e.status='pending' AND e.revoked_at IS NULL AND (${enrollmentAuthority})
+            AND e.id IN (${Prisma.join(input.enrollmentIds.map(id => Prisma.sql`${id}::uuid`))})`;
+        if (approved !== input.enrollmentIds.length) {
+          throw classroomConflict('join_requests_changed', 'Check the latest join requests before approving.');
+        }
+        return { id: classId, state: 'joined', approved };
       });
     });
   }
@@ -377,7 +391,7 @@ export class ClassroomService {
           AND learner_uid=${actor.uid} AND learner_workspace_id=${actor.workspaceId}` : [];
       const version = started?.assignment_version ?? assignment.current_version;
       const published = version ? await versionWithCurriculum(tx, id, version) : null;
-      return { ...classEnvelope(actor), classroom: classView(actor, classroom), assignmentId: id, published,
+      return { ...classEnvelope(actor), classroom: classView(actor, classroom), assignmentId: id, published, lifecycle: lifecycleView(assignment),
         ...await currentWorkMark(tx, actor, id),
         ...(actor.role === 'teacher' && { draft: { title: assignment.title, instructions: assignment.instructions,
           maxPoints: assignment.max_points, revision: assignment.draft_revision, practice: assignment.practice_questions,
@@ -428,6 +442,16 @@ export class ClassroomService {
     });
   }
 
+  assignmentLifecycle(actor: ClassroomActor, id: string, input: ReturnType<typeof assignmentLifecycle>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      const { assignment } = await scopedAssignment(tx, actor, id, true);
+      const { id: assignmentId, ...receipt } = await classroomCommand(tx, actor, 'assignment_lifecycle', id, input,
+        () => changeAssignmentLifecycle(tx, assignment, input));
+      return { ...receipt, assignmentId };
+    });
+  }
+
   publish(actor: ClassroomActor, id: string, input: ReturnType<typeof assignmentPublish>) {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
@@ -447,6 +471,7 @@ export class ClassroomService {
         const [existing] = await tx.$queryRaw<{ version_no: number }[]>`SELECT version_no FROM assignment_versions
           WHERE assignment_id=${id}::uuid AND draft_revision=${input.expectedRevision}`;
         if (existing) return { id, assignmentVersion: existing.version_no };
+        requireAssignmentOpen(assignment);
         await this.requireOriginals(tx, actor, originalIds(assignment.materials));
         await requireCurriculum(tx, assignment.curriculum_link, false);
         const { topic, dueTime, releaseAt } = assignment.plan;

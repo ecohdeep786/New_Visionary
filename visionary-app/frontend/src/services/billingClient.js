@@ -24,7 +24,7 @@ export function createBillingClient({ getAccountId, request = createAuthTranspor
     check();
     const value = await request(path, { ...(body === undefined ? {} : { method: 'POST', body }), accountId: uid, beforeSend: check });
     check();
-    if (value?.uid && value.uid !== uid) throw new Error('Billing returned a different account. Reload before continuing.');
+    if (value?.uid && value.uid !== uid) throw Object.assign(new Error('Billing returned a different account. Reload before continuing.'), { status: 409 });
     return value;
   }
   return { account: () => call('/account'), catalog: () => call('/catalog'), sync: () => call('/sync', {}), checkout: body => call('/checkouts', body), verify: body => call('/verify', body), cancel: body => call('/cancel', body), invoice: id => call(`/invoices/${encodeURIComponent(id)}`),
@@ -46,10 +46,15 @@ export function loadRazorpay() {
   return scriptPromise;
 }
 
-export function openRazorpay(checkout, { profile, beforeOpen, onReady }) {
+export function openRazorpay(checkout, { profile, mode, beforeOpen, onReady }) {
   return new Promise((resolve, reject) => {
+    if (!['test', 'live'].includes(mode) || checkout.mode !== mode ||
+        !checkout.keyId?.startsWith(`rzp_${mode}_`) || !/^rzp_(test|live)_[a-zA-Z0-9]+$/.test(checkout.keyId)) {
+      reject(new Error('Billing environment changed. Review your saved payment before continuing.'));
+      return;
+    }
     let failure = false;
-    const popup = new window.Razorpay({ key: checkout.keyId, subscription_id: checkout.subscriptionId, name: 'Visionary', description: `${checkout.offer.name} · ${checkout.offer.interval === 'annual' ? 'Yearly' : 'Monthly'} · Test mode`,
+    const popup = new window.Razorpay({ key: checkout.keyId, subscription_id: checkout.subscriptionId, name: 'Visionary', description: `${checkout.offer.name} · ${checkout.offer.interval === 'annual' ? 'Yearly' : 'Monthly'}${mode === 'test' ? ' · Test mode' : ''}`,
       prefill: { name: profile.full_name || '', email: profile.email || '' }, theme: { color: '#0071e3' },
       handler: result => resolve(result), modal: { ondismiss: () => resolve({ dismissed: true, failed: failure }) } });
     popup.on('payment.failed', () => { failure = true; });

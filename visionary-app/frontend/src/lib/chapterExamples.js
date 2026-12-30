@@ -1,9 +1,15 @@
 import { notesTemplate } from './chapterNotes.js';
+import { livingExamples } from './livingExamples.js';
 import { labContent, labFor, labKeys } from './chapterLabs.js';
+import { authoredContent, authoredFor, authoredKeys, authoredSubject, topicLabel } from './authoredExplorations.js';
+import { courses } from './lessonCourses.js';
 
 // These small, ungraded activities are authored by Visionary. They aren't
 // publisher lessons, AI responses, or server-backed practice attempts.
 const topics = [
+  ['trolley', 'physics', /^(?:forces?|force and laws of motion|laws of motion|newton['’]s second law(?: of motion)?|बल तथा गति के नियम|বল ও গতির সূত্র)$/iu],
+  ['frog', 'biology', /^(?:frog(?:s| anatomy)?|anatomy of (?:a |the )?frog|structural organisation in animals|मेंढक|ব্যাঙ)$/iu],
+  ['matter', 'chemistry', /^(?:matter in our surroundings|states of matter|हमारे आस-पास के पदार्थ|পদার্থের অবস্থা)$/iu],
   ['field', 'physics', /^(?:electric charges and fields|superposition of electric fields|electric fields? at the midpoint|वैद्युत आवेश तथा क्षेत्र|তড়িৎ আধান ও ক্ষেত্র)$/iu],
   ['current', 'physics', /^(?:current electricity|ohm['’]s law|विद्युत धारा|তড়িৎ প্রবাহ)$/iu],
   ['plates', 'physics', /^(?:electrostatic potential and capacitance|parallel plate capacitors?|स्थिरवैद्युत विभव तथा धारिता|স্থির তড়িৎ বিভব ও ধারকত্ব)$/iu],
@@ -11,12 +17,57 @@ const topics = [
   ['chance', 'mathematics', /^(?:probability|प्रायिकता|সম্ভাবনা)$/iu],
 ];
 
+// A chapter and a more specific topic can point to the same experiment.
+// Preserve subject and full-name matching for curriculum and project links.
+const topicExperiments = {
+  physics: [
+    ['current', /^(?:electric current|voltage and current|resistance and ohm['’]s law|ओम का नियम|ওহমের সূত্র)$/iu],
+    ['plates', /^(?:capacitors? and capacitance|capacitance|the parallel plate capacitor|धारिता|ধারকত্ব)$/iu],
+    ['field', /^(?:electric field|superposition principle|electric field due to a system of charges|विद्युत क्षेत्र|তড়িৎ ক্ষেত্র)$/iu],
+    ['tracks', /^(?:motion in a magnetic field|motion of a charged particle in a uniform magnetic field)$/iu],
+    ['torque', /^(?:the bar magnet|magnetic dipole in a uniform magnetic field|bar magnet)$/iu],
+    ['flux', /^(?:magnetic flux|faraday['’]s laws? of induction|faraday['’]s law of electromagnetic induction)$/iu],
+    ['spectrum', /^(?:electromagnetic spectrum|विद्युतचुंबकीय तरंगें|তড়িৎচুম্বকীয় তরঙ্গ)$/iu],
+    ['ac', /^(?:ac voltage applied to a resistor|प्रत्यावर्ती धारा|পরিবর্তী প্রবাহ)$/iu],
+    ['mirror', /^(?:reflection of light|laws of reflection|plane mirrors?|प्रकाश का परावर्तन|আলোর প্রতিফলন)$/iu],
+    ['waves', /^(?:interference of light|interference of waves|constructive and destructive interference)$/iu],
+    ['photon', /^(?:photons?|particle nature of light|photon energy)$/iu],
+    ['atom', /^(?:bohr['’]s? model of (?:the )?hydrogen atom|bohr model|hydrogen atom|परमाणु|পরমাণু)$/iu],
+    ['decay', /^(?:half[- ]life|radioactive decay|radioactivity|रेडियोधर्मिता|তেজস্ক্রিয়তা)$/iu],
+    ['gate', /^(?:logic gates?|and gate|digital electronics and logic gates|semiconductor electronics[: ]+materials,? devices and simple circuits)$/iu],
+  ],
+  mathematics: [
+    ['slope', /^(?:tangents? and normals?|derivatives?|geometric interpretation of (?:the )?derivative)$/iu],
+    ['chance', /^(?:probability of an event|equally likely outcomes)$/iu],
+    ['map', /^(?:functions|relations and functions|संबंध एवं फलन|সম্বন্ধ ও ফাংশন)$/iu],
+    ['balance', /^(?:linear equations? in one variable|solving linear equations)$/iu],
+    ['vector', /^(?:vectors?|vector algebra|vectors and three(?:\s*[-–]\s*|\s+)dimensional geometry|components of a vector|सदिश बीजगणित|ভেক্টর বীজগণিত)$/iu],
+    ['region', /^(?:feasible region|graphical method of solving linear programming problems)$/iu],
+    ['arcsin', /^(?:inverse sine function|arcsin|inverse sine)$/iu],
+    ['matrix', /^(?:multiplication of a matrix by a scalar|scalar multiplication of matrices|आव्यूह|ম্যাট্রিক্স)$/iu],
+    ['area', /^(?:geometric interpretation of determinants|सारणिक|নির্ণায়ক)$/iu],
+  ],
+};
+
 export function exampleFor(title, subject) {
-  const label = title?.trim().replace(/^(?:chapter[\s–—-]*)?\d+[. :–—-]+\s*/iu, '').replace(/\s+/gu, ' ');
-  return topics.find(([, course, pattern]) => course === subject && pattern.test(label))?.[0] ?? labFor(label, subject);
+  const label = topicLabel(title);
+  return topics.find(([, course, pattern]) => (course === subject ||
+    (['library', 'science'].includes(subject) && ['biology','chemistry'].includes(course))) &&
+    pattern.test(label))?.[0] ?? labFor(label, subject) ??
+    (Object.hasOwn(topicExperiments,subject) && topicExperiments[subject].find(([,pattern])=>pattern.test(label))?.[0] || authoredFor(label,subject));
 }
 
 const english = {
+  trolley: {
+    name: 'Push a loaded trolley', input: 'Total mass', settings: ['1 kg', '2 kg', '3 kg'],
+    note: 'A steady net force of 6 N pushes this trolley from rest. Each run lasts one second. The floor is level and we ignore friction.',
+    results: ['6 m/s² · 3 m travelled', '3 m/s² · 1.5 m travelled', '2 m/s² · 1 m travelled'],
+    question: 'With the same push, what happens to acceleration when the total mass doubles?',
+    choices: ['It doubles', 'It halves', 'It stays the same'], correct: 1,
+    hint: 'Divide the same 6 N by each mass. Compare 6 ÷ 1 with 6 ÷ 2.',
+    why: 'Acceleration is net force divided by mass. The same force gives twice the mass half the acceleration.',
+    project: 'A trolley experiment', brief: 'Compare how far two loads travel in the same time. Both start at rest.',
+  },
   field: {
     name: 'Fields at the midpoint', input: 'Right charge', settings: ['+q', '−q'],
     note: 'The arrows show the field from each charge at the centre. A positive charge pushes a positive test charge away. A negative charge pulls it closer.',
@@ -69,10 +120,43 @@ const english = {
   },
 };
 
-export const exampleModels = [...topics.map(([model]) => model), ...labKeys];
-export function teachingModel(title) {
-  return exampleFor(title, 'physics') || exampleFor(title, 'mathematics') ||
-    exampleModels.find(key => ['en', 'hi', 'bn'].some(lang => exampleContent(key, lang).name === title?.trim()));
+export const exampleModels = [...topics.map(([model]) => model), ...labKeys, ...authoredKeys];
+
+export function exampleSubject(key) {
+  return authoredSubject(key) ?? topics.find(([model])=>key===model)?.[1] ?? labContent(key,'en')?.subject;
+}
+
+// An optional Visionary example is separate from a publisher's chapter list.
+// A subject id can return to this visual, but cannot be attached as a lesson.
+export function subjectExample(data,id,lab) {
+  if(!id || data?.status!=='ready' || data.node?.id!==id || data.node.kind!=='subject' ||
+     data.trail?.length!==1 || data.trail[0].id!==id) return null;
+  const title=data.node.title.trim();
+  const model=lab==='trolley' && /^(?:physics|भौतिकी|भौतिक विज्ञान|পদার্থবিজ্ঞান|পদার্থ বিজ্ঞান)$/iu.test(title) ? 'trolley' :
+    /^(?:biology|जीव विज्ञान|जीवविज्ञान|জীববিজ্ঞান)$/iu.test(title) ? 'frog' :
+    /^(?:chemistry|science|रसायन विज्ञान|रसायन|রসায়ন|বিজ্ঞান)$/iu.test(title) ? 'matter' : null;
+  return model && {model,nodeId:id,title,kind:'subject',subject:id,locale:data.source.medium,trail:data.trail};
+}
+let teachingTitles;
+export function teachingModel(title,subject) {
+  if(!title?.trim()) return undefined;
+  // Prefer the actual chapter within the given subject. A saved demonstration
+  // may also have its localized activity name instead of the chapter title.
+  const chapter=subject && exampleFor(title,subject);
+  if(chapter) return chapter;
+  if(!teachingTitles) {
+    teachingTitles=new Map();
+    for(const key of exampleModels) for(const lang of ['en','hi','bn'])
+      teachingTitles.set(exampleContent(key,lang).name.toLowerCase(),key);
+  }
+  const display=teachingTitles.get(title.trim().toLowerCase());
+  if(display && (!subject || exampleSubject(display)===subject)) return display;
+  if(subject) return undefined;
+  for(const course of Object.keys(courses)) {
+    const match=exampleFor(title,course);
+    if(match) return match;
+  }
+  return undefined;
 }
 
 export function exampleInstructions(content, index) {
@@ -87,13 +171,21 @@ export const exampleSettings = (key, value) => {
 };
 
 export function exampleContent(key, locale) {
-  if (!Object.hasOwn(english, key)) return labContent(key, locale);
+  if (Object.hasOwn(livingExamples, key)) return livingExamples[key][locale] ?? livingExamples[key].en;
+  if (!Object.hasOwn(english, key)) return labContent(key, locale) ?? authoredContent(key,locale);
   const example = english[key];
   return { ...example, ...translations[locale]?.[key] };
 }
 
 const translations = {
   hi: {
+    trolley: {
+      name:'ट्रॉली पर बल', input:'कुल द्रव्यमान', note:'समतल सतह पर स्थिर ट्रॉली पर 6 N का परिणामी बल एक सेकंड के लिए लगता है। घर्षण को अनदेखा करें।',
+      results:['6 m/s² · दूरी 3 m','3 m/s² · दूरी 1.5 m','2 m/s² · दूरी 1 m'],
+      question:'समान बल पर द्रव्यमान दुगुना करने से त्वरण कैसे बदलेगा?', choices:['दुगुना','आधा','समान'],
+      hint:'6 को पहले 1 फिर 2 से भाग दें।', why:'त्वरण बल और द्रव्यमान का अनुपात है। द्रव्यमान दुगुना होने पर त्वरण आधा होगा।',
+      project:'ट्रॉली का प्रयोग', brief:'एक ही समय में तय दूरी की तुलना करें।',
+    },
     field: {
       name: 'मध्य बिंदु पर विद्युत क्षेत्र', input: 'दायाँ आवेश',
       note: 'तीर मध्य बिंदु पर दोनों आवेशों के क्षेत्र दिखाते हैं। धन आवेश धन परीक्षण आवेश को दूर धकेलता है। ऋण आवेश उसे खींचता है।',
@@ -133,6 +225,13 @@ const translations = {
     },
   },
   bn: {
+    trolley: {
+      name:'ট্রলিতে বল', input:'মোট ভর', note:'সমতলে স্থির ট্রলিতে এক সেকেন্ড ধরে 6 N লব্ধি বল প্রয়োগ করা হয়। ঘর্ষণ উপেক্ষা করো।',
+      results:['6 m/s² · দূরত্ব 3 m','3 m/s² · দূরত্ব 1.5 m','2 m/s² · দূরত্ব 1 m'],
+      question:'একই বলে ভর দ্বিগুণ হলে ত্বরণ কীভাবে বদলাবে?', choices:['দ্বিগুণ','অর্ধেক','একই'],
+      hint:'6 কে প্রথমে 1 দিয়ে তারপরে 2 দিয়ে ভাগ করো।', why:'ত্বরণ হল লব্ধি বল ও ভরের অনুপাত। ভর দ্বিগুণ হলে ত্বরণ অর্ধেক হয়।',
+      project:'ট্রলির পরীক্ষা', brief:'সমান সময়ে অতিক্রান্ত দূরত্বের তুলনা করো।',
+    },
     field: {
       name: 'মধ্যবিন্দুতে তড়িৎ ক্ষেত্র', input: 'ডানদিকের আধান',
       note: 'তীরগুলি মধ্যবিন্দুতে প্রতিটি আধানের ক্ষেত্র দেখায়। ধনাত্মক আধান ধনাত্মক পরীক্ষামূলক আধানকে দূরে ঠেলে দেয়। ঋণাত্মক আধান কাছে টানে।',
@@ -182,6 +281,8 @@ export function suggestedProjectBrief(seed, record, draft, locale) {
 }
 
 const labels = {
+  'All subjects': ['सभी विषय','সব বিষয়'],
+  'Filter by subject': ['विषय चुनें','বিষয় বাছো'],
   'Start notes': ['नोट्स बनाएँ', 'নোট লিখুন'],
   'See all': ['सभी देखें', 'সব দেখুন'],
   'Close': ['बंद करें', 'বন্ধ করুন'],
@@ -197,6 +298,7 @@ const labels = {
   'Add to instructions': ['निर्देशों में जोड़ें', 'নির্দেশে যোগ করুন'],
   'Preview example': ['उदाहरण देखें', 'উদাহরণ দেখুন'],
   'Use this title': ['यह शीर्षक लें', 'এই শিরোনাম নিন'],
+  'Open private Ask': ['निजी सवाल पूछें', 'ব্যক্তিগত প্রশ্ন করুন'],
   'Add to question': ['सवाल में जोड़ें', 'প্রশ্নে যোগ করুন'],
   'How does this work?': ['यह कैसे काम करता है?', 'এটি কীভাবে কাজ করে?'],
   'Add an example': ['उदाहरण जोड़ें', 'উদাহরণ যোগ করুন'],
@@ -210,10 +312,16 @@ const labels = {
   'Check your understanding': ['अपनी समझ जाँचें', 'নিজের বোঝাপড়া যাচাই করুন'],
   'Try a question': ['एक प्रश्न हल करें', 'একটি প্রশ্নের চেষ্টা করুন'],
   'Try again': ['फिर कोशिश करें', 'আবার চেষ্টা করুন'],
+  'Hint': ['संकेत', 'ইঙ্গিত'],
+  'Review in 3D': ['3D में फिर देखें', '3D-তে আবার দেখুন'],
+  'Practice queue': ['अभ्यास सूची', 'অনুশীলনের তালিকা'],
+  'Save this self-check on this device': ['इस डिवाइस पर आत्म-जाँच सहेजें', 'এই ডিভাইসে স্ব-যাচাই সংরক্ষণ করুন'],
+  'Ungraded · Nothing is saved': ['बिना अंक · कुछ भी सहेजा नहीं जाएगा', 'নম্বর দেওয়া হবে না · কিছুই সংরক্ষিত হবে না'],
+  'Explain it in your own words': ['अपने शब्दों में समझाएँ', 'নিজের ভাষায় ব্যাখ্যা করুন'],
   'Check answer': ['उत्तर जाँचें', 'উত্তর যাচাই করুন'],
   'Go back to the example': ['उदाहरण पर लौटें', 'উদাহরণে ফিরুন'],
   'That’s right': ['सही उत्तर', 'সঠিক উত্তর'],
-  'Ungraded self-check · saved when you check your answer': ['बिना अंक आत्म-जाँच · उत्तर जाँचने पर सहेजा जाएगा', 'নম্বরহীন 자기-যাচাই · উত্তর যাচাই করলে সংরক্ষিত হবে'],
+  'Ungraded self-check · saved when you check your answer': ['बिना अंक आत्म-जाँच · उत्तर जाँचने पर सहेजा जाएगा', 'নম্বরহীন স্ব-যাচাই · উত্তর যাচাই করলে সংরক্ষিত হবে'],
   'Self-check saved on this device.': ['आत्म-जाँच इस डिवाइस पर सहेजी गई।', 'স্ব-যাচাই এই ডিভাইসে সংরক্ষিত হয়েছে।'],
   'Couldn’t save this check on this device.': ['यह जाँच इस डिवाइस पर सहेजी नहीं जा सकी।', 'এই যাচাই এই ডিভাইসে সংরক্ষণ করা যায়নি।'],
   'Practice again': ['फिर अभ्यास करें', 'আবার অনুশীলন করুন'],

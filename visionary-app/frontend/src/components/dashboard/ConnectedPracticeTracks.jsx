@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -9,7 +10,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { connectedReadState } from '@/lib/connectedReadState';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { dateLocale } from '@/lib/datetime';
-import { listPracticeTracks } from '@/services/connectedLearning';
+import { listPracticeTracks, watchPracticeReview } from '@/services/connectedLearning';
 import ProductAction from '@/components/ui/ProductAction';
 import RequestReference from '@/components/ui/RequestReference';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -33,7 +34,7 @@ function PracticeTrack({ track, t, format, assessed, showEvidence }) {
         <p className="v-muted mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <span className="v-practice-state">{t(labels[state])}</span>
           {state === 'in_progress' && <span>{t('Question {number} of {total}', { number: round + 1, total })}</span>}
-          {state === 'completed' && <span>{t('Next review on {date}', { date: format.format(new Date(dueAt)) })}</span>}
+          {dueAt && <time dateTime={dueAt}>{t(state === 'completed' ? 'Next review on {date}' : 'Review due {date}', { date: format.format(new Date(dueAt)) })}</time>}
         </p>
       </div>
       <ChevronRight size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
@@ -63,12 +64,22 @@ export default function ConnectedPracticeTracks({ locale, showEvidence = false, 
   const workspaceId = active?.id;
   const queryKey = ['account', uid, 'practice-tracks', workspaceId];
   const cache = useQueryClient();
+  const enabled = Boolean(uid && workspaceId && status === 'ready' && active?.isPersonal && active.role === 'OWNER');
   const read = useInfiniteQuery({
-    queryKey, enabled: Boolean(uid && workspaceId && status === 'ready' && active?.isPersonal && active.role === 'OWNER'),
+    queryKey, enabled,
     queryFn: ({ pageParam, signal }) => listPracticeTracks(uid, { workspaceId, after: pageParam, signal, currentAccount }),
     initialPageParam: null, getNextPageParam: page => page.nextCursor ?? undefined,
     retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
   });
+  useEffect(() => {
+    if (!enabled || !read.isSuccess || read.isPaused) return;
+    return watchPracticeReview(read.data.pages, () => {
+      if (currentAccount() !== uid) return;
+      for (const key of ['practice-tracks', 'practice-queue']) {
+        void cache.invalidateQueries({ queryKey: ['account', uid, key, workspaceId], exact: true }, { cancelRefetch: false });
+      }
+    });
+  }, [cache, enabled, uid, workspaceId, read.data, read.dataUpdatedAt, read.isSuccess, read.isPaused]);
   const t = connectedSurfaceCopy(locale);
   const compact = Boolean(queued) || (showEvidence && emptyFallback === 'none');
   const state = connectedReadState(read);

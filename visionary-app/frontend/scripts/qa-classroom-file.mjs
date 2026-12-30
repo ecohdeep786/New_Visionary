@@ -93,7 +93,9 @@ async function exercise(teacher, student, outsider) {
   const { classroom } = await read(teacher, room);
   await write(student, '/classes/join', { code: classroom.joinCode });
   assert.equal((await read(teacher, room + '/roster')).items.length, 0);
-  assert.equal((await write(teacher, room + '/join-requests')).approved, 1);
+  const pending = await read(teacher, room + '/join-requests');
+  assert.equal(pending.items.length, 1);
+  assert.equal((await write(teacher, room + '/join-requests', { enrollmentIds: [pending.items[0].enrollmentId] })).approved, 1);
   const draft = { title: 'Linear Equations', instructions: 'Solve the worksheet and show your reasoning.', maxPoints: 10 };
   const { id: assignmentId } = await write(teacher, room + '/assignments', draft);
   const assignment = '/assignments/' + assignmentId;

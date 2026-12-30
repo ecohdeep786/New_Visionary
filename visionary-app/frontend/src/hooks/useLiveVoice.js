@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { privateRead } from '@/lib/privateRead';
 import { LiveVoiceAudio } from '@/services/liveVoiceAudio';
 import { confirmedVoiceTurn, liveVoiceClient, voiceConsentPolicy, voiceScopeKey } from '@/services/liveVoiceClient';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const activeMode = mode => mode === 'hands_free' || mode === 'push_to_talk';
+const voiceAccessLost = error => [401, 403, 404].includes(error?.status);
 const microphoneError = error => error?.name === 'NotAllowedError' ? 'permission' : 'microphone';
 
 function release(active) {
@@ -17,13 +19,16 @@ function release(active) {
   }
 }
 
-export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
+export function useLiveVoice({ uid, workspaceId, sessionId, enabled, available = true, onTurn }) {
   const cache = useQueryClient();
   const key = useMemo(() => voiceScopeKey(uid, workspaceId, sessionId), [uid, workspaceId, sessionId]);
   const client = useMemo(() => liveVoiceClient(uid, workspaceId, sessionId, currentAccount), [uid, workspaceId, sessionId]);
+  // A session read also returns 409 when its source revision changed.
+  const readSession = privateRead(error => voiceAccessLost(error) || error?.status === 409, ({ signal }) => client.read(signal));
   const read = useQuery({
-    queryKey: key, queryFn: ({ signal }) => client.read(signal), enabled,
-    retry: false, gcTime: 0, staleTime: 10000, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always', refetchInterval: 20_000,
+    queryKey: key, queryFn: readSession, enabled,
+    retry: false, gcTime: 0, staleTime: 10000, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
+    refetchInterval: available ? 20_000 : false,
   });
   const [phase, setPhase] = useState('idle');
   const [failure, setFailure] = useState(null);
@@ -34,8 +39,11 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
   const connection = useRef(null);
   const change = useRef(null);
   const lastAttempt = useRef(false);
+  const manualStartFor = useRef(null);
   const onSaved = useRef(onTurn);
-  const runtime = read.isError || read.isPaused ? 'degraded' : read.data?.runtime;
+  // A previous ready read must never override current worker health.
+  // Keep the preference readable so Use text only can revoke consent.
+  const runtime = !available ? 'awaiting_model_runtime' : read.isError || read.isPaused ? 'degraded' : read.data?.runtime;
   const turn = read.data?.turn;
   const setting = read.data?.preference;
   const mode = setting?.mode;
@@ -90,9 +98,16 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
     };
   }, [enabled, stop, key]);
 
+  const clearDeniedSession = useCallback(error => {
+    if (!voiceAccessLost(error)) return;
+    void cache.cancelQueries({ queryKey: key, exact: true });
+    cache.setQueryData(key, null);
+  }, [cache, key]);
+
   const start = useCallback(async (nextMode, persist) => {
     if (connection.current || document.hidden || !enabled || runtime !== 'ready' || !activeMode(nextMode)) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode || !window.AudioContext) { setFailure('microphone'); return; }
+    manualStartFor.current = null;
     lastAttempt.current = true;
     setFailure(null);
     setPhase('connecting');
@@ -115,6 +130,9 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
         else setFailure('reload');
         return;
       }
+      // Load only the processor after consent. Capture still requires a ready
+      // session, and in push-to-talk mode a separate press.
+      void active.audio.preload().catch(() => { if (stays()) stop('microphone'); });
       const ticket = await client.ticket(active.controller.signal);
       if (!stays()) return;
       const socket = client.socket(ticket);
@@ -138,6 +156,7 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
             } else setPhase('listening');
           } else if (event.kind === 'position') {
             const latest = confirmedVoiceTurn(event.turn);
+            active.audio.position(latest);
             const previous = cache.getQueryData(key)?.turn;
             cache.setQueryData(key, current => current && { ...current, turn: latest });
             if (latest && (previous?.id !== latest.id || previous.status !== latest.status)) onSaved.current?.(latest);
@@ -154,21 +173,24 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
       }, { once: true });
     } catch (error) {
       if (!stays()) return;
+      clearDeniedSession(error);
       stop(error?.status === 409 ? 'changed' : 'connection');
       if (error?.status === 409) void cache.invalidateQueries({ queryKey: key, exact: true });
     }
-  }, [cache, client, enabled, key, runtime, stop, uid]);
+  }, [cache, clearDeniedSession, client, enabled, key, runtime, stop, uid]);
 
   useEffect(() => {
+    if (!available) manualStartFor.current = key;
     if (enabled && visible && permission === 'granted' && runtime === 'ready' && setting?.consented && activeMode(mode) &&
-        phase === 'idle' && !saving && !failure && !lastAttempt.current) void start(mode);
-  }, [enabled, visible, permission, runtime, setting?.consented, mode, phase, saving, failure, start]);
+        phase === 'idle' && !saving && !failure && !lastAttempt.current && manualStartFor.current !== key) void start(mode);
+  }, [available, enabled, visible, permission, runtime, setting?.consented, mode, phase, saving, failure, key, start]);
 
   useEffect(() => {
     if (connection.current && (!enabled || runtime !== 'ready' || mode !== connection.current.mode && !saving)) stop();
   }, [enabled, mode, runtime, saving, stop]);
 
   async function setMode(next) {
+    if (activeMode(next) && !available) return;
     if (!activeMode(next)) stop();
     if (!setting) return;
     if (change.current) {
@@ -192,6 +214,7 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
     };
     const showError = error => {
       if (controller.signal.aborted) return;
+      clearDeniedSession(error);
       setFailure(error?.status === 409 ? 'changed' : 'connection');
       void read.refetch();
     };
@@ -203,7 +226,7 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
     } finally {
       if (action.pause && change.current === action) {
         try {
-          const saved = await client.read(controller.signal);
+          const saved = await readSession({ client: cache, queryKey: key, signal: controller.signal });
           const desired = action.pause;
           cache.setQueryData(key, saved);
           if (saved.preference.mode !== desired && (desired === 'text' || saved.preference.consented)) {
@@ -250,6 +273,15 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
     active.socket.send(JSON.stringify({ kind }));
   }
 
-  return { phase, runtime, failure, permission, mode, turn, saving, pressing, loaded: Boolean(setting), setMode, press, control,
-    reconnect: () => activeMode(mode) ? start(mode) : read.refetch() };
+  async function reconnect() {
+    if (!enabled || document.hidden) return;
+    // Returning to the tab resets lastAttempt. This session still needs an explicit start after a readiness check.
+    manualStartFor.current = key;
+    const result = await read.refetch({ cancelRefetch: false });
+    if (result.isSuccess && result.data?.runtime === 'ready') {
+      setFailure(reason => reason === 'connection' || reason === 'changed' ? null : reason);
+    }
+  }
+
+  return { phase, runtime, failure, permission, mode, turn, saving, pressing, loaded: Boolean(setting), setMode, press, control, reconnect };
 }

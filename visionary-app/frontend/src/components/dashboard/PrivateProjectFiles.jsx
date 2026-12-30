@@ -11,12 +11,32 @@ const labels = {
   unavailable: 'File unavailable',
 };
 const accept = '.pdf,.zip,.txt,.png,.jpg,.jpeg';
+const lostAccess = (status) => [401, 403, 404, 409].includes(status);
+
+function fileErrorLabel(error, fallback) {
+  if (error?.code === 'different_file') return 'Choose the same file to resume.';
+  if (error?.code === 'invalid_file') {
+    if (error.reason === 'empty') return 'This file is empty. Add content or choose another file.';
+    if (error.reason === 'too_large') return 'This file is too large. Choose a file up to 25 MB.';
+    if (error.reason === 'unsupported_type') return 'Unsupported file type. Choose PDF, ZIP, text, PNG or JPEG.';
+  }
+  if (error?.code === 'invalid_file' || [400, 413, 415].includes(error?.status))
+    return 'Choose a supported file up to 25 MB.';
+  return fallback;
+}
+
+function scanLabel(row, unavailableId) {
+  if (row.uploadId === unavailableId) return labels.unavailable;
+  if (row.state === 'checking' && row.refreshFailed) return 'File status could not be refreshed.';
+  return labels[row.state];
+}
 
 export default function PrivateProjectFiles({ files, id, locale, selection, savedFiles = [], unavailableId, selectionDisabled, onSelect }) {
   const t = projectCopy(locale);
   const [rows, setRows] = useState([]);
   const [page, setPage] = useState({ loaded: false, next: null });
   const [busy, setBusy] = useState(false);
+  const [pollVersion, setPollVersion] = useState(0);
   const [message, setMessage] = useState('');
   const [retry, setRetry] = useState(null);
   const [unconfirmed, setUnconfirmed] = useState(null);
@@ -29,7 +49,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
   const transferring = useRef(null);
   const onError = useCallback((error, fallback) => {
     const status = error?.status;
-    if ([401, 403, 404, 409].includes(status)) {
+    if (lostAccess(status)) {
       setRows([]);
       setPage({ loaded: false, next: null });
       setRetry(null);
@@ -37,13 +57,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
       setMessage('Files could not be loaded.');
       return;
     }
-    const text =
-      error?.code === 'different_file'
-        ? 'Choose the same file to resume.'
-        : error?.code === 'invalid_file' || [400, 413, 415].includes(status)
-          ? 'Choose a supported file up to 25 MB.'
-          : fallback;
-    setMessage(text);
+    setMessage(fileErrorLabel(error, fallback));
   }, []);
   const remember = useCallback(
     (row) =>
@@ -94,12 +108,15 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
     let timer;
     async function update() {
       if (!document.hidden) {
+        const row = checking[turn.current++ % checking.length];
         try {
-          const row = checking[turn.current++ % checking.length];
-          const next = await files.progress(id, row.uploadId, signal);
+          const next = await files.progress(id, row.uploadId, signal, row);
           if (!signal.aborted) remember(next);
         } catch (error) {
-          if (!signal.aborted) onError(error, 'File status could not be refreshed.');
+          if (signal.aborted) return;
+          if (lostAccess(error?.status)) return onError(error);
+          // The next verified receipt replaces only this file's warning.
+          remember({ ...row, refreshFailed: true });
         }
       }
       if (!signal.aborted) timer = setTimeout(update, 8000);
@@ -108,8 +125,9 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
     return () => {
       clearTimeout(timer);
       controller.abort();
+      if (poll.current === controller) poll.current = null;
     };
-  }, [files, id, rows, busy, onError, remember]);
+  }, [files, id, rows, busy, pollVersion, onError, remember]);
 
   async function run(action, fallback, interruptId = null) {
     if (!active.current || active.current.signal.aborted) return;
@@ -121,7 +139,11 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
     const signal = AbortSignal.any([active.current.signal, command.signal]);
     lock.current = command;
     transferring.current = null;
-    poll.current?.abort();
+    if (poll.current) {
+      poll.current.abort();
+      // A local validation error can finish before React renders the busy state.
+      setPollVersion(version => version + 1);
+    }
     setBusy(true);
     setMessage('');
     try {
@@ -136,8 +158,8 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
       }
     }
   }
-  function pick(uploadId = null) {
-    resume.current = uploadId;
+  function pick(row = null) {
+    resume.current = row;
     if (input.current) {
       input.current.value = '';
       input.current.click();
@@ -151,13 +173,14 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
         const result = await files.transfer(id, attempt.file, {
           commandId: attempt.commandId,
           resumeId: knownId,
+          reviewed: attempt.reviewed,
           signal,
           onProgress: (row) => {
             if (signal.aborted) return;
             knownId = row.uploadId;
             if (transferring.current !== knownId) {
               setUnconfirmed(forgetAttempt);
-              setRetry({ ...attempt, resumeId: knownId });
+              setRetry({ ...attempt, resumeId: knownId, reviewed: row });
             }
             transferring.current = knownId;
             remember(row);
@@ -212,10 +235,12 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';
-          if (file) void upload({ file, commandId: crypto.randomUUID(), resumeId: resume.current });
+          const reviewed = resume.current;
+          resume.current = null;
+          if (file) void upload({ file, commandId: crypto.randomUUID(), resumeId: reviewed?.uploadId, reviewed });
         }}
       />
-      {selection && savedFiles.filter(file => !rows.some(row => row.uploadId === file.uploadId)).map(file => (
+      {page.loaded && selection && savedFiles.filter(file => !rows.some(row => row.uploadId === file.uploadId)).map(file => (
         <label key={file.uploadId} className="mt-3 flex min-h-12 items-center gap-2 text-sm">
           <input type="checkbox" checked={selection.includes(file.uploadId)} disabled={selectionDisabled}
             onChange={event => onSelect(file.uploadId, event.target.checked)} />
@@ -231,12 +256,12 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
                 <p id={row.uploadId + '-name'} className="text-sm font-medium [overflow-wrap:anywhere]">
                   {row.name}
                 </p>
-                <p className="v-muted mt-1 text-sm">
+                <p className="v-muted mt-1 text-sm" role="status">
                   {row.state === 'uploading'
                     ? t('{percent} uploaded', {
                         percent: uploadedPercent(row.bytesReceived, row.declaredSize, locale),
                       })
-                    : t(unavailableId === row.uploadId ? labels.unavailable : labels[row.state])}
+                    : t(scanLabel(row, unavailableId))}
                 </p>
               </div>
               {selection && (row.state === 'ready' || unavailableId === row.uploadId || selection.includes(row.uploadId)) && (
@@ -257,10 +282,10 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
                     disabled={busy}
                     onClick={() => {
                       if (retry?.resumeId === row.uploadId) void upload(retry);
-                      else if (row.bytesReceived < row.declaredSize) pick(row.uploadId);
+                      else if (row.bytesReceived < row.declaredSize) pick(row);
                       else
                         void run(async (signal) => {
-                          const next = await files.complete(id, row.uploadId, signal);
+                          const next = await files.complete(id, row.uploadId, signal, row);
                           if (!signal.aborted) remember(next);
                         }, 'File status could not be refreshed.');
                     }}
@@ -275,7 +300,7 @@ export default function PrivateProjectFiles({ files, id, locale, selection, save
                     onClick={() => {
                       void run(
                         async (signal) => {
-                          const next = await files.cancel(id, row.uploadId, signal);
+                          const next = await files.cancel(id, row.uploadId, signal, row);
                           if (!signal.aborted) {
                             remember(next);
                             setRetry((current) => (current?.resumeId === row.uploadId ? null : current));

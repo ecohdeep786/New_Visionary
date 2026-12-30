@@ -88,6 +88,16 @@ export class GuideService {
     private readonly learningAccess: LearningWorkspaceAccess, private readonly curriculum: PersonalCurriculumService,
     private readonly config: ConfigService, private readonly accounts?: FirebaseProductService) {}
 
+  async requireStudentOwner(actor: Actor) {
+    const profile = await this.accounts?.me(actor.uid);
+    if (profile?.identity !== 'student' || profile.onboarding_complete !== true) throw unavailable();
+    await this.scoped(actor, async tx => {
+      const member = await tx.$queryRaw<{id: string}[]>`
+        SELECT id FROM workspaces WHERE id=${actor.workspaceId} AND uid=${actor.uid}`;
+      if (member.length !== 1) throw unavailable();
+    });
+  }
+
   private async mentoringKind(actor: Actor) {
     return careerMentoringEnabled(this.config) && this.accounts ? careerKindForProfile(await this.accounts.me(actor.uid)) : null;
   }
@@ -168,7 +178,7 @@ export class GuideService {
     if (row.contextKind !== 'classwork') return { row, classwork: null, career: null };
     if (!this.classroomEnabled || !row.contextId || !row.sourceRevision) throw unavailable();
     // Admission requires a learner profile. Subsequent access is tied to the owner and active enrollment.
-    if (write) await scopedSubmission(tx, { ...actor, role: 'learner', name: '', photo: '' }, row.contextId, true);
+    if (write) await scopedSubmission(tx, { ...actor, role: 'learner', name: '', photo: '' }, row.contextId, 'study');
     const classwork = await classworkGuideContext(tx, actor, row.contextId, row.sourceRevision);
     if (!classwork) throw unavailable();
     return { row, classwork, career: null };
@@ -391,7 +401,7 @@ export class GuideService {
     const { uid, workspaceId } = actor;
     const { assignmentVersion: version, expectedRevision } = input;
     return this.scoped({ uid, workspaceId }, async tx => {
-      const { submission } = await scopedSubmission(tx, actor, submissionId, true);
+      const { submission } = await scopedSubmission(tx, actor, submissionId, 'study');
       return classroomCommand(tx, actor, 'open_classwork_guide', submissionId, input, async () => {
         if (version !== submission.assignment_version) throw versionChanged();
         const scope = { uid, workspaceId, contextKind: 'classwork', contextId: submissionId, sourceRevision: String(version) };

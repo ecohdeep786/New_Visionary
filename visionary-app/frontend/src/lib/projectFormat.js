@@ -1,3 +1,5 @@
+import { validProjectFiles } from './agentFiles.js';
+
 // Pure Projects helpers: milestone progress, health updates, roadmap ordering,
 // timing states, overview cards, export/summary text and task hand-off fields.
 export const PROJECT_STATUSES = ['active', 'paused', 'done'];
@@ -101,7 +103,9 @@ export function normalizeProjectContent(content, fallbackTitle = '') {
     return { id, text, health, createdAt };
   }).filter(Boolean).slice(0, 200);
 
-  return { title, summary, status, milestones, links, artifacts, updates, notes };
+  const files=source.buildFiles;
+  return { title, summary, status, milestones, links, artifacts, updates, notes,
+    ...(validProjectFiles(files) && files['index.html']?.trim() && {buildFiles:{...files}}) };
 }
 
 export function projectProgress(milestones) {

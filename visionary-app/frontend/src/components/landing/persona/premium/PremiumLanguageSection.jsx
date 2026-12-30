@@ -31,10 +31,10 @@ const PremiumOrbitDots = React.memo(function PremiumOrbitDots({ chips, activeInd
         {chips.map((c, i) => {
           const isActive = i === activeIndex;
           return (
-            <div key={c.code} className="absolute inset-0" style={{ transform: `rotate(${-i * stepDeg}deg)` }}>
+            <div key={c.code} className="pointer-events-none absolute inset-0" style={{ transform: `rotate(${-i * stepDeg}deg)` }}>
               <button type="button" aria-pressed={isActive} aria-label={`Show ${c.label}`}
                 onClick={() => onSelect(i)}
-                className="absolute left-1/2 top-0 flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full after:absolute after:-inset-y-4 after:-inset-x-4 after:rounded-full after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-2"
+                className="pointer-events-auto absolute left-1/2 top-0 flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full after:absolute after:-inset-y-4 after:-inset-x-4 after:rounded-full after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-2"
                 style={{ boxShadow: isActive ? "0 0 0 5px rgba(18,19,23,0.05)" : "none" }}>
                 <span className="block rounded-full transition-all duration-500 ease-apple"
                   style={{ width: isActive ? 12 : 7, height: isActive ? 12 : 7, backgroundColor: isActive ? color.ink : `${color.ink}3D` }} />
@@ -77,22 +77,24 @@ const PremiumPlayPause = React.memo(function PremiumPlayPause({ playing, onClick
 function PremiumLanguageSection({ chips, questions, eyebrow = "Your language", line1, accent, tail, sub }) {
   const reduced = usePrefersReducedMotion();
   const { ref } = useRevealOnce();
-  const [index, setIndex] = useState(0);
+  const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(true);
   const dialRef = useRef(null);
   const inViewRef = useRef(true);
+  // Each turn of the dial shows one example in all available languages.
+  const index = position % chips.length;
   const active = chips[index];
-  const question = questions[index % questions.length][active.code];
+  const question = questions[Math.floor(position / chips.length)][active.code];
 
   /* Apple’s highlights anatomy: the reel advances on its own while it is on
      screen and the visitor holds the control. */
   useEffect(() => {
     if (!playing) return undefined;
     const id = setInterval(() => {
-      if (inViewRef.current) setIndex((i) => (i + 1) % chips.length);
+      if (inViewRef.current) setPosition(i => (i + 1) % (chips.length * questions.length));
     }, 3200);
     return () => clearInterval(id);
-  }, [playing, chips.length]);
+  }, [playing, chips.length, questions.length]);
 
   useEffect(() => {
     const node = dialRef.current;
@@ -104,8 +106,11 @@ function PremiumLanguageSection({ chips, questions, eyebrow = "Your language", l
     return () => io.disconnect();
   }, []);
 
-  const goTo = useCallback((i) => setIndex(((i % chips.length) + chips.length) % chips.length), [chips.length]);
-  const step = useCallback((d) => setIndex((i) => (i + d + chips.length) % chips.length), [chips.length]);
+  const goTo = useCallback(i => {
+    setPlaying(false);
+    setPosition(current => current - current % chips.length + i);
+  }, [chips.length]);
+  const step = delta => goTo((index + delta + chips.length) % chips.length);
 
   return (
     <section ref={ref} data-section="07-language" className="relative isolate overflow-x-clip px-6 py-24 lg:py-32 bg-white rounded-t-[32px]">

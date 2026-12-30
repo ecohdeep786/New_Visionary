@@ -219,7 +219,7 @@ test('every native app is a real server-authoritative editor with sharing, histo
   assert.match(forms, /Score: \{score\}/);
   const meetings = read('src/pages/dashboard/WorkspaceMeetings.jsx');
   assert.match(meetings, /Audio and video are unavailable/);
-  assert.match(meetings, /Enter a code or nickname/);
+  assert.match(meetings, /Meeting code or link/);
   assert.match(meetings, /t\('Join now'\)/);
   assert.match(meetings, /Hand raise/);
 });

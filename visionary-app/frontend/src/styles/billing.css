@@ -77,10 +77,10 @@
 .billing-plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .billing-page .billing-plan { display: flex; flex-direction: column; border: 1px solid var(--v-border, #e3e7ec); border-radius: 22px; padding: 26px; box-shadow: none; }
 .billing-page .billing-plan-featured { border-color: #93b3d9; background: linear-gradient(160deg, #f2f7fd 0%, var(--v-surface, #fff) 65%); }
-.billing-plan h3 { margin-top: 16px; font-size: 22px; letter-spacing: -.03em; }
+.billing-plan h3 { margin-top: 0; font-size: 22px; letter-spacing: -.03em; }
 .billing-preview .billing-plan h2 { font-size: 22px; letter-spacing: -.03em; }
 .billing-preview > .billing-heading { display: block; }
-.billing-plan > p.my-4 { margin: 24px 0 6px; font-size: 34px; letter-spacing: -.04em; }
+.billing-plan > p.my-4 { margin: 12px 0 6px; font-size: 34px; letter-spacing: -.04em; }
 .billing-plan > p.my-4 span { letter-spacing: 0; font-size: 12px; }
 .billing-plan > .v-muted { font-size: 12px; }
 .billing-plan ul { flex: 1; padding-block: 4px; margin-block: 24px; font-size: 13px; line-height: 1.6; }

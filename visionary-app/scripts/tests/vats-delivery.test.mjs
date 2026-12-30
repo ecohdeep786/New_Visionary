@@ -11,6 +11,18 @@ test('seven VATS layers have real source anchors, open exits and complete task c
  for(const t of m.tasks){assert.ok(t.jiraKey && t.layers.length);for(const l of t.layers)assert.ok(m.layers.some(x=>x.id===l));assert.match(vatsTrace(t,m,map),/own-model training/);}
  const historical=m.tasks.filter(t=>t.kind==='historical-local');assert.equal(historical.length,12);assert.ok(historical.every(t=>/does not certify/.test(t.closure)));
 });
+test('the delivery snapshot traces L6 to the connected conversation and resume paths', () => {
+  const delivery = vatsDelivery(b, map, registry);
+  const snapshot = read('docs/architecture/tracking/vats-delivery.json');
+  const memory = delivery.layers.find(layer => layer.id === 'L6');
+  for (const file of [
+    'frontend/src/services/guideClient.js',
+    'backend/upstream/backend/src/guide/guide.service.ts',
+    'frontend/src/components/dashboard/ConnectedLessonResume.jsx',
+  ]) assert.ok(memory.evidence.includes(file), file);
+  assert.equal(snapshot.registrySha256, delivery.registrySha256);
+  assert.deepEqual(snapshot.layers, delivery.layers);
+});
 test('all native task prerequisites precede dependents; later training is not confused with launch L7',()=>{
  const m=vatsDelivery(b,map,registry), positions=new Map(m.tasks.map(t=>[t.sourceId,t.planningOrder]));
  for(const e of deliveryDependencies)assert.ok(positions.get(e.blocks)<positions.get(e.blocked),e.blocks+'>'+e.blocked);

@@ -3,11 +3,15 @@ import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { accountContact } from '@/lib/accountContact';
 import { Suspense, memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useWorkspaceLive } from '@/hooks/useWorkspaceLive';
+import { StudentLiveProvider } from '@/components/student/StudentLive';
+import { StudyMemory } from '@/components/student/StudyMemory';
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
 import { isHomePath } from '@/lib/homeActivity';
 import HomeStorageLink from "./HomeStorageLink";
+import { workspaceApps } from './WorkspaceAppLauncher';
 import DashboardTopbar from "./DashboardTopbar";
 import { HomeSearchHost } from "./homeSearchHost";
 import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
@@ -22,7 +26,7 @@ import { ConnectedWorkspaceProvider, useConnectedWorkspace } from '@/hooks/Conne
 import { navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
 import { navigationPathMatches, presentNavigation } from '@/lib/navigationPresentation';
 import { useWorkspaceScroll } from '@/hooks/useWorkspaceScroll';
-import { workspaceText } from '@/lib/workspaceStrings';
+import { workspaceOpeningTitle, workspaceText } from '@/lib/workspaceStrings';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { shellCopy } from './shellCopy';
 import { privacyCopy } from '@/lib/privacyCopy';
@@ -46,6 +50,7 @@ import '@/styles/account-workflows.css';
 import '@/styles/illustrated-states.css';
 import '@/styles/reading-and-work.css';
 import '@/styles/workspace-layout.css';
+import '@/styles/connect-workspace.css';
 
 /**
  * FHE-05 — the production composition root. The optimized build hosts the
@@ -197,6 +202,13 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   </>;
 }
 
+function StudentWorkspaceLive({ accountId, workspaceId, locale, children }) {
+  const onTurn = useWorkspaceLive({ accountId, workspaceId, locale });
+  return <StudentLiveProvider locale={locale} onTurn={onTurn}>
+    <StudyMemory>{children}</StudyMemory>
+  </StudentLiveProvider>;
+}
+
 function ConnectedWorkspaceShell() {
   const { user } = useAuth();
   const connected = useConnectedWorkspace();
@@ -218,7 +230,12 @@ function ConnectedWorkspaceShell() {
   const directory = /^\/dashboard\/(home|classes|class\/[^/]+|learn|learners|prepare|insights|library|files|documents|notes|sheets|slides|calendar|tasks|forms|canvas|messages|meetings|projects|notifications|connections|progress|growth|settings|personalization|profile|privacy|subscription|practice|support|help|workspaces)$/.test(location.pathname) ||
     (location.pathname === '/dashboard/build' && !location.search);
   useWorkspaceScroll(user?.id, roomKey, location.pathname, directory ? location.key : '', status !== 'loading' && status !== 'unavailable' && directory);
-  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [workspaceExpanded, setSidebarExpanded] = useState(false);
+  // Leave the regular navigation preference untouched while exploring a lesson.
+  const inLesson = location.pathname === '/dashboard/learn' && new URLSearchParams(location.search).get('explore') === '1';
+  const [lessonExpanded, setLessonExpanded] = useState(false);
+  const sidebarExpanded = inLesson ? lessonExpanded : workspaceExpanded;
+  const setNavigationExpanded = inLesson ? setLessonExpanded : setSidebarExpanded;
   const [searchHost, setSearchHost] = useState(null);
   // Mounting the Home search portal changes the context above the route.
   // Let the server-rendered page finish hydrating before updating it.
@@ -228,13 +245,13 @@ function ConnectedWorkspaceShell() {
   /* Expanding the collapsed rail moves focus to the first destination that was
      hidden inside "More", so keyboard focus never drops to the document body. */
   const expandSidebar = useCallback(() => {
-    setSidebarExpanded(true);
+    setNavigationExpanded(true);
     requestAnimationFrame(() => {
       const target = document.querySelector('#dashboard-navigation .workspace-nav-section .workspace-nav-link')
         || document.querySelector('#dashboard-navigation .workspace-nav-link');
       target?.focus({ preventScroll: true });
     });
-  }, []);
+  }, [setNavigationExpanded]);
   const [refreshing, setRefreshing] = useState(false);
   const [offline, setOffline] = useState(false);
   const [connectionChanged, setConnectionChanged] = useState(false);
@@ -278,11 +295,14 @@ function ConnectedWorkspaceShell() {
   }, []);
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 1200px)');
-    setSidebarExpanded(wide.matches);
-    const adapt = event => setSidebarExpanded(event.matches);
+    // Study and teaching start with the same labeled rail as the lesson.
+    // More still expands the full directory, including on wide screens.
+    const useDirectory = role !== 'student' && role !== 'teacher';
+    setSidebarExpanded(useDirectory && wide.matches);
+    const adapt = event => setSidebarExpanded(useDirectory && event.matches);
     wide.addEventListener('change', adapt);
     return () => wide.removeEventListener('change', adapt);
-  }, []);
+  }, [role]);
   /* Route-change focus management, as in the approved shell: after moving
    * between workspace rooms, keyboard and screen-reader focus lands on the
    * main landmark (unless a dialog owns it). */
@@ -301,15 +321,16 @@ function ConnectedWorkspaceShell() {
     try { await connected.refresh(); } finally { setRefreshing(false); }
   }
   const tier = connected.presentation?.tier || 'higher';
-  function shellFor(mainNode) {
-    return <ThemeColorProvider accent={preferences.accent}>
+  const appFeedback = useRef(null);
+  function shellFor(mainNode, feedback = undefined) {
+    const workspace = <ThemeColorProvider accent={preferences.accent}>
       <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'}
         {...appearance} data-accent={preferences.accent ?? undefined} data-density={density || undefined}
         data-motion={preferences.reducedMotion ? 'reduced' : undefined}
         className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
-        <DashboardTopbar userName={userName} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? attachHomeSearch : undefined}
-          sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setSidebarExpanded(value => !value)} />
+        <DashboardTopbar userName={userName} appFeedback={feedback} homeSearchRef={isHomePath(location.pathname) && (role === 'student' || role === 'teacher') ? attachHomeSearch : undefined}
+          sidebarExpanded={sidebarExpanded} onToggleSidebar={() => setNavigationExpanded(value => !value)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         {connected.stale && !offline && <div className="workspace-connectivity flex flex-wrap items-center gap-2">
           <span role="status">{shell.stale} {connected.failure?.status === 429 && shell.limited}</span>
@@ -318,23 +339,33 @@ function ConnectedWorkspaceShell() {
         </div>}
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="hidden h-full md:block"><DashboardSidebar expanded={sidebarExpanded} onExpand={expandSidebar} /></div>
-          <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto px-2 pb-2 pt-2 sm:px-3 sm:pb-3 sm:pt-3">{mainNode}</main>
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto px-2 pb-2 pt-2 sm:px-3 sm:pb-3 sm:pt-3">
+            {mainNode}
+          </main>
         </div>
         <MobileWorkspaceNavigation activeId={active?.id} locale={locale} role={role} tier={tier} />
       </div>
     </ThemeColorProvider>;
+    if (role !== 'student' || !user?.id || !active?.isPersonal || active.role !== 'OWNER' ||
+        status !== 'ready' || connected.selectionLost) return workspace;
+    return <StudentWorkspaceLive key={JSON.stringify([user.id, active.id])} locale={locale}
+      accountId={user.id} workspaceId={active.id}>{workspace}</StudentWorkspaceLive>;
   }
   const recoveryCopy = privacyCopy(locale);
   function unavailable(message, onRetry) {
     return shellFor(<div className="workspace-surface min-h-full flex items-center justify-center p-4" lang={locale}>
       <ReadRecovery className="w-full max-w-md" headingLevel={1} offline={offline} error={connected.failure}
+        workspaceSetup={status === 'unavailable' && connected.errorKey === 'unavailable'}
         title={recoveryCopy('Workspace unavailable')} detail={shell[connected.errorKey] || message}
         onRetry={onRetry} retryLabel={recoveryCopy('Retry workspace')}
         alternative={{ to: '/contact', label: recoveryText(locale, 'support') }} />
     </div>);
   }
+  const openingTitle = role === 'student' && /^\/dashboard\/ask\/?$/.test(destination || location.pathname)
+    && new URLSearchParams(location.search).get('drafts') !== '1'
+    ? t('ask') : workspaceOpeningTitle(locale, destination || location.pathname);
   if (status === 'loading') {
-    return shellFor(<div className="workspace-surface min-h-full overflow-hidden"><WorkspaceOpening locale={locale} title="Visionary" note={t("openingWorkspace")} /></div>);
+    return shellFor(<div className="workspace-surface min-h-full overflow-hidden"><WorkspaceOpening locale={locale} title={openingTitle || "Visionary"} note={t("openingWorkspace")} /></div>);
   }
   if (status === 'unavailable') {
     /* Server-owned truth: records live on Visionary's servers; the shell could
@@ -349,16 +380,16 @@ function ConnectedWorkspaceShell() {
   const sharedCohorts = location.pathname === '/dashboard/cohorts' && memberCohortsEnabled(user, active);
   const permitted = (canAccessDashboardPath(role, location.pathname) || organizationInsights || sharedCohorts) &&
     (role !== 'organization' || organizationSectionKind(location.pathname) !== 'personal');
-  const route = destination || location.pathname;
-  const placeholder = <div className="v-page">
-    <WorkspaceSkeleton variant={route === '/dashboard/learn' ? 'subjects' : 'page'} label={t("openingWorkspace")} />
-  </div>;
+  const appMenu = permitted && workspaceApps.some(app => app.to === location.pathname) ? appFeedback : undefined;
+  const placeholder = openingTitle
+    ? <WorkspaceOpening locale={locale} title={openingTitle} note={t("openingWorkspace")} />
+    : <div className="v-page"><WorkspaceSkeleton variant="page" label={t("openingWorkspace")} /></div>;
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
     <HomeSearchHost.Provider value={searchHost}>
       {destination ? placeholder : permitted ? <Suspense fallback={placeholder}>
         <Outlet key={roomKey} />
       </Suspense> : <RoleAreaUnavailable />}
     </HomeSearchHost.Provider>
-    {permitted && <FeedbackPrompt key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
-  </div>);
+    {permitted && <FeedbackPrompt launcher={appMenu} key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
+  </div>, appMenu);
 }

@@ -6,7 +6,7 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { organizationCopy } from '@/lib/organizationCopy';
-import { sameCurriculum } from '@/services/classroomCurriculum';
+import { sameCurriculum, topicSearchSelection } from '@/services/classroomCurriculum';
 import { emptyCurriculumDraft, initialCatalogue, initialCurriculumSelection, organizationCurriculumClient,
   organizationCurriculumKey, organizationCurriculumLink, organizationCurriculumParams, organizationCurriculumSelection,
   validAssignmentDraft } from '@/services/organizationCurriculumClient';
@@ -16,7 +16,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ReadRecovery from './ReadRecovery';
-
+import { privateRead } from '@/lib/privateRead';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const denied = error => [401, 403, 404].includes(error?.status);
 const notices = {
@@ -56,7 +56,7 @@ function ScopedCurriculum({ uid, workspace, t, tc, title, library }) {
   const selection = useMemo(() => organizationCurriculumSelection(params), [params]);
   const client = useMemo(() => organizationCurriculumClient(uid, workspace, currentAccount), [uid, workspace]);
   const query = useQuery({ queryKey: organizationCurriculumKey(uid, workspace, selection),
-    queryFn: ({ signal }) => client.list(selection, signal), retry: false, retryOnMount: false });
+    queryFn: privateRead(denied, ({ signal }) => client.list(selection, signal)), retry: false, retryOnMount: false });
   if (denied(query.error)) return <CurriculumAccess error={query.error} {...{ t, title, library }} />;
   if (!query.data) return <>
     <header><h1 className="v-title">{title}</h1></header>
@@ -285,10 +285,11 @@ function OrganizationCatalogue({ catalogue, blocked, tc, t, source, onBrowse, on
       <p className="v-muted mt-2">{releaseEdition(catalogue.release, tc)}</p>
       <form className="mt-4 flex flex-wrap gap-3 items-end" onSubmit={event => {
         event.preventDefault();
-        if (!blocked) onBrowse({ ...initialCatalogue, releaseId, query: String(new FormData(event.currentTarget).get('q') ?? '').trim() });
+        if (!blocked) onBrowse(topicSearchSelection(releaseId, new FormData(event.currentTarget).get('q')));
       }}>
         <SearchField key={releaseId + ':' + query} label={tc('Find a topic')} clearLabel={tc('Clear search')}
-          defaultValue={query} inputProps={{ id: 'organization-curriculum-search', name: 'q', maxLength: 100 }} />
+          onClear={() => { if (!blocked && query) onBrowse(topicSearchSelection(releaseId)); }}
+          defaultValue={query} inputProps={{ id: 'organization-curriculum-search', name: 'q', maxLength: 100, disabled: blocked }} />
         <ProductAction type="submit" disabled={blocked}>{tc('Search topics')}</ProductAction>
       </form>
       {catalogue.topics.length ? <ul className="divide-y mt-4">

@@ -304,7 +304,9 @@ export default function ConnectedWorkspaces() {
     } catch (error) {
       if (current()) setMessage({ error: true, text: receipt
         ? 'Could not confirm the workspace in your account yet. Refresh to check again.'
-        : inviteErrors[error.status] || 'Could not confirm acceptance. Check your connection and try again.' });
+        : error.status === 403 && error.code === 'organization_profile_required'
+          ? 'Administrator access requires an organization profile. Ask the sender to invite your organization account or send a member invitation.'
+          : inviteErrors[error.status] || 'Could not confirm acceptance. Check your connection and try again.' });
     } finally { finish(); }
   }
 

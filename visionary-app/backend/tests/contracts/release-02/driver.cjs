@@ -17,6 +17,7 @@ const { createRequire } = require('node:module');
 const { createHmac, randomUUID } = require('node:crypto');
 const path = require('node:path');
 const { pickWeighted, seededRandom } = require('./profiles.cjs');
+const { OVERLOAD_STATUSES } = require('./metrics.cjs');
 
 const productRoot = path.resolve(__dirname, '../../../..');
 const backendRequire = createRequire(path.join(productRoot, 'backend/upstream/backend/package.json'));
@@ -65,6 +66,32 @@ async function freshCsrf(stack, jar, deviceIp) {
   return response.body;
 }
 
+// production-http.ts sets Retry-After for every 503, including outages.
+// Only explicit capacity signals from the runtime count as admission.
+const capacityCodes = new Set(['run_queue_busy', 'copilot_capacity', 'guide_clip_queue_busy']);
+function controlledAdmission(status, body, spec) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      ('statusCode' in body && body.statusCode !== status)) return false;
+  if (status === 429) {
+    return body.statusCode === 429 && !('code' in body) && (
+      body.message === 'Too many authentication requests. Wait a minute and retry.' ||
+      body.message === 'You have sent several notes. Please try again in an hour.');
+  }
+  if (status !== 503) return false;
+  if (spec === 'webhook') return body.statusCode === 503 && !('code' in body) &&
+    body.message === 'Payment adjustment processing is busy. Retry this notification.';
+  return capacityCodes.has(body.code);
+}
+
+function measuredResponse(response, started, spec) {
+  const { status, body } = response;
+  const delay = response.headers?.['retry-after'];
+  const retryable = OVERLOAD_STATUSES.has(status) &&
+    typeof delay === 'string' && /^[1-9]\d*$/.test(delay) && Number.isSafeInteger(Number(delay)) &&
+    controlledAdmission(status, body, spec);
+  return { status, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, spec, retryable };
+}
+
 /** Issue one authenticated request for an account, returning a timed result. */
 async function issue(stack, account, spec, { rng }) {
   const started = process.hrtime.bigint();
@@ -84,7 +111,7 @@ async function issue(stack, account, spec, { rng }) {
       method: spec.method, pathname, deviceIp: account.deviceIp, jar: account.jar, headers, body,
       agent: stack.LOAD_AGENT,
     });
-    return { status: response.status, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, spec: spec.id };
+    return measuredResponse(response, started, spec.id);
   } catch (error) {
     return { status: 0, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, error: String(error && error.message || error), spec: spec.id };
   }
@@ -105,7 +132,7 @@ async function postWebhook(stack, { eventId, event, secret }) {
       headers: { 'x-razorpay-signature': signature, 'x-razorpay-event-id': eventId, 'content-type': 'application/json' },
       agent: stack.LOAD_AGENT,
     });
-    return { status: response.status, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, spec: 'webhook', latencyMs2: 0 };
+    return measuredResponse(response, started, 'webhook');
   } catch (error) {
     return { status: 0, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, error: String(error && error.message || error), spec: 'webhook' };
   }
@@ -117,13 +144,16 @@ async function postWebhook(stack, { eventId, event, secret }) {
  * reproducible; in-flight concurrency is bounded by `maxInFlight`.
  */
 async function runArrivals({ stack, accounts, profile, mix, makeBody, seed = 1, maxInFlight = 64 }) {
+  if (![profile.arrivalPerSecond, profile.durationSeconds].every(value => Number.isFinite(value) && value > 0) ||
+      !Number.isSafeInteger(Math.round(profile.arrivalPerSecond * profile.durationSeconds)) ||
+      !Number.isSafeInteger(maxInFlight) || maxInFlight < 1) throw Error('Invalid arrival profile.');
   const rng = seededRandom(seed);
   const total = Math.max(1, Math.round(profile.arrivalPerSecond * profile.durationSeconds));
   const intervalMs = (profile.durationSeconds * 1000) / total;
   const results = [];
   const inFlight = new Set();
   let issued = 0;
-  const start = Date.now();
+  const start = performance.now();
 
   async function dispatch(index) {
     const account = accounts[index % accounts.length];
@@ -137,13 +167,13 @@ async function runArrivals({ stack, accounts, profile, mix, makeBody, seed = 1, 
 
   while (issued < total) {
     const targetTime = start + issued * intervalMs;
-    const wait = targetTime - Date.now();
+    const wait = targetTime - performance.now();
     if (wait > 0) await sleep(wait);
     await dispatch(issued);
     issued += 1;
   }
   await Promise.all([...inFlight]);
-  return { results, elapsedMs: Date.now() - start };
+  return { results, elapsedMs: performance.now() - start };
 }
 
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }

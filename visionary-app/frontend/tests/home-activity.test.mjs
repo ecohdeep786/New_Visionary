@@ -133,6 +133,11 @@ test('Account and storage scopes keep unverified files out of Home during failur
   const localHistory = ready({ items: [local] });
   const inputs = { history, localHistory, storage: ready({ computer: true }) };
   assert.deepEqual(activitySources(inputs), [row, local]);
+  const unified = { ...inputs, computerMode: true, storage: ready({ computer: true, workspaceApps: true }) };
+  assert.deepEqual(activitySources(unified), [remote, row]);
+  assert.deepEqual(activitySources({ ...unified, computerMode: false }), [row]);
+  assert.deepEqual(activitySources({ ...unified, storage: {} }), []);
+  assert.deepEqual(activitySources({ ...inputs, computerMode: true }), []);
   assert.deepEqual(activitySources({ ...inputs, storage: {} }), [row]);
   assert.deepEqual(activitySources({ ...inputs, storage: ready({}) }), [remote, row]);
   assert.deepEqual(activitySources({ ...inputs, history: { isError: true } }), [local]);

@@ -42,19 +42,24 @@ function protections(workspace: string, itemId?: string) {
     ) events GROUP BY ref`;
 }
 
-// Called after detaching separately trashed items. A conflict rolls back the
-// entire transaction including the detach. Trashing and restoring stay reversible.
-export async function checkProtectedBranch(tx: Tx, workspace: string, id: string) {
+// During automatic retention checks, limit the scan to the same trash event.
+// Explicit deletion detaches independently trashed children before this check.
+export async function hasProtectedHistory(tx: Tx, workspace: string, id: string, token?: string | null) {
   const [row] = await tx.$queryRaw<{ blocked: boolean }[]>`
     WITH RECURSIVE removing AS (
       SELECT id FROM workspace_items WHERE id = ${id}::uuid AND workspace_id = ${workspace}
       UNION ALL SELECT i.id FROM workspace_items i JOIN removing b ON i.parent_id = b.id WHERE i.workspace_id = ${workspace}
+        ${token === undefined ? Prisma.empty : Prisma.sql`AND i.trash_token = ${token}::uuid`}
     )
     SELECT EXISTS (
       SELECT 1 FROM removing b JOIN workspace_item_revisions r ON r.item_id = b.id
       JOIN (${protections(workspace)}) p ON p.ref = r.id::text WHERE p.invalid OR p.generation % 2 = 1
     ) AS blocked`;
-  if (row.blocked) throw workspaceFileConflict('protected_history', 'Restore the file and remove version protection first.');
+  return row.blocked;
+}
+
+export async function checkProtectedBranch(tx: Tx, workspace: string, id: string) {
+  if (await hasProtectedHistory(tx, workspace, id)) throw workspaceFileConflict('protected_history', 'Restore the file and remove version protection first.');
 }
 
 export async function reviewVersions(tx: Tx, item: File, query: { before?: number; exact?: number }) {

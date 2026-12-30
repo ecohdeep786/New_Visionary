@@ -1,4 +1,5 @@
 import { subjectGlyphProfile } from './subjectGlyph.js';
+import { courseForName } from './lessonCourses.js';
 
 // A finite icon vocabulary. The label is used only to choose a subject symbol.
 const subjects = new Map([
@@ -12,6 +13,8 @@ const activities = new Set(['ask', 'library', 'prepare', 'practice', 'classes', 
 
 export function studyArt({ title = '', subject = '', activity = 'library' }) {
   const label = subject || title;
+  const course = courseForName(label);
+  if (course) return course;
   const kind = subjectGlyphProfile(label).id;
   if (/^(?:unseen passage|reading comprehension|short stories|अपठित गद्यांश|অদেখা অনুচ্ছেদ)/iu.test(label)) return 'literature';
   if (/^(agriculture|botany)\b|^कृषि|^কৃষি/iu.test(label)) return 'biology';

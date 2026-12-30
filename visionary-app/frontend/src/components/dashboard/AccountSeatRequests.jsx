@@ -10,7 +10,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ReadRecovery, { RetryRead } from './ReadRecovery';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
-
+import { privateRead } from '@/lib/privateRead';
 const accessChanged = cause => [401, 403, 404].includes(cause?.status);
 const earlierStatus = {
   pending: 'Pending on the earlier device',
@@ -39,7 +39,7 @@ function SeatRequests({ uid, workspaceId, copy: t, locale }) {
   const after = seatHistoryCursor(params);
   const client = useMemo(() => seatRequestsClient(uid, workspaceId, () => firebaseAuth.currentProfile()?.id), [uid, workspaceId]);
   const key = seatRequestsKey(uid, workspaceId, after);
-  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(after, signal),
+  const query = useQuery({ queryKey: key, queryFn: privateRead(accessChanged, ({ signal }) => client.list(after, signal)),
     retry: false, retryOnMount: false });
   if (accessChanged(query.error)) return <SeatUnavailable copy={t} error={query.error} />;
   if (!query.data) return <ProductPanel id="plan-seats" aria-labelledby="seat-heading">

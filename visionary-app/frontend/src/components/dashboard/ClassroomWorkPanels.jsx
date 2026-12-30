@@ -5,25 +5,29 @@ import ProductAction from '@/components/ui/ProductAction';
 import { AvatarFace } from '@/components/ProfileAvatar';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
-import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
+import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
+import { useLearnerTextRecovery } from './classroomUpdates';
 import TeacherCommentBank from './TeacherCommentBank';
 import { AudiencePicker, DeliveryControls, audienceLabel, releaseLabel } from './AssignmentPlan';
 import { deliveryIssue, planValues, publicationTime, scheduledRelease, validPlan } from '@/services/assignmentPlan';
 import AssignmentMaterials, { MaterialList } from './AssignmentMaterials';
 import AssignmentFileAccess from './AssignmentFileAccess';
 import { materialValues, validMaterials } from '@/services/assignmentMaterials';
+import { liveDocumentReference } from '@/services/classroomLiveDocument';
+import { documentCopyText } from '@/lib/classroomDocumentCopyText';
 import InstructionEditor, { Instructions } from './AssignmentInstructions';
 import ClassroomDraftTextarea from './ClassroomDraftTextarea';
+import ClassroomDocumentImport from './ClassroomDocumentImport';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import ClassroomPracticeEditor, { completePractice, normalizePractice } from './ClassroomPracticeEditor';
 import LessonChecksEditor from './LessonChecksEditor';
 import { AssignedCurriculum, CurriculumPicker } from './ClassroomCurriculumLibrary';
 import { AssignmentDueDate, RubricEditor, RubricScoring, ScoringRubric } from './ClassroomAssessment';
-import { classroomEditorPosition, classroomLink } from '@/services/classroomClient';
+import { classroomCode, classroomEditorPosition, classroomLink, confirmedSubmissionChange } from '@/services/classroomClient';
 import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
 import { calendarDueDate, completeRubric, confirmedRubric, confirmedRubricScores, currentSubmissionReview, normalizeRubric, normalizeScores } from '@/services/classroomAssessment';
 import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues, writtenResponseValues } from '@/services/classroomWrittenQuestions';
-import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 
 const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints,
   practice: normalizePractice(row.practice), curriculum: curriculumReference(row.curriculum?.reference),
@@ -49,6 +53,29 @@ export const classroomStateName = {
 };
 export const learnerClassworkStateName = { ...classroomStateName, draft: 'Draft saved', graded: 'Reviewed' };
 const stepName = { understand: 'Understand', respond: 'Respond', review: 'Review', revise: 'Revise' };
+
+const responseActions = {
+  open: ['close', 'archive'],
+  closed: ['reopen', 'archive'],
+  archived: ['restore'],
+};
+const responseChanges = {
+  close: { state: 'closed', label: 'Close assignment', question: 'Close this assignment?',
+    detail: 'Students cannot submit new answers or revisions until you reopen. You can still review submitted work.' },
+  archive: { state: 'archived', label: 'Archive assignment', question: 'Archive this assignment?',
+    detail: 'Submissions stop. Only students who submitted work can still see it and their released feedback.' },
+  restore: { state: 'closed', label: 'Restore as closed', question: 'Restore this assignment as closed?',
+    detail: 'Students can see the assignment again. They cannot submit until you reopen it.' },
+  reopen: { state: 'open', label: 'Reopen assignment', question: 'Reopen this assignment?',
+    detail: 'Students can submit answers and requested revisions again. Previous submissions and feedback stay saved.' },
+};
+const responsesPaused = lifecycle => lifecycle != null && (lifecycle.state !== 'open' || !lifecycle.released);
+
+function ResponseNotice({ lifecycle, t }) {
+  return <p role="status" className="v-notice">{t(lifecycle.state === 'archived'
+    ? 'This assignment is archived. You cannot change or submit answers.'
+    : 'Submissions are closed. You cannot change or submit answers until your teacher reopens the assignment.')}</p>;
+}
 
 function ResultNotice({ action, t }) {
   return action.notice && <p role="alert" className="v-notice">{t(action.notice)}</p>;
@@ -104,8 +131,10 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
   const restoring = useIsRestoring();
   const id = assignment.assignmentId;
   const [publicationStatus, refresh] = useConfirmedStatus(assignment.published?.version, reload);
+  const [verified, setVerified] = useState(null);
+  const [changingResponses, setChangingResponses] = useState(false);
   const instructionsId = useId();
-  const [schedule, setSchedule] = useState(false);
+  const [releaseEdit, setReleaseEdit] = useState(null);
   const [storedCurriculum, setStoredCurriculum] = useState(assignment.draft.curriculum ?? null);
   const [pickedCurriculum, setPickedCurriculum] = useState(null);
   const initial = draftState(assignment.draft, assignmentValues);
@@ -133,6 +162,8 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
     editor.setValue({ ...editor.value, curriculum: next?.reference ?? null });
   }
   async function publish() {
+    if (publicationBlocked || schedule || deliveryWarning || editor.unsettled) return;
+    setChangingResponses(false);
     const expectedRevision = editor.saved.revision;
     await action.run('publish:' + expectedRevision, async commandId => {
       const receipt = await client.publish(id, { commandId, expectedRevision });
@@ -151,11 +182,40 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
     });
   }
   const published = assignment.published;
+  // Keep the confirmed readback visible while the enclosing class refreshes.
+  const lifecycle = verified?.version === published?.version && verified?.revision > assignment.lifecycle?.revision
+    ? verified : assignment.lifecycle;
+  const [responseStatus, refreshResponses] = useConfirmedStatus(lifecycle?.revision, reload);
+  const choices = assignment.role === 'teacher' && published && lifecycle?.released && !assignment.classroom.archived
+    ? responseActions[lifecycle.state] : null;
+  const publicationBlocked = lifecycle?.state === 'closed' || lifecycle?.state === 'archived';
+  const changesBlocked = action.busy || action.readOnly || editor.unsettled || editor.phase === 'conflict' || editor.phase === 'rejected';
+  async function changeResponses(change) {
+    if (changesBlocked || !choices?.includes(change)) return;
+    const expectedVersion = published.version;
+    const expectedRevision = lifecycle.revision;
+    const confirmed = value => value?.released === true && value.state === responseChanges[change].state &&
+      value.revision === expectedRevision + 1;
+    setChangingResponses(true);
+    await action.run([id, change, expectedVersion, expectedRevision].join(':'), async commandId => {
+      const receipt = await client.changeAssignmentLifecycle(id, { commandId, action: change, expectedRevision, expectedVersion });
+      if (receipt.assignmentId !== id || receipt.commandId !== commandId || !confirmed(receipt.lifecycle)) throw Error();
+      const stored = await client.assignment(id);
+      if (stored.role !== 'teacher' || stored.classroom.classId !== assignment.classroom.classId || stored.assignmentId !== id ||
+          stored.published?.version !== expectedVersion || !confirmed(stored.lifecycle)) throw Error();
+      setVerified({ ...stored.lifecycle, version: expectedVersion });
+      refreshResponses(stored.lifecycle.revision);
+    });
+  }
   const currentVersion = published && !editor.unsettled && published.draftRevision === editor.saved.revision;
   const heading = currentVersion ? t('Edit assignment') : t('Assignment draft');
   const plan = editor.value.plan;
   const updatePlan = patch => editor.setValue(current => ({ ...current, plan: { ...current.plan, ...patch } }));
-  const deliveryWarning = deliveryIssue(plan, editor.value.dueDate, published);
+  // Incomplete local dates are not edits to the saved draft. Discard them
+  // when a conflict is resolved by loading the other editor's version.
+  const schedule = !published && releaseEdit?.restoration === editor.restoration ? releaseEdit : null;
+  const setSchedule = edit => setReleaseEdit(edit && { ...edit, restoration: editor.restoration });
+  const deliveryWarning = schedule ? schedule.issue : deliveryIssue(plan, editor.value.dueDate, published);
   const scheduled = scheduledRelease(editor.saved.value.plan, published);
   const originals = editor.saved.value.materials?.filter(item => item.kind === 'file') ?? [];
   const otherMaterials = editor.saved.value.materials?.filter(item => item.kind !== 'file') ?? [];
@@ -175,12 +235,32 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
         </ProductAction>
       </div>}
     </header>
+    {choices && <div className="v-classroom-card">
+      <div className="v-classroom-actions">
+        <p role="status" ref={responseStatus} tabIndex={-1} className="v-muted">
+          {t(lifecycle.state === 'open' ? 'Open for submissions' : lifecycle.state === 'archived' ? 'Archived' : 'Closed')}
+        </p>
+        {choices.map(change => {
+          const { label, question, detail } = responseChanges[change];
+          return <ConfirmClassroomAction key={[published.version, lifecycle.revision, change].join(':')}
+            label={t(label)} confirmation={t(question)} confirmLabel={t(label)} variant="secondary"
+            detail={<><strong className="v-submit-title"><bdi>{published.title}</bdi></strong>
+              <span className="v-submit-note">{t(detail)}</span></>}
+            disabled={changesBlocked} busy={action.busy} onConfirm={() => changeResponses(change)} t={t} />;
+        })}
+      </div>
+      {publicationBlocked && <p className="v-muted">{t('You can edit the draft. Reopen the assignment before publishing a new version.')}</p>}
+      {changingResponses && action.notice && <div className="v-classroom-actions">
+        <ResultNotice action={action} t={t} />
+        <ProductAction onClick={reload} disabled={action.busy}>{t('Refresh classroom')}</ProductAction>
+      </div>}
+    </div>}
     <div className="v-assignment-plan">
       <div className="v-assignment-writing">
         <label>{t('Assignment title')}<input className="v-field" maxLength={180} value={editor.value.title} disabled={action.busy} readOnly={editor.readOnly}
           onChange={event => editor.setValue({ ...editor.value, title: event.target.value })} /></label>
         <InstructionEditor locale={locale} id={instructionsId} editor={editor} disabled={action.busy} t={t} />
-        {editor.value.materials && <AssignmentMaterials scope={scope} editor={editor} disabled={action.busy}
+        {editor.value.materials && <AssignmentMaterials scope={scope} assignmentId={id} editor={editor} disabled={action.busy}
           client={client} classId={assignment.classroom.classId} t={t} />}
         <div className="v-classroom-card">
           <h3>{t('Curriculum attachment')}</h3>
@@ -245,6 +325,9 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
         {otherMaterials.length > 0 && <span className="v-submit-note">
           {t('Attachments')} · {otherMaterials.map(item => item.title).join(', ')}
         </span>}
+        {otherMaterials.some(liveDocumentReference) && <span className="v-submit-note">
+          {documentCopyText(locale, t)('Assigned adult students using Apps on this computer can read future edits to live attachments.')}
+        </span>}
         {originals.length > 0 && <span className="v-submit-note">
           {t('Publishing does not grant access to the original files.')}
         </span>}
@@ -261,10 +344,10 @@ export function AssignmentDraftPanel({ scope, assignment, client, locale, t, rel
           recipients={editor.saved.value.plan?.recipients} fileId={item.content} t={t} />
       </section>)}
       busy={action.busy} t={t}
-      disabled={editor.readOnly || !!deliveryWarning || (!published && schedule && !plan?.releaseAt) ||
+      disabled={publicationBlocked || editor.readOnly || !!deliveryWarning || !!schedule ||
         !valid || !readyToPublish || !rubricReady || !questionsReady || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||
         !editor.saved.value.instructions.trim() || published?.draftRevision === editor.saved.revision} onConfirm={publish} />
-    <ResultNotice action={action} t={t} />
+    {!changingResponses && <ResultNotice action={action} t={t} />}
   </section>;
 }
 
@@ -279,7 +362,9 @@ function WorkMark({ mark, t }) {
 export function PublishedClasswork({ student, assignment, client, locale, t, onOpen }) {
   const action = useClassroomCommand();
   const version = assignment.published;
+  const paused = responsesPaused(assignment.lifecycle);
   async function begin() {
+    if (paused) return;
     await action.run('start', async commandId => {
       const receipt = await client.start(assignment.assignmentId, { commandId });
       const stored = await client.submission(receipt.id);
@@ -296,16 +381,17 @@ export function PublishedClasswork({ student, assignment, client, locale, t, onO
       {version.topic && <span dir="auto">{version.topic}</span>}
       <AssignmentDueDate dueTime={version.dueTime} dueDate={version.dueDate} locale={locale} t={t} />
     </div>
-    <WorkMark mark={assignment.workMark} t={t} />
+    {!paused && <WorkMark mark={assignment.workMark} t={t} />}
     <Instructions text={version.instructions} />
-    <MaterialList items={version.materials} t={t} />
+    <MaterialList items={version.materials} assignmentId={assignment.assignmentId} t={t} />
     {version.checks?.length > 0 && <ol>{version.checks.map(check => <li key={check.id} className="break-words">{check.prompt}</li>)}</ol>}
     <ScoringRubric rubric={version.rubric} t={t} />
     <AssignedCurriculum compact={student} curriculum={version.curriculum} t={t} />
     </div>
     <div className="v-assignment-start">
       {student && <h2>{t('Your work')}</h2>}
-      <ProductAction variant="primary" disabled={action.readOnly} busy={action.busy} onClick={begin}>{t('Open classwork')}</ProductAction>
+      {paused ? <ResponseNotice lifecycle={assignment.lifecycle} t={t} /> :
+        <ProductAction variant="primary" disabled={action.readOnly} busy={action.busy} onClick={begin}>{t('Open classwork')}</ProductAction>}
       <ResultNotice action={action} t={t} />
     </div>
   </section>;
@@ -342,11 +428,12 @@ function EarlierWrittenDraft({ first, client, submissionId, t }) {
   </details>;
 }
 
-function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
+function LearnerDraft({ student, view, client, t, reload, onStep, onPending, reviseTab, paused }) {
   const restoring = useIsRestoring();
   const { submission, assignment, currentAssignmentVersion } = view;
   const id = submission.submissionId;
   const answerId = useId();
+  const { ctx } = useWorkspace();
   const checks = assignment.checks ?? [];
   const editor = useClassroomDraft(draftState(view.draft, answerValues), {
     followSaved: true,
@@ -356,6 +443,7 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
         ...(editorPosition?.questionId ? { responsePosition: editorPosition } : { editorPosition }) }),
     read: async () => draftState((await client.submission(id)).draft, answerValues),
   });
+  useLearnerTextRecovery(editor);
   const action = useClassroomCommand();
   const savedStep = editor.saved.value.step;
   useEffect(() => onPending(editor.unsettled), [onPending, editor.unsettled]);
@@ -365,17 +453,28 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
   const versionChanged = submission.state === 'draft' && currentAssignmentVersion !== assignment.version;
   const tabs = submission.state === 'returned' ? ['revise', 'review'] : ['understand', 'respond', 'review'];
   const editable = editor.value.step === 'respond' || editor.value.step === 'revise';
+  function insertReviewedAnswer(next, previous) {
+    if (editor.readOnly || action.busy || restoring || !editable || checks.length ||
+      previous !== editor.value.answer || next.length > 3000 || !next.startsWith(previous)) return false;
+    editor.setValue(current => current.answer !== previous ? current : { ...current, answer: next, editorPosition: null });
+    requestAnimationFrame(() => {
+      const field = document.getElementById(answerId);
+      if (field?.value === next) {
+        field.focus();
+        field.setSelectionRange(next.length, next.length);
+      }
+    });
+    return true;
+  }
   const responded = checks.length ? validWrittenResponses(editor.saved.value.responses, checks, true) : Boolean(editor.saved.value.answer.trim());
   async function submit() {
     const expectedRevision = editor.saved.revision;
     await action.run('submit:' + expectedRevision, async commandId => {
       const receipt = await client.submit(id, { commandId, expectedRevision });
-      const current = await client.submission(id);
-      if (current.submission.state !== 'submitted' || current.submission.revision !== receipt.revision ||
-          current.history[0]?.answer !== (checks.length ? '' : editor.saved.value.answer) ||
-          !same(writtenResponseValues(current.history[0]?.responses), editor.saved.value.responses) ||
-          current.history[0]?.assignmentVersion !== assignment.version) throw Error();
-      reload('submitted');
+      const { item, state } = await confirmedSubmissionChange(client, view, receipt, 'submitted');
+      if (item.answer !== (checks.length ? '' : editor.saved.value.answer) ||
+          !same(writtenResponseValues(item.responses), editor.saved.value.responses)) throw Error();
+      reload(state);
     });
   }
   async function adopt() {
@@ -395,6 +494,14 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
       (field || panel?.querySelector('[aria-pressed="true"]'))?.focus();
     });
   }
+  // Keep this editor mounted so an in-progress answer survives a teacher closing the assignment.
+  if (paused) return <section className="v-card v-classroom-card" aria-label={t('Your classwork draft')}>
+    <h3>{t('Your classwork draft')}</h3>
+    {editor.unsettled && <p role="alert">{t('Your changes are unsaved. Copy your answer before leaving.')}</p>}
+    {editor.value.answer && <p className="v-classroom-prose" dir="auto">{editor.value.answer}</p>}
+    {checks.length > 0 && <WrittenAnswers checks={checks} responses={editor.value.responses} />}
+    <ClassroomDraftStatus draft={editor} copy={t} autoSaveOnly />
+  </section>;
   return <section className="v-card v-classroom-card v-response-editor" aria-label={t('Your classwork draft')}>
     <h3>{t('Your classwork draft')}</h3>
     {versionChanged && <div className="v-notice">
@@ -405,10 +512,10 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
       </ProductAction>
     </div>}
     <div className={student ? 'v-class-stages' : 'v-classroom-steps'} role="group" aria-label={t('Classwork step')}>
-      {tabs.map(step => <ProductAction key={step} aria-pressed={editor.value.step === step}
+      {tabs.map(step => <ProductAction key={step} ref={step === 'revise' ? reviseTab : undefined} aria-pressed={editor.value.step === step}
         variant={student ? 'quiet' : undefined} className={student ? undefined : 'v-classroom-step' + (editor.value.step === step ? ' is-active' : '')}
         disabled={action.busy || editor.readOnly}
-        onClick={() => editor.setValue(current => ({ ...current, step }))}>{t(stepName[step])}</ProductAction>)}
+        onClick={event => step === 'revise' ? nextStep(event, step) : editor.setValue(current => ({ ...current, step }))}>{t(stepName[step])}</ProductAction>)}
     </div>
     {editor.value.step === 'understand' && <>
       {checks.length ? <ol className="v-written-prompts">{checks.map(check =>
@@ -429,6 +536,8 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
     {editable && !checks.length && <div className="v-classroom-field">
       <label htmlFor={answerId}>{t('Your response')}</label>
       <ClassroomDraftTextarea id={answerId} rows={student ? 6 : undefined} editor={editor} name="answer" maxLength={3000} disabled={action.busy} />
+      {student && ctx?.role === 'student' && <ClassroomDocumentImport scope={ctx} t={t}
+        disabled={restoring || action.busy || editor.readOnly} answer={editor.value.answer} onInsert={insertReviewedAnswer} />}
     </div>}
     {editor.value.step === 'review' && (checks.length ? <WrittenAnswers checks={checks} responses={editor.value.responses} />
       : <p className="v-classroom-prose">{editor.value.answer}</p>)}
@@ -452,18 +561,29 @@ function LearnerDraft({ student, view, client, t, reload, onStep, onPending }) {
   </section>;
 }
 
-function TeacherDraft({ view, client, t, reload, onPending }) {
+function TeacherDraft({ view, client, t, reload, onPending, onAccessDenied }) {
   const { submission, assignment, reviewDraft } = view;
   const id = submission.submissionId;
   const feedbackId = useId();
   const submissionRevision = submission.revision;
   const rubric = assignment.rubric;
+  // A review command can detect removal before the next access check.
+  // Leave revision conflicts and temporary failures to the editor.
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  function reviewFailed(error) {
+    if (active.current && [401, 403, 404, 410].includes(error?.status)) onAccessDenied?.(error);
+    throw error;
+  }
   const editor = useClassroomDraft(draftState(reviewDraft, reviewValues), {
     followSaved: true,
     validate: value => confirmedRubricScores(value.rubricScores, rubric) &&
       (value.points === null || Number.isSafeInteger(value.points) && value.points >= 0 && value.points <= assignment.maxPoints),
-    write: (value, commandId, expectedRevision) => client.saveReview(id, { ...value, commandId, expectedRevision, submissionRevision }),
-    read: async () => draftState((await client.submission(id)).reviewDraft, reviewValues),
+    write: (value, commandId, expectedRevision) => client.saveReview(id, { ...value, commandId, expectedRevision, submissionRevision }).catch(reviewFailed),
+    read: async () => draftState((await client.submission(id).catch(reviewFailed)).reviewDraft, reviewValues),
   });
   useEffect(() => onPending(editor.unsettled), [onPending, editor.unsettled]);
   const action = useClassroomCommand();
@@ -475,14 +595,13 @@ function TeacherDraft({ view, client, t, reload, onPending }) {
     const expectedRevision = editor.saved.revision;
     await action.run(decision + ':' + expectedRevision, async commandId => {
       const command = { commandId, expectedRevision, submissionRevision };
-      const receipt = await (decision === 'returned' ? client.returnWork(id, command) : client.finalize(id, command));
-      const current = await client.submission(id);
-      const check = current.history[0]?.review;
-      if (receipt.state !== decision || current.submission.state !== decision || current.submission.revision !== submissionRevision ||
-          check?.feedback !== editor.saved.value.feedback ||
+      const receipt = await (decision === 'returned' ? client.returnWork(id, command) : client.finalize(id, command)).catch(reviewFailed);
+      const { item, state } = await confirmedSubmissionChange(client, view, receipt, decision).catch(reviewFailed);
+      const check = item.review;
+      if (check?.feedback !== editor.saved.value.feedback ||
           check.points !== (decision === 'graded' ? gradePoints : null) ||
           !same(normalizeScores(check.rubricScores), decision === 'graded' ? savedScores : [])) throw Error();
-      reload(decision);
+      reload(state);
     });
   }
   const blocked = editor.readOnly || editor.unsettled || editor.phase === 'conflict' || !editor.saved.revision;
@@ -518,21 +637,29 @@ function TeacherDraft({ view, client, t, reload, onPending }) {
     <ClassroomDraftStatus draft={editor} copy={t} />
     <div className="v-classroom-actions">
       <ConfirmClassroomAction variant="secondary" label={t('Return for revision')} confirmation={t('Return for revision?')}
-        detail={<>{t('{name} will see your feedback on {title} and can submit a revision.', {
-          name: view.learnerName, title: assignment.title,
-        })}{preview}</>}
+        detail={<>
+          <strong className="v-submit-title"><bdi>{assignment.title}</bdi></strong>
+          <span className="v-submit-note">{t(responsesPaused(view.lifecycle)
+            ? '{name} will see your feedback. They cannot submit a revision until you reopen the assignment.'
+            : '{name} will see your feedback and can submit a revision.', { name: view.learnerName })}</span>
+          {preview}
+        </>}
         disabled={blocked || !editor.saved.value.feedback.trim()} busy={action.busy} onConfirm={() => release('returned')} t={t} />
       <ConfirmClassroomAction label={t('Release grade')} confirmation={t('Release this grade?')}
-        detail={<>{t('{name} will see your feedback and {points} of {total} points for {title}.', {
-          name: view.learnerName, points: gradePoints, total: assignment.maxPoints, title: assignment.title,
-        })}{preview}</>}
+        detail={<>
+          <strong className="v-submit-title"><bdi>{assignment.title}</bdi></strong>
+          <span className="v-submit-note">{t('{name} will see your feedback and {points} of {total} points.', {
+            name: view.learnerName, points: gradePoints, total: assignment.maxPoints,
+          })}</span>
+          {preview}
+        </>}
         disabled={blocked || gradePoints === null} busy={action.busy} onConfirm={() => release('graded')} t={t} />
     </div>
     <ResultNotice action={action} t={t} />
   </section>;
 }
 
-function ReleasedFeedback({ review, current = false, t }) {
+export function ReleasedFeedback({ review, current = false, t }) {
   const Heading = current ? 'h2' : 'h5';
   return <div className="v-classroom-feedback">
     <Heading>{t('Teacher feedback')}</Heading>
@@ -549,7 +676,7 @@ function ReleasedFeedback({ review, current = false, t }) {
   </div>;
 }
 
-function SubmittedWork({ item, assignment, t, showReview = true }) {
+export function SubmittedWork({ item, assignment, t, showReview = true }) {
   return <>
     {item.responses ? <WrittenAnswers checks={assignment.checks} responses={item.responses} /> : <p className="v-classroom-prose">{item.answer}</p>}
     {showReview && item.review && <ReleasedFeedback review={item.review} t={t} />}
@@ -562,10 +689,70 @@ function submissionDraftKey(view) {
   return draft ? JSON.stringify([submission.state, submission.revision, assignment.version]) : null;
 }
 
-export function ClassroomSubmissionPanel({ student, view, client, locale, t, reload, onStep }) {
+function useEarlierSubmissions(view, client, reload, onAccessDenied) {
+  const { uid, workspaceId, role, classroom, assignment, submission, history, historyBeforeRevision } = view;
+  const scope = JSON.stringify([uid, workspaceId, role, classroom.classId, assignment.assignmentId, assignment.version,
+    view.currentAssignmentVersion, view.lifecycle?.revision, submission.submissionId, submission.state, submission.revision, historyBeforeRevision]);
+  const [saved, setSaved] = useState(null);
+  const [blocked, setBlocked] = useState(null);
+  const pending = useRef(null);
+  const heading = useRef(null);
+  const action = useRef(null);
+  if (saved && saved.scope !== scope) setSaved(null);
+  const page = saved?.scope === scope ? saved : { scope, rows: [], before: historyBeforeRevision };
+
+  useEffect(() => () => {
+    pending.current?.abort();
+    pending.current = null;
+  }, [scope]);
+  // A class status update can copy the view without rechecking the submission.
+  // Only a fresh history read can restore rows hidden after a denial.
+  useEffect(() => { setBlocked(null); }, [history]);
+  useEffect(() => {
+    if (!page.first && !page.failed) return;
+    const node = page.failed ? action.current : heading.current;
+    if (!node?.closest('details')?.open) return;
+    const doc = node.ownerDocument;
+    if (doc.activeElement === doc.body || doc.activeElement === action.current) node.focus();
+  }, [page.first, page.failed]);
+
+  async function load() {
+    if (pending.current || !page.before || blocked) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setSaved({ scope, rows: page.rows, before: page.before, busy: true });
+    try {
+      const result = await client.submissionHistory(view, page.before, controller.signal);
+      if (controller.signal.aborted) return;
+      setSaved({ scope, rows: [...page.rows, ...result.history], before: result.historyBeforeRevision,
+        first: result.history[0].revision });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if ([401, 403, 404, 409, 410].includes(error?.status)) {
+        if (error.status !== 409 && onAccessDenied) onAccessDenied(error);
+        else reload();
+        setSaved(null);
+        setBlocked(error.status);
+      } else {
+        setSaved({ scope, rows: page.rows, before: page.before, failed: true });
+      }
+    } finally {
+      if (pending.current === controller) pending.current = null;
+    }
+  }
+  return { ...page, blocked, heading, action, load };
+}
+
+export function ClassroomSubmissionPanel({ student, view, client, locale, t, reload, onStep, onAccessDenied }) {
   const { submission, assignment, history, role } = view;
+  const earlier = useEarlierSubmissions(view, client, reload, onAccessDenied);
+  const paused = role === 'learner' && responsesPaused(view.lifecycle);
   const [submissionStatus, refresh] = useConfirmedStatus(submission.state, reload);
-  const latestReview = student && currentSubmissionReview(submission, history);
+  const latestReview = !earlier.blocked && student && currentSubmissionReview(submission, history);
+  const reviseTab = useRef(null);
+  const studyLink = role === 'learner' && classroomLink(view.classroom.classId, {
+    assignment: assignment.assignmentId, submission: submission.submissionId, step: 'study',
+  });
   const sharedBrief = student || role === 'teacher';
   const writeStatus = useContext(WorkspaceWriteContext);
   const [draftView, setDraftView] = useState(view);
@@ -576,6 +763,18 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
   if (!replaced && draftView !== view) setDraftView(view);
   const editing = replaced ? draftView : view;
   const editorKey = replaced ? originalKey : currentKey;
+  const historyNotice = earlier.blocked && <div className="v-notice v-classroom-card">
+    <p role="alert">{t(earlier.blocked === 409 ? 'The classroom record changed. Refresh and try again.' : 'This assignment is unavailable.')}</p>
+    <ProductAction variant="quiet" onClick={reload}>{t('Refresh classroom')}</ProductAction>
+  </div>;
+  if (historyNotice && (earlier.blocked !== 409 || !draftPending)) return historyNotice;
+  // The original Classroom contract required an active join code and had no archive flag.
+  const activeClass = view.classroom.archived === false ||
+    (view.classroom.archived === undefined && view.classroom.codeRevision === undefined && classroomCode(view.classroom.joinCode));
+  const followUp = role === 'teacher' && !student && activeClass &&
+    !view.reviewDraft && !replaced && workspaceWriteAllowed(writeStatus) &&
+    view.currentAssignmentVersion === assignment.version && history[0]?.assignmentVersion === assignment.version &&
+    currentSubmissionReview(submission, history)?.decision === 'graded';
   return <section className={student ? 'v-classroom-card v-learner-work' : 'v-classroom-card'} aria-label={t('Classwork')}>
     <header className={sharedBrief ? 'v-class-brief' : 'v-card v-classroom-card v-classroom-work'}>
       {role === 'teacher' ? <h2 className="sr-only">{t('Classwork')}</h2> : !student && <h2>{assignment.title}</h2>}
@@ -594,44 +793,57 @@ export function ClassroomSubmissionPanel({ student, view, client, locale, t, rel
           {view.learnerName}
         </span>}
       </div>
+      {paused && <ResponseNotice lifecycle={view.lifecycle} t={t} />}
       {latestReview && <ReleasedFeedback review={latestReview} current t={t} />}
-      <WorkMark mark={view.workMark} t={t} />
+      {role === 'learner' && latestReview && <div className="v-classroom-actions">
+        {latestReview.decision === 'returned' ? <>
+          {!paused && view.draft && !replaced && <ProductAction variant="primary" disabled={!workspaceWriteAllowed(writeStatus)}
+            onClick={() => reviseTab.current?.click()}>{t('Revise answer')}</ProductAction>}
+          <ProductAction variant="quiet" to={studyLink}>{t('Private study')}</ProductAction>
+        </> : <ProductAction variant="primary" to={studyLink} state={{ practiceFeedback: true }}>
+          {t('Review my work')}
+        </ProductAction>}
+      </div>}
+      {!paused && <WorkMark mark={view.workMark} t={t} />}
       <Instructions text={assignment.instructions} />
-      <MaterialList items={assignment.materials} t={t} />
+      <MaterialList items={assignment.materials} assignmentId={assignment.assignmentId} t={t} />
       <AssignedCurriculum compact={sharedBrief} curriculum={assignment.curriculum} t={t} />
       {role === 'learner' && <ScoringRubric rubric={assignment.rubric} t={t} />}
-      {role === 'learner' && latestReview && <div className="v-classroom-next-step">
-        <p className="v-section-label">{connectedSurfaceCopy(locale)('Next step')}</p>
-        <p>{connectedSurfaceCopy(locale)('Turn this feedback into a short practice review.')}</p>
-        <ProductAction variant="primary" to="/dashboard/practice">{connectedSurfaceCopy(locale)('Practice this feedback')}</ProductAction>
-      </div>}
-      {role === 'learner' && <ProductAction variant="quiet" to={classroomLink(view.classroom.classId, { assignment: assignment.assignmentId,
-        submission: submission.submissionId, step: 'study' })}>{t('Private study')}</ProductAction>}
+      {role === 'learner' && !latestReview && <ProductAction variant="quiet" to={studyLink}>{t('Private study')}</ProductAction>}
     </header>
     <div className="v-classroom-submission-layout">
-      {history.length > 0 && <section className={role === 'teacher' ? 'v-classroom-card v-review-response' : 'v-card v-classroom-card'} aria-label={t('Submission history')}>
+      {historyNotice || (history.length > 0 && <section className={role === 'teacher' ? 'v-classroom-card v-review-response' : 'v-card v-classroom-card'} aria-label={t('Submission history')}>
         <h3 className={role === 'teacher' && history.length === 1 ? 'sr-only' : undefined}>{t('Submission history')}</h3>
         <h4>{t('Submission {number}', { number: history[0].revision })}</h4>
         <SubmittedWork item={history[0]} assignment={assignment} showReview={!latestReview} t={t} />
-        {history.length > 1 && <details className="v-details">
-          <summary>{t('Earlier submissions ({count})', { count: history.length - 1 })}</summary>
-          {history.slice(1).map(item => <article className="v-classroom-history" key={item.revision}>
-            <h4>{t('Submission {number}', { number: item.revision })}</h4>
+        {followUp && <div className="v-classroom-actions">
+          <ProductAction variant="quiet" to={classroomLink(view.classroom.classId, { tab: 'overview' }) + '#new-assignment'}
+            state={{ followUp: true }}>{t('Create follow-up')}</ProductAction>
+        </div>}
+        {history.length > 1 && <details key={earlier.scope} className="v-details">
+          <summary>{view.historyBeforeRevision || history.length === submission.revision
+            ? t('Earlier submissions ({count})', { count: submission.revision - 1 }) : t('Earlier submissions')}</summary>
+          {[...history.slice(1), ...earlier.rows].map(item => <article className="v-classroom-history" key={item.revision}>
+            <h4 ref={item.revision === earlier.first ? earlier.heading : undefined} tabIndex={-1}>{t('Submission {number}', { number: item.revision })}</h4>
             <SubmittedWork item={item} assignment={assignment} t={t} />
           </article>)}
+          {earlier.failed && <p role="alert" className="v-notice">{t('Could not load older submissions. Try again.')}</p>}
+          {earlier.before && <ProductAction ref={earlier.action} variant="quiet" busy={earlier.busy} onClick={earlier.load}>
+            {t(earlier.busy ? 'Loading older submissions…' : 'Show older submissions')}
+          </ProductAction>}
         </details>}
-      </section>}
-      {view.earlierResponseDraft && <EarlierWrittenDraft key={`${submission.submissionId}:${assignment.version}`} first={view.earlierResponseDraft}
+      </section>)}
+      {!historyNotice && view.earlierResponseDraft && <EarlierWrittenDraft key={`${submission.submissionId}:${assignment.version}`} first={view.earlierResponseDraft}
         client={client} submissionId={submission.submissionId} t={t} />}
       {replaced && <div className="v-notice v-classroom-card">
         <p role="alert">{t('This classwork changed. You can copy your draft before opening the current work.')}</p>
         <ProductAction onClick={() => setDraftPending(false)}>{t('Open current work')}</ProductAction>
       </div>}
-      <WorkspaceWriteContext.Provider value={replaced ? 'replaced' : writeStatus}>
-        {role === 'learner' && editing.draft && <LearnerDraft student={student} key={editorKey} view={editing} client={client} t={t}
-          reload={refresh} onStep={onStep} onPending={setDraftPending} />}
+      <WorkspaceWriteContext.Provider value={replaced || paused ? 'replaced' : writeStatus}>
+        {role === 'learner' && editing.draft && <LearnerDraft student={student} key={editorKey} view={editing} client={client} t={t} reviseTab={reviseTab}
+          reload={refresh} onStep={onStep} onPending={setDraftPending} paused={paused} />}
         {role === 'teacher' && editing.reviewDraft && <TeacherDraft key={editorKey} view={editing} client={client} t={t}
-          reload={refresh} onPending={setDraftPending} />}
+          reload={refresh} onPending={setDraftPending} onAccessDenied={onAccessDenied} />}
       </WorkspaceWriteContext.Provider>
     </div>
   </section>;

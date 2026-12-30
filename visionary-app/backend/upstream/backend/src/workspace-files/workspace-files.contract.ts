@@ -89,6 +89,12 @@ export function revisionNumber(value: unknown): number {
   return parsed as number;
 }
 
+export function parseVersionRestore(input: unknown) {
+  const { commandId, expectedHead } = parseCommand(input, ['expectedHead'] as const);
+  if (typeof expectedHead !== 'number') throw invalid();
+  return { commandId, expectedHead: revisionNumber(expectedHead) };
+}
+
 export type FileMime = {
   mime: string;
   extension: string;

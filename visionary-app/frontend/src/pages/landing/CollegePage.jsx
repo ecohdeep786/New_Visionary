@@ -117,9 +117,9 @@ const LANGUAGE_CHIPS = [
 ];
 
 const LANGUAGE_QUESTIONS = [
-  { hi: "Iss project ka architecture kaise behtar karun?", en: "How do I improve the architecture of this project?", bn: "এই প্রজেক্টের আর্কিটেকচার কীভাবে উন্নত করব?" },
-  { hi: "Mera team is problem ko kaise solve kare?", en: "How should my team solve this problem?", bn: "আমার দল এই সমস্যা কীভাবে সমাধান করবে?" },
-  { hi: "Next quarter ke liye main kaunsi skill seekhun?", en: "Which skill should I learn for next quarter?", bn: "পরবর্তী কোয়ার্টারের জন্য আমি কোন দক্ষতা শিখব?" },
+  { hi: "इस प्रोजेक्ट की संरचना कैसे सुधारूँ?", en: "How do I improve the architecture of this project?", bn: "এই প্রজেক্টের আর্কিটেকচার কীভাবে উন্নত করব?" },
+  { hi: "मेरी टीम यह समस्या कैसे सुलझाए?", en: "How should my team solve this problem?", bn: "আমার দল এই সমস্যা কীভাবে সমাধান করবে?" },
+  { hi: "अगली तिमाही के लिए कौन सा कौशल सीखूँ?", en: "Which skill should I learn for next quarter?", bn: "পরবর্তী কোয়ার্টারের জন্য আমি কোন দক্ষতা শিখব?" },
 ];
 
 const ACHIEVEMENT_TABS = [

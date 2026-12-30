@@ -24,6 +24,8 @@ import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey,
 import { accountUpdatesClient, inboxKey, inboxSelection, noticeSummaryKey } from './services/accountUpdatesClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient, supportsContinuityHome } from './services/continuityClient';
+import { hostedOrigin, recommendationsPaused } from './lib/workspaceProvider';
+import { WorkspaceHostContext } from './lib/workspace-host-context';
 import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
@@ -119,7 +121,7 @@ async function learningPage(url, account, workspace, read, preference) {
   function addQuery(key, result) {
     queries.push(result.then(data => ({ key, data }), cause => {
       const status = Number.isInteger(cause?.status) ? cause.status : 503;
-      const code = ['library_unavailable', 'edition_changed', 'curriculum_source_changed', 'guide_disabled', 'guide_unavailable', 'guide_store_unavailable'].includes(cause?.code)
+      const code = ['library_unavailable', 'edition_changed', 'curriculum_source_changed', 'curriculum_place_unconfirmed', 'guide_disabled', 'guide_unavailable', 'guide_store_unavailable'].includes(cause?.code)
         ? cause.code : undefined;
       return { key, error: { ...readFailure(cause), status, code } };
     }));
@@ -134,7 +136,7 @@ async function learningPage(url, account, workspace, read, preference) {
     const client = createConnectedWorkspaces(currentAccount, read);
     addQuery(workspaceSettingsKey(uid, workspaceId), client.workspaceSettings(uid, workspaceId));
   }
-  if (homeRoute && supportsContinuityHome(account.identity)) {
+  if (homeRoute && supportsContinuityHome(account.identity) && !recommendationsPaused(account.identity, url.host)) {
     const client = continuityClient({ accountId: uid, workspaceId, identity: account.identity }, currentAccount,
       (path, options) => read('/workspaces' + path, options));
     add('continuity-next', [account.identity], client.next());
@@ -266,12 +268,17 @@ async function learningPage(url, account, workspace, read, preference) {
       addVoice('lesson-' + sessionId, lesson, value => value.publishedLesson && value.session.status === 'active');
     }
   }
-  if (home || (learn && !sessionId && curriculumLearner && searchParams.get('view') !== 'history')) {
+  const learningOutline = learn && !sessionId && curriculumLearner && searchParams.get('view') !== 'history';
+  let recentReading = home;
+  if (home || learningOutline) {
     const node = learn ? searchParams.get('node') : null;
     const outline = node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId);
     add('personal-curriculum', [node || 'root'], outline);
+    // PersonalCurriculum reads the recent list on the shelf and subject pages.
+    recentReading = !node;
     if (node) {
       const selected = await outline.catch(() => null);
+      recentReading = selected?.node?.kind === 'subject';
       if (selected?.node?.kind === 'topic') {
         const edition = selected.release.manifestDigest;
         addQuery(publishedStudyPositionKey(uid, workspaceId, node, edition),
@@ -284,14 +291,14 @@ async function learningPage(url, account, workspace, read, preference) {
       }
     }
   }
-  if (home) add('recent-curriculum-reading', [], curriculum.progress(uid, workspaceId, undefined, { includeRecent: true }));
+  if (recentReading) add('recent-curriculum-reading', [], curriculum.progress(uid, workspaceId, undefined, { includeRecent: true }));
+  else if (learningOutline || (ask && !sessionId)) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
   const canTransfer = personalOwner && ['student', 'professional', 'teacher'].includes(account.identity) ||
     !workspace.isPersonal && workspace.role === 'OWNER' && account.identity === 'organization' && account.account_features?.organization_seat_requests;
   if (canTransfer && ['/dashboard/settings', '/dashboard/personalization'].includes(pathname)) {
     const transfer = localMigrationClient(uid, workspaceId, currentAccount, (path, options) => read('/account/migration/local' + path, options));
     add('device-transfer', [], transfer.status());
   }
-  if ((ask || (learn && curriculumLearner)) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
   if (pathname === '/dashboard/ask') {
     const scope = guideSelection(searchParams);
     const client = guideClient(uid, workspaceId, currentAccount, (path, options) => read('/workspaces' + path, options));
@@ -330,6 +337,14 @@ async function learningPage(url, account, workspace, read, preference) {
   return Promise.all(queries);
 }
 
+// Cold Vite imports for Prepare can outlast React's render deadline. On the
+// paired teacher server, let the client load its workspace and classroom once.
+function clientPrepare(url, account) {
+  return import.meta.env?.DEV && url.origin === 'http://teacher.localhost:5198'
+    && url.pathname === '/dashboard/prepare' && account?.identity === 'teacher'
+    && account.onboarding_complete === true && account.id.length > 0;
+}
+
 async function pageSession(url, read) {
   let account;
   try {
@@ -342,7 +357,7 @@ async function pageSession(url, read) {
   if (url.pathname === '/onboarding/verification' && account.account_features?.admission) {
     session.admissionConnections = await read('/auth/admission/connections', { accountId: account.id }).catch(() => null);
   }
-  if (!account.onboarding_complete || !url.pathname.startsWith('/dashboard')) return session;
+  if (!account.onboarding_complete || !url.pathname.startsWith('/dashboard') || clientPrepare(url, account)) return session;
   session.path = url.pathname + url.search;
   const uid = account.id;
   try {
@@ -507,6 +522,11 @@ export async function renderPage(template, url, read, manifest = {}) {
     return { status: 302, location: linkForDestination('/onboarding', url.pathname + url.search) };
   }
   if (url.pathname === '/signin') return { status: 302, location: authLink('/login', url) };
+  // Let a signed-out worktree browser mount the regular login directly.
+  // A cold Vite route graph can exceed React's server render deadline.
+  if (import.meta.env?.DEV && hostedOrigin(url.host) && url.pathname === '/login' && !session.account && !session.unavailable) {
+    return { status: 200, html: template };
+  }
   if (url.pathname === '/career') return { status: 302, location: '/careers' };
   const topic = /^\/dashboard\/learn\/([^/]+)\/?$/.exec(url.pathname);
   if (topic && topic[1] !== 'sources') {
@@ -521,10 +541,16 @@ export async function renderPage(template, url, read, manifest = {}) {
   }
   const context = await handler.query(new Request(url));
   if (context instanceof Response) return { status: context.status, location: context.headers.get('Location') };
+  // Preserve route redirects and errors. Without server markup or embedded
+  // state, main.jsx mounts normally and rechecks access before loading data.
+  if (clientPrepare(url, session.account) && context.statusCode === 200 && !context.errors
+      && context.matches.at(-1)?.route.path !== '*') return { status: 200, html: template };
   const router = createStaticRouter(handler.dataRoutes, context);
-  const content = await markup(<App initialSession={session}>
-    <StaticRouterProvider router={router} context={context} hydrate={false} />
-  </App>);
+  const content = await markup(<WorkspaceHostContext.Provider value={url.host}>
+    <App initialSession={session}>
+      <StaticRouterProvider router={router} context={context} hydrate={false} />
+    </App>
+  </WorkspaceHostContext.Provider>);
   const data = JSON.stringify(session).replace(/[<>&\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   const title = ROUTE_META[url.pathname]?.title;
   const localized = session.workspace?.status === 'ready'

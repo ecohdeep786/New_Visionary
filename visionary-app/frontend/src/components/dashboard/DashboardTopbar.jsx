@@ -1,8 +1,10 @@
+import { StudentLiveBar } from '@/components/student/StudentLive';
 import { accountContact } from '@/lib/accountContact';
 import {workspaceText} from '@/lib/workspaceStrings';
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from '@tanstack/react-query';
-import { Menu, HelpCircle, Settings, LogOut, UserCircle, Users, Bell } from "lucide-react";
+import { feedbackCopy } from '@/lib/feedbackCopy';
+import { MessageSquare, Menu, HelpCircle, Settings, LogOut, UserCircle, Users, Bell } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import VisionaryLogo from "@/components/VisionaryLogo";
@@ -24,30 +26,34 @@ import { shouldOpenWorkspaceSearch } from '@/lib/workspaceCommands';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { accountUpdatesClient, noticeSummaryKey, updatesAccessLost } from '@/services/accountUpdatesClient';
 import { accountUpdatesCopy } from '@/lib/accountUpdatesCopy';
+import { guardianAccessLost, guardianClient, guardianMode, guardianSummaryKey } from '@/services/guardianClient';
 import { organizationInboxAccess, organizationNoticeSummaryKey, organizationNotificationsClient,
   organizationNotificationMode } from '@/services/organizationNotificationsClient';
 
-function NotificationsBell({ uid, locale, workspaceId, organization }) {
+function NotificationsBell({ uid, locale, workspaceId, organization, family }) {
   const client = useMemo(() => {
     const current = () => firebaseAuth.currentProfile()?.id;
+    if (family) return guardianClient(uid, workspaceId, current);
     return organization && workspaceId ? organizationNotificationsClient(uid, workspaceId, current) : accountUpdatesClient(uid, current);
-  }, [organization, uid, workspaceId]);
-  const queryKey = organization ? organizationNoticeSummaryKey(uid, workspaceId) : noticeSummaryKey(uid);
-  const query = useQuery({ queryKey, queryFn: ({ signal }) => client.summary(signal), enabled: !organization || Boolean(workspaceId),
+  }, [family, organization, uid, workspaceId]);
+  const queryKey = family ? guardianSummaryKey(uid, workspaceId) :
+    organization ? organizationNoticeSummaryKey(uid, workspaceId) : noticeSummaryKey(uid);
+  const query = useQuery({ queryKey, queryFn: ({ signal }) => client.summary(signal), enabled: !(family || organization) || Boolean(workspaceId),
     staleTime: 10000, refetchInterval: 15000, retry: false, retryOnMount: false });
-  const unread = updatesAccessLost(query.error) ? 0 : query.data?.unread ?? 0;
+  const unread = (family ? guardianAccessLost(query.error) : updatesAccessLost(query.error)) ? 0 : query.data?.unread ?? 0;
   const t = accountUpdatesCopy(locale);
-  const count = new Intl.NumberFormat(locale).format(unread);
+  const count = new Intl.NumberFormat(locale).format(Math.min(99, unread)) + (unread > 99 ? '+' : '');
   const label = unread ? t('Notifications') + ' · ' + t('{count} unread', { count }) : t('Notifications');
   return <NavLink to="/dashboard/notifications" aria-label={label} title={label}
     className="workspace-notification-bell relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--v-text)] hover:bg-[var(--v-selection)]">
     <Bell size={20} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />
     {unread > 0 && <span className="absolute end-0 top-0 min-w-4 tabular-nums rounded-full bg-[var(--v-action)] px-1 text-center text-xs leading-4 text-[var(--v-on-action)]"
-      aria-hidden="true">{unread > 99 ? new Intl.NumberFormat(locale).format(99) + '+' : count}</span>}
+      aria-hidden="true">{count}</span>}
   </NavLink>;
 }
 
-export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpanded, homeSearchRef }) {
+export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpanded, homeSearchRef, appFeedback }) {
+  const accountButton = useRef(null);
   const [signingOut, setSigningOut] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -62,13 +68,14 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
   const navigate = useNavigate();
   const { data: workspaceData, ctx, active } = useWorkspace();
   const organizationNotifications = organizationNotificationMode(user);
+  const familyNotifications = guardianMode(user, active, '/dashboard/notifications') === 'notifications';
   const role = ctx?.role || user?.identity;
   const locale=workspaceData?.preferences.interfaceLocale||'en';const t=key=>workspaceText(locale,key);
   const copy = shellCopy(locale);
   const allowed = to => role !== 'organization' || !['/dashboard/learn','/dashboard/practice'].includes(to);
   const nav = [...navigationFor(role, locale), ...secondaryNavigation(role, locale)];
   const connectionsInMenu = !nav.some(item => item.key === 'connections');
-  const notifications = organizationNotifications ? organizationInboxAccess(active) : user?.account_features?.notifications === true;
+  const notifications = familyNotifications || (organizationNotifications ? organizationInboxAccess(active) : user?.account_features?.notifications === true);
   const apps = workspaceAppsCopy(locale);
   const appScope = ctx && JSON.stringify([ctx.personId, ctx.workspaceId, role]);
   const destinations = [
@@ -112,14 +119,16 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
     </Link>
     <WorkspaceSwitcher />
     {homeSearchRef && <div id="workspace-home-search" ref={homeSearchRef} />}
+    {role === 'student' && <StudentLiveBar />}
     {ctx && (role === 'student' || role === 'teacher') && <WorkspaceInvite
       key={ctx.personId + ':' + ctx.workspaceId + ':' + role} scope={ctx} />}
     {ctx && <WorkspaceAppLauncher key={appScope + ':' + locale} navigation={nav} scope={appScope} />}
     {ctx && notifications && <NotificationsBell
-      key={ctx.personId + ':' + (organizationNotifications ? active?.id : 'account')} uid={ctx.personId} locale={locale}
-      workspaceId={organizationNotifications && organizationInboxAccess(active) ? active.id : null} organization={organizationNotifications} />}
+      key={ctx.personId + ':' + (organizationNotifications || familyNotifications ? active?.id : 'account')} uid={ctx.personId} locale={locale}
+      workspaceId={organizationNotifications || familyNotifications ? active?.id : null}
+      organization={organizationNotifications} family={familyNotifications} />}
     <DropdownMenu>
-      <DropdownMenuTrigger asChild><button aria-label={validProfilePhoto(user?.photo_url) ? t("accountMenu") : t("accountMenu") + " · " + profileInitials(user?.full_name || userName)} disabled={signingOut} aria-busy={signingOut || undefined} className="workspace-account-trigger flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-offset-2 hover:bg-[var(--v-selection)] focus-visible:ring-2 focus-visible:ring-[var(--v-action)]"><ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} /></button></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><button ref={accountButton} aria-label={validProfilePhoto(user?.photo_url) ? t("accountMenu") : t("accountMenu") + " · " + profileInitials(user?.full_name || userName)} disabled={signingOut} aria-busy={signingOut || undefined} className="workspace-account-trigger flex h-11 w-11 shrink-0 items-center justify-center rounded-full ring-offset-2 hover:bg-[var(--v-selection)] focus-visible:ring-2 focus-visible:ring-[var(--v-action)]"><ProfileAvatar name={user?.full_name || userName} photo={user?.photo_url} size={36} /></button></DropdownMenuTrigger>
       <DropdownMenuContent lang={locale} align="end" sideOffset={8} className="workspace-account-menu">
         <DropdownMenuLabel className="workspace-account-identity">
           <strong>{userName}</strong>
@@ -130,6 +139,10 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
         <DropdownMenuItem onSelect={() => navigate("/dashboard/profile")} className="workspace-account-item"><UserCircle className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t("yourProfile")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/dashboard/settings")} className="workspace-account-item"><Settings className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t("settings")}</DropdownMenuItem>
         {connectionsInMenu && <DropdownMenuItem onSelect={() => navigate('/dashboard/connections')} className="workspace-account-item"><Users className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t("connectionRequests")}</DropdownMenuItem>}
+        {appFeedback && <DropdownMenuItem className="workspace-account-item"
+          onSelect={() => appFeedback.current?.(accountButton.current)}>
+          <MessageSquare className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{feedbackCopy(locale).open}
+        </DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => navigate('/dashboard/support')} className="workspace-account-item"><HelpCircle className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{t("support")}</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={signingOut} onSelect={signOut} className="workspace-account-item"><LogOut className="shrink-0" strokeWidth={1.75} aria-hidden="true" />{globalSignOut ? copy.signOutAll : t('signOut')}</DropdownMenuItem>

@@ -39,10 +39,6 @@ function SaveNotice({ action, retry, t, temporary = false }) {
   </div>;
 }
 
-/* Personalization — Apple Settings grammar: identity first, small grouped
-   cards, only preferences the product actually honours. Accent colours,
-   display density and the pending digest control were intentionally removed
-   (founder decision); Reduce motion and appearance remain. */
 export default function WorkspaceSettingsPage({ personalization = false }) {
   const scope = useWorkspace();
   const { account } = useAuth();
@@ -72,46 +68,47 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
   const displayed = { ...displaySettings, ...intent };
   const statusFor = key => lastChange && Object.hasOwn(lastChange, key) &&
     <SaveNotice action={action} retry={() => select(lastChange)} t={t} temporary={temporary} />;
-  return <div className="v-page settings-page" lang={locale}>
+  return <div className="v-page settings-page account-preferences" lang={locale}>
     <header className="settings-heading">
       <h1 className="v-title">{t(personalization ? 'Personalization' : 'Settings')}</h1>
       {temporary && <p className="v-muted mt-2">{t('Language, theme and motion changes last until you reload this tab.')}</p>}
     </header>
     <SavedSectionNavigation preferenceKey="settingsSection" sections={sectionsHere} label={t('Settings sections')} locale={locale} />
     <div className="settings-groups">
-      <ProductPanel id="settings-language" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-language-title">
-        <h2 id="settings-language-title" className="settings-section-title">{t('Language & Region')}</h2>
-        <label htmlFor="settings-interface-language" className="text-sm font-medium">{t('Interface language')}</label>
-        <select id="settings-interface-language" className="v-field max-w-xs" value={displayed.interfaceLocale ?? locale} disabled={disabled}
-          onChange={event => select({ interfaceLocale: event.target.value })}>
-          {languageOptions.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}
-        </select>
-        {statusFor('interfaceLocale')}
-      </ProductPanel>
-      <ProductPanel id="settings-appearance" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-appearance-title">
-        <h2 id="settings-appearance-title" className="settings-section-title">{t('Appearance')}</h2>
-        <label htmlFor="settings-theme" className="text-sm font-medium">{t('Theme')}</label>
-        <span className="appearance-sample" data-mode={displayed.theme} aria-hidden="true">
-          <span className="appearance-sidebar" /><span className="appearance-document"><span /><span /><span /></span>
-        </span>
-        <select id="settings-theme" className="v-field max-w-xs" value={displayed.theme} disabled={disabled}
-          onChange={event => select({ theme: event.target.value })}>
-          {appearanceModes.map(mode => <option key={mode} value={mode}>{t(modes[mode])}</option>)}
-        </select>
-        {statusFor('theme')}
-      </ProductPanel>
-      <ProductPanel id="settings-accessibility" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-accessibility-title">
-        <h2 id="settings-accessibility-title" className="settings-section-title">{t('Accessibility & Motion')}</h2>
-        <label className="preference-switch">
-          <input className="h-5 w-5" type="checkbox" role="switch" checked={displayed.reducedMotion} disabled={disabled}
-            onChange={event => select({ reducedMotion: event.target.checked })} />
-          {t('Reduce motion')}
-        </label>
-        {statusFor('reducedMotion')}
-      </ProductPanel>
+      <div className="settings-basics">
+        <ProductPanel id="settings-language" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-language-title">
+          <h2 id="settings-language-title" className="settings-section-title">
+            <label htmlFor="settings-interface-language">{t('Interface language')}</label>
+          </h2>
+          <select id="settings-interface-language" className="v-field max-w-xs" value={displayed.interfaceLocale ?? locale} disabled={disabled}
+            onChange={event => select({ interfaceLocale: event.target.value })}>
+            {languageOptions.map(([code, label]) => <option key={code} value={code} lang={code}>{label}</option>)}
+          </select>
+          {statusFor('interfaceLocale')}
+        </ProductPanel>
+        <ProductPanel id="settings-appearance" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-appearance-title">
+          <h2 id="settings-appearance-title" className="settings-section-title">
+            <label htmlFor="settings-theme">{t('Theme')}</label>
+          </h2>
+          <select id="settings-theme" className="v-field max-w-xs" value={displayed.theme} disabled={disabled}
+            onChange={event => select({ theme: event.target.value })}>
+            {appearanceModes.map(mode => <option key={mode} value={mode}>{t(modes[mode])}</option>)}
+          </select>
+          {statusFor('theme')}
+        </ProductPanel>
+        <ProductPanel id="settings-accessibility" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="settings-accessibility-title">
+          <h2 id="settings-accessibility-title" className="sr-only">{t('Accessibility & Motion')}</h2>
+          <label className="preference-switch">
+            <input className="h-5 w-5" type="checkbox" role="switch" checked={displayed.reducedMotion} disabled={disabled}
+              onChange={event => select({ reducedMotion: event.target.checked })} />
+            {t('Reduce motion')}
+          </label>
+          {statusFor('reducedMotion')}
+        </ProductPanel>
+        <DefaultWorkspace scope={scope} t={t} />
+      </div>
       {role === 'teacher' && account.account_features?.notifications === true &&
         <ClassNotifications key={JSON.stringify([personId, ctx.workspaceId])} ctx={ctx} />}
-      <DefaultWorkspace scope={scope} t={t} />
       {legacy && <MigrationReview key={JSON.stringify(['migration', personId, active.id])} accountId={personId} accountEmail={account.email}
         role={role} workspace={active} locale={locale} onAvailabilityChange={setTransferWorkspace} />}
       <ConnectedAccountSecurity embedded />
@@ -133,10 +130,12 @@ function DefaultWorkspace({ scope, t }) {
     } finally { saving.current = false; }
   }
   return <ProductPanel id="settings-workspace" tabIndex={-1} className="settings-group grid gap-4" aria-labelledby="default-workspace-title">
-    <h2 id="default-workspace-title" className="settings-section-title">{t('Default Workspace')}</h2>
-    <p className="v-muted">{t('Open this workspace when you return.')}</p>
-    <label htmlFor="settings-default-workspace" className="text-sm font-medium">{t('Choose workspace')}</label>
+    <h2 id="default-workspace-title" className="settings-section-title">
+      <label htmlFor="settings-default-workspace">{t('Default Workspace')}</label>
+    </h2>
+    <span id="settings-default-hint" className="sr-only">{t('Open this workspace when you return.')}</span>
     <select id="settings-default-workspace" className="v-field max-w-sm" value={selected} disabled={restoring || status === 'saving'}
+      aria-describedby="settings-default-hint"
       onChange={event => choose(event.target.value)}>
       {scope.workspaces.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select>

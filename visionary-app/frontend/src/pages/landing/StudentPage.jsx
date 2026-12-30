@@ -6,6 +6,7 @@ import studentHero from "@/assets/student-hero-main-2400w.webp";
 import studentHeroContent from "@/assets/student-hero-main-1600w.webp"; /* content-slot size (L3 07-perf carry-forward) */
 import PersonaHero from "@/components/landing/NewPersona";
 import { HERO_AVIF_SOURCES, HERO_SIZES } from "@/lib/heroVariants";
+import { learnerActivation } from "@/data/learnerAccess";
 
 /* LCP preload — the hero photograph is this page’s LCP element, but its
    URL lives inside this module, so the browser cannot discover it before
@@ -143,11 +144,11 @@ const LANGUAGE_CHIPS = [
 ];
 
 const LANGUAGE_QUESTIONS = [
-  { hi: "Why do objects fall?", en: "Why do objects fall?", bn: "বস্তু কেন পড়ে?" },
-  { hi: "What is Python’s list comprehension?", en: "What is Python’s list comprehension?", bn: "Python-এ list comprehension কী?" },
-  { hi: "Transformer mein primary winding ka kaam kya hai?", en: "What does the primary winding do in a transformer?", bn: "Transformer-এ primary winding-এর কাজ কী?" },
-  { hi: "DCF valuation ke steps kya hain?", en: "What are the steps of DCF valuation?", bn: "DCF valuation-এর ধাপগুলো কী?" },
-  { hi: "Integration by parts kab use karte hain?", en: "When do you use integration by parts?", bn: "Integration by parts কখন ব্যবহার করা হয়?" },
+  { hi: "वस्तुएँ क्यों गिरती हैं?", en: "Why do objects fall?", bn: "বস্তু কেন পড়ে?" },
+  { hi: "पायथन में लिस्ट कॉम्प्रिहेंशन क्या है?", en: "What is Python’s list comprehension?", bn: "Python-এ list comprehension কী?" },
+  { hi: "ट्रांसफ़ॉर्मर की प्राथमिक कुंडली क्या करती है?", en: "What does the primary winding do in a transformer?", bn: "Transformer-এ primary winding-এর কাজ কী?" },
+  { hi: "डीसीएफ़ मूल्यांकन के चरण क्या हैं?", en: "What are the steps of DCF valuation?", bn: "DCF valuation-এর ধাপগুলো কী?" },
+  { hi: "खंडशः समाकलन कब करते हैं?", en: "When do you use integration by parts?", bn: "Integration by parts কখন ব্যবহার করা হয়?" },
 ];
 
 const ACHIEVEMENT_TABS = [
@@ -167,22 +168,22 @@ const TRUST_VALUES = [
 const JOURNEY_MODALS = {
   "Primary": {
     top: "Build the basics.", accent: "Build them right.",
-    intro: "Primary learning sets the pattern for everything after. Visionary makes first understanding visual, gentle, and connected.",
-    primary: { label: "See an example", to: "/how-it-works" },
+    intro: learnerActivation,
+    primary: { label: "Check age requirements", to: "/safety#protections" },
     blocks: [
       { Icon: Eye, t: "See it first.", c: "Numbers and words begin as pictures, stories, and voice.", l: "How it works", to: "/how-it-works" },
-      { Icon: RefreshCw, t: "Practise gently.", c: "Short, encouraging practice that rewards effort, not speed.", l: "Start practising free", to: "/register" },
+      { Icon: RefreshCw, t: "Practise gently.", c: "See how a short practice question builds on a lesson.", l: "See an example", to: "/how-it-works" },
       { Icon: Globe2, t: "In your language.", c: "First learning happens best in the language a child thinks in.", l: "Language support", to: "/how-it-works" },
-      { Icon: UsersRound, t: "Parents stay close.", c: "Progress shared in ways that help at home, not only at report time.", l: "For parents", to: "/parent" },
+      { Icon: UsersRound, t: "Support at home.", c: "Sharing a progress summary requires separate permission.", l: "For parents", to: "/parent" },
     ],
   },
   "Secondary and higher secondary": {
     top: "One place for", accent: "every subject.",
-    intro: "From class 6 to class 12, lessons get deeper and exams get closer. Visionary keeps understanding connected across every chapter, board, and subject.",
-    primary: { label: "See an example", to: "/how-it-works" },
+    intro: learnerActivation,
+    primary: { label: "Check age requirements", to: "/safety#protections" },
     blocks: [
       { Icon: Sparkles, t: "When it gets difficult.", c: "Explanations adapt until the idea finally makes sense.", l: "See how it works", to: "/how-it-works" },
-      { Icon: RefreshCw, t: "Practise what matters.", c: "Practice tied to your syllabus and the way your exams ask.", l: "Start practising free", to: "/register" },
+      { Icon: RefreshCw, t: "Practise what matters.", c: "See how a chapter leads to a practice question.", l: "See an example", to: "/how-it-works" },
       { Icon: BookOpen, t: "Remember it later.", c: "Yesterday’s understanding stays available for today’s lesson.", l: "Keep your place", to: "/how-it-works" },
       { Icon: MessageCircle, t: "Boards and beyond.", c: "The same understanding carries into competitive preparation.", l: "Talk to us", to: "/contact" },
     ],
@@ -206,7 +207,7 @@ const JOURNEY_MODALS = {
       { Icon: RefreshCw, t: "Practise the real thing.", c: "Skills build through doing. Guidance never gives the answer away.", l: "See how it works", to: "/how-it-works" },
       { Icon: Layers3, t: "Build a portfolio.", c: "Turn what you learn into work you can actually show.", l: "Create an account", to: "/register" },
       { Icon: BookOpen, t: "Skills that carry forward.", c: "What you practise now connects to the next skill and job.", l: "Keep your place", to: "/how-it-works" },
-      { Icon: UsersRound, t: "Learn with others.", c: "Communities and partners help you practise in real contexts.", l: "Find a partner", to: "/partners" },
+      { Icon: UsersRound, t: "Partner with Visionary.", c: "Schools and training teams can describe a learning need in an email enquiry.", l: "Explore partnership enquiries", to: "/partners" },
     ],
   },
   "Higher education": {
@@ -228,7 +229,7 @@ const JOURNEY_MODALS = {
       { Icon: Sparkles, t: "Start where you are.", c: "Visionary begins from your question, not a curriculum.", l: "See how it works", to: "/how-it-works" },
       { Icon: Clock, t: "Learn at your pace.", c: "The experience adapts to your time, language, and depth.", l: "Create an account", to: "/register" },
       { Icon: BookOpen, t: "Keep your place.", c: "Return after weeks away and continue where you stopped.", l: "Keep your place", to: "/how-it-works" },
-      { Icon: UsersRound, t: "Find your people.", c: "Communities and updates keep independent learners connected.", l: "Join the community", to: "/community" },
+      { Icon: UsersRound, t: "Class communities.", c: "Class discussions are in development. See what’s planned for learners and teachers.", l: "Preview class communities", to: "/community" },
     ],
   },
 };

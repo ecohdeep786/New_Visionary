@@ -138,7 +138,7 @@ function MenuItems({ items, t, level, onCloseAll, onFocusReturn }) {
   });
 }
 
-export function DocumentMenuBar({ menus, t, className = '', hidden = false, searchOpen = false }) {
+export function DocumentMenuBar({ menus, t, leading, className = '', hidden = false, searchOpen = false }) {
   const [openId, setOpenId] = useState(null);
   const rootRef = useRef(null);
   const topRefs = useRef(new Map());
@@ -169,6 +169,7 @@ export function DocumentMenuBar({ menus, t, className = '', hidden = false, sear
   }
   if (hidden) return null;
   return <div ref={rootRef} className={`doc-menubar-row ${className}`} role="none">
+    {leading}
     <div className="doc-menubar" role="menubar" aria-label={t('Document menus')}>
       {menus.map(menu => <button key={menu.id} ref={el => { if (el) topRefs.current.set(menu.id, el); else topRefs.current.delete(menu.id); }}
         type="button" role="menuitem" aria-haspopup="menu" aria-expanded={openId === menu.id}

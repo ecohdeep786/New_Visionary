@@ -1,3 +1,5 @@
+import { normalizeDigits } from './classroomCopy.js';
+
 // The catalogue endpoint pages by release id. A board filter must include later
 // pages too, without changing the current URL or sending teacher text to a new service.
 export async function browseEditions(firstPage, load, signal) {
@@ -15,14 +17,16 @@ export async function browseEditions(firstPage, load, signal) {
   return [...editions.values()];
 }
 
+export const gradeNumber = grade => /^(\d{1,2})(?:st|nd|rd|th)?$/i.exec(grade)?.[1];
+
 export function groupEditions(releases, filter = '') {
   const norm = value => value.toLowerCase().normalize('NFKC').replace(/[\s.-]+/gu, ' ').trim();
-  const tokens = norm(filter).replace(/(?:class|grade|कक्षा|শ্রেণি)\s*(?=\d)/gu, '').split(' ');
+  const tokens = normalizeDigits(norm(filter)).replace(/(?:class|grade|कक्षा|শ্রেণি)\s*(?=\d)/gu, '').split(' ');
   const groups = new Map();
   for (const release of releases) {
     const { board, state, exam, grade, academicYear, medium, kind } = release;
     const fields = [board, state, exam, grade, medium].filter(Boolean).map(norm);
-    const classNumber = /^(\d{1,2})(?:st|nd|rd|th)?$/i.exec(grade)?.[1];
+    const classNumber = gradeNumber(grade);
     const matches = tokens.every(word => {
       if (/^\d{1,2}$/.test(word)) return classNumber === word;
       return fields.some(value => value.includes(word)) || (word.length >= 4 && norm(academicYear).includes(word));

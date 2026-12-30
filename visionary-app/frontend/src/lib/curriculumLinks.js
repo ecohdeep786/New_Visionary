@@ -11,9 +11,21 @@ export function curriculumAskLink(id) {
   return '/dashboard/ask?' + new URLSearchParams({ curriculum: id });
 }
 
+const exampleId = id => Boolean(curriculumLinkKind(id) || (id && validId.test(id) && /:subject:[^:]+$/.test(id)));
 export function studyDestination(item, { pathname, search }) {
-  if (item.key !== 'ask' || pathname !== '/dashboard/learn') return item.to;
   const params = new URLSearchParams(search);
+  const linked = ['/dashboard/ask','/dashboard/build','/dashboard/practice'];
+  if (['learn','practice','ask','build'].includes(item.key) && pathname !== item.to &&
+      linked.includes(pathname) && params.get('explore') === '1') {
+    const id = requestedCurriculum(params);
+    if (exampleId(id)) return examplePath(item.key,id,exampleParams(params));
+  }
+  if (pathname !== '/dashboard/learn') return item.to;
+  if (['build','ask','practice'].includes(item.key) && !params.has('session') && params.get('explore') === '1' &&
+      params.getAll('node').length === 1 && exampleId(params.get('node'))) {
+    return examplePath(item.key,params.get('node'),exampleParams(params));
+  }
+  if (item.key !== 'ask') return item.to;
   const session = params.get('session');
   if (session && validId.test(session)) return '/dashboard/ask?' + new URLSearchParams({ learning: session });
   const node = params.get('node');
@@ -39,7 +51,11 @@ export function resolvedCurriculum(data, id) {
 export function exampleParams(params) {
   if (params.get('explore') !== '1') return {};
   const setting = params.get('setting');
+  const frame = params.get('frame');
   return { explore: '1', ...(/^[0-3]$/.test(setting ?? '') && { setting }),
+    ...(params.getAll('lab').length === 1 && params.get('lab') === 'trolley' && { lab: 'trolley' }),
+    ...(/^[0-5]$/.test(frame ?? '') && { frame }),
+    ...(params.get('transcript') === '1' && { transcript: '1' }),
     ...(['en', 'hi', 'bn'].includes(params.get('teach')) && { teach: params.get('teach') }),
     ...(params.get('check') === '1' && { check: '1' }) };
 }

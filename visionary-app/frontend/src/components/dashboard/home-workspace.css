@@ -1,5 +1,5 @@
 /* Search is shared with roles that still use an inline field on Home. */
-#main :is(.sp-home-header,.v-home-header):has(.hw-search, .home-ask) {
+#main :is(.sp-home-header,.v-home-header):has(.hw-search) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -199,56 +199,65 @@
 #workspace-home-search .hw-popover { width: 100%; }
 #workspace-home-search .hw-popover [role="listbox"] { max-height: min(25rem, 46dvh); }
 #workspace-home-search .hw-popover .hw-row { min-height: 48px; }
-@media (max-width: 68rem) {
+#main .hw-launch, #workspace-home-search .hw-field .hw-back { display: none; }
+@container workspace-frame (max-width: 68rem) {
   .visionary-workspace.workspace-shell .workspace-topbar:has(> #workspace-home-search) {
-    height: 116px !important; padding-block-end: 52px !important;
+    height: auto !important;
+    min-height: max(64px, calc(1.5rem + 16px));
   }
-  #workspace-home-search { inset-block-end: 8px; width: min(34rem, 100% - 2rem); }
-  #workspace-home-search .hw-field kbd { display: none; }
-}
-@media (max-width: 767px) {
-  .visionary-workspace.workspace-shell .workspace-topbar:has(> #workspace-home-search) { height: 108px !important; }
+  /* Keep the bar at one row. The same combobox replaces the bar while searching. */
+  #main :is(.sp-home-header,.v-home-header) .hw-launch {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-inline-start: auto;
+    border-radius: 50%;
+    color: var(--v-text);
+    background: var(--v-soft);
+    align-self: center;
+    &:hover { color: var(--v-action-on-soft); }
+    &:focus-visible { outline: 2px solid var(--v-action); outline-offset: 2px; }
+  }
+  #main .sp-home-header .sl-home-slot + .hw-launch { margin-inline-start: 0; }
+  @media (max-width: 767px) {
+    #main .sp-home-header .sl-home-slot + .hw-launch { margin-inline-start: auto; }
+  }
+  #main :is(.sp-home-header,.v-home-header):has(.hw-launch) .home-heading {
+    max-inline-size: calc(100% - 4rem);
+  }
+  #workspace-home-search {
+    display: none;
+    width: min(42rem,100% - 1.25rem);
+    z-index: 2;
+    &:has(.hw-search[data-open]) { display: block; }
+    & .hw-field { gap: .375rem; padding-inline-start: 0; }
+    & .hw-field > svg, & .hw-field kbd { display: none; }
+    & .hw-field button {
+      flex: none;
+      min-inline-size: 44px;
+      width: 44px;
+      min-height: max(44px, 1.5rem);
+      height: auto;
+    }
+    & .hw-field .hw-back { display: grid; place-items: center; color: var(--v-action-on-soft); }
+    & .hw-field input[role="combobox"] { font-size: 1rem; }
+  }
+  .workspace-topbar:has(#workspace-home-search .hw-search[data-open]) > :not(#workspace-home-search) {
+    visibility: hidden;
+  }
 }
 @media (max-height: 470px) {
   #workspace-home-search .hw-popover [role="listbox"] { max-height: max(3rem, 100dvh - 12rem); }
 }
 
-/* Keep Ask reachable while allowing long dates and translations to wrap. */
-#main :is(.sp-home-header,.v-home-header):has(.home-ask) {
-  flex-direction: row; justify-content: flex-start; gap: .5rem 1rem;
-}
-.visionary-workspace #main .v-page.sp-home .sp-home-header:has(.home-ask) { align-items: center; }
-#main .v-home-header:has(.home-ask) .v-home-header-tools:empty { display: none; }
-#main .home-ask {
-  display: inline-flex; align-items: center; justify-content: center;
-  flex: none; margin-inline-start: auto; min-block-size: 46px; max-inline-size: 100%;
-  gap: .55rem; padding: 0 1.1rem 0 .55rem; color: var(--v-text); text-decoration: none;
-  font-size: .95rem; font-weight: 575; letter-spacing: -.012em; line-height: 1.3;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb,var(--v-border) 72%,transparent);
-  background: linear-gradient(108deg, color-mix(in srgb, var(--v-action) 9%, var(--v-surface)), var(--v-soft) 72%);
-}
-#main .home-ask picture {
-  position: relative; align-self: end; display: block; flex: 0 0 2.875rem;
-  height: 3.65rem; margin-block-start: -.95rem; overflow: visible;
-}
-#main .home-ask img { display: block; width: 100%; height: auto; }
-#main .home-ask:hover { background: color-mix(in srgb, var(--v-action) 10%, var(--v-surface)); color: var(--v-action-on-soft); }
-#main .home-ask:focus-visible { outline: 2px solid var(--v-action); outline-offset: 4px; }
-@container (max-width: 33rem) {
-  #main .sp-home-header:has(.home-ask) .sp-date { order: 2; flex-basis: 100%; }
-  #main .home-ask { font-size: .875rem; padding-inline: .375rem .75rem; gap: .375rem; }
-  #main .home-ask picture { flex-basis: 2.5rem; height: 3.15rem; margin-block-start: -.4rem; }
-}
 @container (min-width: 49rem) {
-  #main .sp-home .sp-home-lower:has(> .sp-classes + .sp-recent-section),
   #main .teaching-day:has(> [aria-labelledby="teacher-classes-title"] + .teaching-plans),
   #main .teaching-day[data-loading-assignments]:has(> [aria-labelledby="teacher-classes-title"]) {
     grid-template-columns: minmax(0, min(40%, 25rem)) minmax(0, 1fr);
     column-gap: clamp(2rem, 4cqi, 4rem);
   }
 }
-#main .sp-home-lower .sp-classes:only-child:has(.sp-class-list > :only-child),
 #main .teaching-day [aria-labelledby="teacher-classes-title"]:only-child:has(.teaching-classes > :only-child) {
   max-inline-size: 25rem;
 }

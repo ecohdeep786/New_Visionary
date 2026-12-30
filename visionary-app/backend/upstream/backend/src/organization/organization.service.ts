@@ -11,7 +11,7 @@ import { lockAccountWorkspacePreference } from '../preferences/account-preferenc
 import { membershipRevision } from '../workspaces/membership-revision';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { cohortUnavailable } from './cohort.contract';
-import { changedAudit, initialAuditPosition, OrganizationAuditCursor, organizationId, type AuditPosition, type memberRevocation, type OrganizationRole } from './organization.contract';
+import { changedAudit, initialAuditPosition, organizationAdministratorProfile, OrganizationAuditCursor, organizationId, type AuditPosition, type memberRevocation, type OrganizationRole } from './organization.contract';
 
 type Tx = Prisma.TransactionClient;
 type AccountProfile = Awaited<ReturnType<FirebaseProductService['me']>>;
@@ -158,7 +158,7 @@ export class OrganizationService {
     if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true') throw denied();
     try {
       const profile = await this.accounts.me(uid);
-      if (audience === 'curriculum' ? !classroomProfileRole(profile) : profile.identity !== 'organization') throw denied();
+      if (audience === 'curriculum' ? !classroomProfileRole(profile) : !organizationAdministratorProfile(profile.identity)) throw denied();
       const { client, identity } = this.connection.connect();
       return await client.$transaction(async tx => {
         await assertWorkspaceRuntimeIdentity(tx, identity);

@@ -2,12 +2,12 @@ import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedbac
 import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
 import { readFailure, recoveryText } from '@/lib/readRecovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { onlineManager, useQueries, useQuery } from '@tanstack/react-query';
+import { onlineManager, useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Clock, NotebookPen, Plus, Laptop, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { classroomId, classroomLink, classroomRole, classroomSelection, selectedClassListLink, gradebookParams, loadClassroomPage, reviewParams } from '@/services/classroomClient';
+import { activeClasswork, classroomId, classroomLink, classroomRole, classroomSelection, selectedClassListLink, gradebookParams, loadClassroomPage, reviewParams } from '@/services/classroomClient';
 import { earlierClassroomStudyLink, earlierClassroomSubmissionLink } from '@/services/localMigrationClient';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import ClassroomStudyArchive from '@/components/dashboard/ClassroomStudyArchive';
@@ -17,13 +17,14 @@ import { workspaceText } from '@/lib/workspaceStrings';
 import { classroomAvatarHue, classroomDeviceKind, classroomDeviceName } from '@/lib/classroomDevice';
 import { WorkspaceWriteContext } from '@/lib/workspaceWrites';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
+import { useClassroomPages } from '@/hooks/useClassroomPages';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import ProductState from '@/components/ui/ProductState';
 import RequestReference from '@/components/ui/RequestReference';
 import ProductAction from '@/components/ui/ProductAction';
 import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import TeachingDesk, { TeachingSections } from '@/components/dashboard/TeachingDesk';
-import { collect } from '@/lib/teacherCalendar';
+import { collect, sortByDeadline } from '@/lib/teacherCalendar';
 import { filterAssignments } from '@/lib/teacherReview';
 import ClassBanner from '@/components/ui/ClassBanner';
 import ClassDeadlines from '@/components/dashboard/ClassDeadlines';
@@ -32,6 +33,10 @@ import { AvatarFace } from '@/components/ProfileAvatar';
 import ClassCodePanel from '@/components/dashboard/ClassCodePanel';
 import ClassAnnouncements from '@/components/dashboard/ClassAnnouncements';
 import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
+import { applyAssignmentLifecycle, cancelDeniedRead, classroomRefreshDelay, learnerAssignment, LearnerTextRecovery,
+  scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
+import { joinRequestOptions, pendingStudents, refreshClassMembership, refreshJoinRequests } from '@/components/dashboard/classJoinRequests';
+import ClassJoinApproval from '@/components/dashboard/ClassJoinApproval';
 import { ArchivedClasses, ClassActions } from '@/components/dashboard/ClassManagement';
 import ClassCreationPreview from '@/components/dashboard/ClassCreationPreview';
 import ClassCoverEditor from '@/components/dashboard/ClassCoverEditor';
@@ -41,10 +46,16 @@ import ClassroomGradebook from '@/components/dashboard/ClassroomGradebook';
 import ClassroomReviewQueue from '@/components/dashboard/ClassroomReviewQueue';
 import ClassroomStudyPanel from '@/components/dashboard/ClassroomStudyPanel';
 import TeacherPreparation from '@/components/dashboard/TeacherPreparation';
+import ClassroomLive3d from '@/components/dashboard/ClassroomLive3d';
+import { useHostedWorktree } from '@/lib/workspace-host-context';
+import { useClassroomConnection } from '@/hooks/useClassroomLive3d';
 import { ClassroomLibrary } from '@/components/dashboard/ClassroomCurriculumLibrary';
 import '@/styles/classroom.css';
 
-const unavailable = failure => [400, 401, 403, 404, 409].includes(failure?.status);
+// Initial server-rendered data is single-use. Navigating back to the original
+// route must revalidate access instead of reviving a revoked server snapshot.
+const usedClassroomSeeds = new WeakSet();
+const unavailable = failure => [400, 401, 403, 404, 409, 410].includes(failure?.status);
 const actionMessage = (action, t) => action.notice && <p className="v-notice" role="alert">{t(action.notice)}</p>;
 const joinCode = value => String(value ?? '').replace(/\D/g, '').slice(0, 8);
 
@@ -70,6 +81,7 @@ export default function AccountClassroom({ prepare = false }) {
 }
 
 function ClassroomPage({ scope, prepare, archiveAllowed }) {
+  const hostedWorktree = useHostedWorktree();
   const { workspaceId, role, locale } = scope;
   const t = classroomCopy(locale);
   const { classId } = useParams();
@@ -86,10 +98,29 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const navigate = useNavigate();
   const { serverSession } = useAuth();
   const seed = serverSession?.path === location.pathname + location.search &&
-    serverSession.classroom?.workspaceId === workspaceId ? serverSession.classroom : null;
+    serverSession.classroom?.workspaceId === workspaceId && !usedClassroomSeeds.has(serverSession.classroom)
+      ? serverSession.classroom : null;
+  useEffect(() => { if (seed) usedClassroomSeeds.add(seed); }, [seed]);
   const key = JSON.stringify([classId, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment, reviewLearner, reviewAfter, reviewed, selectedClass]);
   const [state, setState] = useState({ key, ...seed, connectionVersion: 0 });
   const [refresh, setRefresh] = useState(0);
+  const reading = useRef(null);
+  const recovery = useRef(null);
+  const rememberText = useCallback(text => {
+    const entry = { key, text };
+    recovery.current = entry;
+    return () => { if (recovery.current === entry) recovery.current = null; };
+  }, [key]);
+  const denied = useCallback(error => {
+    const text = error?.status === 404 && recovery.current?.key === key ? recovery.current.text : undefined;
+    return { key, unavailable: true, failure: readFailure(error), text };
+  }, [key]);
+  const onAccessDenied = useCallback(error => {
+    cancelDeniedRead(reading, key);
+    // Capture only this learner's unsaved text before removing the editor and its recovery registration.
+    const blocked = denied(error);
+    setState(current => current.key === key ? blocked : current);
+  }, [denied, key]);
   const [connection, setConnection] = useState({ online: true, version: 0 });
   const { online, version: connectionVersion } = connection;
   const initial = useRef(seed ? key : null);
@@ -109,18 +140,23 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
       return;
     }
     const controller = new AbortController();
+    reading.current = { controller, key };
     const gradebookFilters = filterStatus === undefined ? null : { status: filterStatus, assignmentId: filterAssignment };
     const reviewFilters = tab === 'review' ? { learnerId: reviewLearner, assignmentId: filterAssignment, after: reviewAfter, reviewed } : null;
     loadClassroomPage(client, classId, { tab, assignmentId, submissionId, study, studyVersion, gradebookFilters, reviewFilters }, controller.signal).then(data => {
-      if (!controller.signal.aborted) setState({ key, data, connectionVersion });
+      if (controller.signal.aborted) return;
+      reading.current = null;
+      setState(current => ({ key, connectionVersion,
+        data: current.key === key ? applyAssignmentLifecycle(data, current.data, learnerAssignment(current.data)?.lifecycle) : data }));
     }).catch(error => {
       if (controller.signal.aborted) return;
+      reading.current = null;
       const failure = readFailure(error);
-      if (unavailable(error)) setState({ key, unavailable: true, failure });
+      if (unavailable(error)) setState(denied(error));
       else setState(current => ({ key, retry: true, failure, data: current.key === key ? current.data : undefined }));
     });
-    return () => controller.abort();
-  }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment,
+    return () => { reading.current = null; controller.abort(); };
+  }, [classId, client, denied, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment,
     reviewLearner, reviewAfter, reviewed, online, connectionVersion]);
   const reload = useCallback(() => {
     setState(current => current.retry ? { ...current, retry: false } : current);
@@ -134,37 +170,27 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
     window.addEventListener('visionary:classroom-changed', refreshClassroom);
     return () => window.removeEventListener('visionary:classroom-changed', refreshClassroom);
   }, [reload]);
-  useEffect(() => {
-    if (!submissionId || !classroomRole(role)) return;
-    let timer;
-    const recheck = () => {
-      if (document.visibilityState !== 'visible') return;
-      clearTimeout(timer);
-      timer = setTimeout(reload, 100);
-    };
-    document.addEventListener('visibilitychange', recheck);
-    window.addEventListener('focus', recheck);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', recheck);
-      window.removeEventListener('focus', recheck);
-    };
-  }, [reload, role, submissionId]);
   const onStep = useCallback(step => {
     if (!classId || !submissionId || params.get('step') === step) return;
     navigate(classroomLink(classId, { tab, assignment: assignmentId, submission: submissionId, step }), { replace: true });
   }, [assignmentId, classId, navigate, params, submissionId, tab]);
   const view = state.key === key ? state : null;
-  /* A learner who is waiting on a teacher should see the approval land while
-     the class directory is open, without a manual refresh. */
-  const pendingClasses = !classId ? view?.data?.list?.pending?.length ?? 0 : 0;
   useEffect(() => {
-    if (!pendingClasses || !online) return;
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') reload();
-    }, 8_000);
-    return () => clearInterval(timer);
-  }, [online, pendingClasses, reload]);
+    const delay = classroomRefreshDelay({ role, classId, tab, prepare, online, view });
+    if (delay) return scheduleClassroomRefresh(delay, () => {
+      if (!reading.current && onlineManager.isOnline()) reload();
+    }, { backoff: view.retry });
+    if (!classId || !online || !view?.data || prepare) return;
+    const teacherReview = role === 'teacher' && view.data.submission?.role === 'teacher';
+    if (classroomRole(role) !== 'learner' && !teacherReview) return;
+    return watchClassroomAccess(client, classId, onAccessDenied, scheduleClassroomRefresh, view.failure, { data: view.data, onLifecycle: lifecycle => {
+      setState(current => {
+        if (current.key !== key) return current;
+        const data = applyAssignmentLifecycle(current.data, view.data, lifecycle);
+        return data === current.data ? current : { ...current, data };
+      });
+    } });
+  }, [classId, client, onAccessDenied, online, prepare, reload, role, tab, view, key]);
   const allowed = classroomRole(role) && (!prepare || role === 'teacher');
   const back = classId
     ? tab === 'review' && submissionId && role === 'teacher' && classroomId(classId)
@@ -174,6 +200,9 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
       ? { to: '/dashboard/learn', label: workspaceText(locale, 'learn') }
       : { to: '/dashboard/ask', label: workspaceText(locale, 'ask') };
   const managing = role === 'teacher' && !prepare;
+  const room=state.data?.detail?.classroom;
+  const liveClient=useClassroomConnection({scope,classId,
+    enabled:Boolean(!hostedWorktree && allowed && classId && room?.classId===classId && !room.archived && (managing || role==='student'))});
   const writeStatus = !online ? 'offline' : view?.retry ? 'retry' : view?.connectionVersion !== connectionVersion ? 'checking' : 'ready';
   return <WorkspaceWriteContext.Provider value={classId || prepare || managing ? writeStatus : null}>
     <div className={role === 'student' || managing ? 'v-page v-classroom v-class-main' : prepare ? 'v-page v-classroom v-prepare-page' : 'v-page v-classroom'} lang={locale}>
@@ -184,7 +213,9 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
         {writeStatus === 'retry' && <RetryRead locale={locale} error={view.failure} onRetry={reload} label={t('Retry')} />}
       </div>}
       {allowed && view?.data ? classId
-        ? <ClassroomRoom scope={scope} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
+        ? <LearnerTextRecovery.Provider value={learnerAssignment(view.data) ? rememberText : null}>
+          <ClassroomRoom scope={scope} liveClient={liveClient} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} onAccessDenied={onAccessDenied} />
+        </LearnerTextRecovery.Provider>
         : <ClassroomList key={selectedClass} selectedClass={selectedClass} list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} scope={scope} archiveAllowed={archiveAllowed} />
         : <section className="v-class-read-state">
           <h1 className="v-title">{t(prepare && allowed ? 'Prepare a lesson' : 'Classes')}</h1>
@@ -192,8 +223,13 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
             ? <ReadRecovery error={view?.failure} blocked={!allowed || view?.unavailable} offline={!online}
               item={Boolean(classId)} alternative={back} onRetry={reload} retryLabel={t('Retry')}
               title={!classId ? recoveryText(locale, prepare ? 'teaching' : 'classes')
-                : t(view?.unavailable ? 'This classroom is unavailable.' : 'The classroom could not be loaded.')} />
+                : t(view?.unavailable ? assignmentId || submissionId ? 'This assignment is unavailable.' : 'This classroom is unavailable.'
+                  : 'The classroom could not be loaded.')} />
             : <WorkspaceSkeleton label={t('Opening classroom…')} />}
+          {allowed && classroomRole(role) === 'learner' && view?.unavailable && view.text &&
+            <label className="v-classroom-field">{t('Copy your unsaved text before leaving this page.')}
+              <textarea className="v-field" rows={5} readOnly dir="auto" value={view.text} />
+            </label>}
         </section>}
     </div>
   </WorkspaceWriteContext.Provider>;
@@ -201,7 +237,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
 
 // An empty collection opens directly into its first task. On a populated page
 // the inline form keeps the collection and any typed values in place.
-function TeachingComposer({ id, populated, children, label, busy, t, heading, enabled = true }) {
+function TeachingComposer({ id, populated, children, label, busy, t, heading, enabled = true, onClose }) {
   const { hash } = useLocation();
   const [open, setOpen] = useState(enabled && hash === '#' + id);
   const button = useRef(null);
@@ -215,6 +251,7 @@ function TeachingComposer({ id, populated, children, label, busy, t, heading, en
     if (busy) return;
     setOpen(false);
     button.current?.focus();
+    onClose?.();
   }
   if (!enabled) return children;
   return <div className="teaching-composer" onKeyDown={event => {
@@ -258,6 +295,12 @@ function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed
     await action.run(JSON.stringify(values), async commandId => {
       const receipt = await (teacher ? client.create({ ...values, device: classroomDeviceKind(), commandId })
         : client.join({ ...values, device: classroomDeviceKind(), commandId }));
+      if (!teacher && receipt.state === 'pending') {
+        setCode('');
+        setNotice(t('Request sent'));
+        window.dispatchEvent(new Event('visionary:classroom-changed'));
+        return;
+      }
       const record = await client.detail(receipt.id);
       navigate(classroomLink(record.classroom.classId, teacher ? { tab: 'overview' } : {}));
     });
@@ -350,7 +393,8 @@ function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed
     </form>
     </TeachingComposer>
     {teacher && actionMessage(action, t)}
-    {teacher && notice && <p className="v-muted" role="status">{notice}</p>}
+    {notice && <p className="v-muted" role="status">{notice}</p>}
+    {!teacher && pending.length > 0 && <PendingClasses rows={pending} t={t} />}
     {teacher && <TeachingSections t={t} />}
     {teacher && (rows.length === 1 && !after ? <div className="desk-single">
       {directory}
@@ -425,8 +469,16 @@ function PendingClasses({ rows, t }) {
   </section>;
 }
 
+function responseStatus(item) {
+  if (item.lifecycle?.state === 'closed') return 'Closed';
+  if (item.lifecycle?.state === 'archived') return 'Archived';
+  return null;
+}
+
 function AssignmentRow({ item, classroom, showClass = false, publishedByMe = false, overview = false, t, locale }) {
-  const scheduled = publishedByMe && item.version && item.releaseAt && Date.parse(item.releaseAt) > Date.now();
+  const scheduled = publishedByMe && item.version &&
+    (item.lifecycle ? !item.lifecycle.released : item.releaseAt && Date.parse(item.releaseAt) > Date.now());
+  const status = responseStatus(item);
   return <li>
     <Link className="v-class-task v-classroom-assignment-link"
       to={classroomLink(classroom.classId, { tab: overview ? 'overview' : null, assignment: item.assignmentId, submission: item.submissionId })}>
@@ -438,7 +490,7 @@ function AssignmentRow({ item, classroom, showClass = false, publishedByMe = fal
         {showClass && <span dir="auto" className="v-muted">{classroom.name}</span>}
         <span className="v-class-task-info">
           {publishedByMe ? <>
-            <span>{scheduled ? t('Scheduled') : item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}</span>
+            <span>{status ? t(status) : scheduled ? t('Scheduled') : item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}</span>
             {item.version && item.draftChanged && <span>{t('Unpublished changes')}</span>}
           </> : <span>{t(item.workMark === 'excused' ? 'Excused' : item.workMark === 'missing' ? 'Missing' : learnerClassworkStateName[item.state] ?? 'Not started')}</span>}
           {item.topic && <span dir="auto">{item.topic}</span>}
@@ -453,11 +505,6 @@ function AssignmentRow({ item, classroom, showClass = false, publishedByMe = fal
       {t('Review submissions')}<span className="sr-only"> · {item.title}</span>
     </Link>}
   </li>;
-}
-
-function byDeadline(a, b) {
-  if (!a.dueDate || !b.dueDate) return Number(Boolean(b.dueDate)) - Number(Boolean(a.dueDate));
-  return a.dueDate.localeCompare(b.dueDate);
 }
 
 // Only the learner's confirmed memberships may be read. Each detail can
@@ -475,11 +522,14 @@ function DueClasswork({ rows, more, scope, client, t, locale }) {
   const retry = reads.filter(read => read.isError && !unavailable(read.error));
   const partial = more || reads.some(read => read.data?.nextAfter);
   const tasks = pending && !paused ? [] : reads.flatMap((read, index) => read.isError || read.isPaused ? [] :
-    (read.data?.assignments ?? []).filter(item => item.dueDate && item.workMark !== 'excused' && item.state !== 'submitted' && item.state !== 'graded')
-      .map(item => ({ ...item, classroom: rows[index] }))).sort(byDeadline);
+    (read.data?.assignments ?? []).filter(item => item.dueDate && activeClasswork(item))
+      .map(item => ({ ...item, classroom: rows[index] })));
+  sortByDeadline(tasks);
   const notice = paused ? 'Reconnect to check classwork.' : failed ? "Classwork couldn't be checked. Open the class to try again."
-    : pending ? 'Checking classwork…' : partial ? 'Open each class to check for more work.' : null;
-  if (!tasks.length && !notice) return null;
+    : pending ? 'Checking classwork…' : partial ? 'Open each class to check for more work.'
+      : tasks.length ? null : 'No upcoming deadlines.';
+  // Keep the agenda column while settling, even when there are no deadlines.
+  // Removing it moves the class links while a learner is activating one.
   return <section className="v-class-agenda" aria-labelledby="v-deadline-title">
     <h2 id="v-deadline-title" data-type="section">{t('Due next')}</h2>
     {tasks.length > 0 && <ul className="v-class-tasks" id="v-deadline-list">
@@ -565,6 +615,14 @@ function StudentClassDirectory({ more, rows, pending, approved, scope, selectedC
 
 function NewAssignment({ classId, client, t, populated, overview = false }) {
   const navigate = useNavigate();
+  const { state, hash, pathname, search } = useLocation();
+  const followUp = overview && state?.followUp === true && hash === '#new-assignment';
+  function endFollowUp() {
+    if (!followUp) return;
+    const next = { ...state };
+    delete next.followUp;
+    navigate({ pathname, search, hash: '' }, { replace: true, state: next, preventScrollReset: true });
+  }
   const [title, setTitle] = useState('');
   const action = useClassroomCommand();
   function create(event) {
@@ -577,11 +635,12 @@ function NewAssignment({ classId, client, t, populated, overview = false }) {
       navigate(classroomLink(classId, { assignment: receipt.id, tab: overview ? 'overview' : null }));
     });
   }
-  return <TeachingComposer id="new-assignment" label={t('New assignment')} populated={populated} busy={action.busy} t={t}>
+  return <TeachingComposer id="new-assignment" label={t('New assignment')} populated={populated} busy={action.busy} t={t} onClose={endFollowUp}>
   <form className="v-class-create" onSubmit={create}>
     <div className="v-class-summary">
-      <h2>{t('New assignment')}</h2>
-      {!populated && <p className="v-muted">{t('Start with a title. Students see the assignment only after you publish it.')}</p>}
+      <h2>{t(followUp ? 'New follow-up' : 'New assignment')}</h2>
+      {followUp ? <p className="v-muted">{t('Start a new draft for this class. Check who will receive it before publishing.')}</p>
+        : !populated && <p className="v-muted">{t('Start with a title. Students see the assignment only after you publish it.')}</p>}
     </div>
     <div className="v-class-compose">
       <label>{t('Assignment title')}<input className="v-field" disabled={action.readOnly || action.busy} required maxLength={180} value={title}
@@ -631,7 +690,9 @@ function ClassHeading({ title, compact, classroom, back, backLabel, refresh, chi
   </div>;
 }
 
-function ClassroomRoom({ scope, student, listLink, view, selection, client, locale, t, reload, onStep }) {
+function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, client, locale, t, reload, onStep, onAccessDenied }) {
+  const hostedWorktree = useHostedWorktree();
+  const queries = useQueryClient();
   const { classroom, role } = view.detail;
   const classId = classroom.classId;
   const teacher = role === 'teacher';
@@ -648,7 +709,7 @@ function ClassroomRoom({ scope, student, listLink, view, selection, client, loca
   const submission = view.submission && <div className="v-classroom-card">
     {!student && !teacher && <ProductAction to={returnTo}>{t(returnLabel)}</ProductAction>}
     <ClassroomSubmissionPanel student={student} key={view.submission.submission.submissionId}
-      view={view.submission} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
+      view={view.submission} client={client} locale={locale} t={t} reload={reload} onStep={onStep} onAccessDenied={onAccessDenied} />
   </div>;
   const workTitle = view.assignment?.published?.title || view.assignment?.draft?.title ||
     ((student || teacher) && (view.study?.title || view.submission?.assignment.title)) || null;
@@ -679,14 +740,20 @@ function ClassroomRoom({ scope, student, listLink, view, selection, client, loca
     </nav>
   </details>;
   return <>
-    {student || teacher ? <ClassHeading compact={!!workTitle || (teacher && tab !== 'overview')} title={workTitle} classroom={classroom} t={t} refresh={reload}
+    {student || teacher ? <ClassHeading compact={!!workTitle || (teacher && tab !== 'overview')} title={workTitle} classroom={classroom} t={t} refresh={() => {
+      reload();
+      if (teacher && !workTitle && (tab === 'roster' || tab === 'overview')) refreshJoinRequests(queries, scope, classId);
+    }}
       learnerCount={teacher ? view.detail.learnerCount : null} switcher={teacher && <div className="class-heading-actions">
         {tab === 'overview' && <ClassCoverEditor key={classId} classroom={classroom} client={client} reload={reload} t={t} />}
         {switcher}
       </div>}
       back={studyReturn || (workTitle ? returnTo : listLink)}
       backLabel={studyReturn ? 'Back to classwork' : workTitle ? returnLabel : 'Back to classes'}>
-      {!workTitle && tabs}
+      {!hostedWorktree && !classroom.archived && (teacher || student)
+        ? <ClassroomLive3d key={classId} liveClient={liveClient} teacher={teacher} classroom={classroom} locale={locale}>
+          {!workTitle && tabs}
+        </ClassroomLive3d> : !workTitle && tabs}
     </ClassHeading> : <>
     <div className="v-classroom-actions v-classroom-utility"><Link className="v-action-link" to={listLink}><ArrowLeft size={16} aria-hidden="true" /><span>{t('Back to classes')}</span></Link>
       <ProductAction variant="quiet" onClick={reload}><RefreshCw size={16} aria-hidden="true" />{t('Refresh classroom')}</ProductAction></div>
@@ -744,6 +811,8 @@ function ClassroomRoom({ scope, student, listLink, view, selection, client, loca
 function TeacherClassOverview({ scope, detail, client, locale, t, reload }) {
   const { classroom, assignments, nextAfter } = detail;
   const { classId } = classroom;
+  const requests = useInfiniteQuery(joinRequestOptions(scope, client, classId));
+  const pending = pendingStudents(scope, classId, requests);
   const drafts = assignments.filter(item => item.version == null);
   const published = assignments.filter(item => item.version != null);
   const assignmentsPath = classroomLink(classId, { tab: 'assignments' });
@@ -766,6 +835,10 @@ function TeacherClassOverview({ scope, detail, client, locale, t, reload }) {
       <ClassDeadlines {...{ scope, client, t, detail }} room={classroom} />
       <aside className="teaching-access" aria-label={t('Class access')}>
         <h2>{t('Class access')}</h2>
+        {pending.length > 0 && <Link className="v-action-link" to={classroomLink(classId, { tab: 'roster' })}>
+          <span>{t('New join requests')} · {pending.length}{requests.hasNextPage && '+'}</span>
+          <ChevronRight size={16} aria-hidden="true" />
+        </Link>}
         <WorkspaceInvite scope={scope} directory />
         <ClassCodePanel classroom={classroom} client={client} reload={reload} t={t} />
         {[['roster', 'Students'], ['review', 'Submissions'], ['gradebook', 'Gradebook']].map(([tab, label]) =>
@@ -782,10 +855,7 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
   const { classroom, role } = detail;
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('');
-  const [additional, setAdditional] = useState(null);
-  const action = useClassroomCommand();
-  const items = [...detail.assignments, ...(additional?.assignments ?? [])];
-  const after = additional ? additional.nextAfter : detail.nextAfter;
+  const { items, after, action, more } = useClassroomPages(detail, classroom.classId, client, 'assignments');
   const searching = role === 'teacher' && Boolean(query.trim() || topic);
   const rest = useQuery({
     queryKey: ['account', scope.personId, 'assignment-search', scope.workspaceId, classroom.classId, after],
@@ -793,12 +863,6 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
     queryFn: ({ signal }) => collect(signal, cursor => client.detail(classroom.classId, cursor, signal), 'assignments', after),
     gcTime: 0, retry: false,
   });
-  async function more() {
-    await action.run('assignments:' + after, async () => {
-      const next = await client.detail(classroom.classId, after);
-      setAdditional({ ...next, assignments: [...(additional?.assignments ?? []), ...next.assignments] });
-    });
-  }
   if (role === 'teacher') {
     const all = searching && after && rest.data && !rest.isError
       ? [...new Map([...items, ...rest.data].map(item => [item.assignmentId, item])).values()] : items;
@@ -833,13 +897,17 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
   }
   if (student) {
     // Calendar dates sort as ISO strings. Preserve the server order for ties.
-    const active = items.filter(item => item.state !== 'submitted' && item.state !== 'graded').sort(byDeadline);
-    const finished = items.filter(item => item.state === 'submitted' || item.state === 'graded');
+    const groups = { 'To do': [], Submitted: [], Closed: [], Archived: [] };
+    for (const item of items) {
+      const submitted = item.state === 'submitted' || item.state === 'graded';
+      groups[responseStatus(item) ?? (submitted ? 'Submitted' : 'To do')].push(item);
+    }
+    sortByDeadline(groups['To do']);
     return <section className="v-class-worklist" aria-label={t('Assignments')}>
       {detail.announcementsAvailable && <ClassAnnouncements {...{ detail, client, locale, t }} />}
-      {[active, finished].map((group, index) => group.length > 0 && <div className="v-class-group" key={index}>
-        <h2 className={!index && !finished.length ? 'sr-only' : undefined} data-type="section">
-          {t(index ? 'Submitted' : 'To do')}
+      {Object.entries(groups).map(([label, group]) => group.length > 0 && <div className="v-class-group" key={label}>
+        <h2 className={label === 'To do' && group.length === items.length ? 'sr-only' : undefined} data-type="section">
+          {t(label)}
         </h2>
         <ul className="v-class-tasks">
           {group.map(item => <AssignmentRow key={item.assignmentId} {...{ item, classroom, locale, t }} />)}
@@ -864,7 +932,7 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
             <ChevronRight size={18} aria-hidden="true" /></Link>
           <div className="v-classroom-actions v-classroom-assignment-meta">
             <span className={`v-classroom-state ${item.version ? (item.draftChanged ? 'is-draft' : 'is-published') : 'is-draft'}`}>
-              {item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}
+              {responseStatus(item) ? t(responseStatus(item)) : item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}
             </span>
             {item.version && item.draftChanged && <span className="v-classroom-state is-draft">{t('Unpublished changes')}</span>}
             {role === 'learner' && <span className={`v-classroom-state is-${item.state ?? 'not-started'}`}>{t(learnerClassworkStateName[item.state] ?? 'Not started')}</span>}
@@ -883,8 +951,14 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
 
 function Roster({ scope, roster, classroom, client, t, reload }) {
   const [removing, setRemoving] = useState(null);
-  const [additional, setAdditional] = useState(null);
+  const [loaded, setAdditional] = useState(null);
+  // A refreshed first page invalidates every cursor derived from the old one,
+  // including a late page that was requested before the invitation changed.
+  const additional = loaded?.firstPage === roster ? loaded : null;
   const action = useClassroomCommand();
+  const queries = useQueryClient();
+  const requests = useInfiniteQuery(joinRequestOptions(scope, client, classroom.classId));
+  const pending = pendingStudents(scope, classroom.classId, requests);
   const items = [...roster.items, ...(additional?.items ?? [])];
   const after = additional ? additional.nextAfter : roster.nextAfter;
   async function revoke(enrollmentId) {
@@ -895,23 +969,20 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
       if (current.items.some(row => row.enrollmentId === enrollmentId)) throw Error();
       setRemoving(null);
       setAdditional(null);
-      reload();
+      refreshClassMembership(scope, classroom.classId, queries);
     });
   }
   async function more() {
     await action.run('roster:' + after, async () => {
       const next = await client.roster(classroom.classId, after);
-      setAdditional({ ...next, items: [...(additional?.items ?? []), ...next.items] });
+      setAdditional({ ...next, firstPage: roster, items: [...(additional?.items ?? []), ...next.items] });
     });
   }
   const classCode = <ClassCodePanel classroom={classroom} client={client} reload={reload} t={t} />;
   const directory = <ProductAction variant="quiet" to={'/dashboard/learners?class=' + classroom.classId}>{t('Student directory')}</ProductAction>;
-  if (!items.length && !after) return <section className="v-classroom-card v-class-register" aria-label={t('Students')}>
-    <div className="class-access-tools">{classCode}{directory}</div>
-    <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')}
-      actions={<WorkspaceInvite scope={scope} directory />} />
-    {actionMessage(action, t)}
-  </section>;
+  const approvals = <ClassJoinApproval key={classroom.classId} {...{ scope, client, requests, queries, action, t }}
+    classId={classroom.classId} surface="roster" classNameLabel={classroom.name} onApproved={() => setAdditional(null)} />;
+  const empty = !items.length && !after && requests.isSuccess && !requests.isPaused && !pending.length;
   return <section className="v-classroom-card v-class-register" aria-label={t('Students')}>
     <header className="v-classroom-panel-head">
       <div className="v-classroom-roster-title">
@@ -922,8 +993,15 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
         <WorkspaceInvite scope={scope} directory />
       </div>
     </header>
+    {requests.isPaused ? <p className="v-muted" role="status">{t('Reconnect to check students.')}</p>
+      : requests.isError ? <ReadRecovery error={requests.error} title={t('Join requests could not be loaded.')} headingLevel={3}
+        onRetry={() => requests.refetch()} busy={requests.isFetching} />
+      : requests.isPending ? <WorkspaceSkeleton label={t('Loading students…')} rows={2} />
+      : null}
+    {approvals}
     {classCode}
-    {items.length > 0 && <ul className="v-classroom-roster-list">
+    {empty && <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')} />}
+    {items.length > 0 && <ul className="v-classroom-roster-list" aria-label={t('Students')}>
       {items.map(row => <li key={row.enrollmentId} className="v-classroom-roster-person">
         <span className="v-classroom-roster-avatar" style={{ '--v-avatar-hue': classroomAvatarHue(row.name) }}>
           <AvatarFace name={row.name} photo={row.photo} />

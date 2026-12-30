@@ -393,6 +393,16 @@
   #main .personal-curriculum .pc-study-tools .primary { width:100%; }
 }
 
+#main .personal-curriculum .pc-featured-visual {
+  display:flex; align-items:center; gap:clamp(.75rem,2cqi,1.25rem); border-radius:1.375rem;
+  padding:.75rem; background:light-dark(#f5f6f7,#202124); color:var(--v-text); text-decoration:none;
+  & .example-print { width:46%; background:none; aspect-ratio:1.4; flex:none; }
+  & > span:last-child { display:grid; gap:.35rem; }
+  & small { color:var(--v-muted); font-size:.8125rem; }
+  & strong { font-size:1.17rem; font-weight:550; line-height:1.22; letter-spacing:-.02em; }
+  & > span > span { display:flex; align-items:center; color:var(--v-action); gap:.5rem; font-size:.925rem; }
+  &:hover { box-shadow:inset 0 0 0 1px var(--v-border); }
+}
 #main .personal-curriculum .pc-study-tools .pc-example {
   display:grid; flex-basis:100%; grid-template-columns:minmax(0,1fr); gap:var(--v-group-gap);
   min-width:0; color:var(--v-text); text-decoration:none; border-radius:1rem;

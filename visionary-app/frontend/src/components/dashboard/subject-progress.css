@@ -153,7 +153,7 @@
 }
 .visionary-workspace #main .v-page :is(.sp-subjects .sp-subject-grid,.teaching-subject-grid) > li > a:has(.course-plate) {
   display: grid;
-  grid-template: "art copy" auto / clamp(4.375rem, 7.6cqi, 5.75rem) minmax(0, 1fr);
+  grid-template: "art copy" auto / var(--home-art-size, clamp(4.375rem, 7.6cqi, 5.75rem)) minmax(0, 1fr);
   align-items: center;
   align-content: center;
   gap: 1rem;
@@ -214,24 +214,18 @@
     row-gap: 1rem;
   }
 }
+/* Keep the same reading order at phone widths. Stack the links before
+   the label or chapter progress is squeezed into a narrow column. */
 @container student-home (max-width: 33.25rem) {
-  .visionary-workspace #main .v-page .sp-subjects :is(.sp-subject-grid, .sp-skeleton-grid) > :nth-child(n+3) {
-    display: none;
-  }
-  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid:has(.course-plate) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem 1rem;
+  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid:has(.course-plate),
+  .visionary-workspace #main .v-page .sp-subjects .sp-skeleton-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: .875rem;
   }
   .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid > li > a:has(.course-plate) {
-    grid-template: "art" auto "copy" 1fr / minmax(0,1fr);
-    align-items: stretch;
-    gap: .75rem;
+    gap: .875rem;
+    min-height: 44px;
   }
-  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid .home-thumbnail { aspect-ratio: 1.68; border-radius: .75rem; }
-  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid .sp-subject-copy { grid-template-rows: auto 1fr; }
-}
-@container (max-width: 17.5rem) {
-  .visionary-workspace #main .v-page .sp-subjects .sp-subject-grid:has(.course-plate) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (forced-colors: active) {
   #main :is(.course-progress progress, .lesson-position) { appearance: auto; }

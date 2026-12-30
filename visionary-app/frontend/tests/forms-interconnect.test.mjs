@@ -56,9 +56,9 @@ test('Link to Sheets uses server-authoritative sync when capability is advertise
     'client.detail(content.linkedSheetId, signal)',
     'sheetUnavailable',
     'void unlinkSheet()',
-    'update({ linkedSheetId: sheetId })',
-    'const saved = await saveNow();',
-    'deleteItemForever(sheetId)',
+    'await commitSheetLink(sheetId)',
+    'isResponseDestination(detail, current.linkedSheetId, itemId)',
+    'const saved = await saveNow(next);',
     "await queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'item', itemId] })",
     'function sheetSyncErrorFrom(result)',
     "result?.sheetSync?.error",
@@ -68,6 +68,7 @@ test('Link to Sheets uses server-authoritative sync when capability is advertise
   assert.ok(helper.includes('export function mergeResponseSheet'), 'formFormat exports the legacy merge helper');
   assert.equal(source.includes('const workbook = buildResponseSheet(formTitle, questions, responsesList);'), false, 'legacy effect no longer overwrites the whole workbook without merging');
   assert.ok(helper.includes('linkedFormId') && helper.includes('linkedFormTitle'), 'new response sheets carry linked form metadata');
+  assert.doesNotMatch(source, /deleteItemForever\(sheetId\)/, "a failed form save must never permanently delete a response workbook");
   // When capabilities.sheetSync is true the fallback effect must exit before any client save call.
   const effectStart = source.indexOf('// Legacy-server fallback only');
   const effectEnd = source.indexOf('async function saveNow', effectStart);

@@ -1,3 +1,4 @@
+import { workspaceRequestHeaders } from '../../lib/workspaceProvider.js';
 import { requestReference } from '../../lib/requestReference.js';
 import { retryDeadline } from '../../lib/readRecovery.js';
 
@@ -15,7 +16,7 @@ export function createAuthTransport({ fetchImpl = (...args) => fetch(...args), t
   async function http(path, options, csrf, signal, csrfRead = false) {
     signal.throwIfAborted(); options.beforeSend?.();
     const response = await fetchImpl(`${csrfRead ? csrfBasePath : basePath}${path}`, { method: options.method || 'GET', credentials: 'same-origin', cache: 'no-store', signal, ...(options.readResponse && { redirect: 'error' }),
-      headers: { ...(options.bytes ? { 'Content-Type': 'application/octet-stream' } : options.body ? { 'Content-Type': 'application/json' } : {}), ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...(options.accountId ? { 'X-Visionary-Account': options.accountId } : {}) },
+      headers: { ...workspaceRequestHeaders(csrfRead ? csrfBasePath : basePath, path), ...(options.bytes ? { 'Content-Type': 'application/octet-stream' } : options.body ? { 'Content-Type': 'application/json' } : {}), ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...(options.accountId ? { 'X-Visionary-Account': options.accountId } : {}) },
       ...(options.bytes ? {body:options.bytes} : options.body ? { body: JSON.stringify(options.body) } : {}) });
     signal.throwIfAborted();
     if (response.ok && options.readResponse) {
@@ -49,6 +50,9 @@ export function createAuthTransport({ fetchImpl = (...args) => fetch(...args), t
       if (!options.method || options.method === 'GET') {
         try { return await http(path, options, null, signal); }
         catch (error) {
+          if (error.status === 503 && error.code === 'development_sign_in_required') throw error;
+          if (error.status === 503 && error.code === 'curriculum_place_unconfirmed' &&
+              path.split('?')[0] === '/account/learning/curriculum/progress') throw error;
           if (signal.aborted || !(error instanceof TypeError || [502, 503, 504].includes(error.status))) throw error;
           await pause(120, signal); return http(path, options, null, signal);
         }

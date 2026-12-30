@@ -164,7 +164,7 @@ test('menus follow Google Docs top-level and submenu order with only backed item
   const menus = buildDocumentMenus(ctx, commands);
   assert.deepEqual(menus.map(menu => menu.label), ['File', 'Edit', 'View', 'Insert', 'Format', 'Tools', 'Help']);
   assert.deepEqual(childLabels(menus[0]), [
-    'New', 'Open', 'Make a copy', 'Share', 'Email', 'Download', 'Rename', 'Move', 'Add a shortcut to Drive', 'Move to bin',
+    'New', 'Open', 'Make a copy', 'Share', 'Email', 'Download', 'Rename', 'Move', 'Add shortcut', 'Move to bin',
     'Version history', 'Make available offline', 'Details', 'Language', 'Page setup', 'Print preview', 'Print',
   ]);
   assert.deepEqual(childLabels(menus.find(menu => menu.id === 'edit')), [
@@ -186,7 +186,7 @@ test('menus follow Google Docs top-level and submenu order with only backed item
     'Borders and lines', 'Clear formatting',
   ]);
   assert.deepEqual(childLabels(menus.find(menu => menu.id === 'tools')), [
-    'Spelling and grammar', 'Word count', 'Review suggested edits', 'Compare documents', 'Add to Tasks', 'Line numbers', 'Voice typing', 'Preferences',
+    'Spelling and grammar', 'Word count', 'Review suggested edits', 'Compare documents', 'Citations', 'Add to Tasks', 'Variables', 'Linked objects', 'Line numbers', 'Voice typing', 'Preferences',
   ]);
   assert.deepEqual(childLabels(menus.find(menu => menu.id === 'help')), ['Search the menus', 'Keyboard shortcuts']);
 
@@ -228,7 +228,7 @@ test('menus follow Google Docs top-level and submenu order with only backed item
   const allLabels = new Set(flat.map(entry => entry.label || entry.command.label));
   for (const unsupported of [
     'Approvals', 'Unlock', 'Record video', 'Security limitations', 'Show variables', 'Audio buttons', 'eSignature fields',
-    'Citations', 'eSignature', 'Tasks', 'Variables', 'Explore', 'Linked objects', 'Dictionary',
+    'eSignature', 'Tasks', 'Explore', 'Dictionary',
     'Translate document', 'Accessibility', 'Activity dashboard', 'Docs Help', 'Training', 'Updates', 'Hide the menus',
     'Copy without formatting',
   ]) assert.equal(allLabels.has(unsupported), false, `${unsupported} is not shown as a dead menu item`);
@@ -296,4 +296,17 @@ test('shortcut helpers resolve platform modifiers and special keys', () => {
   assert.equal(commands.get('edit.redo').alternateShortcut, 'Mod+Shift+Z');
   assert.equal(matchesShortcut({ key: ']', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }, 'Mod+]'), true);
   assert.equal(matchesShortcut({ key: '[', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false }, 'Mod+['), true);
+});
+
+test('research commands are searchable and open the correct panel', () => {
+  const seen = [];
+  const ctx = stubContext({ openToolPanel: name => seen.push(name) });
+  const commands = buildDocumentCommands(ctx);
+  const menus = buildDocumentMenus(ctx, commands);
+  for (const [name, search] of [['citations', 'Citations'], ['variables', 'Variables'], ['linked', 'Linked objects']]) {
+    const id = 'tools.' + name;
+    assert.ok(searchMenuCommands(menus, search).some(entry => entry.command.id === id));
+    commands.find(command => command.id === id).execute();
+  }
+  assert.deepEqual(seen, ['citations', 'variables', 'linked']);
 });

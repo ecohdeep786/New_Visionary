@@ -5,8 +5,11 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { connectActivity } from '@/lib/connectNavigation';
 import ProductAction from '@/components/ui/ProductAction';
 import { materialLimit, materialLink, originalFilePath, readMaterial, validMaterials, validNote } from '@/services/assignmentMaterials';
+import { liveDocumentReference } from '@/services/classroomLiveDocument';
+import { documentCopyText } from '@/lib/classroomDocumentCopyText';
 import AssignmentFilePicker from './AssignmentFilePicker';
 import AssignmentFileAccess from './AssignmentFileAccess';
+import ClassroomLiveDocument from './ClassroomLiveDocument';
 import './assignment-materials.css';
 
 function Original({ item, t }) {
@@ -45,25 +48,33 @@ function Item({ item, t }) {
   </details>;
 }
 
-export function MaterialList({ items, t, remove = undefined, disabled = false, audience = undefined }) {
+export function MaterialList({ items, t, assignmentId, remove, disabled = false, audience, savedItems, onStopped }) {
   if (!items?.length || !validMaterials(items)) return null;
   return <ul className="v-material-list" aria-label={t('Attachments')}>
-    {items.map((item, index) => <li key={item.kind + index + item.title} data-original={item.kind === 'file' || undefined}>
-      <Item item={item} t={t} />
-      {remove && <button type="button" disabled={disabled} aria-label={t('Remove {title}', { title: item.title })}
-        className="v-remove-material" onClick={() => remove(index)}><X size={18} aria-hidden="true" /></button>}
-      {audience && !disabled && item.kind === 'file' && <AssignmentFileAccess {...audience} fileId={item.content} t={t} />}
-    </li>)}
+    {items.map((item, index) => {
+      const reference = liveDocumentReference(item);
+      const saved = savedItems?.some(row => row.content === item.content);
+      return <li key={reference || item.kind + index + item.title} data-original={item.kind === 'file' || undefined}>
+        {reference ? <ClassroomLiveDocument title={item.title} reference={reference} assignmentId={assignmentId} disabled={disabled}
+          saved={saved} onStopped={onStopped} onUnavailable={() => remove(index)} t={t} /> : <Item item={item} t={t} />}
+        {remove && !(reference && saved) && <button type="button" disabled={disabled} aria-label={t('Remove {title}', { title: item.title })}
+          className="v-remove-material" onClick={() => remove(index)}><X size={18} aria-hidden="true" /></button>}
+        {audience && !disabled && item.kind === 'file' && <AssignmentFileAccess {...audience} fileId={item.content} t={t} />}
+      </li>;
+    })}
   </ul>;
 }
 
-export default function AssignmentMaterials({ scope, editor, disabled, client, classId, t }) {
+export default function AssignmentMaterials({ scope, assignmentId, editor, disabled, client, classId, t }) {
   const [kind, setKind] = useState('link');
   const [content, setContent] = useState('');
   const [title, setTitle] = useState('');
   const [error, setError] = useState('');
   const [undo, setUndo] = useState(null);
+  const [stopped, setStopped] = useState(false);
+  const tr = documentCopyText(scope.locale, t);
   const [reading, setReading] = useState(false);
+  const [pickerSession, setPickerSession] = useState(0);
   const modal = useRef(null), fileInput = useRef(null), task = useRef(0), heading = useId();
   const items = editor.value.materials;
   const audience = { client, scope, classId, recipients: editor.value.plan?.recipients };
@@ -74,7 +85,8 @@ export default function AssignmentMaterials({ scope, editor, disabled, client, c
   const setItems = materials => editor.setValue(current => ({ ...current, materials }));
   const removed = undo && items === undo.next;
   function open(mode) {
-    setKind(mode); setTitle(''); setContent(''); setError(''); setReading(false);
+    setPickerSession(++task.current);
+    setKind(mode); setTitle(''); setContent(''); setError(''); setReading(false); setStopped(false);
     modal.current.showModal();
     if (mode !== 'files') requestAnimationFrame(() => modal.current?.querySelector('input:not([type="file"])')?.focus());
   }
@@ -88,8 +100,9 @@ export default function AssignmentMaterials({ scope, editor, disabled, client, c
     if (!value) { setError(t('Choose a UTF-8 text, Markdown or CSV file up to 12 KB.')); return; }
     setTitle(value.title); setContent(value.content); setError('');
   }
-  function attach(item) {
+  function attach(item, live = false) {
     if (!modal.current?.open || blocked) return '';
+    if (liveDocumentReference(item) && !live) return tr('Use Add from Documents to attach a live document.');
     if (items.some(row => row.content === item.content)) return t('Already attached.');
     if (!validMaterials([...items, item])) return t('Shorten the title or remove another attachment.');
     setItems([...items, item]); setUndo(null); modal.current.close();
@@ -102,11 +115,17 @@ export default function AssignmentMaterials({ scope, editor, disabled, client, c
   }
   function remove(index) {
     const next = items.filter((_, i) => i !== index);
-    setItems(next); setUndo({ previous: items, next });
+    setItems(next); setUndo({ previous: items, next }); setStopped(false);
+  }
+  function onStopped(reference) {
+    editor.setValue(current => ({ ...current, materials: current.materials.filter(row => liveDocumentReference(row) !== reference) }));
+    setUndo(null); setStopped(true);
   }
   return <section className="v-materials">
     <h3>{t('Attachments')}</h3>
-    <MaterialList items={items} remove={remove} disabled={blocked} audience={audience} t={t} />
+    <MaterialList items={items} assignmentId={assignmentId} savedItems={editor.saved.value.materials} onStopped={onStopped}
+      remove={remove} disabled={blocked} audience={audience} t={t} />
+    {stopped && <p role="status" className="v-muted">{tr('Sharing stopped. Publish again to remove the attachment from the current assignment.')}</p>}
     <div className="v-material-sources">
       {scope?.role === 'teacher' && <ProductAction disabled={blocked || full} onClick={() => open('files')}>
         <FolderOpen size={18} aria-hidden="true" />{t('From File')}
@@ -124,7 +143,11 @@ export default function AssignmentMaterials({ scope, editor, disabled, client, c
       <ProductAction variant="quiet" disabled={blocked} onClick={() => { setItems(undo.previous); setUndo(null); }}>{t('Undo')}</ProductAction>
     </div>}
     <dialog ref={modal} className="v-card v-classroom-dialog v-material-sheet" aria-labelledby={heading}
-      onClose={() => { ++task.current; setKind('link'); setContent(''); setError(''); setTitle(''); }}>
+      onClose={event => {
+        // Native dialog close events may arrive after the next picker opens.
+        if (event.currentTarget.open) return;
+        ++task.current; setKind('link'); setContent(''); setError(''); setTitle('');
+      }}>
       <input type="file" hidden accept=".txt,.md,.csv" ref={fileInput} onChange={event => {
         const file = event.target.files?.[0];
         event.target.value = '';
@@ -135,8 +158,8 @@ export default function AssignmentMaterials({ scope, editor, disabled, client, c
         }
         void importText(file);
       }} />
-      {kind === 'files' ? <AssignmentFilePicker key={JSON.stringify([scope.personId, scope.workspaceId, scope.role])}
-        scope={scope} items={items} disabled={blocked || full} t={t} audience={audience}
+      {kind === 'files' ? <AssignmentFilePicker key={JSON.stringify([scope.personId, scope.workspaceId, scope.role, assignmentId, pickerSession])}
+        scope={scope} assignmentId={assignmentId} items={items} disabled={blocked || full} t={t} audience={audience}
         heading={heading} onAttach={attach} onImport={() => fileInput.current?.click()} onCancel={() => modal.current.close()} /> :
       <form onSubmit={add} className="v-materials">
         <h2 id={heading}>{kind === 'link' ? t('Add link') : t('New document')}</h2>

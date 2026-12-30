@@ -4,14 +4,24 @@ import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { classroomUnavailable } from './classroom-contract';
+import { requireTeacherApproval } from './teacher-approval';
 
 export type ClassroomTx = Prisma.TransactionClient;
-export type ClassroomScope = Pick<import('./classroom-contract').ClassroomActor, 'uid' | 'workspaceId'>;
+export type ClassroomScope = Pick<import('./classroom-contract').ClassroomActor, 'uid' | 'workspaceId'> & {
+  role?: import('./classroom-contract').ClassroomActor['role'];
+};
 export const classroomScopeSql = (scope: ClassroomScope) =>
   fileScope(Prisma.sql`${scope.uid}`, Prisma.sql`${scope.workspaceId}::text`);
 
 /** Lock both sides of a classroom relationship in the same UID and workspace order. */
 export async function lockClassroomScopes(tx: ClassroomTx, scopes: ClassroomScope[]) {
+  await lockWorkspaces(tx, scopes);
+  // A teacher and the class owner often identify the same pair. Deduplicating
+  // the workspace locks must never discard the actor's requested role.
+  for (const scope of scopes) if (scope.role === 'teacher') await requireTeacherApproval(tx, scope);
+}
+
+async function lockWorkspaces(tx: ClassroomTx, scopes: ClassroomScope[]) {
   const pairs = [...new Map(scopes.map(scope => [JSON.stringify([scope.uid, scope.workspaceId]), scope])).values()];
   if (pairs.length === 1) {
     if (!await lockWorkspaceWriteScope(tx, pairs[0].uid, pairs[0].workspaceId)) throw classroomUnavailable();
@@ -52,6 +62,7 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
       ('classroom_enrollments','revoked_at'),('classroom_enrollments','status'),('classroom_enrollments','joined_at'),
       ('classroom_enrollments','learner_name'),('classroom_enrollments','learner_photo'),
       ('assignments','title'),('assignments','instructions'),('assignments','max_points'),('assignments','draft_revision'),
+      ('assignments','lifecycle_state'),('assignments','lifecycle_revision'),
       ('assignments','practice_questions'),('assignments','curriculum_link'),('assignments','due_date'),('assignments','rubric'),('assignments','checks'),('assignments','materials'),('assignments','plan'),
       ('assignments','current_version'),('assignments','updated_at'),('submissions','assignment_version'),
       ('submissions','current_revision'),('submissions','state'),('classwork_drafts','revision'),('classwork_drafts','answer'),
@@ -68,6 +79,12 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
     SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
         AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM relations)
       AND (SELECT bool_and(has_column_privilege(name,col,'UPDATE')) FROM allowed_updates)
+      AND (SELECT bool_and(has_column_privilege('classroom_teacher_approvals',col,'SELECT'))
+        FROM (VALUES ('uid'),('workspace_id'),('approved_at'),('expires_at'),('revoked_at')) cols(col))
+      AND NOT has_column_privilege('classroom_teacher_approvals','reviewer_uid','SELECT')
+      AND NOT has_column_privilege('classroom_teacher_approvals','evidence_ref','SELECT')
+      AND NOT has_any_column_privilege('classroom_teacher_approvals','INSERT,UPDATE,REFERENCES')
+      AND NOT has_table_privilege('classroom_teacher_approvals','DELETE,TRUNCATE,TRIGGER')
       AND (SELECT bool_and(has_table_privilege(name,'SELECT') AND NOT has_any_column_privilege(name,'INSERT,UPDATE')
         AND NOT has_table_privilege(name,'DELETE,TRUNCATE,TRIGGER')) FROM catalog)
       AND NOT EXISTS (SELECT 1 FROM relations rel JOIN pg_attribute a ON a.attrelid=rel.name::regclass

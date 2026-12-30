@@ -73,3 +73,21 @@ test('activity rejects malformed responses, unsupported app routes and untrusted
     ...badItems.map(item => ({ items: [item], hasMore: false })),
   ]) await assert.rejects(makeClient(async () => reply).activity(), /Invalid app response/);
 });
+
+test('Home accepts a unified native and File feed only for a confirmed computer workspace', async () => {
+  const separate = { storageLocation: 'computer', items: [shortcut], hasMore: false };
+  const unified = { ...separate, workspaceApps: true, items: [task, shortcut] };
+  const connected = reply => createWorkspaceAppsClient({
+    getAccountId: () => 'owner', getComputerMode: () => true, workspaceId: 'class/team', request: async () => reply,
+  });
+  assert.deepEqual(await connected(unified).activity(), { items: [task, shortcut], hasMore: false });
+  for (const reply of [separate, { ...unified, workspaceApps: false }, { ...unified, storageLocation: 'hosted' }]) {
+    await assert.rejects(connected(reply).activity(), /Invalid app response/);
+  }
+  await assert.rejects(makeClient(async () => unified).activity(), /Invalid app response/);
+  await assert.rejects(connected(unified).computerActivity(), /Invalid computer activity/);
+  assert.deepEqual(await makeClient(async path => {
+    assert.ok(path.endsWith('/files/activity?app=files'));
+    return separate;
+  }).computerActivity(), { items: [shortcut], hasMore: false });
+});

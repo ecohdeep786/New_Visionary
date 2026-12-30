@@ -6,7 +6,7 @@ import {
   checklistToNote, createNoteDrawing, drawingPath, drawingToolOpacity, dueReminderAlerts, eraseDrawingStrokes, fromDateTimeLocal,
   isImageMimeType, isListNote, moveChecklistItem, normalizeDrawingStrokes, normalizeNote, normalizeNoteColor, normalizeNoteDrawings,
   normalizeNoteTheme, noteBodyText, noteCalendarHref, noteCardPreview, noteColorSwatch, noteDisplayTitle, noteEditedLabel,
-  noteEventLink, noteFileName, noteIsEmpty, noteMarkdown, noteMatchesQuery, notePlainText, noteRunsToMarkdown, noteToChecklist,
+  noteEventLink, noteFileName, notePayload, noteIsEmpty, noteMarkdown, noteMatchesQuery, notePlainText, noteRunsToMarkdown, noteToChecklist,
   noteToDocBlocks, noteWordCount, reminderNotificationKey, reminderPreset, reminderState, removeChecklistItem, reorderNoteIds,
   sequenceNoteOrders, sortCheckedToBottom, splitReminderCards, strokeHitByPoint, toDateTimeLocal, toggleChecklistIndent, trashRetention,
   validateNoteImageUpload,
@@ -475,4 +475,12 @@ test('note word count, checklist helpers and datetime conversion remain availabl
   assert.equal(toDateTimeLocal(iso), local);
   assert.equal(fromDateTimeLocal(''), null);
   assert.equal(toDateTimeLocal(''), '');
+});
+
+test('new and duplicated notes omit unset positions from the server payload', () => {
+  for (const order of [undefined, null, '', NaN]) {
+    const wire = JSON.parse(JSON.stringify(notePayload(normalizeNote({ title: 'Revision', order }))));
+    assert.equal(Object.hasOwn(wire, 'order'), false);
+  }
+  for (const order of [0, 10, -20]) assert.equal(normalizeNote({ order }).order, order);
 });

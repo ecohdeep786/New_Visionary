@@ -441,7 +441,9 @@ export function productionReadiness(
         if (config.get('DATA_ORGANIZATION_ANALYTICS_ENABLED') === 'true') await verifyOrganizationAnalyticsAccess(tx);
         if (config.get('DATA_ORGANIZATION_NOTIFICATIONS_ENABLED') === 'true') await verifyOrganizationNotificationsAccess(tx);
         if (organizationExports) await verifyOrganizationExportAccess(tx);
-        if (config.get('DATA_CAREER_ENABLED') === 'true') await verifyCareerAccess(tx, guideEnabled);
+        if (config.get('DATA_CAREER_ENABLED') === 'true') {
+          await verifyCareerAccess(tx, guideEnabled, config.get('DATA_CAREER_REVIEW_VERSIONS_ENABLED') === 'true');
+        }
         if (config.get('DATA_ADMISSION_ENABLED') === 'true') {
           admissionReviewers(config);
           await verifyAdmissionAccess(tx);

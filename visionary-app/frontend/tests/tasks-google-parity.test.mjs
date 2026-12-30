@@ -551,7 +551,8 @@ test('Material 3 Tasks stylesheet keeps flat Google layout, dark mode, print, re
   assert.match(css, /--tasks-divider: light-dark\(#f1f3f4, #3c4043\)/);
   assert.match(css, /\.tasks-header \{[\s\S]*?min-height: 63px;[\s\S]*?padding: 12\.5px 16px 11\.5px;/);
   assert.match(css, /\.v-tasks-page \.tasks-list-picker \{[\s\S]*?height: 24px;[\s\S]*?min-height: 24px;[\s\S]*?font-size: 16px;[\s\S]*?line-height: 24px;/);
-  assert.match(css, /\.tasks-divider \{[\s\S]*?background: var\(--tasks-divider\);[\s\S]*?width: 100vw;/);
+  assert.match(css, /\.tasks-divider \{[^}]*background: var\(--tasks-divider\);[^}]*width: 100%;/);
+  assert.doesNotMatch(css, /\.tasks-divider(?:::before)?\s*\{[^}]*width:\s*100vw/);
   assert.match(css, /\.tasks-add-row \{[\s\S]*?grid-template-columns: 46px minmax\(0, 1fr\) 42px;[\s\S]*?height: 41px;[\s\S]*?min-height: 41px;/);
   assert.match(css, /#main \.v-tasks-page \.tasks-add-input \{[\s\S]*?height: 32px !important;[\s\S]*?min-height: 32px !important;[\s\S]*?font-size: 14px !important;/);
   assert.match(css, /\.v-tasks-page \.tasks-list-options-btn \{[\s\S]*?width: 32px;[\s\S]*?height: 32px;[\s\S]*?margin: 0 10px 0 0;/);

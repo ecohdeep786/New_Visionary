@@ -24,4 +24,6 @@ For Cloud Storage recovery, record the synthetic object generation and checksum.
 
 From visionary-app/infrastructure/drills, run python -m unittest discover -s tests -v. This offline model suite checks snapshot checksums, owner preservation, point-in-time selection, and retention behavior.
 
-The production Firestore settings and schedule were verified by read-back. A hosted document-version drill recovered all expected synthetic fields and preserved the owner. Both probe records were removed. A hosted storage drill in the private visionaryrag bucket restored the original synthetic bytes and checksum. Its temporary live object was removed. The first scheduled Firestore backup and a synthetic database restore remain pending. Project inventory returned zero Cloud SQL instances.
+The production Firestore settings and schedule were verified by read-back. A hosted document-version drill recovered all expected synthetic fields and preserved the owner. Both probe records were removed. A hosted storage drill in the private visionaryrag bucket restored the original synthetic bytes and checksum. Its temporary live object was removed.
+
+On 20 November 2026, [PR #58](https://github.com/ecohdeep786/New_Visionary/pull/58) recorded a hosted restore of the synthetic document and its owner into a separate Firestore database in `visionary-research`. The earlier inventory reported no Cloud SQL instances in that project. Verify the first scheduled backup and current SQL recovery coverage separately.

@@ -31,13 +31,24 @@ function run(program, args, extra = {}, accepted = [0]) {
   return result.status;
 }
 
-function ensureRunning() {
-  if (readFileSync(join(cluster, 'PG_VERSION'), 'utf8').trim() !== '16') throw Error('Unrecognized development database.');
-  if (run('pg_ctl', ['-D', cluster, 'status'], {}, [0, 3]) === 3) {
+function checkCluster(path) {
+  if (realpathSync(path).toLowerCase() !== resolve(path).toLowerCase() ||
+      readFileSync(join(path, 'PG_VERSION'), 'utf8').trim() !== '16') throw Error('Unrecognized development database.');
+}
+
+// A read, retry, or reconnect must never provision or start a service.
+export function requireRunningDatabase(path, probe = run) {
+  checkCluster(path);
+  if (probe('pg_ctl', ['-D', path, 'status'], {}, [0, 3]) !== 0) throw Error('File database is not running.');
+  const info = readFileSync(join(path, 'postmaster.pid'), 'utf8').split(/\r?\n/);
+  if (info[3] !== port || info[5] !== host || resolve(info[1]).toLowerCase() !== path.toLowerCase()) throw Error('Unexpected local server identity.');
+}
+
+function startForSetup() {
+  checkCluster(cluster);
+  if (run('pg_ctl', ['-D', cluster, 'status'], {}, [0, 3]) === 3)
     run('pg_ctl', ['-D', cluster, '-l', join(data, 'postgres.log'), '-w', 'start']);
-  }
-  const info = readFileSync(join(cluster, 'postmaster.pid'), 'utf8').split(/\r?\n/);
-  if (info[3] !== port || info[5] !== host || resolve(info[1]).toLowerCase() !== cluster.toLowerCase()) throw Error('Unexpected local server identity.');
+  requireRunningDatabase(cluster);
 }
 
 function privateWrite(filename, value) {
@@ -46,7 +57,7 @@ function privateWrite(filename, value) {
 
 export function prepareDatabase() {
   checkLocal();
-  if (existsSync(init)) { ensureRunning(); return; }
+  if (existsSync(init)) { startForSetup(); return; }
   if (existsSync(cluster) || existsSync(runtime) || existsSync(storageRoot)) throw Error('Existing File storage found. Refusing to replace it.');
   mkdirSync(data, { recursive: true, mode: 0o700 });
   const password = randomBytes(32).toString('hex');
@@ -59,7 +70,7 @@ export function prepareDatabase() {
   writeFileSync(join(cluster, 'postgresql.auto.conf'),
     "listen_addresses = '127.0.0.1'\nport = 55479\nlog_statement = 'none'\nlog_min_error_statement = 'panic'\nlog_parameter_max_length_on_error = 0\n", { flag: 'a' });
   privateWrite(init, { databaseUrl: 'postgresql://' + username + ':' + password + '@' + host + ':' + port + '/' + database });
-  ensureRunning();
+  startForSetup();
   run('createdb', ['-U', username, '-p', port, '-h', host, '--no-password', database], { PGPASSWORD: password });
 }
 
@@ -87,30 +98,73 @@ async function loadFileRuntime() {
   if (build) {
     // The two Vite sites share this module for the lifetime of a build.
     // Refresh only our own compiled File modules, never the Nest or Prisma runtimes.
-    const root = join(product, 'backend', 'upstream', 'backend', 'dist', 'src', 'workspace-files');
+    const root = join(product, 'backend', 'upstream', 'backend', 'dist', 'src');
     for (const path of Object.keys(requireBackend.cache)) {
-      if (path.startsWith(root + sep)) delete requireBackend.cache[path];
+      if (['workspace-files', 'workspace-apps'].some(folder => path.startsWith(join(root, folder) + sep))) delete requireBackend.cache[path];
     }
     entry.searchParams.set('build', build);
   }
   return import(entry.href);
 }
 
-export async function openComputerFiles(frontend) {
+const appsMarker = join(data, 'workspace-apps.json');
+
+function binding(frontend) {
   checkLocal();
   const config = JSON.parse(readFileSync(runtime, 'utf8'));
   if (config.version !== 1 || config.frontendRoot !== realpathSync(frontend) || config.product !== realpathSync(product)) throw Error('The configured product path changed.');
-  ensureRunning();
+  const url = new URL(config.databaseUrl);
+  if (url.protocol !== 'postgresql:' || url.hostname !== host || url.port !== port || url.pathname !== '/' + database
+    || !/^filedev_[0-9a-f]{32}$/.test(url.searchParams.get('schema'))) throw Error('Unexpected database.');
+  requireRunningDatabase(cluster);
+  return { config, schema: url.searchParams.get('schema') };
+}
+
+function checkMarker(schema) {
+  const marker = JSON.parse(readFileSync(appsMarker, 'utf8'));
+  if (marker.schema !== schema || marker.version !== 106) throw Error('Workspace upgrade required.');
+}
+
+async function configureWorkspace(frontend) {
+  const { config, schema } = binding(frontend);
+  const { databaseUrl: adminUrl } = JSON.parse(readFileSync(init, 'utf8'));
+  const admin = new URL(adminUrl);
+  if (admin.protocol !== 'postgresql:' || admin.hostname !== host || admin.port !== port || admin.pathname !== '/' + database
+    || admin.username !== 'visionary_file_setup' || admin.search || admin.hash || !admin.password) throw Error('Unexpected setup account.');
+  const { connectLocalFiles } = await import('./local-files.database.mjs');
+  const checked = await connectLocalFiles({ databaseUrl: config.databaseUrl, storageRoot });
+  await checked.client.$disconnect();
+  const { upgradeWorkspace } = await import('./computer-workspace-upgrade.mjs');
+  if (existsSync(appsMarker)) checkMarker(schema);
+  else {
+    const backup = join(data, 'before-apps-' + randomBytes(10).toString('hex') + '.dump');
+    run('pg_dump', ['-U', admin.username, '-p', port, '-h', host, '--no-password', '--format=custom', '--file', backup, database],
+      { PGPASSWORD: admin.password });
+    run('pg_restore', ['--list', backup]);
+  }
+  const result = await upgradeWorkspace({ adminUrl, databaseUrl: config.databaseUrl, storageRoot });
+  if (result.version !== 106) throw Error('Unexpected workspace schema version.');
+  if (!existsSync(appsMarker)) privateWrite(appsMarker, { schema, version: result.version });
+}
+
+// This named entry point distinguishes a reviewed adapter from older builds
+// which implicitly start PostgreSQL from openComputerFiles.
+export async function openExistingComputerFiles(frontend, { workspaceApps = false } = {}) {
+  const { config, schema } = binding(frontend);
+  if (workspaceApps) checkMarker(schema);
   runtimeModule ??= loadFileRuntime().catch(error => { runtimeModule = undefined; throw error; });
   const { createLocalFiles } = await runtimeModule;
-  return createLocalFiles({ databaseUrl: config.databaseUrl, storageRoot });
+  return createLocalFiles({ databaseUrl: config.databaseUrl, storageRoot, workspaceApps });
 }
+
+export { openExistingComputerFiles as openComputerFiles };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     if (process.argv[2] === 'prepare') prepareDatabase();
     else if (process.argv[2] === 'configure' && process.argv[3]) await configureFiles(process.argv[3]);
-    else throw Error('Pass prepare or configure with the frontend directory.');
+    else if (process.argv[2] === 'workspace' && process.argv[3]) await configureWorkspace(process.argv[3]);
+    else throw Error('Pass prepare, configure or workspace with the frontend directory.');
     console.log('Visionary File development storage is ready on loopback.');
   } catch (error) {
     // Database clients may put the connection string in their error messages.

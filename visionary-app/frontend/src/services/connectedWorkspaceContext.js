@@ -20,6 +20,7 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 	// readback — the same replay-safe pattern the Workspaces page uses.
 	let provisioningCommand = null;
 	let pendingSelection = null;
+	let session = 0;
 
 	async function collectPages(accountId, check) {
 		const rows = new Map();
@@ -31,10 +32,11 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 	}
 
 	async function load() {
+		const started = session;
 		const accountId = getAccountId();
 		if (!accountId) throw Object.assign(new Error('Your session has ended. Sign in again.'), { status: 401 });
 		const check = () => {
-			if (!accountId || getAccountId() !== accountId) {
+			if (started !== session || !accountId || getAccountId() !== accountId) {
 				throw Object.assign(new Error('Your signed-in account changed.'), { status: 401 });
 			}
 		};
@@ -43,12 +45,14 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 		try {
 			items = await collectPages(accountId, check);
 		} catch (error) {
+			check();
 			// A brand-new account may be refused by the overview until provisioning
 			// creates its person row; only the provisioning endpoint decides whether
 			// this account may be set up (same law as the Workspaces page).
 			if (error?.status !== 403) throw error;
 			items = null;
 		}
+		check();
 		let personal = items ? items.find(row => row.isPersonal && row.role === 'OWNER') || null : null;
 		if (!personal) {
 			provisioningCommand ??= crypto.randomUUID();
@@ -58,6 +62,7 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 			check();
 			if (!confirmed) throw Object.assign(new Error('Your workspace is being prepared. Refresh in a moment.'), { status: 503 });
 			items = await collectPages(accountId, check);
+			check();
 			personal = items.find(row => row.id === confirmed.id && row.isPersonal && row.role === 'OWNER');
 			if (!personal) throw Object.assign(new Error('Your workspace is being prepared. Refresh in a moment.'), { status: 503 });
 			provisioningCommand = null;
@@ -75,6 +80,7 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 	}
 
 	async function choose(id, expectedRevision) {
+		const started = session;
 		const accountId = getAccountId();
 		if (!accountId) throw Object.assign(new Error('Your session has ended.'), { status: 401 });
 		if (!pendingSelection || pendingSelection.accountId !== accountId || pendingSelection.command.payload.lastWorkspaceId !== id) {
@@ -83,8 +89,9 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 		const pending = pendingSelection;
 		try {
 			const revision = await workspaces.saveSelection(accountId, pending.command);
-			if (getAccountId() !== accountId) throw Object.assign(new Error('Your signed-in account changed.'), { status: 401 });
+			if (started !== session || getAccountId() !== accountId) throw Object.assign(new Error('Your signed-in account changed.'), { status: 401 });
 			const saved = await load();
+			if (started !== session || getAccountId() !== accountId) throw Object.assign(new Error('Your signed-in account changed.'), { status: 401 });
 			if (saved.preference.revision < revision || saved.preference.lastWorkspaceId !== id || !saved.workspaces.some(row => row.id === id)) {
 				throw Object.assign(new Error('Your saved workspace changed.'), { status: 409 });
 			}
@@ -96,7 +103,7 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 		}
 	}
 
-	function reset() { provisioningCommand = null; pendingSelection = null; }
+	function reset() { session++; provisioningCommand = null; pendingSelection = null; }
 
 	return { load, select, choose, reset };
 }

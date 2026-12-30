@@ -301,3 +301,19 @@ body:has(.visionary-workspace) [role="menu"].workspace-app-launcher :is(.workspa
 @media (forced-colors: active) {
   .workspace-apps-trigger[data-active], .workspace-app-link[aria-current="page"] { outline: 2px solid Highlight; }
 }
+
+.workspace-connect-storage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 6px;
+  border-top: 1px solid var(--v-border);
+}
+.workspace-connect-storage p {
+  width: 100%;
+  color: var(--v-text);
+  font-size: .875rem;
+  line-height: 1.5;
+  margin: 12px 8px 4px;
+}
+.workspace-connect-storage .workspace-connect-action { flex: 1 1 auto; color: var(--v-text); }

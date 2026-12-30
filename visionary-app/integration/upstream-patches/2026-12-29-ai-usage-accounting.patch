@@ -1,0 +1,37 @@
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+index 3f761c739..0003da547 100644
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -3690,0 +3691,32 @@ model WorkspaceSitePublication {
++
++// KAN-89. No allocation is implied by account creation, membership or a plan.
++model AiUsageBudget {
++  uid         String
++  workspaceId String         @map("workspace_id")
++  allocation  BigInt
++  available   BigInt
++  revision    BigInt         @default(0)
++  enabled     Boolean        @default(false)
++  events      AiUsageEvent[]
++
++  @@id([uid, workspaceId])
++  @@map("ai_usage_budgets")
++}
++
++model AiUsageEvent {
++  id            String        @id
++  uid           String
++  workspaceId   String        @map("workspace_id")
++  position      BigInt
++  runId         String        @map("run_id")
++  reservationId String        @map("reservation_id")
++  kind          String
++  amount        BigInt
++  createdAt     DateTime      @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
++  budget        AiUsageBudget @relation(fields: [uid, workspaceId], references: [uid, workspaceId], onDelete: Restrict, onUpdate: NoAction)
++
++  @@unique([uid, workspaceId, position], map: "ai_usage_position")
++  @@unique([uid, workspaceId, runId, kind], map: "ai_usage_run_kind")
++  @@unique([uid, workspaceId, reservationId, kind], map: "ai_usage_reservation_kind")
++  @@map("ai_usage_events")
++}

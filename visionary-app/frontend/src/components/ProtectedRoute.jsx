@@ -1,16 +1,21 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
+import VisionaryLogo from '@/components/VisionaryLogo';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 
 const SessionRetry = lazy(() => import('@/components/auth/AuthEntry').then(module => ({ default: module.SessionRetry })));
 
-const DefaultFallback = () => (
-  <div data-font-surface="product" role="status" aria-busy="true" className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-white">
-    <div aria-hidden="true" className="w-8 h-8 border-4 border-[#d2d2d7] border-t-[#0066cc] rounded-full animate-spin motion-reduce:animate-none"></div>
-    <p className="text-sm text-[#6e6e73]">Connecting to Visionary…</p>
-  </div>
-);
+const DefaultFallback = () => {
+  const lang = typeof document === 'undefined' ? 'en' : document.documentElement.lang;
+  const message = {hi: 'Visionary से जुड़ रहे हैं…', bn: 'Visionary-র সঙ্গে সংযোগ হচ্ছে…'}[lang] || 'Connecting to Visionary…';
+  return (
+    <main data-launch="" data-font-surface="product" aria-busy="true">
+      <VisionaryLogo className="launch-brand" />
+      <p role="status">{message}</p>
+    </main>
+  );
+};
 
 export default function ProtectedRoute({ fallback = <DefaultFallback /> }) {
   const { isAuthenticated, isLoadingAuth, authChecked, authError, checkUserAuth } = useAuth();

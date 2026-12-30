@@ -1,0 +1,668 @@
+{
+  "schemaVersion": 1,
+  "task": "KAN-29 / SCOPE-02",
+  "status": "candidate",
+  "releaseQualified": false,
+  "founderAcceptance": null,
+  "releasedSlices": [],
+  "schoolEvidence": {
+    "reference": "d7faf3d6a389e8ecc3b28b74b42b624e9a610a64",
+    "requiredMedium": "en",
+    "admission": "guardian-first-opt-in",
+    "allBoardsVerified": false,
+    "inventory": {
+      "catalogDate": "2026-12-10",
+      "authorities": 41,
+      "classes": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "authorityClasses": 119,
+      "subjects": 2288,
+      "parsedSyllabuses": 481,
+      "languageGroups": 4,
+      "evidenceGaps": 1803,
+      "outlines": [
+        {
+          "sourceId": "cbse-class9-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 9",
+          "academicYear": "2026-27",
+          "subjectId": "mathematics",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "932ea66d6fbfcefce8182f28ab921c886187f5dea674321088b5c7230bbe6c32",
+          "books": 1,
+          "chapters": 15,
+          "topics": 88,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1IX_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
+        },
+        {
+          "sourceId": "cbse-class9-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 9",
+          "academicYear": "2026-27",
+          "subjectId": "science",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "ab19589aede5ad8b0b2f87964914c1a55a987f39032903871baa973c02ed6e24",
+          "books": 1,
+          "chapters": 12,
+          "topics": 78,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/ScienceSt_SecP1_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
+        },
+        {
+          "sourceId": "cbse-class9-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 9",
+          "academicYear": "2026-27",
+          "subjectId": "social-science",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "c81d9237b8e74d462e57776e162d534ff04feff27ed72eb236621361a9061735",
+          "books": 2,
+          "chapters": 16,
+          "topics": 74,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1IX_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
+        },
+        {
+          "sourceId": "cbse-class10-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 10",
+          "academicYear": "2026-27",
+          "subjectId": "mathematics",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "d773e7c12b99e0bd498067e2b8268c76d0496bf9cad1c9e41c8652ab68b412a5",
+          "books": 1,
+          "chapters": 15,
+          "topics": 36,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
+        },
+        {
+          "sourceId": "cbse-class10-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 10",
+          "academicYear": "2026-27",
+          "subjectId": "science",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "1bec4a9e44452b22c9d422d8cb528b4de30598f56c243461845165771df7bc37",
+          "books": 1,
+          "chapters": 19,
+          "topics": 91,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Science_SecP1_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
+        },
+        {
+          "sourceId": "cbse-class10-2026-27-en-r2",
+          "revision": 2,
+          "board": "CBSE",
+          "classLevel": "Class 10",
+          "academicYear": "2026-27",
+          "subjectId": "social-science",
+          "sourceVersion": "2026-27",
+          "sourceSha256": "99d21fd5e2fdddb990797eec5450c31098438c6a7ecc4406fce401e5e88083eb",
+          "books": 4,
+          "chapters": 22,
+          "topics": 13,
+          "provider": "CBSE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1X_2026-27.pdf",
+          "verifiedOn": "2026-12-02"
+        },
+        {
+          "sourceId": "cisce-class9-2027-en-r2",
+          "revision": 2,
+          "board": "CISCE",
+          "classLevel": "Class 9",
+          "academicYear": "2027 examination",
+          "subjectId": "mathematics",
+          "sourceVersion": "ICSE Year 2027 · February 2025",
+          "sourceSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+          "books": 1,
+          "chapters": 8,
+          "topics": 28,
+          "provider": "CISCE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+          "verifiedOn": "2026-12-02"
+        },
+        {
+          "sourceId": "cisce-class10-2027-en-r2",
+          "revision": 2,
+          "board": "CISCE",
+          "classLevel": "Class 10",
+          "academicYear": "2027 examination",
+          "subjectId": "mathematics",
+          "sourceVersion": "ICSE Year 2027 · February 2025",
+          "sourceSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+          "books": 1,
+          "chapters": 7,
+          "topics": 20,
+          "provider": "CISCE",
+          "sourceKind": "syllabus",
+          "officialUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+          "verifiedOn": "2026-12-02"
+        }
+      ]
+    }
+  },
+  "activeSetup": {
+    "reference": "d7faf3d6a389e8ecc3b28b74b42b624e9a610a64",
+    "openSchools": [
+      { "board": "NIOS", "authority": "NIOS", "classes": ["Class 10", "Class 12"] },
+      { "board": "Assam State Open School", "authority": "AS-ASOS", "authorityState": "Assam", "classes": ["Class 12"] },
+      { "board": "BOSSE", "authority": "SK-BOSSE", "authorityState": "Sikkim", "classes": ["Class 10", "Class 12"] }
+    ],
+    "stateAuthorities": {
+      "Andhra Pradesh": "AP-BSE",
+      "Assam": "AS-ASSEB",
+      "Bihar": "BR-BSEB",
+      "Chhattisgarh": "CG-CGBSE",
+      "Goa": "GA-GBSHSE",
+      "Haryana": "HR-BSEH",
+      "Himachal Pradesh": "HP-BOSE",
+      "Karnataka": "KA-KSEEB",
+      "Kerala": "KL-BPE",
+      "Madhya Pradesh": "MP-BSE",
+      "Maharashtra": "MH-MSB",
+      "Meghalaya": "ML-MBOSE",
+      "Mizoram": "MZ-MBSE",
+      "Nagaland": "NL-NBSE",
+      "Odisha": "OD-BSE",
+      "Punjab": "PB-PSEB",
+      "Rajasthan": "RJ-BSER",
+      "Tamil Nadu": "TN-SCB",
+      "Telangana": "TG-BSE",
+      "Tripura": "TR-TBSE",
+      "Uttar Pradesh": "UP-MSP",
+      "Uttarakhand": "UK-UBSE",
+      "West Bengal": "WBBSE"
+    },
+    "seniorSecondaryAuthorities": { "Telangana": "TG-BIE", "West Bengal": "WB-WBCHSE" },
+    "indexAliases": { "Cambridge": "IN-CA", "WBBSE": "WB-WBBSE" },
+    "indexedChoices": [
+      { "classes": [9, 10], "authorities": ["WB-WBBSE"] },
+      { "classes": [9, 10, 11, 12], "authorities": ["IN-CA"] },
+      { "classes": [9, 10], "authorities": ["AP-BSE", "CG-CGBSE", "KA-KSEEB", "KL-BPE", "MH-MSB", "OD-BSE", "RJ-BSER", "TG-BSE"] },
+      { "classes": [9, 10, 11, 12], "authorities": ["AS-ASSEB", "BR-BSEB", "CBSE", "CISCE", "GA-GBSHSE", "HP-BOSE", "HR-BSEH", "ML-MBOSE", "MP-BSE", "MZ-MBSE", "NL-NBSE", "PB-PSEB", "TN-SCB", "TR-TBSE", "UP-MSP"] },
+      { "classes": [10, 11, 12], "authorities": ["UK-UBSE"] },
+      { "classes": [10, 12], "authorities": ["NIOS", "SK-BOSSE"] },
+      { "classes": [11, 12], "authorities": ["TG-BIE", "WB-WBCHSE"] },
+      { "classes": [12], "authorities": ["AS-ASOS"] }
+    ]
+  },
+  "dimensions": {
+    "roles": [
+      "student",
+      "teacher",
+      "parent",
+      "professional",
+      "organization"
+    ],
+    "categories": [
+      "primary",
+      "secondary",
+      "higher-secondary",
+      "competitive",
+      "vocational",
+      "higher-education",
+      "independent-adult",
+      "professional",
+      "employer-sponsored"
+    ],
+    "interfaceLocales": [
+      "en",
+      "hi",
+      "bn"
+    ],
+    "teachingLocaleTypes": [
+      "en",
+      "hi",
+      "bn"
+    ],
+    "languageAxes": [
+      "interface",
+      "source",
+      "input",
+      "output",
+      "script",
+      "speech"
+    ],
+    "ageBands": [
+      "adult",
+      "minor"
+    ],
+    "educationStages": [
+      "school",
+      "higher_ed",
+      "competitive",
+      "professional"
+    ],
+    "modalities": [
+      "text",
+      "voice",
+      "visual",
+      "build"
+    ],
+    "devices": [
+      "desktop-browser",
+      "mobile-browser",
+      "native-client"
+    ],
+    "connectivity": [
+      "online",
+      "offline",
+      "reconnecting"
+    ]
+  },
+  "catalog": {
+    "choicesAreCoverage": false,
+    "boards": [
+      "CBSE",
+      "CISCE",
+      "IB",
+      "Cambridge",
+      "State"
+    ],
+    "languageChoices": [
+      "English",
+      "Hindi",
+      "Bengali",
+      "Tamil",
+      "Telugu",
+      "Kannada",
+      "Malayalam",
+      "Marathi",
+      "Gujarati",
+      "Punjabi",
+      "Urdu",
+      "Odia",
+      "Assamese",
+      "Others"
+    ],
+    "states": [
+      "Andhra Pradesh",
+      "Arunachal Pradesh",
+      "Assam",
+      "Bihar",
+      "Chhattisgarh",
+      "Goa",
+      "Gujarat",
+      "Haryana",
+      "Himachal Pradesh",
+      "Jharkhand",
+      "Karnataka",
+      "Kerala",
+      "Madhya Pradesh",
+      "Maharashtra",
+      "Manipur",
+      "Meghalaya",
+      "Mizoram",
+      "Nagaland",
+      "Odisha",
+      "Punjab",
+      "Rajasthan",
+      "Sikkim",
+      "Tamil Nadu",
+      "Telangana",
+      "Tripura",
+      "Uttar Pradesh",
+      "Uttarakhand",
+      "West Bengal",
+      "Delhi",
+      "Jammu and Kashmir",
+      "Ladakh",
+      "Puducherry"
+    ],
+    "classes": [
+      "Class 1",
+      "Class 2",
+      "Class 3",
+      "Class 4",
+      "Class 5",
+      "Class 6",
+      "Class 7",
+      "Class 8",
+      "Class 9",
+      "Class 10",
+      "Class 11",
+      "Class 12"
+    ],
+    "exams": [
+      "JEE Main",
+      "JEE Advanced",
+      "NEET",
+      "UPSC",
+      "CAT",
+      "CLAT",
+      "GATE",
+      "SSC",
+      "Banking",
+      "Railway",
+      "Other"
+    ],
+    "teacherCategories": [
+      "school",
+      "higher_ed",
+      "university",
+      "coaching",
+      "independent"
+    ],
+    "organizationTypes": [
+      "school",
+      "college",
+      "university",
+      "coaching",
+      "training"
+    ]
+  },
+  "admission": {
+    "offlineInspector": "adult-only",
+    "minorActivation": "blocked",
+    "ageDeclarationIsVerification": false
+  },
+  "categories": [
+    {
+      "id": "primary",
+      "stage": "school",
+      "mappingNote": "School stage exists; primary class-range acceptance and exact sources remain unqualified.",
+      "coverage": "unqualified",
+      "fixtureEvidence": "synthetic-only",
+      "released": false,
+      "requiredGates": [
+        "KAN-60",
+        "KAN-34",
+        "KAN-44",
+        "KAN-96",
+        "KAN-156",
+        "KAN-158",
+        "KAN-121",
+        "KAN-127",
+        "KAN-116"
+      ]
+    },
+    {
+      "id": "secondary",
+      "stage": "school",
+      "mappingNote": "School stage exists; secondary class-range acceptance and exact sources remain unqualified.",
+      "coverage": "unqualified",
+      "fixtureEvidence": "synthetic-only",
+      "released": false,
+      "requiredGates": [
+        "KAN-60",
+        "KAN-34",
+        "KAN-44",
+        "KAN-96",
+        "KAN-156",
+        "KAN-158",
+        "KAN-121",
+        "KAN-127",
+        "KAN-116"
+      ]
+    },
+    {
+      "id": "higher-secondary",
+      "stage": "school",
+      "mappingNote": "School stage exists; higher-secondary class-range acceptance and exact sources remain unqualified.",
+      "coverage": "unqualified",
+      "fixtureEvidence": "synthetic-only",
+      "released": false,
+      "requiredGates": [
+        "KAN-60",
+        "KAN-34",
+        "KAN-44",
+        "KAN-96",
+        "KAN-156",
+        "KAN-158",
+        "KAN-121",
+        "KAN-127",
+        "KAN-116"
+      ]
+    },
+    {
+      "id": "competitive",
+      "stage": "competitive",
+      "mappingNote": "A target-exam preference is saved; no exam syllabus, edition or provider coverage is inferred.",
+      "coverage": "unqualified",
+      "fixtureEvidence": "synthetic-only",
+      "released": false,
+      "requiredGates": [
+        "KAN-60",
+        "KAN-34",
+        "KAN-156",
+        "KAN-158",
+        "KAN-121",
+        "KAN-127",
+        "KAN-116"
+      ]
+    },
+    {
+      "id": "vocational",
+      "stage": null,
+      "mappingNote": "Synthetic category exists; a distinct vocational stage/source mapping is not encoded and needs acceptance.",
+      "coverage": "unqualified",
+      "fixtureEvidence": "synthetic-only",
+      "released": false,
+      "requiredGates": [
+        "KAN-60",
+        "KAN-34",
+        "KAN-156",
+        "KAN-158",
+        "KAN-121",
+        "KAN-127",
+        "KAN-116"
+      ]
+    },
+    {
+      "id": "higher-education",
+      "stage": "higher_ed",
+      "mappingNote": "Course/degree is optional user context, not an approved university curriculum.",
+      "coverage": "unqualified",
+      "fixtureEvidence": "synthetic-only",
+      "released": false,
+      "requiredGates": [
+        "KAN-60",
+        "KAN-34",
+        "KAN-156",
+        "KAN-158",
+        "KAN-121",
+        "KAN-127",
+        "KAN-116"
+      ]
+    },
+    {
+      "id": "independent-adult",
+      "stage": "professional",
+      "mappingNote": "Student independent-learning focus uses professional stage; content and model coverage remain unqualified.",
+      "coverage": "unqualified",
+      "fixtureEvidence": "synthetic-only",
+      "released": false,
+      "requiredGates": [
+        "KAN-60",
+        "KAN-34",
+        "KAN-156",
+        "KAN-158",
+        "KAN-121",
+        "KAN-127",
+        "KAN-116"
+      ]
+    },
+    {
+      "id": "professional",
+      "stage": "professional",
+      "mappingNote": "Professional account role/context exists; career content and private AI require domain acceptance.",
+      "coverage": "unqualified",
+      "fixtureEvidence": "synthetic-only",
+      "released": false,
+      "requiredGates": [
+        "KAN-60",
+        "KAN-34",
+        "KAN-156",
+        "KAN-158",
+        "KAN-121",
+        "KAN-127",
+        "KAN-116"
+      ]
+    },
+    {
+      "id": "employer-sponsored",
+      "stage": "professional",
+      "mappingNote": "Personal/professional context never proves employer membership or employer access to private history.",
+      "coverage": "unqualified",
+      "fixtureEvidence": "synthetic-only",
+      "released": false,
+      "requiredGates": [
+        "KAN-60",
+        "KAN-34",
+        "KAN-156",
+        "KAN-158",
+        "KAN-121",
+        "KAN-127",
+        "KAN-116"
+      ]
+    }
+  ],
+  "roles": [
+    {
+      "id": "student",
+      "accountProfile": "connected-local",
+      "domainAuthority": "not-qualified",
+      "preferenceGrantsAccess": false,
+      "relationshipRequirement": "Current server-owned workspace/source authority; a profile role grants no shared membership."
+    },
+    {
+      "id": "teacher",
+      "accountProfile": "connected-local",
+      "domainAuthority": "not-qualified",
+      "preferenceGrantsAccess": false,
+      "relationshipRequirement": "Verified teacher/class membership, owned assignments and current publication/source scope."
+    },
+    {
+      "id": "parent",
+      "accountProfile": "connected-local",
+      "domainAuthority": "not-qualified",
+      "preferenceGrantsAccess": false,
+      "relationshipRequirement": "Verified guardian/child relationship, explicit permitted summary scope and current consent."
+    },
+    {
+      "id": "professional",
+      "accountProfile": "connected-local",
+      "domainAuthority": "not-qualified",
+      "preferenceGrantsAccess": false,
+      "relationshipRequirement": "Personal ownership plus separately verified employer membership for employer-scoped work."
+    },
+    {
+      "id": "organization",
+      "accountProfile": "connected-local",
+      "domainAuthority": "not-qualified",
+      "preferenceGrantsAccess": false,
+      "relationshipRequirement": "Verified organization membership and least-privilege shared-content/aggregate authority."
+    }
+  ],
+  "gates": [
+    {
+      "key": "KAN-60",
+      "state": "open",
+      "reason": "Approved source ID/version/edition/provenance and publication rights for every actual slice."
+    },
+    {
+      "key": "KAN-34",
+      "state": "open",
+      "reason": "Provider/output/safety capability qualification; UI names and fixtures are insufficient."
+    },
+    {
+      "key": "KAN-44",
+      "state": "open",
+      "reason": "Check age evidence, the reviewed guardian link and current consent before activation. Verify that expiry or withdrawal stops access."
+    },
+    {
+      "key": "KAN-96",
+      "state": "open",
+      "reason": "Verified guardian relationship and purpose-bound, expiring/revocable summary sharing."
+    },
+    {
+      "key": "KAN-156",
+      "state": "open",
+      "reason": "Independent input/output language, script, ASR/TTS and pedagogical-meaning qualification."
+    },
+    {
+      "key": "KAN-158",
+      "state": "open",
+      "reason": "Founder acceptance of Free/paid/institution access, retained history and bounded usage promises."
+    },
+    {
+      "key": "KAN-121",
+      "state": "open",
+      "reason": "Actual released category/locale/device/connectivity and recovery qualification."
+    },
+    {
+      "key": "KAN-127",
+      "state": "open",
+      "reason": "Measured capability/release acceptance with accountable reviewers and held-out evidence."
+    },
+    {
+      "key": "KAN-116",
+      "state": "open",
+      "reason": "Launch privacy/commercial disclosures and content/provider rights acceptance."
+    }
+  ],
+  "boundaries": {
+    "runtimeAuthorization": false,
+    "sourceRightsFromSelector": false,
+    "speechFromUiLocale": false,
+    "offlineInferenceQualified": false,
+    "nativeClientReleased": false
+  },
+  "sourceAnchors": [
+    {
+      "file": "integration/contracts/product-surface-review.json",
+      "sha256": "6afd871ba06ee1998272836b7e2be15e8725d922c7aabccfadbd43c7d94fdc0a"
+    },
+    {
+      "file": "frontend/src/components/onboarding/stepConfigs.jsx",
+      "sha256": "c297d210326dac44c68f8c63358735ab4cf93e8ca1c9a14b33d4fc0189761211"
+    },
+    {
+      "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
+      "sha256": "ba9a585221b6219c60711b2ffec19fae5bdb8df07784afc3c9b0b2a710efb7ff"
+    },
+    {
+      "file": "frontend/src/lib/productSetup.js",
+      "sha256": "0d9fd913a0258266c3f3b916986fb58379fc18c0a3696106c099b43ed9140479"
+    },
+    {
+      "file": "frontend/src/domain/workspace.ts",
+      "sha256": "cd820b052fc31c17c1f86f2c0919d259cb2b6019f0517f8d9f5100ca9eddb87d"
+    },
+    {
+      "file": "frontend/tests/curriculum-category-acceptance.test.mjs",
+      "sha256": "d9859e80b220efe3d85346f612757865870957d30aa2a0337aa7574b0eef36ff"
+    },
+    {
+      "file": "backend/upstream/backend/src/auth/firebase-product/profile.ts",
+      "sha256": "e11e62ffe00a9e6527f641ce49f5fe4ae51eff6e31f1742ea12a241e41c6b52a"
+    },
+    {
+      "file": "frontend/src/lib/onboardingLearningContext.js",
+      "sha256": "75fc286f81fd12f03f76be7ce1b2c6f79e964ec58e479b7cf0aa8a9fea0c4b80"
+    }
+  ]
+}

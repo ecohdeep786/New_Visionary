@@ -6,8 +6,8 @@ import { DialogFooter } from '@/components/ui/dialog';
 import { versionReview } from '@/lib/fileVersionHistory';
 import './file-version-history.css';
 
-const titles = { protect: 'Protect version {number}?', release: 'Remove protection from version {number}?', delete: 'Delete version {number} forever?' };
-const choices = { protect: 'Protect version', release: 'Remove protection', delete: 'Delete version' };
+const titles = { restore: 'Restore version {number}?', protect: 'Protect version {number}?', release: 'Remove protection from version {number}?', delete: 'Delete version {number} forever?' };
+const choices = { restore: 'Restore this version', protect: 'Protect version', release: 'Remove protection', delete: 'Delete version' };
 const notices = { protect: 'Version protected', release: 'Protection removed', delete: 'Version deleted' };
 const reasons = {
   comment: 'A pinned comment needs this version.',
@@ -30,10 +30,11 @@ export default function FileVersionHistory({
   const [feedback, setFeedback] = useState(null);
   const focus = useRef(null), heading = useRef(null), list = useRef(null);
   const pages = history.data?.pages ?? [];
-  const head = pages[0]?.head;
-  const stale = owner && pages.some(page => page.head !== head);
   const versions = owner ? pages.flatMap(page => page.versions) : detail.versions;
-  const unavailable = owner && (history.isError || stale);
+  const head = owner ? pages[0]?.head : versions?.find(version => version.current)?.revision;
+  const stale = owner ? pages.some(page => page.head !== head)
+    : Boolean(versions?.length && (!head || (item.revision != null && head !== item.revision)));
+  const unavailable = stale || (owner && history.isError);
   const inFlight = busy || (owner && history.isFetching);
   const blocked = unavailable || inFlight;
 
@@ -47,13 +48,24 @@ export default function FileVersionHistory({
   }, [review]);
 
   function choose(version, action) {
-    if (!owner || blocked) return;
+    if (blocked || (action === 'restore' ? !capabilities.edit : !owner)) return;
     focus.current = version.id + '-' + action;
     setFeedback(null);
     setReview(versionReview(item.id, head, version, action));
   }
   async function apply() {
-    if (!review || !owner || busy || item.id !== review.itemId) return;
+    if (!review || inFlight || item.id !== review.itemId) return;
+    if (review.command.action === 'restore') {
+      if (!capabilities.edit) return;
+      if (unavailable || head !== review.command.expectedHead) {
+        setFeedback({ error: true, key: 'Version history changed. Review the latest versions.' });
+      } else {
+        setFeedback(await onRestore(item, review, review.command.expectedHead));
+      }
+      setReview(null);
+      return;
+    }
+    if (!owner) return;
     setBusy(true);
     try {
       await client.manageVersion(review);
@@ -68,7 +80,7 @@ export default function FileVersionHistory({
     }
   }
 
-  if (review && owner) {
+  if (review && (review.command.action === 'restore' ? capabilities.edit : owner)) {
     const { action, expectedHead, expectedSavings } = review.command;
     const removing = action === 'delete';
     return <>
@@ -81,7 +93,8 @@ export default function FileVersionHistory({
           <span>{date(review.createdAt)} · {bytes(review.sizeBytes)}</span>
         </div>
         <div id="version-consequences">
-          {removing ? <>
+          {action === 'restore' ? <p>{t('Version {number} will stay in history. Restoring creates a new current version.', { number: expectedHead })}</p>
+            : removing ? <>
             <p>{t('No one can restore this version. It skips Bin. Version {number} stays current.', { number: expectedHead })}</p>
             <p>{expectedSavings ? t('Frees {size} of workspace storage.', { size: bytes(expectedSavings) })
               : t('Another version uses these bytes. Storage usage will stay the same.')}</p>
@@ -92,7 +105,7 @@ export default function FileVersionHistory({
       </section>
       <DialogFooter className="files-dialog-actions">
         <ProductAction variant="quiet" disabled={busy} onClick={() => setReview(null)}>{t('Cancel')}</ProductAction>
-        <ProductAction variant="primary" className={removing ? 'files-danger' : undefined} busy={busy} onClick={apply}>
+        <ProductAction variant="primary" className={removing ? 'files-danger' : undefined} busy={busy} disabled={inFlight} onClick={apply}>
           {removing ? t('Delete forever') : t(choices[action])}
         </ProductAction>
       </DialogFooter>
@@ -109,7 +122,7 @@ export default function FileVersionHistory({
     </div>}
     {unavailable ? <div role="alert">
       <p>{t('Version history changed. Review the latest versions.')}</p>
-      <ProductAction disabled={inFlight} onClick={() => history.refetch()}>{t('Try again')}</ProductAction>
+      <ProductAction disabled={inFlight} onClick={() => owner ? history.refetch() : refresh(item.id)}>{t('Try again')}</ProductAction>
     </div> : owner && history.isPending ? <p role="status">{t('Loading files…')}</p> :
       versions?.length ? <ol className="files-versions-list file-history" ref={list}>
         {versions.map(version => {
@@ -127,7 +140,8 @@ export default function FileVersionHistory({
               </div>
               <div className="files-version-actions">
                 <button type="button" className="files-icon-button" aria-label={t('Download version') + ' ' + version.revision} disabled={busy} onClick={() => onDownload(item, version)}><Download size={17} aria-hidden="true" /></button>
-                {!version.current && capabilities.edit && <ProductAction variant="quiet" disabled={busy} onClick={() => onRestore(item, version)}>
+                {!version.current && capabilities.edit && <ProductAction variant="quiet" data-version-action={version.id + '-restore'}
+                  disabled={blocked || !head || version.blocked === 'unavailable'} onClick={() => choose(version, 'restore')}>
                   <RotateCcw size={15} aria-hidden="true" />{t('Restore')}
                 </ProductAction>}
               </div>

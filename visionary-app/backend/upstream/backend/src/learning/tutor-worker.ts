@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { teachingReply } from '../guide/cloud-run-intelligence-client';
 import type { DocumentData, DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { firstTutorCursor, tutorJobInput, tutorSequence, tutorVersion,
   type TutorInput, type TutorSequence, type TutorTrackKind } from './tutor.contract';
@@ -6,7 +7,7 @@ import { learningSessionReference, readTutorState, tutorJobCollection, tutorRefe
   tutorRunning, type TutorRun, type TutorState } from './tutor-state';
 
 type Job = ReturnType<typeof tutorJobInput>;
-type Lease = Job & { ref: DocumentReference; token: string; adapterVersion: string };
+type Lease = Job & { ref: DocumentReference; token: string; adapterVersion: string; expiresAt: number };
 type Adapter = { capability(signal?: AbortSignal): Promise<string | null>;
   explain(input: TutorInput, adapterVersion: string, signal?: AbortSignal): Promise<TutorSequence | null> };
 const leaseMs = 45_000;
@@ -36,15 +37,40 @@ export class TutorWorker {
   }
 
   async probe(signal?: AbortSignal) {
-    const adapterVersion = await this.adapter.capability(signal).catch(() => null);
-    if (adapterVersion && !tutorVersion.test(adapterVersion)) return null;
-    // Confirm the same collection-group query used to dispatch real jobs before advertising readiness.
-    await this.due(1).get();
-    await this.db.doc(tutorWorkerHealthPath).set({ adapterVersion, checkedAt: this.now() });
-    return adapterVersion;
+    if (signal?.aborted) return null;
+    const health = this.db.doc(tutorWorkerHealthPath);
+    // Use the database clock across worker instances. Never hold the health
+    // document lock over a provider or collection-group request.
+    const initial = await health.get();
+    const started = initial.readTime;
+    if (signal?.aborted) return null;
+    const version = await this.adapter.capability(signal).catch(() => null);
+    if (signal?.aborted) return null;
+    const publish = (adapterVersion: string | null) => this.db.runTransaction(async tx => {
+      const current = await tx.get(health);
+      if (signal?.aborted) return null;
+      const newer = current.data()?.probeStartedAt;
+      if (newer && (newer.seconds > started.seconds ||
+          newer.seconds === started.seconds && newer.nanoseconds >= started.nanoseconds)) return null;
+      // A concurrent legacy worker has no start stamp. Do not overwrite
+      // its result with a response based on the previous document.
+      if (!newer && current.updateTime && !current.updateTime.isEqual(initial.updateTime)) return null;
+      const checkedAt = started.toMillis();
+      const fresh = current.readTime.toMillis() - checkedAt < 90_000 ? adapterVersion : null;
+      tx.set(health, { adapterVersion: fresh, checkedAt, probeStartedAt: started });
+      return fresh;
+    });
+    try {
+      await this.due(1).get();
+    } catch (error) {
+      await publish(null);
+      throw error;
+    }
+    return publish(typeof version === 'string' && tutorVersion.test(version) ? version : null);
   }
 
   async runOne(version: string | null, signal?: AbortSignal) {
+    if (signal?.aborted) return false;
     const { docs } = await this.due(8).get();
     for (const document of docs) {
       if (signal?.aborted) break;
@@ -53,7 +79,13 @@ export class TutorWorker {
       let outcome: TutorSequence | 'retry' | 'withdrawn' | null;
       try {
         if (await this.authorize(lease)) {
-          const reply = await this.adapter.explain(lease.input, lease.adapterVersion, signal);
+          // Returning to the lesson deletes the pending doubt job. Stop work
+          // on that deletion, a lost lease or a failed observer.
+          const reply = await teachingReply(lease.expiresAt - this.now(), signal,
+            cancel => lease.ref.onSnapshot(snapshot => {
+              if (snapshot.data()?.leaseToken !== lease.token) cancel();
+            }, cancel),
+            active => this.adapter.explain(lease.input, lease.adapterVersion, active));
           const sequence = reply && tutorSequence(reply);
           if (sequence && (sequence.locale !== lease.input.locale ||
               lease.input.kind === 'explanation' && !sequence.steps.some(step => step.scene))) throw Error();
@@ -98,7 +130,7 @@ export class TutorWorker {
       const token = randomUUID();
       tx.update(ref, { attempt: data.attempt + 1, leaseToken: token, dispatchAt: now + leaseMs });
       tx.set(savedTutor, updateTrack(state, input.kind, { ...run, status: 'running' }));
-      return { ...job, ref, token, adapterVersion: data.adapterVersion as string };
+      return { ...job, ref, token, adapterVersion: data.adapterVersion as string, expiresAt: data.expiresAt as number };
     });
   }
 

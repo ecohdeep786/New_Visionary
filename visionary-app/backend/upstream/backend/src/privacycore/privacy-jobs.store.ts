@@ -29,8 +29,14 @@ export function archiveVersionOf(job: PrivacyJob): ArchiveVersion {
   throw Error('Invalid archive version.');
 }
 
+function validDownloadWindow(job: PrivacyJob, now: number) {
+  const deadline = job.downloadUntil;
+  return job.state === 'ready' && typeof deadline === 'number' && Number.isSafeInteger(deadline) &&
+    deadline > now && deadline <= 8640000000000000;
+}
+
 export function privacyJobView(job: PrivacyJob, now = Date.now()) {
-  const ready = job.state === 'ready' && Boolean(job.downloadUntil && job.downloadUntil > now);
+  const ready = validDownloadWindow(job, now);
   return {
     id: job.id, kind: job.kind, state: job.state === 'ready' && !ready ? 'expired' : job.state,
     requestedAt: new Date(job.requestedAt).toISOString(), updatedAt: new Date(job.updatedAt).toISOString(),
@@ -76,7 +82,8 @@ export class PrivacyJobsStore {
 
   request(uid: string, kind: Kind, commandId: string, policy: PolicyReference, workspaceId?: string, version: ArchiveVersion = 1) {
     const pointer = kind === 'export' ? exportPointer(version) : 'deletion';
-    const matches = (job: PrivacyJob) => archiveVersionOf(job) === version && job.workspaceId === workspaceId;
+    const matches = (job: PrivacyJob) => archiveVersionOf(job) === version && job.workspaceId === workspaceId &&
+      (kind !== 'export' || job.policyDigest === policy.policyDigest && job.policyVersion === policy.policyVersion);
     const id = createHash('sha256').update(JSON.stringify([uid, kind, commandId])).digest('hex');
     return this.db.runTransaction(async tx => {
       const now = this.now();
@@ -97,7 +104,7 @@ export class PrivacyJobsStore {
       }
       // Converge simultaneous requests from different devices on one active job.
       if (latest && matches(latest) && (['queued', 'processing', 'awaiting_review'].includes(latest.state) ||
-        latest.state === 'ready' && (latest.downloadUntil ?? 0) > now)) {
+        validDownloadWindow(latest, now))) {
         // Keep an alias for this command, even if its first response was lost.
         tx.create(commandRef, { jobId: latest.id });
         return { job: latest, created: false };
@@ -143,7 +150,7 @@ export class PrivacyJobsStore {
     return null;
   }
 
-  settle(claim: Claim, artifact: ExportArtifact | null, retry = true, failureReason?: 'size_limit') {
+  settle(claim: Claim, prepared: { artifact: ExportArtifact; preparedAt: number } | null, retry = true, failureReason?: 'size_limit') {
     const field = dueField(archiveVersionOf(claim));
     return this.db.runTransaction(async tx => {
       const ref = this.jobs.doc(claim.id);
@@ -151,22 +158,36 @@ export class PrivacyJobsStore {
       const now = this.now();
       if (job?.state !== 'processing' || job.lease !== claim.lease ||
           dueField(archiveVersionOf(job)) !== field || !Number.isSafeInteger(job[field]) || job[field]! <= now) return false;
-      const state = artifact ? 'ready' : retry && claim.attempt < maxAttempts ? 'queued' : 'failed';
+      if (prepared && (!Number.isSafeInteger(prepared.preparedAt) || !Number.isSafeInteger(job.requestedAt) ||
+          prepared.preparedAt < job.requestedAt || prepared.preparedAt > now ||
+          (job.downloadUntil !== undefined && !Number.isSafeInteger(job.downloadUntil)))) {
+        throw Error('Invalid export preparation window.');
+      }
+      // Preserve any earlier recorded deadline. Expiry is derived by privacyJobView
+      // and checked again at download authorization, even after a worker restart.
+      const state = prepared ? 'ready' : retry && claim.attempt < maxAttempts ? 'queued' : 'failed';
       const dueAt = state === 'queued' ? now + 15000 * 2 ** (claim.attempt - 1) : FieldValue.delete();
       tx.update(ref, { state, updatedAt: now, lease: FieldValue.delete(), [field]: dueAt,
         ...(state === 'failed' && failureReason && { failureReason }),
-        ...(artifact && { artifact, downloadUntil: now + exportDownloadWindow }),
+        ...(prepared && { artifact: prepared.artifact,
+          downloadUntil: Math.min(prepared.preparedAt + exportDownloadWindow, job.downloadUntil ?? Infinity) }),
       });
       this.audit(tx, job, state, now);
       return true;
     });
   }
 
-  confirmDownload(uid: string, id: string, artifact: ExportArtifact) {
+  confirmDownload(uid: string, id: string, expected: PrivacyJob) {
     return this.db.runTransaction(async tx => {
       const job = await this.read(tx, uid, id, 'export');
       const now = this.now();
-      if (!job || job.state !== 'ready' || (job.downloadUntil ?? 0) <= now ||
+      const artifact = expected.artifact;
+      // A session check and pinned object read can outlive the authorization they started with.
+      if (!job || !artifact || expected.uid !== uid || expected.id !== id || expected.kind !== 'export' ||
+          expected.state !== 'ready' || !validDownloadWindow(job, now) || !job.workspaceId ||
+          job.workspaceId !== expected.workspaceId || job.archiveVersion !== expected.archiveVersion ||
+          job.policyDigest !== expected.policyDigest || job.policyVersion !== expected.policyVersion ||
+          job.downloadUntil !== expected.downloadUntil ||
           job.artifact?.generation !== artifact.generation || job.artifact.digest !== artifact.digest ||
           job.artifact.size !== artifact.size) return false;
       this.audit(tx, job, 'download_authorized', now);

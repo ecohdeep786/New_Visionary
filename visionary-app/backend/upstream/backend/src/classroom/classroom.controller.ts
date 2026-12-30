@@ -4,10 +4,10 @@ import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { GuideService } from '../guide/guide.service';
-import { assignmentDraft, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
-  classroomUnavailable, classroomVersion, createClassroom, manageClassroom, gradebookPreference, gradebookQuery, workMark, joinClassroom, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
+import { assignmentDraft, assignmentLifecycle, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
+  classroomUnavailable, classroomVersion, createClassroom, manageClassroom, gradebookPreference, gradebookQuery, workMark, joinClassroom, joinApproval, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
   reviewQueueQuery, studyAttempt, studyGuide, classroomCover, classroomCodeChange, teacherComments, newAnnouncement, changeAnnouncement,
-  studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
+  studyPosition, submissionHistoryQuery, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomGradebookService } from './classroom-gradebook.service';
 import { ClassroomCurriculumService } from './classroom-curriculum';
 import { ClassroomTeachingService } from './classroom-teaching.service';
@@ -214,7 +214,7 @@ export class ClassroomController extends ProductRequestAuthority {
   @HttpCode(200)
   async approveJoinRequests(@Req() req: Request, @Param('workspaceId') workspace: string,
     @Param('classId') id: string, @Body() input: unknown) {
-    return this.classrooms.approveJoinRequests(await this.actor(req, workspace, true), classroomId(id), classroomReceipt(input));
+    return this.classrooms.approveJoinRequests(await this.actor(req, workspace, true), classroomId(id), joinApproval(input));
   }
 
   @Post('classes/:classId/roster/:enrollmentId/revoke')
@@ -283,6 +283,13 @@ export class ClassroomController extends ProductRequestAuthority {
     return this.classrooms.publish(await this.actor(req, workspace, true), classroomId(id), assignmentPublish(input));
   }
 
+  @Post('assignments/:assignmentId/lifecycle')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async assignmentLifecycle(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('assignmentId') id: string, @Body() input: unknown) {
+    return this.classrooms.assignmentLifecycle(await this.actor(req, workspace, true), classroomId(id), assignmentLifecycle(input));
+  }
+
   @Post('assignments/:assignmentId/submissions')
   @Header('Cache-Control', 'no-store')
   @HttpCode(200)
@@ -295,6 +302,13 @@ export class ClassroomController extends ProductRequestAuthority {
   async submission(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string,
     @Query('beforeVersion') beforeVersion?: unknown) {
     return this.classwork.read(await this.actor(req, workspace), classroomId(id), classroomVersion(beforeVersion));
+  }
+
+  @Get('submissions/:submissionId/history')
+  @Header('Cache-Control', 'no-store')
+  async submissionHistory(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string,
+    @Query() query: Record<string, unknown>) {
+    return this.classwork.history(await this.actor(req, workspace), classroomId(id), submissionHistoryQuery(query));
   }
 
   @Get('submissions/:submissionId/study')

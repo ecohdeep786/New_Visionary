@@ -1,9 +1,9 @@
 import { validRunId } from './projectRunClient.js';
+import { digest, fileId } from './projectChecks.js';
 
 export const projectActivityId = /^c[a-z0-9]{24}$/;
 export const projectPositionSteps = ['editor', 'history', 'run'];
 const unavailable = () => Object.assign(new Error('Your project position could not be confirmed.'), { status: 503 });
-const projectFileId = /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const bounded = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
 
 function readTextSelection(value) {
@@ -31,7 +31,7 @@ function draftContent(content) {
   if (milestones !== undefined && (!Array.isArray(milestones) || milestones.length !== 3 || milestones.some(x => typeof x !== 'boolean'))) throw unavailable();
   if (status !== undefined && !['draft', 'in-progress', 'completed'].includes(status)) throw unavailable();
   if (fileIds !== undefined && (!Array.isArray(fileIds) || fileIds.length > 100 || new Set(fileIds).size !== fileIds.length ||
-      fileIds.some(id => typeof id !== 'string' || !projectFileId.test(id)))) throw unavailable();
+      fileIds.some(id => !fileId(id)))) throw unavailable();
   return content;
 }
 
@@ -84,7 +84,7 @@ export function projectPositionClient(workspaceId, accountId, send) {
     const draft = reply?.draft;
     if (reply?.version !== 1 || draft?.id !== position.draftRef || draft.activityId !== activityId ||
         draft.uid !== accountId || draft.workspaceId !== workspaceId || draft.kind !== 'BUILD' ||
-        !bounded(draft.revision, 1, position.revision) || !/^[a-f0-9]{64}$/.test(draft.contentDigest ?? '')) throw unavailable();
+        !bounded(draft.revision, 1, position.revision) || !digest(draft.contentDigest)) throw unavailable();
     return { ...position, draft: draftContent(draft.content) };
   }
 

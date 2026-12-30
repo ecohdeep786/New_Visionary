@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, LibraryBig } from 'lucide-react';
 import CourseArtwork from '@/components/ui/CourseArtwork';
 import { useTeachingSubjects } from '@/hooks/useTeachingSubjects';
+import { useRetryDelay } from '@/hooks/useRetryDelay';
 import { classroomLink } from '@/services/classroomClient';
 import { curriculumCatalogParams } from '@/services/classroomCurriculum';
 import { classroomCopy } from '@/lib/classroomCopy';
@@ -47,7 +48,8 @@ function subtitle(subject, t) {
 
 export default function TeachingSubjects({ scope, home, lessons }) {
   const { locale } = scope;
-  const { subjects, pending, partial, failed, retry } = useTeachingSubjects(scope, home, lessons);
+  const { subjects, pending, partial, failed, retry, retryAt, retrying } = useTeachingSubjects(scope, home, lessons);
+  const { waiting } = useRetryDelay(retryAt);
   const text = subjectCopy(locale);
   const t = classroomCopy(locale);
   const [expanded, setExpanded] = useState(false);
@@ -83,7 +85,7 @@ export default function TeachingSubjects({ scope, home, lessons }) {
       <LibraryBig size={24} aria-hidden="true" /><span><strong>{text('choose')}</strong>{text('plan')}</span>
       <ChevronRight size={18} aria-hidden="true" />
     </Link>}
-    {failed ? <p role="status">{text('failed')} {retry && <button type="button" className="v-action-link" onClick={retry}>{text('retry')}</button>}</p>
+    {failed ? <p role="status">{text('failed')} {retry && <button type="button" className="v-action-link" disabled={waiting || pending || retrying} onClick={retry}>{text('retry')}</button>}</p>
       : pending && !subjects.length ? <p role="status">{text('loading')}</p>
         : partial && !pending && <p>{text('partial')}</p>}
   </section>;

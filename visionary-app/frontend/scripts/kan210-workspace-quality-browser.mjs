@@ -5,10 +5,9 @@
  * (registered backend + Auth/Firestore emulators + disposable synthetic SQL —
  * the same environment contract as the FAP-69 v7 integrated journey):
  *
- *   landing (public, no auth, production build) — the reveal law: landing
- *     content is in the visible first paint (no .scroll-reveal chapter hides
- *     above the fold), the print cascade never hides an armed chapter, and
- *     prefers-reduced-motion snaps every chapter fully visible instantly.
+ *   landing (public, no auth) — check all six current Home sections and
+ *     the Student page's scroll reveals in normal, print and reduced motion.
+ *     These checks inspect rendered visibility after loading, not paint timing.
  *
  *   listbox (real account, real backend, workspace preview surface) — a full
  *     real-user enrollment (register → real Auth Emulator oobCode verification
@@ -49,11 +48,13 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchReviewedBrowser, openEvidenceDir, receiptMeta } from './qa-env.mjs';
+import { inspectHome } from './kan210-landing-review.mjs';
 
 const origin = process.env.KAN210_ORIGIN || 'http://127.0.0.1:5176';
 const workspaceOrigin = process.env.KAN210_WORKSPACE_ORIGIN || origin;
 const authHost = process.env.KAN210_AUTH_HOST || '127.0.0.1:59042';
 const part = (process.env.KAN210_PART || 'all').toLowerCase();
+assert.ok(['landing', 'listbox', 'all'].includes(part), 'Unknown KAN210_PART');
 const productRoot = fileURLToPath(new URL('../../', import.meta.url));
 const evidenceDir = path.resolve(productRoot, process.env.KAN210_EVIDENCE_DIR || 'docs/visionary/baseline/kan210-workspace-quality');
 await openEvidenceDir(evidenceDir);
@@ -101,6 +102,15 @@ const fill = async (page, selector, value) => {
 };
 const see = (page, value) => page.waitForFunction(value => document.body.innerText.includes(value), value, { timeout: 60000 });
 const shot = async (page, name) => page.screenshot({ path: path.join(evidenceDir, name + '.png') });
+async function reviewPublicPages(page, mode) {
+  if (mode === 'print') await page.emulateMedia({ media: 'print' });
+  await page.goto(`${origin}/`, { waitUntil: 'networkidle' });
+  const sections = await inspectHome(page);
+  await shot(page, 'home-' + mode + '-1440');
+  results.push({ leg: 'home-' + mode, route: '/', sections, passed: true, at: stamp() });
+  await page.goto(`${origin}/student`, { waitUntil: 'networkidle' });
+  assert.equal(new URL(page.url()).pathname, '/student');
+}
 const dumpPageState = async (state, label) => {
   console.log(`[${stamp()}] FAILURE CONTEXT — ${label}`);
   console.log(`  pathname: ${await state.page.evaluate(() => location.pathname).catch(() => 'n/a')}`);
@@ -115,7 +125,7 @@ try {
     // 1. Default motion: above-fold chapters are never armed and always visible.
     {
       const state = await newPage();
-      await state.page.goto(`${origin}/`, { waitUntil: 'networkidle' });
+      await reviewPublicPages(state.page, 'screen');
       const audit = await state.page.evaluate(() => {
         const fold = window.innerHeight;
         return [...document.querySelectorAll('.scroll-reveal')].map(element => {
@@ -130,22 +140,22 @@ try {
       assert.ok(audit.length > 0, 'the landing page renders scroll-reveal chapters');
       for (const row of audit) {
         if (row.aboveFold) {
-          assert.equal(row.armed, false, 'an above-fold chapter is never armed — content is in the first paint');
+          assert.equal(row.armed, false, 'an above-fold Student chapter must not be armed');
           assert.equal(row.opacity, '1', 'an above-fold chapter is visible without scrolling');
         }
       }
       const h1 = await state.page.locator('h1').first();
-      assert.equal(await h1.evaluate(node => getComputedStyle(node).opacity), '1', 'the landing headline is visible in the first paint');
-      assert.ok((await h1.innerText()).trim().length > 0, 'the landing headline renders in the first paint');
-      results.push({ leg: 'landing-firstpaint-visible', chapters: audit.length, passed: true, at: stamp() });
-      await shot(state.page, 'landing-firstpaint-1440');
+      assert.ok(await h1.isVisible(), 'Student needs a visible headline');
+      assert.equal(await h1.evaluate(node => getComputedStyle(node).opacity), '1', 'the Student headline is opaque');
+      assert.ok((await h1.innerText()).trim().length > 0, 'the Student headline has text');
+      results.push({ leg: 'student-above-fold-visible', route: '/student', chapters: audit.length, passed: true, at: stamp() });
+      await shot(state.page, 'student-screen-1440');
       await state.context.close();
     }
     // 2. Print: the print cascade never hides an armed chapter (no-JS crawlers and print see everything).
     {
       const state = await newPage();
-      await state.page.goto(`${origin}/`, { waitUntil: 'networkidle' });
-      await state.page.emulateMedia({ media: 'print' });
+      await reviewPublicPages(state.page, 'print');
       const audit = await state.page.evaluate(() =>
         [...document.querySelectorAll('.scroll-reveal')].map(element => ({
           opacity: getComputedStyle(element).opacity,
@@ -155,14 +165,14 @@ try {
       for (const row of audit) {
         assert.equal(row.opacity, '1', 'print forces every chapter visible, armed or not');
       }
-      results.push({ leg: 'landing-print-fully-visible', chapters: audit.length, passed: true, at: stamp() });
-      await shot(state.page, 'landing-print-1440');
+      results.push({ leg: 'student-print-fully-visible', route: '/student', chapters: audit.length, passed: true, at: stamp() });
+      await shot(state.page, 'student-print-1440');
       await state.context.close();
     }
     // 3. Reduced motion: armed chapters snap fully visible instantly; FadeReveal never rides.
     {
       const state = await newPage({ reducedMotion: 'reduce' });
-      await state.page.goto(`${origin}/`, { waitUntil: 'networkidle' });
+      await reviewPublicPages(state.page, 'reduced-motion');
       // Scroll through the page so every below-fold chapter is encountered.
       await state.page.evaluate(async () => {
         for (let y = 0; y <= document.body.scrollHeight; y += window.innerHeight) {
@@ -175,6 +185,7 @@ try {
           armed: element.classList.contains('reveal-armed'),
           opacity: getComputedStyle(element).opacity,
         })));
+      assert.ok(audit.length > 0, 'Student must render reveal chapters in reduced motion');
       for (const row of audit) assert.equal(row.opacity, '1', 'reduced motion snaps every chapter fully visible, armed or not');
       const fade = await state.page.evaluate(() => {
         const element = document.querySelector('.fade-reveal');
@@ -183,8 +194,8 @@ try {
         return { transitionDuration: style.transitionDuration, transitionTimingFunction: style.transitionTimingFunction };
       });
       if (fade) assert.equal(fade.transitionDuration, '0s', 'FadeReveal has no ride under reduced motion');
-      results.push({ leg: 'landing-reduced-motion-instant', chapters: audit.length, fadeRide: fade ? fade.transitionDuration : 'absent', passed: true, at: stamp() });
-      await shot(state.page, 'landing-reduced-motion-1440');
+      results.push({ leg: 'student-reduced-motion-instant', route: '/student', chapters: audit.length, fadeRide: fade ? fade.transitionDuration : 'absent', passed: true, at: stamp() });
+      await shot(state.page, 'student-reduced-motion-1440');
       await state.context.close();
     }
   }
@@ -361,9 +372,12 @@ try {
   }
 
   const receipt = {
-    ...receiptMeta({ route: '/', viewport: '1440x900', role: part === 'listbox' ? 'professional' : 'anonymous', browser: version }),
+    ...receiptMeta({
+      route: '/', viewport: '1440x900', role: part === 'listbox' ? 'professional' : 'anonymous', browser: version,
+      authMode: part === 'landing' ? 'Anonymous public pages. No account checks.' : undefined,
+    }),
     part,
-    environment: {
+    environment: part === 'landing' ? { publicOrigin: origin, routes: ['/', '/student'] } : {
       productionOrigin: origin,
       workspaceOrigin,
       workspaceSurfaceNote: 'The personalization Trust panel is the development-preview workspace journey (FAP-93): production stops at the connected account shell, so the listbox law runs on the dev workspace surface with the same real account, Auth Emulator and registered backend.',

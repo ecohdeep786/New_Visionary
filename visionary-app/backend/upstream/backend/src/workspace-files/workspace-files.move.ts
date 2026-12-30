@@ -4,11 +4,11 @@ import { eligibleRecipient, liveFileShare } from './workspace-files.access';
 import { capability, workspaceFileMissing } from './workspace-files.contract';
 
 type Grant = ReturnType<typeof capability>;
-type DestinationGrant = { id: string; who: string | null; role: Grant };
+type DestinationGrant = { id: string; who: string | null; role: Grant; expiry?: string | null };
 type Path = { id: string; parent_id: string | null; stamp: string; side: 'before' | 'after' };
 type Share = {
   id: string; item_id: string; recipient_uid: string; recipient_email: string; capability: Grant;
-  link_id: string | null; active: boolean;
+  link_id: string | null; active: boolean; expiry: string | null;
 };
 type Link = { id: string; item_id: string; capability: Grant; expiry: string | null };
 export type MoveTransition = {
@@ -29,7 +29,7 @@ const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(valu
 // Keep the existing destination picker and guarded copies on the same digest.
 // Both callers supply grants ordered by UUID, including dormant grants.
 export const destinationFingerprint = (root: string, grants: DestinationGrant[]) =>
-  hash(['destination', root, grants.map(({ id, who, role }) => ({ id, who, role }))]);
+  hash(['destination', root, grants.map(({ id, who, role, expiry }) => ({ id, who, role, ...(expiry && { expiry }) }))]);
 
 /**
  * Only call for the verified personal owner while holding the workspace lock.
@@ -58,7 +58,7 @@ export async function inspectMove(tx: Prisma.TransactionClient, actor: { uid: st
     ), relevant AS (
       SELECT id FROM tree UNION SELECT id FROM paths
     ), shares AS (
-      SELECT s.id, s.item_id, s.recipient_uid, s.recipient_email, s.capability, s.link_id,
+      SELECT s.id, s.item_id, s.recipient_uid, s.recipient_email, s.capability, s.link_id, s.expires_at AS expiry,
         (${eligibleRecipient(Prisma.sql`${actor.uid}::text`, Prisma.sql`s.recipient_uid`, Prisma.sql`s.link_id IS NOT NULL`)}) AS active
       FROM relevant r JOIN workspace_item_shares s ON s.item_id = r.id
       LEFT JOIN workspace_item_links l ON l.id = s.link_id WHERE ${liveFileShare}
@@ -119,7 +119,7 @@ export async function inspectMove(tx: Prisma.TransactionClient, actor: { uid: st
   const destination: DestinationGrant[] = [];
   for (const share of shares) {
     if (future.has(share.item_id))
-      destination.push({ id: share.id, who: share.recipient_uid, role: share.capability });
+      destination.push({ id: share.id, who: share.recipient_uid, role: share.capability, expiry: share.expiry });
   }
   let gained = 0, lost = 0;
   for (const link of links) {

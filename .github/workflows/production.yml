@@ -13,7 +13,7 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -55,6 +55,8 @@ jobs:
         working-directory: visionary-app/integration/contracts/v1
       - run: npm run check
       - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: visionary-app/backend/upstream/backend
+      - run: npm audit --audit-level=high
         working-directory: visionary-app/backend/upstream/backend
       - run: npm run data:check
         env:

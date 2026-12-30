@@ -5,10 +5,12 @@ const messages = {
   'Question drafts': ['प्रश्न के मसौदे', 'প্রশ্নের খসড়া'],
   'Drafts': ['मसौदे', 'খসড়া'],
   'New draft': ['नया मसौदा', 'নতুন খসড়া'],
+  'Create voice conversation': ['आवाज़ में बातचीत बनाएँ', 'ভয়েস কথোপকথন তৈরি করুন'],
   'Back to drafts': ['मसौदों पर वापस जाएँ', 'খসড়ায় ফিরুন'],
   'Draft a question': ['प्रश्न का मसौदा लिखें', 'প্রশ্নের খসড়া লিখুন'],
   'Draft a question about this lesson': ['इस पाठ के बारे में प्रश्न का मसौदा लिखें', 'এই পাঠ নিয়ে প্রশ্নের খসড়া লিখুন'],
   'Write a question or note in your own words…': ['अपने शब्दों में प्रश्न या नोट लिखें…', 'নিজের ভাষায় প্রশ্ন বা নোট লিখুন…'],
+  'AI replies and live voice are unavailable. You can save a private draft.': ['AI के जवाब और लाइव आवाज़ उपलब्ध नहीं हैं। आप निजी मसौदा सहेज सकते हैं।', 'AI-এর উত্তর ও লাইভ ভয়েস পাওয়া যাচ্ছে না। আপনি ব্যক্তিগত খসড়া সংরক্ষণ করতে পারেন।'],
   'AI replies are not enabled yet. You can save a private draft.': ['AI के जवाब अभी चालू नहीं हैं। आप निजी मसौदा सहेज सकते हैं।', 'AI-এর উত্তর এখনও চালু হয়নি। আপনি ব্যক্তিগত খসড়া সংরক্ষণ করতে পারেন।'],
   'Describe a problem': ['समस्या लिखें', 'সমস্যা লিখুন'],
   'Record my reasoning': ['मेरा तर्क लिखें', 'আমার যুক্তি লিখুন'],
@@ -129,6 +131,12 @@ const messages = {
   'Open 3D model': ['3D मॉडल खोलें', '3D মডেল খুলুন'],
   'Hide 3D model': ['3D मॉडल छिपाएँ', '3D মডেল লুকান'],
 };
+
+export function privateDraftNotice(t, voiceUnavailable) {
+  return t(voiceUnavailable
+    ? 'AI replies and live voice are unavailable. You can save a private draft.'
+    : 'AI replies are not enabled yet. You can save a private draft.');
+}
 
 export function guideContinuityCopy(locale) {
   const fallback = guideCopy(locale);

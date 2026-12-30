@@ -13,7 +13,28 @@ for(const hops of [1,2])test(`production HTTP preserves cookie/cache/API boundar
  fs.writeFileSync(path.join(assetRoot, compiled), source);
  fs.writeFileSync(path.join(encodedRoot, compiled + '.br'), brotliCompressSync(source));
  fs.writeFileSync(path.join(encodedRoot, compiled + '.gz'), gzipSync(source));
- class Probe{probe(request){return {ip:request.ip,cookies:request.cookies};}} Controller('probe')(Probe);Get(['',':value'])(Probe.prototype,'probe',Object.getOwnPropertyDescriptor(Probe.prototype,'probe'));Req()(Probe.prototype,'probe',0);
+ class Probe{
+   stream(request, response){
+     if (request.params.kind === 'raw') {
+       response.writeHead(403, 'Denied', ['X-Filename','fixture','CaChe-Control','public','CDN-Cache-Control','public']);
+     } else {
+       response.setHeader('Cache-Control', 'private, no-store');
+       response.writeHead(200, {'Surrogate-Control':'public','cache-control':'public','X-Filename':'fixture'});
+     }
+     response.end('fixture');
+   }
+   probe(request){
+     if (request.params.value === 'override') {
+       request.res.setHeader('Cache-Control','public, max-age=300');
+       request.res.setHeader('CDN-Cache-Control','public');
+       request.res.setHeader('Surrogate-Control','max-age=900');
+     }
+     return {ip:request.ip,cookies:request.cookies};
+   }
+ } Controller('probe')(Probe);Get(['',':value'])(Probe.prototype,'probe',Object.getOwnPropertyDescriptor(Probe.prototype,'probe'));Req()(Probe.prototype,'probe',0);
+ Get('stream/:kind')(Probe.prototype,'stream',Object.getOwnPropertyDescriptor(Probe.prototype,'stream'));
+ Req()(Probe.prototype,'stream',0);
+ req('@nestjs/common').Res()(Probe.prototype,'stream',1);
  class Fixture{}Module({controllers:[Probe]})(Fixture);const app=await NestFactory.create(Fixture,{logger:false,bodyParser:false});
  const telemetry=[];
  let ready = true;
@@ -25,6 +46,20 @@ for(const hops of [1,2])test(`production HTTP preserves cookie/cache/API boundar
  assert.match(csp, /media-src 'self' blob:;/);
  assert.doesNotMatch(csp, /(?:frame|script|object)-src[^;]*blob:/);
  const login = await fetch(base + '/login');
+ const personalized = await fetch(base + '/api/probe/override', { headers: { Cookie: 'account=fixture' } });
+ assert.equal((await personalized.json()).cookies.account, 'fixture');
+ for(const header of ['cache-control','cdn-cache-control','surrogate-control']){
+   assert.equal(personalized.headers.get(header), 'no-store', header);
+ }
+ for(const kind of ['raw','object']){
+   const stream = await fetch(base + '/api/probe/stream/' + kind);
+   assert.equal(stream.status,kind === 'raw' ? 403 : 200);
+   assert.equal(stream.headers.get('cache-control'),kind === 'raw' ? 'no-store' : 'private, no-store');
+   assert.equal(stream.headers.get('cdn-cache-control'),'no-store');
+   assert.equal(stream.headers.get('surrogate-control'),'no-store');
+   assert.equal(stream.headers.get('x-filename'),'fixture');
+   assert.equal(await stream.text(),'fixture');
+ }
  assert.equal(login.headers.get('permissions-policy'),'camera=(), geolocation=(), microphone=()');
  const frameSources = value => value.split('; ').find(directive => directive.startsWith('frame-src '));
  assert.equal(frameSources(login.headers.get('content-security-policy')), frameSources(csp));
@@ -137,7 +172,11 @@ test('initial workspace and curriculum reads recover once within the server docu
     async function controllerRead(request) {
       assert.equal(request.headers['x-visionary-account'], accountId);
       attempts++;
-      if (statuses.length) throw Object.assign(Error('Synthetic service response'), { status: statuses.shift() });
+      if (statuses.length) {
+        const failure = statuses.shift();
+        if (failure instanceof Error) throw failure;
+        throw Object.assign(Error('Synthetic service response'), { status: failure });
+      }
       return { active: 'personal', progress: { title: 'Saved chapter', revision: 4 } };
     }
     const controllers = new Map([
@@ -179,6 +218,23 @@ test('initial workspace and curriculum reads recover once within the server docu
       await assert.rejects(render(request), error => error.status === status);
       assert.equal(attempts, 1);
     }
+
+    const { ServiceUnavailableException } = req('@nestjs/common');
+    const damaged = new ServiceUnavailableException({
+      code: 'curriculum_place_unconfirmed', message: 'Private details', uid: 'never return this',
+    });
+    const report = documentRequest('/account/learning/curriculum/progress?recent=1', [damaged]);
+    await assert.rejects(render(report.request), error => {
+      assert.equal(error.status, 503);
+      assert.equal(error.code, 'curriculum_place_unconfirmed');
+      assert.equal(error.requestId, report.reference.id);
+      assert.doesNotMatch(error.message + JSON.stringify(error), /Private details|never return this/);
+      return true;
+    });
+    assert.equal(attempts, 1);
+    const unrelated = documentRequest('/account/learning/curriculum/node', [damaged, damaged]);
+    await assert.rejects(render(unrelated.request), error => error.status === 503 && !error.code);
+    assert.equal(attempts, 2);
 
     const outage = documentRequest('/account/learning/curriculum', [503, 503]);
     await assert.rejects(render(outage.request), error => error.status === 503 && error.requestId === outage.reference.id);

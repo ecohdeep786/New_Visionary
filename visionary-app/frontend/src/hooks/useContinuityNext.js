@@ -1,15 +1,18 @@
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { continuityClient, supportsContinuityHome } from '@/services/continuityClient';
+import { recommendationsPaused } from '@/lib/workspaceProvider';
+import { WorkspaceHostContext } from '@/lib/workspace-host-context';
 
 export function useContinuityNext(accountId, workspaceId, identity) {
+  const disabled = recommendationsPaused(identity, useContext(WorkspaceHostContext));
   const client = useMemo(() => continuityClient({ accountId, workspaceId, identity }, () => firebaseAuth.currentProfile()?.id),
     [accountId, workspaceId, identity]);
   const query = useQuery({
     queryKey: ['account', accountId, 'continuity-next', workspaceId, identity],
     queryFn: ({ signal }) => client.next(signal),
-    enabled: Boolean(accountId && workspaceId && supportsContinuityHome(identity)),
+    enabled: Boolean(!disabled && accountId && workspaceId && supportsContinuityHome(identity)),
     retry: false,
     retryOnMount: false,
     gcTime: 0,
@@ -29,5 +32,7 @@ export function useContinuityNext(accountId, workspaceId, identity) {
     }
   }
 
-  return { ...query, deferReminder };
+  // A disabled React Query observer can still return an earlier suggestion.
+  if (disabled) return { disabled: true, isPending: false, data: null };
+  return { ...query, disabled, deferReminder };
 }

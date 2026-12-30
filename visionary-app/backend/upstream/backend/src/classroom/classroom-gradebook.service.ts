@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { classroomRevisionConflict, classroomUnavailable, type ClassroomActor, type gradebookPreference,
   type gradebookQuery, type workMark } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
-import { classEnvelope, classRole, classroomCommand, enrollmentAuthority, releasedForEnrollment, scopedAssignment, scopedClassroom, type SubmissionRow } from './classroom-scope';
+import { classEnvelope, classRole, classroomCommand, enrollmentAuthority, releasedAudience, scopedAssignment, scopedClassroom, type SubmissionRow } from './classroom-scope';
 
 type Preference = Pick<ReturnType<typeof gradebookPreference>, 'status' | 'assignmentId'> & { revision: number };
 
@@ -23,11 +23,11 @@ async function assignmentLabel(tx: ClassroomTx, classId: string, assignmentId: s
 }
 
 // Learners with a private draft and learners who haven't opened the task
-// appear identically. No teacher access to the draft is granted here.
+// appear identically. A teacher retains that roster after closing or archiving.
 const outstanding = Prisma.sql`FROM assignments a
   JOIN classroom_enrollments e ON e.classroom_id=a.classroom_id
   LEFT JOIN classroom_work_marks m ON m.assignment_id=a.id AND m.enrollment_id=e.id
-  WHERE a.current_version>0 AND (${releasedForEnrollment}) AND (${enrollmentAuthority})
+  WHERE (${releasedAudience}) AND (${enrollmentAuthority})
     AND NOT EXISTS (SELECT 1 FROM submissions s WHERE s.assignment_id=a.id AND s.learner_uid=e.learner_uid
       AND s.learner_workspace_id=e.learner_workspace_id AND s.current_revision>0)`;
 

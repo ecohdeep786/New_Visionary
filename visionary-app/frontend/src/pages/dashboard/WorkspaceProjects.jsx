@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { editedFileName, flushWrites } from '@/lib/editorWrites';
+import { taskDestination, taskOrigin } from '@/lib/taskOrigin';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -7,6 +9,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
+import { validSketch } from '@/lib/buildSketch';
+import { validProjectFiles } from '@/lib/agentFiles';
+import { builderCopy } from '@/lib/studentBuildCopy';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import ProductAction from '@/components/ui/ProductAction';
@@ -18,7 +23,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  CommentsPanel, EditorHeader, FilesPickerDialog, ResourceShareDialog, downloadBlob, formatWhen, useNativeItem, VersionHistoryPanel,
+  CommentsPanel, EditorHeader, FilesPickerDialog, ResourceShareDialog, RowTime, downloadBlob, formatWhen, useNativeItem, VersionHistoryPanel,
 } from '@/components/dashboard/WorkspaceAppsShared';
 import {
   MILESTONE_TIMING_LABELS, PROJECT_HEALTH, PROJECT_HEALTH_LABELS, PROJECT_SORTS, PROJECT_STATUS_LABELS, isValidMilestoneDue,
@@ -68,7 +73,7 @@ export default function WorkspaceProjects() {
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
   const queryRoot = useMemo(() => ['account', account?.id, 'workspace-apps', ctx?.workspaceId], [account?.id, ctx?.workspaceId]);
   if (!itemId) return <ProjectsLibrary locale={locale} t={t} client={client} queryRoot={queryRoot} />;
-  return <ProjectEditor key={itemId} itemId={itemId} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} />;
+  return <ProjectEditor key={JSON.stringify([...queryRoot, itemId])} itemId={itemId} ctx={ctx} account={account} locale={locale} t={t} client={client} queryRoot={queryRoot} />;
 }
 
 function ProjectsLibrary({ locale, t, client, queryRoot }) {
@@ -150,25 +155,25 @@ function ProjectsLibrary({ locale, t, client, queryRoot }) {
   return <div className="v-page v-apps-page v-apps-library v-projects-page v-projects-library" lang={locale}>
     <header className="apps-library-header projects-library-header">
       <div className="apps-library-title">
-        <div><h1>{t('Projects')}</h1><p>{t('Plan milestones, attach artifacts and keep project work together.')}</p></div>
+        <div><h1>{t('Projects')}</h1></div>
       </div>
       <div className="apps-library-actions">
         <SearchField label={t('Search {app}', { app: t('Projects') })} value={search}
           onValueChange={setSearch} clearLabel={t('Clear search')} />
-        <select className="v-field projects-sort-select" aria-label={t('Sort by')} value={sort} onChange={event => setSort(event.target.value)}>
+        {items.length > 0 && <select className="v-field projects-sort-select" aria-label={t('Sort by')} value={sort} onChange={event => setSort(event.target.value)}>
           {PROJECT_SORTS.map(option => <option key={option.id} value={option.id}>{t(option.label)}</option>)}
-        </select>
+        </select>}
         <ProductAction variant="primary" onClick={openCreate}><Plus size={17} aria-hidden="true" />{t('New')}</ProductAction>
       </div>
     </header>
-    <div className="projects-library-toolbar">
+    {items.length > 0 && <div className="projects-library-toolbar">
       <div className="projects-filter-bar" role="group" aria-label={t('Status')}>
         {PROJECT_FILTERS.map(id => <button key={id} type="button" className="projects-filter-chip" aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>
           {t(id === 'all' ? 'All' : PROJECT_STATUS_LABELS[id])}
           <span className="projects-filter-count">{id === 'all' ? counts.all : counts[id]}</span>
         </button>)}
       </div>
-    </div>
+    </div>}
     {notice && <div className="apps-notice projects-library-notice" data-tone="error" role="alert">
       <span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button>
     </div>}
@@ -189,7 +194,7 @@ function ProjectsLibrary({ locale, t, client, queryRoot }) {
               <button type="button" className="project-card-open" onClick={() => navigate('?item=' + encodeURIComponent(card.id))}>
                 <span dir="auto">{card.name || t('Untitled')}</span>
               </button>
-              <span className="project-card-updated">{t('Edited {when}', { when: formatWhen(card.updatedAt, locale) })}</span>
+              <span className="project-card-updated"><RowTime value={card.updatedAt} locale={locale} describe={when => t('Edited {when}', { when })} /></span>
             </div>
             {!card.detailError && <span className="project-status-pill" data-status={card.status}>{t(PROJECT_STATUS_LABELS[card.status])}</span>}
           </div>
@@ -198,29 +203,34 @@ function ProjectsLibrary({ locale, t, client, queryRoot }) {
             : !card.detailLoaded ? <div className="project-card-loading" role="status">
               <span className="sr-only">{t('Loading…')}</span><span aria-hidden="true" />
             </div> : <>
-            <div className="project-card-progress">
+            {card.progress.total > 0 && <div className="project-card-progress">
               <div role="progressbar" aria-label={t('Milestones complete')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={card.progress.percent}>
                 <span style={{ inlineSize: `${card.progress.percent}%` }} />
               </div>
               <span>{t(card.progress.total === 1 ? '{done} of 1 milestone complete' : '{done} of {total} milestones complete', { done: card.progress.done, total: card.progress.total })}</span>
-            </div>
-            <div className="project-card-meta">
+            </div>}
+            {card.progress.total > 0 && <div className="project-card-meta">
               <span className="project-health-chip" data-health={card.health}>{t(HEALTH_LABEL[card.health] || 'On track')}</span>
               {card.overdue > 0 && <span className="project-overdue-chip"><Clock size={13} aria-hidden="true" />{t('Overdue')} · {card.overdue}</span>}
-            </div>
+            </div>}
             {card.nextMilestone && <p className="project-card-next">
               <CalendarDays size={15} aria-hidden="true" />
               <span className="project-card-next-copy"><span className="project-card-next-label">{t('Next milestone')}</span><span dir="auto">{card.nextMilestone.title || t('Untitled milestone')}</span></span>
               <span className="project-timing-pill" data-state={card.nextTiming}>{card.nextMilestone.due ? `${card.nextMilestone.due} · ` : ''}{t(TIMING_LABEL[card.nextTiming])}</span>
             </p>}
-            <footer className="project-card-foot">
-              <span className="project-card-counts">{card.counts.milestones} {t('Milestones')} · {card.counts.artifacts} {t('Artifacts')} · {card.counts.updates} {t('Project updates')}</span>
+            {(card.counts.artifacts > 0 || card.counts.updates > 0 || card.shared || card.editable) && <footer className="project-card-foot">
+              {(card.counts.artifacts > 0 || card.counts.updates > 0) && <span className="project-card-counts">
+                {[
+                  card.counts.artifacts > 0 && `${t('Artifacts')} ${card.counts.artifacts.toLocaleString(locale)}`,
+                  card.counts.updates > 0 && `${t('Project updates')} ${card.counts.updates.toLocaleString(locale)}`,
+                ].filter(Boolean).join(' · ')}
+              </span>}
               <span className="project-card-foot-actions">
                 {card.shared && <span className="project-shared-tag">{t('Shared')}</span>}
                 {card.editable && <button type="button" className="apps-icon-btn project-card-copy" disabled={busyId === card.id}
                   onClick={() => void duplicateCard(card)} aria-label={t('Make a copy')} title={t('Make a copy')}><Copy size={16} aria-hidden="true" /></button>}
               </span>
-            </footer>
+            </footer>}
           </>}
         </article>
       </li>)}
@@ -266,7 +276,12 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const [editingUpdateId, setEditingUpdateId] = useState(null); const [editUpdateText, setEditUpdateText] = useState(''); const [editUpdateHealth, setEditUpdateHealth] = useState('on-track');
   const [taskDialog, setTaskDialog] = useState(null); const [taskListId, setTaskListId] = useState(''); const [taskBusy, setTaskBusy] = useState(false); const [taskError, setTaskError] = useState('');
   const [duplicating, setDuplicating] = useState(false);
-  const loaded = useRef(false); const saving = useRef(false);
+  const loaded = useRef(false); const saving = useRef(null);
+  const committed = useRef('');
+  const savedFile = useRef(null);
+  const [taskLink, setTaskLink] = useState('');
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const capabilities = query.data?.capabilities || {};
   const editable = query.data?.capabilities?.edit !== false;
   const canComment = capabilities.comment === true;
@@ -277,26 +292,40 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     enabled: Boolean(editable && query.isSuccess), retry: false, staleTime: 60_000,
     queryFn: ({ signal }) => client.taskLists(signal),
   });
-  const writableTaskLists = (taskListsQuery.data?.lists || []).filter(list => list && list.id && list.capability !== 'viewer');
+  const writableTaskLists = (taskListsQuery.data?.lists || []).filter(list => list && list.id && ['owner', 'editor'].includes(list.capability));
   const canCreateTasks = Boolean(editable && taskListsQuery.isSuccess && writableTaskLists.length > 0);
   useEffect(() => {
     if (!query.data || loaded.current) return;
     loaded.current = true; const next = { ...blankProject(query.data.item.name), ...query.data.content };
-    contentRef.current = next; setContent(next); revisionRef.current = query.data.revision; setLastSaved(JSON.stringify(next)); setSaveState('saved');
+    contentRef.current = next; setContent(next); revisionRef.current = query.data.revision; savedFile.current = { name: query.data.item.name, title: next.title };
+    committed.current = JSON.stringify(next); setLastSaved(committed.current); setSaveState('saved');
   }, [query.data]);
-  async function saveNow(explicit = null) {
-    const next = explicit || contentRef.current; if (!next || saving.current) return null;
-    const json = JSON.stringify(next); if (json === lastSaved) return null;
-    saving.current = true; setSaveState('saving');
-    try { const result = await client.save(itemId, next, revisionRef.current); revisionRef.current = result.revision; setLastSaved(json);
-      setSaveState(JSON.stringify(contentRef.current) === json ? 'saved' : 'saving'); queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result); return result; }
+  function saveNow() {
+    return flushWrites(saving, () => editable && contentRef.current && JSON.stringify(contentRef.current) !== committed.current, commit);
+  }
+  async function leaveEditor(go) {
+    if (await saveNow() && mounted.current) go();
+  }
+  async function commit() {
+    const next = contentRef.current;
+    const json = JSON.stringify(next);
+    setSaveState('saving');
+    try {
+      const rename = editedFileName(query.data?.capabilities, savedFile.current, next.title);
+      const result = rename
+        ? await client.save(itemId, next, revisionRef.current, undefined, savedFile.current.name)
+        : await client.save(itemId, next, revisionRef.current);
+      savedFile.current = { name: result.item.name, title: next.title };
+      revisionRef.current = result.revision; committed.current = json; setLastSaved(json);
+      setSaveState(JSON.stringify(contentRef.current) === json ? 'saved' : 'saving'); queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
+      void queryClient.invalidateQueries({ queryKey: [...queryRoot, 'apps', 'projects', 'list'] }); return result; }
     catch (cause) { setSaveState('error'); setMessageTone('error'); setMessage(cause?.code === 'revision_conflict' ? t('This project changed elsewhere. Reload before saving again.') : t('Could not save. Your changes remain in this tab.')); return null; }
-    finally { saving.current = false; }
+
   }
   useEffect(() => {
     if (!loaded.current || !content) return undefined;
     if (JSON.stringify(content) === lastSaved) { if (!saving.current) setSaveState('saved'); return undefined; }
-    setSaveState('saving'); const timer = setTimeout(() => { void saveNow(content); }, 850); return () => clearTimeout(timer);
+    setSaveState('saving'); const timer = setTimeout(() => { void saveNow(); }, 850); return () => clearTimeout(timer);
   }, [content, lastSaved]);
   function update(patch) { const next = { ...contentRef.current, ...patch }; contentRef.current = next; setContent(next); if (JSON.stringify(next) !== lastSaved) setSaveState('saving'); }
   function notify(text, tone = 'info') { setMessageTone(tone); setMessage(text); }
@@ -341,7 +370,7 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     if (editingUpdateId === id) cancelEditUpdate();
     update({ updates: (contentRef.current.updates || []).filter(row => row.id !== id) });
   }
-  function openArtifact(artifact) { const route = ARTIFACT_ROUTES[artifact.kind]; if (route) navigate(route + '?view=my&item=' + encodeURIComponent(artifact.id)); }
+  function openArtifact(artifact) { const route = ARTIFACT_ROUTES[artifact.kind]; if (route) void leaveEditor(() => navigate(route + '?view=my&item=' + encodeURIComponent(artifact.id))); }
   function openTaskDialog(row) {
     if (!canCreateTasks) return;
     setTaskDialog(row); setTaskListId(writableTaskLists[0]?.id || ''); setTaskError('');
@@ -353,7 +382,10 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     if (!fields) return;
     setTaskBusy(true); setTaskError('');
     try {
-      await client.createTask(fields);
+      if (!await saveNow()) { setTaskError(t('Could not save. Your changes remain in this tab.')); return; }
+      fields.notes = [fields.notes, taskOrigin({ projectId: itemId })].filter(Boolean).join('\n');
+      const created = await client.createTask(fields);
+      setTaskLink(taskDestination(created, taskListId));
       setTaskDialog(null); setTaskListId(''); notify(t('Task created'), 'info');
       void queryClient.invalidateQueries({ queryKey: ['apps-tasks', account?.id, ctx?.workspaceId, 'tasks'] });
     } catch (cause) { setTaskError(cause?.message || t('Task could not be saved.')); }
@@ -363,6 +395,7 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     if (!canDuplicate || duplicating) return;
     setDuplicating(true); setMessage('');
     try {
+      if (!await saveNow()) return;
       const current = contentRef.current;
       const fallback = query.data?.item?.name || t('Untitled');
       const title = (t('Copy of {title}', { title: current?.title || fallback }) || fallback).slice(0, 180) || fallback;
@@ -400,7 +433,7 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   }
   async function restored(result) {
     loaded.current = false; const next = { ...blankProject(result.item.name), ...result.content }; contentRef.current = next; setContent(next);
-    revisionRef.current = result.revision; setLastSaved(JSON.stringify(next)); setSaveState('saved'); setPanel(null); queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
+    revisionRef.current = result.revision; savedFile.current = { name: result.item.name, title: next.title }; committed.current = JSON.stringify(next); setLastSaved(committed.current); setSaveState('saved'); setPanel(null); queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
   }
   if (query.isPending) return <div className="v-page v-apps-page" lang={locale}><WorkspaceSkeleton label={t('Loading…')} variant="editor" /></div>;
   if (query.isError || !content) return <div className="v-page v-apps-page apps-center-state" lang={locale} role="alert"><h1>{t('Project unavailable')}</h1><ProductAction onClick={() => setParams({})}>{t('Back to list')}</ProductAction></div>;
@@ -418,7 +451,7 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const panelOpen = (panel === 'comments' && canComment) || (panel === 'history' && canHistory);
   return <div className="v-page v-apps-page v-apps-editor-page v-projects-page" lang={locale}>
     <EditorHeader capabilities={query.data.capabilities} item={{ ...query.data.item, name: content.title || query.data.item.name }} t={t}
-      onBack={() => { void saveNow(); setParams({}); }} onShare={capabilities.share === true ? () => setShareOpen(true) : undefined}
+      onBack={() => void leaveEditor(() => setParams({}))} onShare={capabilities.share === true ? () => setShareOpen(true) : undefined}
       onHistory={canHistory ? () => setPanel(panel === 'history' ? null : 'history') : undefined}
       onComments={canComment ? () => setPanel(panel === 'comments' ? null : 'comments') : undefined} saveState={saveState}>
       <DropdownMenu>
@@ -427,14 +460,22 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="files-action-menu project-actions-menu">
           {canDuplicate && <DropdownMenuItem disabled={duplicating} onSelect={() => void duplicateProject()}><Copy size={15} aria-hidden="true" />{t('Make a copy')}</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => void leaveEditor(() => navigate('/dashboard/build'))}><ExternalLink size={15} aria-hidden="true" />{t('Open Build studio')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={downloadMarkdown}><Download size={15} aria-hidden="true" />{t('Download Markdown')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void copySummary()}><ClipboardCopy size={15} aria-hidden="true" />{t('Copy summary')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => window.print()}><Printer size={15} aria-hidden="true" />{t('Print / PDF')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <ProductAction variant="quiet" onClick={() => navigate('/dashboard/build')}><ExternalLink size={15} aria-hidden="true" />{t('Open Build studio')}</ProductAction>
     </EditorHeader>
-    {message && <div className="apps-notice projects-notice" data-tone={messageTone} role="status"><span>{message}</span><button type="button" onClick={() => setMessage('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button></div>}
+    {ctx.role === 'student' && editable && validProjectFiles(content.buildFiles) && content.buildFiles['index.html']?.trim() &&
+      <ProductAction className="justify-self-start" onClick={() => leaveEditor(() =>
+        navigate('/dashboard/build?buildApp=' + encodeURIComponent(itemId)))}>{builderCopy(locale)('Open app in Build')}</ProductAction>}
+    {ctx.role === 'student' && validSketch(content.build) &&
+      <ProductAction className="justify-self-start" onClick={() => leaveEditor(() =>
+        navigate('/dashboard/build?app=' + encodeURIComponent(itemId)))}>Open app in Build</ProductAction>}
+    {message && <div className="apps-notice projects-notice" data-tone={messageTone} role="status"><span>{message}</span>
+      {taskLink && message === t('Task created') && <ProductAction variant="quiet" onClick={() => void leaveEditor(() => navigate(taskLink))}>{t('Open in Tasks')}</ProductAction>}
+      <button type="button" onClick={() => setMessage('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button></div>}
     <div className={`projects-layout ${panelOpen ? 'has-panel' : ''}`}>
       <div className="projects-main">
         <section className="apps-card projects-header-card">

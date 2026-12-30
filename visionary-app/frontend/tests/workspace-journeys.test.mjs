@@ -15,7 +15,9 @@ test('Learn distinguishes lesson sessions from a saved reading position in Progr
   for (const locale of ['en', 'hi', 'bn']) {
     const t = connectedSurfaceCopy(locale);
     assert.notEqual(t('Saved learning'), t('Lesson sessions'));
-    assert.notEqual(t('No lesson sessions yet'), t('No saved learning yet'));
+    const emptyHistory = 'No saved chapters or lesson sessions yet';
+    assert.notEqual(t('No lesson sessions yet'), t(emptyHistory));
+    if (locale !== 'en') assert.notEqual(t(emptyHistory), emptyHistory);
   }
   const history = component('ConnectedLearningHistory');
   assert.match(history, /'Saved learning'\) : 'Lesson sessions'/);

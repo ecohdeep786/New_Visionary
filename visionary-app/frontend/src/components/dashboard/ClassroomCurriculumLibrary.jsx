@@ -1,26 +1,27 @@
 import { subjectCopy } from '@/lib/subjectCopy';
 import { useTeachingSubjects } from '@/hooks/useTeachingSubjects';
 import { TeachingTopicProgress } from './SubjectProgress';
+import TeacherLesson from './TeacherLesson';
 import { TeachingLine } from './TeachingSubjects';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
-import ReadRecovery from './ReadRecovery';
-import { readFailure } from '@/lib/readRecovery';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
+import { useCurriculumCatalog } from '@/hooks/useCurriculumCatalog';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { useClassroomCommand } from '@/hooks/useClassroomCommand';
+import { useClassroomPages } from '@/hooks/useClassroomPages';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { classroomLink, preparationLink } from '@/services/classroomClient';
-import { curriculumCatalogParams, curriculumCatalogSelection } from '@/services/classroomCurriculum';
+import { curriculumCatalogParams, curriculumCatalogSelection, topicSearchSelection } from '@/services/classroomCurriculum';
 import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import ProductState from '@/components/ui/ProductState';
 import StudyArt from '@/components/ui/StudyArt';
 import ProductAction from '@/components/ui/ProductAction';
 import CourseArtwork from '@/components/ui/CourseArtwork';
-import { browseEditions, chapterGroups, groupEditions, groupTopics } from '@/lib/teachingLibrary';
+import { browseEditions, chapterGroups, gradeNumber, groupEditions, groupTopics } from '@/lib/teachingLibrary';
 import '@/styles/classroom.css';
 import './teaching-library.css';
 
@@ -32,14 +33,14 @@ const sourceLabel = {
   'exam-notification': 'Open official exam notice',
 };
 function EditionCover({ grade }) {
-  const number = /^(\d{1,2})(?:st|nd|rd|th)?$/i.exec(grade)?.[1];
+  const number = gradeNumber(grade);
   return number
     ? <span className="edition-cover" aria-hidden="true" data-grade={number}>{number}</span>
     : <StudyArt activity="library" />;
 }
 
 const gradeName = (grade, t) => {
-  const number = /^(\d{1,2})(?:st|nd|rd|th)?$/i.exec(grade)?.[1];
+  const number = gradeNumber(grade);
   return number ? t('Class {number}', {number}) : grade;
 };
 const compactEdition = (item, t) => [
@@ -47,6 +48,7 @@ const compactEdition = (item, t) => [
 ].join(' · ');
 const releaseLabel = release => [release.board, release.grade, release.exam, release.state].filter(Boolean).join(' · ') ||
   release.academicYear;
+const editionTitle = (release, t) => releaseLabel({ ...release, grade: gradeName(release.grade, t) });
 const releaseEdition = (release, t) => [release.academicYear,
   t('Curriculum revision {number}', { number: release.revision }), release.medium.toUpperCase()].join(' · ');
 const topicPath = topic => [topic.subject, topic.book, topic.chapter].filter((value, index, list) => list.indexOf(value) === index).join(' · ');
@@ -86,7 +88,7 @@ export function CurriculumDetails({ material, t, children, showTitle = true }) {
     </div> : context && <p dir="auto">{context}</p>}
     {children}
     <div className="curriculum-reference">
-      <p>{releaseLabel({ ...release, grade: gradeName(release.grade, t) })} · {compactEdition(release, t)}</p>
+      <p>{editionTitle(release, t)} · {compactEdition(release, t)}</p>
       {topic.book !== topic.subject && <p dir="auto">{topic.book}</p>}
       {topic.section && <p>{t('Source section {section}', { section: topic.section })}</p>}
       <p className="v-muted">{source.provider} · {source.version}</p>
@@ -159,7 +161,7 @@ function TopicList({ teaching, topics, go, releaseId, browse, t }) {
         <div>
           <h3 dir="auto">{group.subject}</h3>
           {group.book !== group.subject && <p className="v-muted" dir="auto">{group.book}</p>}
-          {teaching && <TeachingLine locale={teaching.locale}
+          {teaching && !teaching.pending && !teaching.failed && <TeachingLine locale={teaching.locale}
             subject={teaching.subjects.find(row => row.release?.id === releaseId && row.title === group.subject) ||
               { title: group.subject, topicCount: 0, inLibrary: true }} />}
         </div>
@@ -198,34 +200,35 @@ function TopicList({ teaching, topics, go, releaseId, browse, t }) {
 
 function CatalogResults({ teaching, client, selection, initial, standalone = false, onSelect, onAttach, onCancel, t }) {
   const { releaseId, topicId, query, after } = selection;
-  const key = JSON.stringify([releaseId, topicId, query, after]);
+  const { view, reload } = useCurriculumCatalog(client, selection, initial);
   const [boardFilter, setBoardFilter] = useState('');
+  const topicInput = useRef(null);
+  const clearedRelease = useRef(null);
   const lastSearch = useRef(null);
-  const [retry, setRetry] = useState(0);
-  const [read, setRead] = useState({ key, ...initial });
-  const seeded = useRef(initial ? key : null);
-  useEffect(() => {
-    if (seeded.current === key && !retry) return;
-    seeded.current = null;
-    const controller = new AbortController();
-    client.curriculumCatalog({ releaseId, topicId, query, after }, controller.signal).then(data => {
-      if (!controller.signal.aborted) setRead({ key, data });
-    }, error => {
-      if (!controller.signal.aborted) setRead({ key, failure: readFailure(error),
-        unavailable: [400, 401, 403, 404, 409].includes(error?.status), failed: true });
-    });
-    return () => controller.abort();
-  }, [after, client, key, query, releaseId, retry, topicId]);
 
   useEffect(() => {
     if (releaseId && !topicId) lastSearch.current = { releaseId, query, after, topicId: null };
   }, [releaseId, topicId, query, after]);
   const topicsLink = lastSearch.current?.releaseId === releaseId ? lastSearch.current : { ...rootSelection, releaseId };
-  const view = read.key === key ? read : null;
   const catalog = view?.data;
+  // Reloading the results unmounts SearchField. Restore its focus only after
+  // an explicit clear, and only if the reader hasn't moved to another control.
+  useEffect(() => {
+    if (!clearedRelease.current) return;
+    if (clearedRelease.current !== releaseId || topicId || query || after) {
+      clearedRelease.current = null;
+      return;
+    }
+    if (!view?.data && !view?.failed) return;
+    clearedRelease.current = null;
+    const input = topicInput.current;
+    if (input && document.activeElement === document.body) input.focus({ preventScroll: true });
+  }, [after, query, releaseId, topicId, view]);
   const draftId = teaching?.drafts.get(JSON.stringify([releaseId, topicId]));
   const text = teaching && subjectCopy(teaching.locale);
   const lookup = teaching?.pending ? 'loading' : teaching?.failed ? 'failed' : teaching?.partial ? 'limited' : null;
+  const lookupStatus = lookup && <p className="v-muted" role="status">{text(lookup)} {lookup === 'failed' && teaching.retry &&
+    <RetryRead locale={teaching.locale} error={teaching} busy={teaching.retrying} onRetry={teaching.retry} label={text('retry')} />}</p>;
   const root = [releaseId, topicId, after].every(value => !value);
 
   function go(next) {
@@ -236,26 +239,30 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
   function search(event) {
     event.preventDefault();
     const input = new FormData(event.currentTarget);
-    onSelect({ releaseId, topicId: null, query: String(input.get('q') ?? '').trim(), after: null });
+    onSelect(topicSearchSelection(releaseId, input.get('q')));
   }
 
   return <div className="v-classroom-card v-curriculum-catalog">
     {!root && <div className="v-classroom-actions library-back">
-      {!topicId && <ProductAction variant="quiet" {...go(rootSelection)}><ChevronLeft size={18} aria-hidden="true" />{t('All boards')}</ProductAction>}
-      {topicId && <ProductAction variant="quiet" {...go(topicsLink)}><ChevronLeft size={18} aria-hidden="true" />{t('Back to topics')}</ProductAction>}
+      <ProductAction variant="quiet" {...go(topicId ? topicsLink : rootSelection)}>
+        <ChevronLeft size={18} aria-hidden="true" />{t(topicId ? 'Back to topics' : 'All boards')}
+      </ProductAction>
     </div>}
     {!catalog ? (view?.retry || view?.failed || view?.unavailable
       ? <ReadRecovery error={view.failure} item={!root} blocked={view.unavailable}
         title={t(view.unavailable ? 'This curriculum selection is unavailable.' : 'The curriculum could not be loaded.')}
         alternative={topicId ? { ...go(rootSelection), label: t('All boards') } :
           onCancel && { onClick: onCancel, label: t('Cancel') }}
-        onRetry={() => { setRead({ key }); setRetry(count => count + 1); }} retryLabel={t('Retry')} />
+        onRetry={reload} retryLabel={t('Retry')} />
       : <WorkspaceSkeleton label={t('Opening curriculum…')} />) : catalog.material ? <div className="v-classroom-material">
       <CurriculumDetails material={catalog.material} t={t}>
         {teaching && <TeachingTopicProgress teaching={teaching} releaseId={releaseId} topic={catalog.material.topic} />}
         {standalone && <div className="lesson-plan-action">
-          {lookup && <p className="v-muted" role="status">{text(lookup)}</p>}
-          {!teaching?.pending && <ProductAction variant="primary"
+          {teaching && <TeacherLesson key={topicId} locale={teaching.locale}
+            title={catalog.material.topic.title} subject={catalog.material.topic.subject}
+            source={catalog.material.source.officialUrl}/>}
+          {lookupStatus}
+          {!teaching?.pending && !teaching?.failed && <ProductAction variant="primary"
             to={draftId ? preparationLink(draftId) : '/dashboard/prepare?' + curriculumCatalogParams({releaseId,topicId})}>
             {t(draftId ? 'Edit lesson' : 'Plan a lesson')}<ChevronRight size={17} aria-hidden="true" />
           </ProductAction>}
@@ -267,17 +274,24 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
     </div> : catalog.release ? <>
       <header className="library-volume">
         <EditionCover grade={catalog.release.grade} />
-        <div><h2>{releaseLabel({ ...catalog.release, grade: gradeName(catalog.release.grade, t) })}</h2>
+        <div><h2>{editionTitle(catalog.release, t)}</h2>
           <p className="v-muted">{compactEdition(catalog.release, t)}</p>
         </div>
       </header>
       <form className="v-classroom-fields library-lookup" method="get" action={standalone ? libraryPath : undefined} onSubmit={search}>
         <input type="hidden" name="release" value={releaseId} />
         <SearchField key={releaseId + ':' + query} label={t('Find a topic')} clearLabel={t('Clear search')}
+          inputRef={topicInput}
+          onClear={() => {
+            if (query) {
+              if (standalone) clearedRelease.current = releaseId;
+              onSelect(topicSearchSelection(releaseId));
+            }
+          }}
           defaultValue={query} inputProps={{ name: 'q', maxLength: 100 }} />
         <ProductAction type="submit" aria-label={t('Search topics')}><Search size={20} aria-hidden="true"/><span className="sr-only">{t('Search topics')}</span></ProductAction>
       </form>
-      {lookup && <p role="status" className="v-muted">{text(lookup)}</p>}
+      {lookupStatus}
       {catalog.topics.length ? <TopicList teaching={teaching} topics={catalog.topics} go={go} releaseId={releaseId} browse={standalone && !query} t={t} />
         : <p role="status" className="v-muted">{t('No published topics match this search.')}</p>}
     </> : catalog.releases.length ? <BoardShelf standalone={standalone} catalog={catalog} client={client} go={go} t={t}
@@ -319,16 +333,7 @@ export function CurriculumPicker({ client, disabled, onAttach, t }) {
 }
 
 export function ClassroomLibrary({ student, library, classroom, client, t }) {
-  const [extra, setExtra] = useState(null);
-  const action = useClassroomCommand();
-  const items = [...library.items, ...(extra?.items ?? [])];
-  const after = extra ? extra.nextAfter : library.nextAfter;
-  async function more() {
-    await action.run('library:' + after, async () => {
-      const page = await client.classLibrary(classroom.classId, after);
-      setExtra({ ...page, items: [...(extra?.items ?? []), ...page.items] });
-    });
-  }
+  const { items, after, action, more } = useClassroomPages(library, classroom.classId, client, 'items');
   if (!items.length && !after) return <ProductState artwork={<EmptyArtwork kind="reading" />}
     title={t('No materials yet')}
     description={t(student ? 'Materials your teacher adds to assignments will appear here.'

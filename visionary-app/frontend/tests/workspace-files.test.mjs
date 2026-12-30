@@ -38,9 +38,9 @@ test('Files and launcher labels have complete English, Hindi and Bengali copy', 
     'Keyboard shortcuts', 'Search shortcuts', 'Selection', 'Navigation', 'Actions', 'Move down', 'Move up', 'Select item',
     'Extend selection down', 'Extend selection up', 'Rename item', 'Show details', 'Show shortcuts', 'Close dialogs', 'Create shortcut',
     'Shortcut', 'Folder color for {name}', 'There are no versions yet.', 'Folder contents are empty.',
-    'Drive', 'Get answers from Drive', 'Search options', 'Help', 'Settings', 'Apps', 'Account', 'Your profile', 'Sign out',
-    'My Drive', 'Bin', 'Move to bin', 'Moved to bin', 'Mark as starred', 'Remove from starred', 'Folder colour',
-    'Add shortcut to Drive', 'Select an item to see the details', 'Open details', 'Close details', 'Locations',
+    'File', 'Search files and folders', 'Search options', 'Help', 'Settings', 'Apps', 'Account', 'Your profile', 'Sign out',
+    'My files', 'Bin', 'Move to bin', 'Moved to bin', 'Mark as starred', 'Remove from starred', 'Folder colour',
+    'Add shortcut', 'Select an item to see the details', 'Open details', 'Close details', 'Locations',
     'People', 'Source', 'Upload folder', 'Document', 'Spreadsheet', 'Presentation', 'Form', 'More', 'Note', 'Project',
     'Share “{name}”', 'Add people, groups and calendar events', 'Viewer', 'Commenter', 'Editor', 'Send',
     'General access', 'Only people with access can open with the link', 'Empty bin?', 'Review bin', 'Bin is empty',
@@ -184,7 +184,7 @@ test('Files uses the server-authoritative client for upload, preview, share, lin
   assert.match(page, /Opening shared link/);
   assert.match(page, /collectFolderArchive/);
   assert.match(page, /Folder colour/);
-  assert.match(page, /Add shortcut to Drive/);
+  assert.match(page, /Add shortcut/);
   assert.match(page, /PreviewViewer/);
   assert.match(page, /copyItemLink/);
   assert.match(page, /FilesSettingsDialog/);

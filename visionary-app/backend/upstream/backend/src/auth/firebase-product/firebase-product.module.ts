@@ -7,6 +7,7 @@ import { ContinuityQueryService } from '../../continuity/continuity-query.servic
 import { PlanDeferralsService } from '../../continuity/plan-deferrals.service';
 import { ProjectsController } from '../../projects/projects.controller';
 import { ClassroomController } from '../../classroom/classroom.controller';
+import { ClassroomLiveSocket } from '../../classroom/classroom-live.socket';
 import { CareerController } from '../../career/career.controller';
 import { PortfolioController } from '../../career/portfolio.controller';
 import { CareerDatabase } from '../../career/career-database';
@@ -137,7 +138,7 @@ import { WorkspaceTasksService } from '../../workspace-apps/workspace-tasks.serv
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService, PublishedLessonSource, TutorService,
     PracticeIntelligence, VoiceIntelligence, VoiceState, VoiceTopics, VoiceSocket,
     LocalMigrationService, DeviceProjectTransfer, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassroomPreparationService, ClassworkService, ClassroomHomeService,
-    ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
+    ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService, ClassroomLiveSocket,
     CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService, WorkspaceFileStorage, WorkspaceFilesService,
     WorkspaceAppsAuthority, WorkspaceNativeService, WorkspaceCalendarService, WorkspaceTasksService,
     WorkspaceMessagesService, WorkspaceMeetingsService, WorkspaceCollabHub, DocumentCollabSocket,

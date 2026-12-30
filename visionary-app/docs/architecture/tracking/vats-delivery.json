@@ -4,7 +4,7 @@
   "launchPlan": "docs/architecture/EDUCATION_LAUNCH_PLAN.md",
   "sourceSha256": "b016b6c36a7f7cada1e5bd7f918e2d4f024dcbdb681ed8555daf41f6dc6e7ef8",
   "registry": "ml/vats/layers.json",
-  "registrySha256": "c3a3004e7fe6401e69fb8fb2feb529b7ea0d32320cf4958afbf8a2309589ddbf",
+  "registrySha256": "dc98f0fdbf76613cf5bcb8e3b9f39fac933d84970f623faa2a895328e7cf454f",
   "interpretation": "L1–L7 are product capability boundaries, not mandatory deployment units or proof of AGI. Layers on a shared enabler mean applicability, not implemented ML functionality.",
   "orderMeaning": "A prerequisite-compatible planning order, not dates, an assignment, a queue reorder or permission to bypass phase/shared release gates. Work can be prepared while blockers are open. Later capabilities retain separate approval.",
   "layers": [
@@ -151,9 +151,11 @@
       "evidence": [
         "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
         "ml/upstream/services/api-gateway/session/session_manager.go",
-        "frontend/src/services/mentorStateService.ts"
+        "backend/upstream/backend/src/guide/guide.service.ts",
+        "frontend/src/services/guideClient.js",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx"
       ],
-      "current": "Account/device baseline connected; imported Redis session/history and frontend memory previews are not authorized durable VATS memory",
+      "current": "The connected Guide checks conversation ownership and workspace membership. Lesson resume uses saved account checkpoints. Imported Redis history grants no authority over durable memory.",
       "exit": "SQL ownership/purpose/version controls, inspect/correct/disable, source withdrawal/revocation, no required grounding truncation, due queues and restart/two-device recovery; no imported TTL/purge",
       "tickets": [
         "AI-04",

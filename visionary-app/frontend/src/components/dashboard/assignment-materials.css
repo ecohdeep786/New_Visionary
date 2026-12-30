@@ -18,6 +18,14 @@
 .v-material-list .v-remove-material { margin-top:.5rem; width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:50%; color:var(--v-muted); }
 .v-material-list .v-remove-material:hover { background:var(--v-surface); color:var(--v-text); }
 .v-material-text { padding:.875rem 1rem; margin:.25rem; background:var(--v-surface); border-radius:.8rem; white-space:pre-wrap; line-height:1.55; max-height:48vh; overflow:auto; overflow-wrap:anywhere; }
+.visionary-workspace .v-materials .v-live-choice { display:flex; align-items:center; flex-direction:row; gap:.75rem; min-height:44px; cursor:pointer; overflow-wrap:anywhere; }
+.v-live-choice input[type=checkbox] { flex:none; width:1.2rem; height:1.2rem; margin:0; accent-color:var(--v-action); }
+.v-live-document { display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem; padding:.5rem .75rem; overflow-wrap:anywhere; }
+.v-live-document .v-material-text { margin:0; }
+.v-live-document > .v-product-action { justify-self:start; max-width:100%; white-space:normal; }
+.v-live-document .v-classroom-actions { flex-wrap:wrap; }
+.v-live-document .v-muted { font-size:.9375rem; line-height:1.45; }
+.v-live-document .v-material-text:focus-visible { outline:2px solid var(--v-action); }
 .visionary-workspace .v-card.v-classroom-dialog.v-material-sheet { width:min(30rem,100% - 1.5rem); max-height:calc(100dvh - 2rem); overflow:auto; padding:clamp(1rem,4vw,1.625rem); border-radius:1.5rem; }
 .v-material-sheet .v-materials h2 { font-size:1.5rem; line-height:1.2; letter-spacing:-.025em; }
 .v-material-sheet textarea { resize:vertical; min-height:8rem; }

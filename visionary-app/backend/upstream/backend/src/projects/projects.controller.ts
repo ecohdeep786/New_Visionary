@@ -6,7 +6,7 @@ import {
   Get,
   Header,
   HttpException,
-  MethodNotAllowedException,
+  HttpCode,
   NotFoundException,
   Param,
   Put,
@@ -25,11 +25,11 @@ import { FilePolicyError } from '../file/upload.service';
 import { learningId } from '../learning/learning.contract';
 import { LearningService } from '../learning/learning.service';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
-import { PublishedSourceChanged } from '../learning/published-lesson.source';
+import { projectLessonOrigin } from './project-lesson-origin';
 import { projectHistoryPage } from './project-lookups';
 import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './project-source-contract';
 import { buildRunCursor, buildRunId, startBuildRun } from './project-runs';
-import { buildCopilotEnabled, copilotApplyCommand, copilotPromptCommand, copilotReadQuery, copilotRunId, copilotSelection,
+import { buildCopilotEnabled, copilotApplyCommand, copilotPromptCommand, copilotReadQuery, copilotRejectCommand, copilotRunId, copilotSelection,
   copilotStartCommand } from './build-copilot.contract';
 import { buildAppCommand, buildAppsEnabled, buildAppTarget } from './project-app.contract';
 import { interactiveBuildFrame } from './project-app-frame';
@@ -69,7 +69,8 @@ function integer(input: unknown): number {
   return input;
 }
 function draft(input: unknown) {
-  const v = body(input, ['title', 'body', 'milestones', 'status']);
+  const versioned = Boolean(input && typeof input === 'object' && Object.hasOwn(input, 'reviewVersion'));
+  const v = body(input, ['title', 'body', 'milestones', 'status', ...(versioned ? ['reviewVersion'] : [])]);
   if (
     typeof v.title !== 'string' ||
     !v.title.trim() ||
@@ -80,10 +81,16 @@ function draft(input: unknown) {
     !Array.isArray(v.milestones) ||
     v.milestones.length !== 3 ||
     !v.milestones.every((x) => typeof x === 'boolean') ||
+    (versioned && v.reviewVersion !== 1) ||
     !['draft', 'in-progress', 'completed'].includes(value(v.status))
   )
     throw new BadRequestException('Invalid project draft.');
-  return { title: v.title.trim(), body: v.body, milestones: v.milestones, status: v.status };
+  // Only the server supplies the criteria. Keep the earlier wire format for
+  // replay of existing commands whose immutable payload predates versioning.
+  return { title: v.title.trim(), body: v.body, milestones: v.milestones, status: v.status,
+    ...(versioned && { review: { version: 1, kind: 'self-review', criteria: [
+      'Define the idea and success criteria', 'Create and check your artifact', 'Reflect on evidence and limitations',
+    ] } }) };
 }
 function receipt(result: SaveResult | SaveRefusal) {
   if ('outcome' in result) return result;
@@ -127,6 +134,7 @@ export class ProjectsController extends ProductRequestAuthority {
       (app && !buildAppsEnabled(this.config)) ||
       (operation && !app && operation !== 'copilot' && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true') ||
       (operation === 'download' && (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
+        this.config.get('DATA_CONSENT_ENABLED') !== 'true' ||
         !isConsentVersion(this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION'))))
     )
       throw new NotFoundException('Projects unavailable.');
@@ -203,14 +211,10 @@ export class ProjectsController extends ProductRequestAuthority {
       const [sessionId, sourceRevision] = [value(ref.sessionId), value(ref.sourceRevision)];
       if (!learningId.test(sessionId) || !/^[a-f0-9]{64}$/.test(sourceRevision))
         throw new BadRequestException('Choose a published lesson.');
+      const reference = { sessionId, sourceRevision };
       return this.learningAccess.withOwner(o.uid, o.workspaceId, () => s.createProject(o, title, key, {
-        sessionId, sourceRevision, resolveTitle: async () => {
-          const { session } = await this.lessons.readResume(o.uid, o.workspaceId, sessionId);
-          if (!session.publishedTopic || !session.title || session.status !== 'active')
-            throw new NotFoundException('This published lesson is unavailable.');
-          if (session.publishedTopic.digest !== sourceRevision) throw new PublishedSourceChanged();
-          return session.title as string;
-        },
+        ...reference,
+        resolveOrigin: async () => projectLessonOrigin(o, reference, await this.lessons.readResume(o.uid, o.workspaceId, sessionId)),
       }));
     });
   }
@@ -342,27 +346,21 @@ export class ProjectsController extends ProductRequestAuthority {
     );
   }
 
-  @Get(':id/revisions/:version/files/:uploadId')
+  @Post(':id/revisions/:version/files/:uploadId')
+  @HttpCode(200)
   @Header('Cache-Control', 'private, no-store')
   @Header('X-Content-Type-Options', 'nosniff')
   async downloadFile(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string,
-    @Param('version') version: string, @Param('uploadId') uploadId: string) {
-    // Express routes HEAD to GET by default. A metadata request must never fetch or charge for private bytes.
-    if (req.method !== 'GET') {
-      req.res?.setHeader('Allow', 'GET');
-      throw new MethodNotAllowedException('Use GET to download a file.');
-    }
-    return this.access(req, workspace, false, async (store, owner) => {
+    @Param('version') version: string, @Param('uploadId') uploadId: string, @Body() confirmation: unknown) {
+    return this.access(req, workspace, true, async (store, owner) => {
       if (!/^[1-9]\d{0,9}$/.test(version)) throw new BadRequestException('Invalid project revision.');
-      if (req.headers['transfer-encoding'] || (req.headers['content-length'] && req.headers['content-length'] !== '0'))
-        throw new BadRequestException('A file download has no request body.');
       if (!req.res) throw new ServiceUnavailableException('File unavailable.');
       await this.service.rateLimit('saved-file-download', owner.uid, 20);
       return this.delivery.send(req.res, signal => store.downloadFile(id, owner, Number(version), uploadId, async () => {
         const { uid } = await this.commandAccount(req, false);
         if (uid !== owner.uid || !activeProjectAccount(await this.service.me(uid)))
           throw new NotFoundException('File unavailable.');
-      }, signal));
+      }, signal, confirmation));
     }, 'download');
   }
 
@@ -417,6 +415,13 @@ export class ProjectsController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   cancelCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string) {
     return this.access(req, workspace, true, (store, owner) => store.cancelCopilot(id, owner, copilotRunId(runId)), 'copilot');
+  }
+
+  @Post(':id/copilot/runs/:runId/reject')
+  @Header('Cache-Control', 'no-store')
+  rejectCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string,
+    @Body() input: unknown) {
+    return this.access(req, workspace, true, (store, owner) => store.rejectCopilot(id, owner, copilotRunId(runId), copilotRejectCommand(input)), 'copilot');
   }
 
   @Post(':id/copilot/runs/:runId/apply')

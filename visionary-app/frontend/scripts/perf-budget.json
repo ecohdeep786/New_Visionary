@@ -1,941 +1,1719 @@
 {
-  "task": "F-27 re-record (2026-11-08): the 2026-11-06 F-28 record predates the V5 wave source repairs (F-01 authReturnTo deep-link recovery, F-03 HeroFanCards inert treatment, F-07 icon semantics, F-09 ScrollToTop hash re-land, F-10 login alert roles) which legitimately grew authReturnTo.js (+110B) and AboutUsPage.js (+666B); chunk set verified deterministic (two consecutive builds byte-identical) before recording",
-  "measuredAt": "2026-11-08T06:21:21.543Z",
+  "task": "Visionary student Ask, Build, Live and compressed interface translations",
+  "measuredAt": "2026-12-30T21:15:59.262Z",
   "tolerancePercent": 2,
   "ledgerShape": "grouped-by-name (count + sizes/gzip arrays sorted descending, paired positionally at verify)",
   "chunks": [
     {
-      "file": "vendor.js",
-      "count": 1,
+      "file": "index.js",
+      "count": 5,
       "bytes": [
-        587188
+        468814,
+        120295,
+        51598,
+        26948,
+        4528
       ],
       "gzipBytes": [
-        166666
+        154688,
+        37136,
+        10456,
+        8564,
+        1680
       ]
     },
     {
-      "file": "index.js",
+      "file": "FilePdf.js",
+      "count": 1,
+      "bytes": [
+        454241
+      ],
+      "gzipBytes": [
+        136527
+      ]
+    },
+    {
+      "file": "AccountGuide.js",
+      "count": 1,
+      "bytes": [
+        406813
+      ],
+      "gzipBytes": [
+        123668
+      ]
+    },
+    {
+      "file": "WorkspaceDocuments.js",
+      "count": 1,
+      "bytes": [
+        371886
+      ],
+      "gzipBytes": [
+        104371
+      ]
+    },
+    {
+      "file": "WorkspaceSlides.js",
+      "count": 1,
+      "bytes": [
+        316717
+      ],
+      "gzipBytes": [
+        86503
+      ]
+    },
+    {
+      "file": "projectPreview.js",
+      "count": 1,
+      "bytes": [
+        285054
+      ],
+      "gzipBytes": [
+        86577
+      ]
+    },
+    {
+      "file": "chapterExamples.js",
+      "count": 1,
+      "bytes": [
+        253685
+      ],
+      "gzipBytes": [
+        130032
+      ]
+    },
+    {
+      "file": "AccountClassroom.js",
+      "count": 1,
+      "bytes": [
+        241540
+      ],
+      "gzipBytes": [
+        70763
+      ]
+    },
+    {
+      "file": "workspace-files.js",
+      "count": 1,
+      "bytes": [
+        222002
+      ],
+      "gzipBytes": [
+        73096
+      ]
+    },
+    {
+      "file": "index.esm.js",
       "count": 3,
       "bytes": [
-        185018,
-        54514,
-        24935
+        196064,
+        46900,
+        1334
       ],
       "gzipBytes": [
-        57673,
-        8492,
-        6177
+        38852,
+        10797,
+        751
       ]
     },
     {
-      "file": "WorkspaceTools.js",
+      "file": "WorkspaceFiles.js",
       "count": 1,
       "bytes": [
-        123704
+        187585
       ],
       "gzipBytes": [
-        32627
+        53622
       ]
     },
     {
-      "file": "DashboardLayout.js",
+      "file": "WorkspaceSheets.js",
       "count": 1,
       "bytes": [
-        66787
+        164997
       ],
       "gzipBytes": [
-        20672
+        44136
       ]
     },
     {
-      "file": "LearningWorkspace.js",
+      "file": "AccountLearning.js",
       "count": 1,
       "bytes": [
-        65840
+        160029
       ],
       "gzipBytes": [
-        18478
+        51808
       ]
     },
     {
-      "file": "vendor-radix.js",
+      "file": "workspaceAppsCopy.js",
       "count": 1,
       "bytes": [
-        62308
+        154362
       ],
       "gzipBytes": [
-        18841
+        116393
       ]
     },
     {
-      "file": "DashboardHome.js",
+      "file": "AccountProjects.js",
       "count": 1,
       "bytes": [
-        55955
+        152150
       ],
       "gzipBytes": [
-        17001
-      ]
-    },
-    {
-      "file": "primaryWorkspaceCopy.js",
-      "count": 1,
-      "bytes": [
-        54873
-      ],
-      "gzipBytes": [
-        13166
+        47303
       ]
     },
     {
       "file": "vendor-icons.js",
       "count": 1,
       "bytes": [
-        54785
+        142582
       ],
       "gzipBytes": [
-        11218
+        27649
       ]
     },
     {
-      "file": "ClassDetail.js",
+      "file": "WorkspaceMeetings.js",
       "count": 1,
       "bytes": [
-        50359
+        136372
       ],
       "gzipBytes": [
-        13784
+        35895
       ]
     },
     {
-      "file": "Guide.js",
+      "file": "WorkspaceForms.js",
       "count": 1,
       "bytes": [
-        48259
+        125855
       ],
       "gzipBytes": [
-        15106
+        30720
       ]
     },
     {
-      "file": "learningCopy.js",
+      "file": "LessonCanvas.js",
       "count": 1,
       "bytes": [
-        43209
+        124390
       ],
       "gzipBytes": [
-        9921
+        55436
       ]
     },
     {
-      "file": "parentCopy.js",
+      "file": "AccountPreferences.js",
       "count": 1,
       "bytes": [
-        40306
+        114678
       ],
       "gzipBytes": [
-        9176
+        31830
       ]
     },
     {
-      "file": "organizationAuthorCopy.js",
+      "file": "WorkspaceCalendar.js",
       "count": 1,
       "bytes": [
-        38894
+        106969
       ],
       "gzipBytes": [
-        8622
+        26818
       ]
     },
     {
-      "file": "PremiumExploreSection.js",
+      "file": "WorkspaceMessages.js",
       "count": 1,
       "bytes": [
-        37390
+        100542
       ],
       "gzipBytes": [
-        9861
+        25810
       ]
     },
     {
-      "file": "ArtifactStudio.js",
+      "file": "AccountRoleHome.js",
       "count": 1,
       "bytes": [
-        35390
+        100269
       ],
       "gzipBytes": [
-        10172
+        30908
       ]
     },
     {
-      "file": "CommunityTab.js",
+      "file": "WorkspaceNotes.js",
       "count": 1,
       "bytes": [
-        35381
+        85733
       ],
       "gzipBytes": [
-        10432
+        23323
       ]
     },
     {
-      "file": "Plans.js",
+      "file": "WorkspaceAppLogos.js",
       "count": 1,
       "bytes": [
-        35015
+        82450
       ],
       "gzipBytes": [
-        10403
+        15279
       ]
     },
     {
-      "file": "classTabCopy.js",
+      "file": "workspaceFilesCopy.js",
       "count": 1,
       "bytes": [
-        34092
+        74187
       ],
       "gzipBytes": [
-        8389
+        35556
       ]
     },
     {
-      "file": "projectCopy.js",
+      "file": "OrganizationRooms.js",
       "count": 1,
       "bytes": [
-        32405
+        72207
       ],
       "gzipBytes": [
-        7555
+        19519
       ]
     },
     {
-      "file": "OrganizationContent.js",
+      "file": "ExploreStage.js",
       "count": 1,
       "bytes": [
-        31453
+        70550
       ],
       "gzipBytes": [
-        8825
+        28910
       ]
     },
     {
-      "file": "stageCopy.js",
+      "file": "classroomCopy.js",
       "count": 1,
       "bytes": [
-        31176
+        68815
       ],
       "gzipBytes": [
-        7188
+        34647
       ]
     },
     {
-      "file": "homeCopy.js",
+      "file": "WorkspaceCanvas.js",
       "count": 1,
       "bytes": [
-        31125
+        65604
       ],
       "gzipBytes": [
-        7713
+        17282
       ]
     },
     {
-      "file": "classworkCopy.js",
+      "file": "slideFormat.js",
       "count": 1,
       "bytes": [
-        30846
+        60315
       ],
       "gzipBytes": [
-        6682
+        19653
       ]
     },
     {
-      "file": "professionalCopy.js",
+      "file": "DashboardLayout.js",
       "count": 1,
       "bytes": [
-        30437
+        59763
       ],
       "gzipBytes": [
-        7403
+        19746
       ]
     },
     {
-      "file": "PremiumJourneyFlowSection.js",
+      "file": "WorkspaceTasks.js",
       "count": 1,
       "bytes": [
-        30307
+        57886
       ],
       "gzipBytes": [
-        7852
+        15966
       ]
     },
     {
-      "file": "StudentClasses.js",
+      "file": "AccountOrganization.js",
       "count": 1,
       "bytes": [
-        29740
+        55298
       ],
       "gzipBytes": [
-        9004
+        16601
       ]
     },
     {
-      "file": "guideCopy.js",
+      "file": "workspace-apps.js",
       "count": 1,
       "bytes": [
-        28589
+        52438
       ],
       "gzipBytes": [
-        7612
+        15768
       ]
     },
     {
-      "file": "teacherCopy.js",
+      "file": "connectedSurfaceCopy.js",
       "count": 1,
       "bytes": [
-        28273
+        50328
       ],
       "gzipBytes": [
-        7215
+        25720
       ]
     },
     {
-      "file": "PrivacyPage.js",
+      "file": "ConnectedWorkspaceProvider.js",
       "count": 1,
       "bytes": [
-        28037
+        43167
       ],
       "gzipBytes": [
-        7684
+        14455
+      ]
+    },
+    {
+      "file": "officePreview.worker.js",
+      "count": 1,
+      "bytes": [
+        41033
+      ],
+      "gzipBytes": [
+        13981
+      ]
+    },
+    {
+      "file": "AccountPlans.js",
+      "count": 1,
+      "bytes": [
+        40863
+      ],
+      "gzipBytes": [
+        13161
+      ]
+    },
+    {
+      "file": "AccountCareer.js",
+      "count": 1,
+      "bytes": [
+        39558
+      ],
+      "gzipBytes": [
+        12389
+      ]
+    },
+    {
+      "file": "TopicFinder.js",
+      "count": 1,
+      "bytes": [
+        39319
+      ],
+      "gzipBytes": [
+        13488
+      ]
+    },
+    {
+      "file": "documentCommands.js",
+      "count": 1,
+      "bytes": [
+        37869
+      ],
+      "gzipBytes": [
+        10208
+      ]
+    },
+    {
+      "file": "WorkspaceInvite.js",
+      "count": 1,
+      "bytes": [
+        37768
+      ],
+      "gzipBytes": [
+        12545
       ]
     },
     {
       "file": "organizationCopy.js",
       "count": 1,
       "bytes": [
-        27962
+        37046
       ],
       "gzipBytes": [
-        6855
+        18910
       ]
     },
     {
-      "file": "legacyLearningCopy.js",
+      "file": "formFormat.js",
       "count": 1,
       "bytes": [
-        27536
+        36088
       ],
       "gzipBytes": [
-        7201
+        11275
       ]
     },
     {
-      "file": "SecurityPage.js",
+      "file": "WorkspaceProjects.js",
       "count": 1,
       "bytes": [
-        26696
+        34750
       ],
       "gzipBytes": [
-        6748
+        9740
       ]
     },
     {
-      "file": "RoleWorkspace.js",
+      "file": "Combination.js",
       "count": 1,
       "bytes": [
-        26539
+        34040
       ],
       "gzipBytes": [
-        8163
+        11824
+      ]
+    },
+    {
+      "file": "localMigrationClient.js",
+      "count": 1,
+      "bytes": [
+        31666
+      ],
+      "gzipBytes": [
+        9438
+      ]
+    },
+    {
+      "file": "fileCrossApp.js",
+      "count": 1,
+      "bytes": [
+        31336
+      ],
+      "gzipBytes": [
+        10806
+      ]
+    },
+    {
+      "file": "classroomClient.js",
+      "count": 1,
+      "bytes": [
+        30000
+      ],
+      "gzipBytes": [
+        9786
+      ]
+    },
+    {
+      "file": "utils.js",
+      "count": 1,
+      "bytes": [
+        27547
+      ],
+      "gzipBytes": [
+        8689
+      ]
+    },
+    {
+      "file": "primaryWorkspaceCopy.js",
+      "count": 1,
+      "bytes": [
+        26232
+      ],
+      "gzipBytes": [
+        15284
+      ]
+    },
+    {
+      "file": "LearningLibrary.js",
+      "count": 1,
+      "bytes": [
+        24652
+      ],
+      "gzipBytes": [
+        8571
+      ]
+    },
+    {
+      "file": "calendarFormat.js",
+      "count": 1,
+      "bytes": [
+        23713
+      ],
+      "gzipBytes": [
+        8121
+      ]
+    },
+    {
+      "file": "StudyArt.js",
+      "count": 1,
+      "bytes": [
+        23509
+      ],
+      "gzipBytes": [
+        8765
+      ]
+    },
+    {
+      "file": "UnavailableRecord.js",
+      "count": 1,
+      "bytes": [
+        23283
+      ],
+      "gzipBytes": [
+        8115
+      ]
+    },
+    {
+      "file": "AccountPrivacy.js",
+      "count": 1,
+      "bytes": [
+        22547
+      ],
+      "gzipBytes": [
+        7788
+      ]
+    },
+    {
+      "file": "deviceTransferCopy.js",
+      "count": 1,
+      "bytes": [
+        22151
+      ],
+      "gzipBytes": [
+        10917
+      ]
+    },
+    {
+      "file": "privateProjects.js",
+      "count": 1,
+      "bytes": [
+        22132
+      ],
+      "gzipBytes": [
+        7585
+      ]
+    },
+    {
+      "file": "projectCopy.js",
+      "count": 1,
+      "bytes": [
+        22075
+      ],
+      "gzipBytes": [
+        12737
+      ]
+    },
+    {
+      "file": "StudentLive.js",
+      "count": 1,
+      "bytes": [
+        21898
+      ],
+      "gzipBytes": [
+        8378
+      ]
+    },
+    {
+      "file": "messageFormat.js",
+      "count": 1,
+      "bytes": [
+        21862
+      ],
+      "gzipBytes": [
+        7588
       ]
     },
     {
       "file": "Onboarding.js",
       "count": 1,
       "bytes": [
-        26361
+        21699
       ],
       "gzipBytes": [
-        8897
-      ]
-    },
-    {
-      "file": "learningPipelineService.js",
-      "count": 1,
-      "bytes": [
-        25994
-      ],
-      "gzipBytes": [
-        8484
-      ]
-    },
-    {
-      "file": "TermsPage.js",
-      "count": 1,
-      "bytes": [
-        25250
-      ],
-      "gzipBytes": [
-        7157
-      ]
-    },
-    {
-      "file": "PartnersPage.js",
-      "count": 1,
-      "bytes": [
-        25230
-      ],
-      "gzipBytes": [
-        6760
-      ]
-    },
-    {
-      "file": "ResearchNewsPage.js",
-      "count": 1,
-      "bytes": [
-        24955
-      ],
-      "gzipBytes": [
-        6780
-      ]
-    },
-    {
-      "file": "CoachingPage.js",
-      "count": 1,
-      "bytes": [
-        24156
-      ],
-      "gzipBytes": [
-        6728
-      ]
-    },
-    {
-      "file": "ClassworkStudy.js",
-      "count": 1,
-      "bytes": [
-        21937
-      ],
-      "gzipBytes": [
-        6667
-      ]
-    },
-    {
-      "file": "voiceService.js",
-      "count": 1,
-      "bytes": [
-        21897
-      ],
-      "gzipBytes": [
-        7265
-      ]
-    },
-    {
-      "file": "contentRepository.js",
-      "count": 1,
-      "bytes": [
-        21644
-      ],
-      "gzipBytes": [
-        6930
-      ]
-    },
-    {
-      "file": "CareersPage.js",
-      "count": 1,
-      "bytes": [
-        21557
-      ],
-      "gzipBytes": [
-        6048
-      ]
-    },
-    {
-      "file": "CookiesPage.js",
-      "count": 1,
-      "bytes": [
-        20900
-      ],
-      "gzipBytes": [
-        5873
-      ]
-    },
-    {
-      "file": "AboutUsPage.js",
-      "count": 1,
-      "bytes": [
-        20137
-      ],
-      "gzipBytes": [
-        5714
-      ]
-    },
-    {
-      "file": "learningSurfaceCopy.js",
-      "count": 1,
-      "bytes": [
-        19299
-      ],
-      "gzipBytes": [
-        5241
-      ]
-    },
-    {
-      "file": "UpdatesPage.js",
-      "count": 1,
-      "bytes": [
-        18271
-      ],
-      "gzipBytes": [
-        4992
-      ]
-    },
-    {
-      "file": "DownloadPage.js",
-      "count": 1,
-      "bytes": [
-        18059
-      ],
-      "gzipBytes": [
-        4824
-      ]
-    },
-    {
-      "file": "classroomService.js",
-      "count": 1,
-      "bytes": [
-        17919
-      ],
-      "gzipBytes": [
-        5677
-      ]
-    },
-    {
-      "file": "supportCopy.js",
-      "count": 1,
-      "bytes": [
-        17467
-      ],
-      "gzipBytes": [
-        5104
-      ]
-    },
-    {
-      "file": "privacyCopy.js",
-      "count": 1,
-      "bytes": [
-        17410
-      ],
-      "gzipBytes": [
-        4860
-      ]
-    },
-    {
-      "file": "AccessibilityPage.js",
-      "count": 1,
-      "bytes": [
-        16247
-      ],
-      "gzipBytes": [
-        4889
-      ]
-    },
-    {
-      "file": "ContactPage.js",
-      "count": 1,
-      "bytes": [
-        16026
-      ],
-      "gzipBytes": [
-        4537
-      ]
-    },
-    {
-      "file": "mentorStateService.js",
-      "count": 1,
-      "bytes": [
-        15780
-      ],
-      "gzipBytes": [
-        5573
-      ]
-    },
-    {
-      "file": "CollegePage.js",
-      "count": 1,
-      "bytes": [
-        15691
-      ],
-      "gzipBytes": [
-        5894
-      ]
-    },
-    {
-      "file": "ReferralPage.js",
-      "count": 1,
-      "bytes": [
-        15465
-      ],
-      "gzipBytes": [
-        4887
-      ]
-    },
-    {
-      "file": "ParentPage.js",
-      "count": 1,
-      "bytes": [
-        15219
-      ],
-      "gzipBytes": [
-        5786
-      ]
-    },
-    {
-      "file": "TeacherPage.js",
-      "count": 1,
-      "bytes": [
-        15120
-      ],
-      "gzipBytes": [
-        5719
-      ]
-    },
-    {
-      "file": "StudentPage.js",
-      "count": 1,
-      "bytes": [
-        15101
-      ],
-      "gzipBytes": [
-        5700
-      ]
-    },
-    {
-      "file": "Landing.js",
-      "count": 1,
-      "bytes": [
-        15026
-      ],
-      "gzipBytes": [
-        5352
-      ]
-    },
-    {
-      "file": "AILearningPage.js",
-      "count": 1,
-      "bytes": [
-        14702
-      ],
-      "gzipBytes": [
-        4125
-      ]
-    },
-    {
-      "file": "CommunityPage.js",
-      "count": 1,
-      "bytes": [
-        14573
-      ],
-      "gzipBytes": [
-        4636
-      ]
-    },
-    {
-      "file": "TeacherHome.js",
-      "count": 1,
-      "bytes": [
-        14446
-      ],
-      "gzipBytes": [
-        5400
-      ]
-    },
-    {
-      "file": "SafetyPage.js",
-      "count": 1,
-      "bytes": [
-        14201
-      ],
-      "gzipBytes": [
-        4228
-      ]
-    },
-    {
-      "file": "Connections.js",
-      "count": 1,
-      "bytes": [
-        14031
-      ],
-      "gzipBytes": [
-        4903
-      ]
-    },
-    {
-      "file": "TopicDetail.js",
-      "count": 1,
-      "bytes": [
-        13735
-      ],
-      "gzipBytes": [
-        4769
-      ]
-    },
-    {
-      "file": "Learn.js",
-      "count": 1,
-      "bytes": [
-        13733
-      ],
-      "gzipBytes": [
-        4837
-      ]
-    },
-    {
-      "file": "SchoolPage.js",
-      "count": 1,
-      "bytes": [
-        13701
-      ],
-      "gzipBytes": [
-        4586
-      ]
-    },
-    {
-      "file": "stageTransitionService.js",
-      "count": 1,
-      "bytes": [
-        13255
-      ],
-      "gzipBytes": [
-        4470
-      ]
-    },
-    {
-      "file": "OrganizationPage.js",
-      "count": 1,
-      "bytes": [
-        13227
-      ],
-      "gzipBytes": [
-        5202
-      ]
-    },
-    {
-      "file": "roleNotificationCopy.js",
-      "count": 1,
-      "bytes": [
-        12741
-      ],
-      "gzipBytes": [
-        3651
-      ]
-    },
-    {
-      "file": "profileCopy.js",
-      "count": 1,
-      "bytes": [
-        12717
-      ],
-      "gzipBytes": [
-        2960
-      ]
-    },
-    {
-      "file": "Settings.js",
-      "count": 1,
-      "bytes": [
-        12496
-      ],
-      "gzipBytes": [
-        4439
-      ]
-    },
-    {
-      "file": "learningProgressCopy.js",
-      "count": 1,
-      "bytes": [
-        11383
-      ],
-      "gzipBytes": [
-        3389
-      ]
-    },
-    {
-      "file": "settingsCopy.js",
-      "count": 1,
-      "bytes": [
-        11136
-      ],
-      "gzipBytes": [
-        3060
-      ]
-    },
-    {
-      "file": "learnerGoalCopy.js",
-      "count": 1,
-      "bytes": [
-        10986
-      ],
-      "gzipBytes": [
-        2976
-      ]
-    },
-    {
-      "file": "Practice.js",
-      "count": 1,
-      "bytes": [
-        10601
-      ],
-      "gzipBytes": [
-        3906
-      ]
-    },
-    {
-      "file": "Cohorts.js",
-      "count": 1,
-      "bytes": [
-        9679
-      ],
-      "gzipBytes": [
-        3383
-      ]
-    },
-    {
-      "file": "LearningRepresentation.js",
-      "count": 1,
-      "bytes": [
-        9072
-      ],
-      "gzipBytes": [
-        3025
+        7621
       ]
     },
     {
       "file": "useSignInMethods.js",
       "count": 1,
       "bytes": [
-        9064
+        20773
       ],
       "gzipBytes": [
-        3891
+        8216
+      ]
+    },
+    {
+      "file": "ClassroomCurriculumLibrary.js",
+      "count": 1,
+      "bytes": [
+        19369
+      ],
+      "gzipBytes": [
+        7113
+      ]
+    },
+    {
+      "file": "learningCopy.js",
+      "count": 1,
+      "bytes": [
+        19357
+      ],
+      "gzipBytes": [
+        11158
+      ]
+    },
+    {
+      "file": "workspaceFilesClient.js",
+      "count": 1,
+      "bytes": [
+        19153
+      ],
+      "gzipBytes": [
+        6592
+      ]
+    },
+    {
+      "file": "AccountWorkspaceUpdates.js",
+      "count": 1,
+      "bytes": [
+        19027
+      ],
+      "gzipBytes": [
+        6610
+      ]
+    },
+    {
+      "file": "studentBuildCopy.js",
+      "count": 1,
+      "bytes": [
+        18543
+      ],
+      "gzipBytes": [
+        11029
+      ]
+    },
+    {
+      "file": "noteFormat.js",
+      "count": 1,
+      "bytes": [
+        17525
+      ],
+      "gzipBytes": [
+        6052
+      ]
+    },
+    {
+      "file": "learningResumeClient.js",
+      "count": 1,
+      "bytes": [
+        17452
+      ],
+      "gzipBytes": [
+        5832
+      ]
+    },
+    {
+      "file": "WorkspaceFeedback.js",
+      "count": 1,
+      "bytes": [
+        17369
+      ],
+      "gzipBytes": [
+        5278
+      ]
+    },
+    {
+      "file": "ConnectedWorkspaces.js",
+      "count": 1,
+      "bytes": [
+        17183
+      ],
+      "gzipBytes": [
+        6051
+      ]
+    },
+    {
+      "file": "homeCopy.js",
+      "count": 1,
+      "bytes": [
+        16954
+      ],
+      "gzipBytes": [
+        10093
+      ]
+    },
+    {
+      "file": "workspaceAppsClient.js",
+      "count": 1,
+      "bytes": [
+        16924
+      ],
+      "gzipBytes": [
+        4756
+      ]
+    },
+    {
+      "file": "classworkCopy.js",
+      "count": 1,
+      "bytes": [
+        16728
+      ],
+      "gzipBytes": [
+        9689
+      ]
+    },
+    {
+      "file": "guideCopy.js",
+      "count": 1,
+      "bytes": [
+        16444
+      ],
+      "gzipBytes": [
+        9815
+      ]
+    },
+    {
+      "file": "classTabCopy.js",
+      "count": 1,
+      "bytes": [
+        16270
+      ],
+      "gzipBytes": [
+        9766
+      ]
+    },
+    {
+      "file": "AboutUsPage.js",
+      "count": 1,
+      "bytes": [
+        15818
+      ],
+      "gzipBytes": [
+        5057
+      ]
+    },
+    {
+      "file": "CollegePage.js",
+      "count": 1,
+      "bytes": [
+        14598
+      ],
+      "gzipBytes": [
+        5391
+      ]
+    },
+    {
+      "file": "meetingFormat.js",
+      "count": 1,
+      "bytes": [
+        14559
+      ],
+      "gzipBytes": [
+        5288
+      ]
+    },
+    {
+      "file": "TeacherPage.js",
+      "count": 1,
+      "bytes": [
+        14244
+      ],
+      "gzipBytes": [
+        5310
+      ]
+    },
+    {
+      "file": "ParentPage.js",
+      "count": 1,
+      "bytes": [
+        14113
+      ],
+      "gzipBytes": [
+        5221
+      ]
+    },
+    {
+      "file": "ConnectedProfile.js",
+      "count": 1,
+      "bytes": [
+        14087
+      ],
+      "gzipBytes": [
+        5026
+      ]
+    },
+    {
+      "file": "legacyLearningCopy.js",
+      "count": 1,
+      "bytes": [
+        14083
+      ],
+      "gzipBytes": [
+        8517
+      ]
+    },
+    {
+      "file": "professionalCopy.js",
+      "count": 1,
+      "bytes": [
+        13746
+      ],
+      "gzipBytes": [
+        8362
+      ]
+    },
+    {
+      "file": "teacherCopy.js",
+      "count": 1,
+      "bytes": [
+        13700
+      ],
+      "gzipBytes": [
+        8385
+      ]
+    },
+    {
+      "file": "privacyCopy.js",
+      "count": 1,
+      "bytes": [
+        13688
+      ],
+      "gzipBytes": [
+        8305
+      ]
+    },
+    {
+      "file": "billingCopy.js",
+      "count": 1,
+      "bytes": [
+        13554
+      ],
+      "gzipBytes": [
+        8153
+      ]
+    },
+    {
+      "file": "OrganizationPage.js",
+      "count": 1,
+      "bytes": [
+        12599
+      ],
+      "gzipBytes": [
+        4870
+      ]
+    },
+    {
+      "file": "document-suite.js",
+      "count": 1,
+      "bytes": [
+        12548
+      ],
+      "gzipBytes": [
+        4701
+      ]
+    },
+    {
+      "file": "SchoolPage.js",
+      "count": 1,
+      "bytes": [
+        12518
+      ],
+      "gzipBytes": [
+        4617
+      ]
+    },
+    {
+      "file": "TermsPage.js",
+      "count": 1,
+      "bytes": [
+        12438
+      ],
+      "gzipBytes": [
+        4104
+      ]
+    },
+    {
+      "file": "ClassroomAssessment.js",
+      "count": 1,
+      "bytes": [
+        12233
+      ],
+      "gzipBytes": [
+        4015
+      ]
+    },
+    {
+      "file": "careerCopy.js",
+      "count": 1,
+      "bytes": [
+        12096
+      ],
+      "gzipBytes": [
+        6746
+      ]
+    },
+    {
+      "file": "TeachingSubjects.js",
+      "count": 1,
+      "bytes": [
+        12072
+      ],
+      "gzipBytes": [
+        5007
+      ]
+    },
+    {
+      "file": "roleMentorCopy.js",
+      "count": 1,
+      "bytes": [
+        11717
+      ],
+      "gzipBytes": [
+        7429
+      ]
+    },
+    {
+      "file": "buildSketch.js",
+      "count": 1,
+      "bytes": [
+        11489
+      ],
+      "gzipBytes": [
+        5448
+      ]
+    },
+    {
+      "file": "PrivacyPage.js",
+      "count": 1,
+      "bytes": [
+        11055
+      ],
+      "gzipBytes": [
+        3944
+      ]
+    },
+    {
+      "file": "studentAgent.js",
+      "count": 1,
+      "bytes": [
+        10773
+      ],
+      "gzipBytes": [
+        4448
+      ]
+    },
+    {
+      "file": "WorkspaceServiceRoom.js",
+      "count": 1,
+      "bytes": [
+        10456
+      ],
+      "gzipBytes": [
+        4042
+      ]
+    },
+    {
+      "file": "guideContinuityCopy.js",
+      "count": 1,
+      "bytes": [
+        10406
+      ],
+      "gzipBytes": [
+        6030
+      ]
+    },
+    {
+      "file": "learningSurfaceCopy.js",
+      "count": 1,
+      "bytes": [
+        10397
+      ],
+      "gzipBytes": [
+        5908
+      ]
+    },
+    {
+      "file": "guideClient.js",
+      "count": 1,
+      "bytes": [
+        10030
+      ],
+      "gzipBytes": [
+        3812
+      ]
+    },
+    {
+      "file": "projectSourceCopy.js",
+      "count": 1,
+      "bytes": [
+        9957
+      ],
+      "gzipBytes": [
+        5817
+      ]
+    },
+    {
+      "file": "PremiumIntelligenceSection.js",
+      "count": 1,
+      "bytes": [
+        9705
+      ],
+      "gzipBytes": [
+        3181
+      ]
+    },
+    {
+      "file": "useThemeColor.js",
+      "count": 1,
+      "bytes": [
+        9525
+      ],
+      "gzipBytes": [
+        3612
+      ]
+    },
+    {
+      "file": "AdmissionVerification.js",
+      "count": 1,
+      "bytes": [
+        9508
+      ],
+      "gzipBytes": [
+        3279
+      ]
+    },
+    {
+      "file": "projectFormat.js",
+      "count": 1,
+      "bytes": [
+        9471
+      ],
+      "gzipBytes": [
+        3529
+      ]
+    },
+    {
+      "file": "careerClient.js",
+      "count": 1,
+      "bytes": [
+        9451
+      ],
+      "gzipBytes": [
+        3507
+      ]
+    },
+    {
+      "file": "personalCurriculumCopy.js",
+      "count": 1,
+      "bytes": [
+        9423
+      ],
+      "gzipBytes": [
+        5519
+      ]
+    },
+    {
+      "file": "connectedLearning.js",
+      "count": 1,
+      "bytes": [
+        9205
+      ],
+      "gzipBytes": [
+        3015
+      ]
+    },
+    {
+      "file": "workspaceLive.js",
+      "count": 1,
+      "bytes": [
+        8937
+      ],
+      "gzipBytes": [
+        3881
+      ]
+    },
+    {
+      "file": "studentLiveCopy.js",
+      "count": 1,
+      "bytes": [
+        8725
+      ],
+      "gzipBytes": [
+        2806
+      ]
+    },
+    {
+      "file": "profileCopy.js",
+      "count": 1,
+      "bytes": [
+        8642
+      ],
+      "gzipBytes": [
+        4137
+      ]
+    },
+    {
+      "file": "ExampleLibrary.js",
+      "count": 1,
+      "bytes": [
+        8557
+      ],
+      "gzipBytes": [
+        3229
+      ]
+    },
+    {
+      "file": "learningProgressCopy.js",
+      "count": 1,
+      "bytes": [
+        8381
+      ],
+      "gzipBytes": [
+        5020
+      ]
+    },
+    {
+      "file": "askCopy.js",
+      "count": 1,
+      "bytes": [
+        8041
+      ],
+      "gzipBytes": [
+        2723
+      ]
+    },
+    {
+      "file": "PartnersPage.js",
+      "count": 1,
+      "bytes": [
+        7979
+      ],
+      "gzipBytes": [
+        2733
+      ]
+    },
+    {
+      "file": "supportCopy.js",
+      "count": 1,
+      "bytes": [
+        7865
+      ],
+      "gzipBytes": [
+        5217
+      ]
+    },
+    {
+      "file": "CommunityPage.js",
+      "count": 1,
+      "bytes": [
+        7840
+      ],
+      "gzipBytes": [
+        2684
+      ]
+    },
+    {
+      "file": "CareersPage.js",
+      "count": 1,
+      "bytes": [
+        7548
+      ],
+      "gzipBytes": [
+        2660
+      ]
+    },
+    {
+      "file": "AccessibilityPage.js",
+      "count": 1,
+      "bytes": [
+        7520
+      ],
+      "gzipBytes": [
+        2646
+      ]
+    },
+    {
+      "file": "PremiumLanguageSection.js",
+      "count": 1,
+      "bytes": [
+        7452
+      ],
+      "gzipBytes": [
+        2596
+      ]
+    },
+    {
+      "file": "settingsCopy.js",
+      "count": 1,
+      "bytes": [
+        7448
+      ],
+      "gzipBytes": [
+        3794
+      ]
+    },
+    {
+      "file": "dialog.js",
+      "count": 1,
+      "bytes": [
+        7333
+      ],
+      "gzipBytes": [
+        2656
+      ]
+    },
+    {
+      "file": "topicPracticeCopy.js",
+      "count": 1,
+      "bytes": [
+        7306
+      ],
+      "gzipBytes": [
+        2424
+      ]
+    },
+    {
+      "file": "personalCurriculum.js",
+      "count": 1,
+      "bytes": [
+        7218
+      ],
+      "gzipBytes": [
+        2635
+      ]
+    },
+    {
+      "file": "roleSetup.js",
+      "count": 1,
+      "bytes": [
+        7141
+      ],
+      "gzipBytes": [
+        2199
+      ]
+    },
+    {
+      "file": "projectPositionClient.js",
+      "count": 1,
+      "bytes": [
+        7087
+      ],
+      "gzipBytes": [
+        2860
+      ]
+    },
+    {
+      "file": "continuityCache.js",
+      "count": 1,
+      "bytes": [
+        7079
+      ],
+      "gzipBytes": [
+        2364
+      ]
+    },
+    {
+      "file": "workspaceSettingsCopy.js",
+      "count": 1,
+      "bytes": [
+        7057
+      ],
+      "gzipBytes": [
+        2381
+      ]
+    },
+    {
+      "file": "runLivePlan.js",
+      "count": 1,
+      "bytes": [
+        7018
+      ],
+      "gzipBytes": [
+        3456
+      ]
+    },
+    {
+      "file": "projectCopilotCopy.js",
+      "count": 1,
+      "bytes": [
+        7007
+      ],
+      "gzipBytes": [
+        2175
+      ]
+    },
+    {
+      "file": "UpdatesPage.js",
+      "count": 1,
+      "bytes": [
+        7006
+      ],
+      "gzipBytes": [
+        2797
+      ]
+    },
+    {
+      "file": "AccountLearners.js",
+      "count": 1,
+      "bytes": [
+        6977
+      ],
+      "gzipBytes": [
+        2979
+      ]
+    },
+    {
+      "file": "roleNotificationCopy.js",
+      "count": 1,
+      "bytes": [
+        6875
+      ],
+      "gzipBytes": [
+        4422
+      ]
+    },
+    {
+      "file": "SecurityPage.js",
+      "count": 1,
+      "bytes": [
+        6678
+      ],
+      "gzipBytes": [
+        2494
+      ]
+    },
+    {
+      "file": "CookiesPage.js",
+      "count": 1,
+      "bytes": [
+        6677
+      ],
+      "gzipBytes": [
+        2520
+      ]
+    },
+    {
+      "file": "studentLiveWorkspace.js",
+      "count": 1,
+      "bytes": [
+        6444
+      ],
+      "gzipBytes": [
+        2768
+      ]
+    },
+    {
+      "file": "ResearchNewsPage.js",
+      "count": 1,
+      "bytes": [
+        6126
+      ],
+      "gzipBytes": [
+        2308
+      ]
+    },
+    {
+      "file": "homeActivityCopy.js",
+      "count": 1,
+      "bytes": [
+        6114
+      ],
+      "gzipBytes": [
+        2240
+      ]
+    },
+    {
+      "file": "accountUpdatesCopy.js",
+      "count": 1,
+      "bytes": [
+        6103
+      ],
+      "gzipBytes": [
+        1976
+      ]
+    },
+    {
+      "file": "ReferralPage.js",
+      "count": 1,
+      "bytes": [
+        5983
+      ],
+      "gzipBytes": [
+        2398
+      ]
+    },
+    {
+      "file": "PremiumJourneyFlowSection.js",
+      "count": 1,
+      "bytes": [
+        5922
+      ],
+      "gzipBytes": [
+        2085
+      ]
+    },
+    {
+      "file": "guardianClient.js",
+      "count": 1,
+      "bytes": [
+        5863
+      ],
+      "gzipBytes": [
+        2464
       ]
     },
     {
       "file": "cohortCopy.js",
       "count": 1,
       "bytes": [
-        8601
+        5798
       ],
       "gzipBytes": [
-        2695
-      ]
-    },
-    {
-      "file": "Profile.js",
-      "count": 1,
-      "bytes": [
-        8074
-      ],
-      "gzipBytes": [
-        3085
+        3772
       ]
     },
     {
       "file": "Register.js",
       "count": 1,
       "bytes": [
-        7977
+        5740
       ],
       "gzipBytes": [
-        2704
+        2334
+      ]
+    },
+    {
+      "file": "ContactPage.js",
+      "count": 1,
+      "bytes": [
+        5634
+      ],
+      "gzipBytes": [
+        2008
+      ]
+    },
+    {
+      "file": "SubjectCover.js",
+      "count": 1,
+      "bytes": [
+        5458
+      ],
+      "gzipBytes": [
+        2332
+      ]
+    },
+    {
+      "file": "DeviceImport.js",
+      "count": 1,
+      "bytes": [
+        5349
+      ],
+      "gzipBytes": [
+        2409
+      ]
+    },
+    {
+      "file": "deviceImportCopy.js",
+      "count": 1,
+      "bytes": [
+        5300
+      ],
+      "gzipBytes": [
+        3465
+      ]
+    },
+    {
+      "file": "organizationClient.js",
+      "count": 1,
+      "bytes": [
+        5289
+      ],
+      "gzipBytes": [
+        2106
+      ]
+    },
+    {
+      "file": "FileOffice.js",
+      "count": 1,
+      "bytes": [
+        5287
+      ],
+      "gzipBytes": [
+        2410
+      ]
+    },
+    {
+      "file": "PremiumExploreSection.js",
+      "count": 1,
+      "bytes": [
+        5262
+      ],
+      "gzipBytes": [
+        2091
+      ]
+    },
+    {
+      "file": "SafetyPage.js",
+      "count": 1,
+      "bytes": [
+        5188
+      ],
+      "gzipBytes": [
+        1891
+      ]
+    },
+    {
+      "file": "accountUpdatesClient.js",
+      "count": 1,
+      "bytes": [
+        4948
+      ],
+      "gzipBytes": [
+        2180
+      ]
+    },
+    {
+      "file": "SubjectGlyph.js",
+      "count": 1,
+      "bytes": [
+        4769
+      ],
+      "gzipBytes": [
+        1738
       ]
     },
     {
       "file": "Login.js",
       "count": 1,
       "bytes": [
-        6762
+        4767
       ],
       "gzipBytes": [
-        2247
+        1999
       ]
     },
     {
-      "file": "learningMilestoneCopy.js",
+      "file": "StudyExample.js",
       "count": 1,
       "bytes": [
-        6342
+        4751
       ],
       "gzipBytes": [
-        2005
+        2211
       ]
     },
     {
-      "file": "Children.js",
+      "file": "learningEvidence.js",
       "count": 1,
       "bytes": [
-        6326
+        4749
       ],
       "gzipBytes": [
-        2379
+        1877
       ]
     },
     {
-      "file": "Explore.js",
+      "file": "subjectCopy.js",
       "count": 1,
       "bytes": [
-        6282
+        4686
       ],
       "gzipBytes": [
-        2533
+        1729
       ]
     },
     {
-      "file": "ClassworkProjectSubmission.js",
+      "file": "ResetPassword.js",
       "count": 1,
       "bytes": [
-        5328
+        4658
       ],
       "gzipBytes": [
-        2272
+        1874
       ]
     },
     {
-      "file": "dailyPlanService.js",
+      "file": "fileSearch.js",
       "count": 1,
       "bytes": [
-        5131
+        4480
       ],
       "gzipBytes": [
-        2026
+        2200
       ]
     },
     {
-      "file": "roleMentorService.js",
+      "file": "topicFinder.js",
       "count": 1,
       "bytes": [
-        4306
+        4421
       ],
       "gzipBytes": [
-        1850
+        2233
       ]
     },
     {
-      "file": "Learners.js",
+      "file": "DownloadPage.js",
       "count": 1,
       "bytes": [
-        4198
+        4382
       ],
       "gzipBytes": [
-        1825
+        1710
       ]
     },
     {
-      "file": "LandingFAQ.js",
+      "file": "learningCatalogueCopy.js",
       "count": 1,
       "bytes": [
-        4107
+        4243
       ],
       "gzipBytes": [
-        1524
+        1480
+      ]
+    },
+    {
+      "file": "TeacherPractice.js",
+      "count": 1,
+      "bytes": [
+        4242
+      ],
+      "gzipBytes": [
+        1935
+      ]
+    },
+    {
+      "file": "gettingStartedCopy.js",
+      "count": 1,
+      "bytes": [
+        4021
+      ],
+      "gzipBytes": [
+        1699
+      ]
+    },
+    {
+      "file": "ClassBanner.js",
+      "count": 1,
+      "bytes": [
+        3966
+      ],
+      "gzipBytes": [
+        1663
       ]
     },
     {
@@ -949,23 +1727,13 @@
       ]
     },
     {
-      "file": "ResetPassword.js",
+      "file": "aiTransparencyCopy.js",
       "count": 1,
       "bytes": [
-        3838
+        3729
       ],
       "gzipBytes": [
-        1623
-      ]
-    },
-    {
-      "file": "curriculumBridgeService.js",
-      "count": 1,
-      "bytes": [
-        3709
-      ],
-      "gzipBytes": [
-        1555
+        1391
       ]
     },
     {
@@ -979,6 +1747,26 @@
       ]
     },
     {
+      "file": "LessonFeature.js",
+      "count": 1,
+      "bytes": [
+        3610
+      ],
+      "gzipBytes": [
+        1677
+      ]
+    },
+    {
+      "file": "AccountBuildRelease.js",
+      "count": 1,
+      "bytes": [
+        3607
+      ],
+      "gzipBytes": [
+        1531
+      ]
+    },
+    {
       "file": "feedbackCopy.js",
       "count": 1,
       "bytes": [
@@ -989,93 +1777,313 @@
       ]
     },
     {
-      "file": "CubeLearningEntry.js",
+      "file": "useQueries.js",
       "count": 1,
       "bytes": [
-        3392
+        3598
       ],
       "gzipBytes": [
-        1555
+        1595
       ]
     },
     {
-      "file": "stagePresentation.js",
+      "file": "EditorToolPanel.js",
       "count": 1,
       "bytes": [
-        3330
+        3568
       ],
       "gzipBytes": [
-        1152
+        1434
       ]
     },
     {
-      "file": "learningMetrics.js",
+      "file": "AccountRelationships.js",
       "count": 1,
       "bytes": [
-        3027
+        3518
       ],
       "gzipBytes": [
-        1280
+        1515
       ]
     },
     {
-      "file": "learningCatalogueCopy.js",
+      "file": "mutation.js",
       "count": 1,
       "bytes": [
-        2916
+        3475
       ],
       "gzipBytes": [
-        1104
+        1168
       ]
     },
     {
-      "file": "ForgotPassword.js",
+      "file": "organizationNotificationsClient.js",
       "count": 1,
       "bytes": [
-        2749
+        3437
       ],
       "gzipBytes": [
-        1211
+        1644
       ]
     },
     {
-      "file": "LessonObjectivePreview.js",
+      "file": "roomCopy.js",
       "count": 1,
       "bytes": [
-        2297
+        3372
       ],
       "gzipBytes": [
-        966
+        1202
       ]
     },
     {
-      "file": "dialog.js",
+      "file": "SubjectProgress.js",
       "count": 1,
       "bytes": [
-        2191
+        3264
       ],
       "gzipBytes": [
-        920
+        1527
       ]
     },
     {
-      "file": "billingClient.js",
+      "file": "workspaceFilesZip.js",
       "count": 1,
       "bytes": [
-        2102
+        3242
       ],
       "gzipBytes": [
-        1116
+        1479
+      ]
+    },
+    {
+      "file": "SavedSectionNavigation.js",
+      "count": 1,
+      "bytes": [
+        3229
+      ],
+      "gzipBytes": [
+        1625
+      ]
+    },
+    {
+      "file": "assignmentMaterials.js",
+      "count": 1,
+      "bytes": [
+        3083
+      ],
+      "gzipBytes": [
+        1486
+      ]
+    },
+    {
+      "file": "lessonTutorClient.js",
+      "count": 1,
+      "bytes": [
+        3082
+      ],
+      "gzipBytes": [
+        1348
+      ]
+    },
+    {
+      "file": "project-deployments.js",
+      "count": 1,
+      "bytes": [
+        3026
+      ],
+      "gzipBytes": [
+        1484
+      ]
+    },
+    {
+      "file": "lessonTalkAudio.js",
+      "count": 1,
+      "bytes": [
+        2828
+      ],
+      "gzipBytes": [
+        1283
+      ]
+    },
+    {
+      "file": "PremiumCTASection.js",
+      "count": 1,
+      "bytes": [
+        2790
+      ],
+      "gzipBytes": [
+        1216
+      ]
+    },
+    {
+      "file": "useExploreChecks.js",
+      "count": 1,
+      "bytes": [
+        2639
+      ],
+      "gzipBytes": [
+        1222
+      ]
+    },
+    {
+      "file": "toaster.js",
+      "count": 1,
+      "bytes": [
+        2562
+      ],
+      "gzipBytes": [
+        1110
+      ]
+    },
+    {
+      "file": "OnboardingLayout.js",
+      "count": 1,
+      "bytes": [
+        2493
+      ],
+      "gzipBytes": [
+        1167
+      ]
+    },
+    {
+      "file": "LessonCheck.js",
+      "count": 1,
+      "bytes": [
+        2473
+      ],
+      "gzipBytes": [
+        1101
+      ]
+    },
+    {
+      "file": "useClassroomDraft.js",
+      "count": 1,
+      "bytes": [
+        2411
+      ],
+      "gzipBytes": [
+        1162
+      ]
+    },
+    {
+      "file": "lessonPreparation.js",
+      "count": 1,
+      "bytes": [
+        2392
+      ],
+      "gzipBytes": [
+        1283
+      ]
+    },
+    {
+      "file": "PremiumAchievementSection.js",
+      "count": 1,
+      "bytes": [
+        2357
+      ],
+      "gzipBytes": [
+        1099
+      ]
+    },
+    {
+      "file": "useOrganizationPeople.js",
+      "count": 1,
+      "bytes": [
+        2347
+      ],
+      "gzipBytes": [
+        1176
+      ]
+    },
+    {
+      "file": "AuthEntry.js",
+      "count": 1,
+      "bytes": [
+        2290
+      ],
+      "gzipBytes": [
+        1219
+      ]
+    },
+    {
+      "file": "ProfileAvatar.js",
+      "count": 1,
+      "bytes": [
+        2246
+      ],
+      "gzipBytes": [
+        1130
+      ]
+    },
+    {
+      "file": "recentAppWork.js",
+      "count": 1,
+      "bytes": [
+        2226
+      ],
+      "gzipBytes": [
+        1210
+      ]
+    },
+    {
+      "file": "agentFiles.js",
+      "count": 1,
+      "bytes": [
+        2136
+      ],
+      "gzipBytes": [
+        1004
+      ]
+    },
+    {
+      "file": "curriculumLinks.js",
+      "count": 1,
+      "bytes": [
+        2117
+      ],
+      "gzipBytes": [
+        917
       ]
     },
     {
       "file": "CinematicHero.js",
       "count": 1,
       "bytes": [
-        2100
+        2106
       ],
       "gzipBytes": [
-        1028
+        1032
+      ]
+    },
+    {
+      "file": "filePickerSources.js",
+      "count": 1,
+      "bytes": [
+        2079
+      ],
+      "gzipBytes": [
+        966
+      ]
+    },
+    {
+      "file": "TeacherLesson.js",
+      "count": 1,
+      "bytes": [
+        2076
+      ],
+      "gzipBytes": [
+        1082
+      ]
+    },
+    {
+      "file": "ReadRecovery.js",
+      "count": 1,
+      "bytes": [
+        2061
+      ],
+      "gzipBytes": [
+        1146
       ]
     },
     {
@@ -1089,163 +2097,393 @@
       ]
     },
     {
-      "file": "Support.js",
+      "file": "ValuesStrip.js",
       "count": 1,
       "bytes": [
-        1985
+        2025
       ],
       "gzipBytes": [
-        848
+        969
       ]
     },
     {
-      "file": "ValuesStrip.js",
+      "file": "learningSessionPresentation.js",
       "count": 1,
       "bytes": [
         1941
       ],
       "gzipBytes": [
-        923
+        992
       ]
     },
     {
-      "file": "Breadcrumb.js",
+      "file": "AccountPortfolio.js",
       "count": 1,
       "bytes": [
-        1862
+        1932
       ],
       "gzipBytes": [
-        812
+        1032
       ]
     },
     {
-      "file": "resourceEditorDraft.js",
+      "file": "PremiumTrustSection.js",
       "count": 1,
       "bytes": [
-        1633
+        1931
       ],
       "gzipBytes": [
-        788
+        946
       ]
     },
     {
-      "file": "JourneyCatalogue.js",
+      "file": "connectNavigation.js",
       "count": 1,
       "bytes": [
-        1530
+        1907
       ],
       "gzipBytes": [
-        801
+        1012
+      ]
+    },
+    {
+      "file": "Support.js",
+      "count": 1,
+      "bytes": [
+        1886
+      ],
+      "gzipBytes": [
+        861
+      ]
+    },
+    {
+      "file": "ForgotPassword.js",
+      "count": 1,
+      "bytes": [
+        1871
+      ],
+      "gzipBytes": [
+        954
+      ]
+    },
+    {
+      "file": "memberCohortsClient.js",
+      "count": 1,
+      "bytes": [
+        1871
+      ],
+      "gzipBytes": [
+        1029
+      ]
+    },
+    {
+      "file": "usePracticeQueue.js",
+      "count": 1,
+      "bytes": [
+        1809
+      ],
+      "gzipBytes": [
+        1038
+      ]
+    },
+    {
+      "file": "ClassroomDraftStatus.js",
+      "count": 1,
+      "bytes": [
+        1754
+      ],
+      "gzipBytes": [
+        849
       ]
     },
     {
       "file": "hero-stage.js",
       "count": 1,
       "bytes": [
-        1482
+        1701
       ],
       "gzipBytes": [
-        814
+        932
       ]
     },
     {
-      "file": "authReturnTo.js",
+      "file": "lessonEvidence.js",
+      "count": 1,
+      "bytes": [
+        1435
+      ],
+      "gzipBytes": [
+        712
+      ]
+    },
+    {
+      "file": "PolicyContents.js",
+      "count": 1,
+      "bytes": [
+        1379
+      ],
+      "gzipBytes": [
+        746
+      ]
+    },
+    {
+      "file": "use-toast.js",
+      "count": 1,
+      "bytes": [
+        1335
+      ],
+      "gzipBytes": [
+        676
+      ]
+    },
+    {
+      "file": "useClassroomCommand.js",
       "count": 1,
       "bytes": [
         1301
       ],
       "gzipBytes": [
-        595
+        736
+      ]
+    },
+    {
+      "file": "taskOrigin.js",
+      "count": 1,
+      "bytes": [
+        1228
+      ],
+      "gzipBytes": [
+        671
+      ]
+    },
+    {
+      "file": "PortfolioVersion.js",
+      "count": 1,
+      "bytes": [
+        1216
+      ],
+      "gzipBytes": [
+        612
+      ]
+    },
+    {
+      "file": "lessonQuestion.js",
+      "count": 1,
+      "bytes": [
+        1211
+      ],
+      "gzipBytes": [
+        674
+      ]
+    },
+    {
+      "file": "liveVoiceWorklet.js",
+      "count": 1,
+      "bytes": [
+        1191
+      ],
+      "gzipBytes": [
+        506
+      ]
+    },
+    {
+      "file": "teacherCalendar.js",
+      "count": 1,
+      "bytes": [
+        1146
+      ],
+      "gzipBytes": [
+        703
+      ]
+    },
+    {
+      "file": "RoleSetup.js",
+      "count": 1,
+      "bytes": [
+        1138
+      ],
+      "gzipBytes": [
+        639
+      ]
+    },
+    {
+      "file": "useInfiniteQuery.js",
+      "count": 1,
+      "bytes": [
+        1137
+      ],
+      "gzipBytes": [
+        486
+      ]
+    },
+    {
+      "file": "useLearningResume.js",
+      "count": 1,
+      "bytes": [
+        1137
+      ],
+      "gzipBytes": [
+        617
+      ]
+    },
+    {
+      "file": "InviteValue.js",
+      "count": 1,
+      "bytes": [
+        1083
+      ],
+      "gzipBytes": [
+        665
+      ]
+    },
+    {
+      "file": "classroomWrittenQuestions.js",
+      "count": 1,
+      "bytes": [
+        1031
+      ],
+      "gzipBytes": [
+        505
+      ]
+    },
+    {
+      "file": "fileStorage.js",
+      "count": 1,
+      "bytes": [
+        967
+      ],
+      "gzipBytes": [
+        507
+      ]
+    },
+    {
+      "file": "lessonVisits.js",
+      "count": 1,
+      "bytes": [
+        931
+      ],
+      "gzipBytes": [
+        556
+      ]
+    },
+    {
+      "file": "onlineManager.js",
+      "count": 1,
+      "bytes": [
+        931
+      ],
+      "gzipBytes": [
+        398
+      ]
+    },
+    {
+      "file": "feedbackClient.js",
+      "count": 1,
+      "bytes": [
+        907
+      ],
+      "gzipBytes": [
+        561
+      ]
+    },
+    {
+      "file": "useCurriculumProgress.js",
+      "count": 1,
+      "bytes": [
+        875
+      ],
+      "gzipBytes": [
+        460
+      ]
+    },
+    {
+      "file": "classCover.js",
+      "count": 1,
+      "bytes": [
+        866
+      ],
+      "gzipBytes": [
+        545
+      ]
+    },
+    {
+      "file": "useCareerAction.js",
+      "count": 1,
+      "bytes": [
+        826
+      ],
+      "gzipBytes": [
+        504
+      ]
+    },
+    {
+      "file": "ProductAction.js",
+      "count": 1,
+      "bytes": [
+        790
+      ],
+      "gzipBytes": [
+        487
+      ]
+    },
+    {
+      "file": "useQueryReconnect.js",
+      "count": 1,
+      "bytes": [
+        749
+      ],
+      "gzipBytes": [
+        456
       ]
     },
     {
       "file": "ForgotUserId.js",
       "count": 1,
       "bytes": [
-        957
+        739
       ],
       "gzipBytes": [
-        520
+        423
       ]
     },
     {
-      "file": "CriterionFeedback.js",
+      "file": "videoTarget.js",
       "count": 1,
       "bytes": [
-        881
+        669
       ],
       "gzipBytes": [
-        513
-      ]
-    },
-    {
-      "file": "useWorkspace.js",
-      "count": 1,
-      "bytes": [
-        875
-      ],
-      "gzipBytes": [
-        489
-      ]
-    },
-    {
-      "file": "LazyImage.js",
-      "count": 1,
-      "bytes": [
-        873
-      ],
-      "gzipBytes": [
-        541
-      ]
-    },
-    {
-      "file": "useThemeColor.js",
-      "count": 1,
-      "bytes": [
-        781
-      ],
-      "gzipBytes": [
-        457
-      ]
-    },
-    {
-      "file": "ConnectedPlanBadge.js",
-      "count": 1,
-      "bytes": [
-        759
-      ],
-      "gzipBytes": [
-        520
-      ]
-    },
-    {
-      "file": "useStudentData.js",
-      "count": 1,
-      "bytes": [
-        717
-      ],
-      "gzipBytes": [
-        457
+        431
       ]
     },
     {
       "file": "legalMeta.js",
       "count": 1,
       "bytes": [
-        711
+        626
       ],
       "gzipBytes": [
-        375
+        355
+      ]
+    },
+    {
+      "file": "useSettingsAction.js",
+      "count": 1,
+      "bytes": [
+        622
+      ],
+      "gzipBytes": [
+        414
       ]
     },
     {
       "file": "QuietLink.js",
       "count": 1,
       "bytes": [
-        579
+        578
       ],
       "gzipBytes": [
-        365
+        361
       ]
     },
     {
@@ -1255,97 +2493,257 @@
         574
       ],
       "gzipBytes": [
-        307
+        305
       ]
     },
     {
       "file": "GuideMark.js",
       "count": 1,
       "bytes": [
-        552
+        544
       ],
       "gzipBytes": [
+        380
+      ]
+    },
+    {
+      "file": "WorkRing.js",
+      "count": 1,
+      "bytes": [
+        543
+      ],
+      "gzipBytes": [
+        374
+      ]
+    },
+    {
+      "file": "editorWrites.js",
+      "count": 1,
+      "bytes": [
+        531
+      ],
+      "gzipBytes": [
+        338
+      ]
+    },
+    {
+      "file": "sheetSlideWrite.js",
+      "count": 1,
+      "bytes": [
+        494
+      ],
+      "gzipBytes": [
+        305
+      ]
+    },
+    {
+      "file": "useCurrentLink.js",
+      "count": 1,
+      "bytes": [
+        487
+      ],
+      "gzipBytes": [
+        323
+      ]
+    },
+    {
+      "file": "RequestReference.js",
+      "count": 1,
+      "bytes": [
+        418
+      ],
+      "gzipBytes": [
+        286
+      ]
+    },
+    {
+      "file": "calendarZones.js",
+      "count": 1,
+      "bytes": [
         388
+      ],
+      "gzipBytes": [
+        283
       ]
     },
     {
-      "file": "WorkspaceEmptyState.js",
+      "file": "useClassroomClient.js",
       "count": 1,
       "bytes": [
-        452
+        382
       ],
       "gzipBytes": [
+        262
+      ]
+    },
+    {
+      "file": "privateRead.js",
+      "count": 1,
+      "bytes": [
+        365
+      ],
+      "gzipBytes": [
+        254
+      ]
+    },
+    {
+      "file": "ProductPanel.js",
+      "count": 1,
+      "bytes": [
+        354
+      ],
+      "gzipBytes": [
+        260
+      ]
+    },
+    {
+      "file": "useRetryDelay.js",
+      "count": 1,
+      "bytes": [
+        353
+      ],
+      "gzipBytes": [
+        269
+      ]
+    },
+    {
+      "file": "ClassBooks.js",
+      "count": 1,
+      "bytes": [
+        325
+      ],
+      "gzipBytes": [
+        246
+      ]
+    },
+    {
+      "file": "workspacePresence.js",
+      "count": 1,
+      "bytes": [
+        314
+      ],
+      "gzipBytes": [
+        209
+      ]
+    },
+    {
+      "file": "RevealItem.js",
+      "count": 1,
+      "bytes": [
+        302
+      ],
+      "gzipBytes": [
+        237
+      ]
+    },
+    {
+      "file": "Settings.js",
+      "count": 1,
+      "bytes": [
+        298
+      ],
+      "gzipBytes": [
+        217
+      ]
+    },
+    {
+      "file": "StudyMemory.js",
+      "count": 1,
+      "bytes": [
         280
-      ]
-    },
-    {
-      "file": "ChevronIcon.js",
-      "count": 1,
-      "bytes": [
-        414
       ],
       "gzipBytes": [
-        308
-      ]
-    },
-    {
-      "file": "billingIntent.js",
-      "count": 1,
-      "bytes": [
-        373
-      ],
-      "gzipBytes": [
-        229
-      ]
-    },
-    {
-      "file": "classColors.js",
-      "count": 1,
-      "bytes": [
-        272
-      ],
-      "gzipBytes": [
-        238
+        222
       ]
     },
     {
       "file": "WorkspaceDetails.js",
       "count": 1,
       "bytes": [
-        253
+        252
       ],
       "gzipBytes": [
-        193
+        190
       ]
     },
     {
       "file": "downloadText.js",
       "count": 1,
       "bytes": [
-        204
+        242
       ],
       "gzipBytes": [
-        184
+        208
+      ]
+    },
+    {
+      "file": "useWorkspaceDraftScope.js",
+      "count": 1,
+      "bytes": [
+        241
+      ],
+      "gzipBytes": [
+        207
       ]
     },
     {
       "file": "organization-problem-3-1600w.js",
       "count": 1,
       "bytes": [
-        148
+        217
       ],
       "gzipBytes": [
-        123
+        142
       ]
     },
     {
-      "file": "visionary-bot.js",
+      "file": "workspaceWrites.js",
       "count": 1,
       "bytes": [
-        116
+        200
       ],
       "gzipBytes": [
-        113
+        179
+      ]
+    },
+    {
+      "file": "connectedReadState.js",
+      "count": 1,
+      "bytes": [
+        182
+      ],
+      "gzipBytes": [
+        145
+      ]
+    },
+    {
+      "file": "Explore.js",
+      "count": 1,
+      "bytes": [
+        176
+      ],
+      "gzipBytes": [
+        167
+      ]
+    },
+    {
+      "file": "accountContact.js",
+      "count": 1,
+      "bytes": [
+        139
+      ],
+      "gzipBytes": [
+        142
+      ]
+    },
+    {
+      "file": "IsRestoringProvider.js",
+      "count": 1,
+      "bytes": [
+        133
+      ],
+      "gzipBytes": [
+        133
       ]
     },
     {
@@ -1359,16 +2757,6 @@
       ]
     },
     {
-      "file": "organization-problem-1-1600w.js",
-      "count": 1,
-      "bytes": [
-        84
-      ],
-      "gzipBytes": [
-        104
-      ]
-    },
-    {
       "file": "professional-problem-1-1600w.js",
       "count": 1,
       "bytes": [
@@ -1376,46 +2764,6 @@
       ],
       "gzipBytes": [
         102
-      ]
-    },
-    {
-      "file": "problem-understanding.js",
-      "count": 1,
-      "bytes": [
-        77
-      ],
-      "gzipBytes": [
-        97
-      ]
-    },
-    {
-      "file": "student-competitive.js",
-      "count": 1,
-      "bytes": [
-        75
-      ],
-      "gzipBytes": [
-        95
-      ]
-    },
-    {
-      "file": "student-vocational.js",
-      "count": 1,
-      "bytes": [
-        74
-      ],
-      "gzipBytes": [
-        94
-      ]
-    },
-    {
-      "file": "student-secondary.js",
-      "count": 1,
-      "bytes": [
-        73
-      ],
-      "gzipBytes": [
-        93
       ]
     },
     {
@@ -1447,80 +2795,10 @@
       "gzipBytes": [
         92
       ]
-    },
-    {
-      "file": "problem-practice.js",
-      "count": 1,
-      "bytes": [
-        72
-      ],
-      "gzipBytes": [
-        92
-      ]
-    },
-    {
-      "file": "student-primary.js",
-      "count": 1,
-      "bytes": [
-        71
-      ],
-      "gzipBytes": [
-        91
-      ]
-    },
-    {
-      "file": "student-higher.js",
-      "count": 1,
-      "bytes": [
-        70
-      ],
-      "gzipBytes": [
-        90
-      ]
-    },
-    {
-      "file": "problem-exam.js",
-      "count": 1,
-      "bytes": [
-        68
-      ],
-      "gzipBytes": [
-        88
-      ]
-    },
-    {
-      "file": "student-face-main.js",
-      "count": 1,
-      "bytes": [
-        68
-      ],
-      "gzipBytes": [
-        88
-      ]
-    },
-    {
-      "file": "problem-revision.js",
-      "count": 1,
-      "bytes": [
-        67
-      ],
-      "gzipBytes": [
-        87
-      ]
-    },
-    {
-      "file": "vendor-router.js",
-      "count": 1,
-      "bytes": [
-        1
-      ],
-      "gzipBytes": [
-        21
-      ]
     }
   ],
   "totals": {
-    "jsBytes": 3094656,
-    "jsGzipBytes": 894020
+    "jsBytes": 8116747,
+    "jsGzipBytes": 2761969
   }
 }

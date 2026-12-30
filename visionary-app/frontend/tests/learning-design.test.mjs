@@ -53,6 +53,16 @@ test('board shelf sorts numerically and a class query never matches a month', ()
   assert.equal(groupEditions(editions,'Missing board').length,0);
   assert.equal(groupEditions(editions,'2026')[0].volumes.length,4);
 });
+test('KAN-65 board filters understand Hindi and Bengali numerals without losing word boundaries', () => {
+  const volumes = editions.map(item => ({ ...item, board: 'UP-MSP', medium: 'hi' }));
+  for (const query of ['UP-MSP कक्षा १०', 'UP-MSP শ্রেণি ১০', 'up msp कक्षा१०', 'UP-MSP শ্রেণি১০', 'UP-MSP １0']) {
+    assert.deepEqual(groupEditions(volumes, query).map(group => group.volumes), [[volumes[0]]], query);
+  }
+  for (const query of ['कक्षा १', 'শ্রেণি ১', 'CBSE १०', 'UP-MSP ১ ০']) {
+    assert.equal(groupEditions(volumes, query).length, 0, query);
+  }
+  assert.equal(groupEditions(volumes, '২০২৬')[0].volumes.length, 4);
+});
 test('board search reads later pages only through the provided client', async () => {
   const first = {releases:editions.slice(0,2),nextAfter:'item1'};
   const signal = new AbortController().signal;

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ShieldCheck, ChevronDown } from "lucide-react";
 import LandingNav from "@/components/landing/LandingNav";
+import { learnerActivation } from "@/data/learnerAccess";
 import LandingFooter from "@/components/landing/LandingFooter";
 import LocalNav from "@/components/landing/LocalNav";
 import CinematicHero from "@/components/landing/CinematicHero";
@@ -134,7 +135,7 @@ export default function PrivacyPage() {
           </Chapter>
           <Chapter id="younger-learners" title="Younger learners">
             <p>Where a learner is a child under the DPDP Act, Visionary applies the relevant consent and safeguard requirements, including age-appropriate experiences and verified consent where required.</p>
-            <p>Under-18 workspace activation is currently unavailable while the verified guardian setup is in development.</p>
+            <p>{learnerActivation}</p>
             <QuietLink to="/safety">Read the learner safety guidance{arrow}</QuietLink>
           </Chapter>
           <Chapter id="explainers" title="Common questions"><Questions /></Chapter>

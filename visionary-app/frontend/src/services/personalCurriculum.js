@@ -25,9 +25,10 @@ function child(value) {
       value.childCount !== undefined && (!Number.isSafeInteger(value.childCount) || value.childCount < 0 || value.childCount > 100000)) throw invalid();
   return value;
 }
-function source(value) {
+function source(value, releaseMedium) {
   if (!value || !text(value.provider, 120) || !text(value.officialUrl) || !value.officialUrl.startsWith('https://') ||
-      !['syllabus', 'textbook', 'exam-notification'].includes(value.kind) || !text(value.version, 200) || !medium.test(value.medium) ||
+      !['syllabus', 'textbook', 'exam-notification'].includes(value.kind) || !text(value.version, 200) ||
+      !releaseMedium || value.medium !== releaseMedium ||
       !/^\d{4}-\d{2}-\d{2}$/.test(value.verifiedOn) || !digest.test(value.sha256)) throw invalid();
   return value;
 }
@@ -49,7 +50,8 @@ function common(result, accountId, workspaceId) {
       !['ready', 'preparing', 'not_applicable'].includes(result.status)) throw invalid();
   if (result.release !== undefined) release(result.release);
   if (result.selection !== undefined) selection(result.selection);
-  if (result.source !== undefined) source(result.source);
+  if (result.release && result.release.medium !== result.selection?.medium) throw invalid();
+  if (result.source !== undefined) source(result.source, result.release?.medium);
   if (result.preparation !== undefined) {
     const value = result.preparation;
     if (!value || !['open', 'ready', 'not_requested'].includes(value.status) ||
@@ -57,6 +59,32 @@ function common(result, accountId, workspaceId) {
   }
 }
 function path(suffix) { return `/account/learning/curriculum${suffix}`; }
+
+export function needsReadingSupport(error) {
+  return error?.status === 503 && error.code === 'curriculum_place_unconfirmed';
+}
+
+// A cold paired dev bridge can stall one outline read and unmount a live
+// lesson. Allow one fresh GET inside the existing 20 s transport budget.
+// Never reuse an unverified response or retry a server or access decision.
+export async function readLessonOutline(transport, url, options, paired =
+  import.meta.env?.DEV && globalThis.location?.origin === 'http://student.localhost:5197') {
+  if (!paired) return transport(url, options);
+  const deadline = performance.now() + 20000;
+  const attempt = async milliseconds => {
+    options.signal?.throwIfAborted();
+    options.beforeSend();
+    const timeout = AbortSignal.timeout(milliseconds);
+    const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+    return transport(url, { ...options, signal });
+  };
+  try { return await attempt(12000); }
+  catch (error) {
+    const remaining = Math.floor(deadline - performance.now());
+    if (error?.name !== 'TimeoutError' || error.status || remaining < 1) throw error;
+    return attempt(remaining);
+  }
+}
 
 export function createPersonalCurriculum(getAccountId, transport = request) {
   function options(accountId, signal) {
@@ -72,7 +100,7 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
     const result = await transport(`${path( '')}?workspaceId=${encodeURIComponent(workspaceId)}`, opts); check();
     common(result, accountId, workspaceId);
     if (!Array.isArray(result.subjects) || result.subjects.length > 100) throw invalid();
-    result.subjects.forEach(item => { child(item); source(item.source); if (item.kind !== 'subject' || typeof item.preferred !== 'boolean' ||
+    result.subjects.forEach(item => { child(item); source(item.source, result.release?.medium); if (item.kind !== 'subject' || typeof item.preferred !== 'boolean' ||
         !Number.isSafeInteger(item.bookCount) || item.bookCount < 0 || item.bookCount > 50 ||
         !Number.isSafeInteger(item.chapterCount) || item.chapterCount < 0 || item.chapterCount > 10000) throw invalid(); });
     if (!unique(result.subjects)) throw invalid();
@@ -83,10 +111,10 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
   async function node(accountId, workspaceId, nodeId, signal) {
     if (!reference.test(workspaceId || '') || !id(nodeId)) throw invalid();
     const { check, options: opts } = options(accountId, signal); check();
-    const profile = await transport('/auth/me?passive=1', opts); check();
+    const profile = await readLessonOutline(transport, '/auth/me?passive=1', opts); check();
     if (profile?.id !== accountId) throw Object.assign(invalid(), { status: 401 });
     const params = new URLSearchParams({ workspaceId, id: nodeId });
-    const result = await transport(`${path( '/node')}?${params}`, opts); check();
+    const result = await readLessonOutline(transport, `${path( '/node')}?${params}`, opts); check();
     common(result, accountId, workspaceId);
     if (result.status !== 'ready' || !result.release || !result.selection || !result.source ||
         !Array.isArray(result.trail) || !result.trail.length || result.trail.length > 5 || !Array.isArray(result.children) ||

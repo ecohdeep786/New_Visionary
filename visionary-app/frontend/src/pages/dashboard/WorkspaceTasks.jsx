@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { readTaskOrigin, taskDescription, taskNotesWithOrigin } from '@/lib/taskOrigin';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleCheck, Clock, CornerDownRight, Download, ExternalLink, Mail, MoreVertical,
+  CalendarDays, Check, CheckCircle2, ChevronDown, ChevronRight, Circle, CircleCheck, Clock, CornerDownRight, Download, ExternalLink, Mail, MoreVertical,
   Paperclip, Plus, Printer, Search, Star, Trash2, X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -135,7 +136,7 @@ export default function WorkspaceTasks() {
   const snackbarTimerRef = useRef(null);
 
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId, onlineOnly: true }), [account?.id, ctx?.workspaceId]);
   const taskTransport = useMemo(() => createAuthTransport({ basePath: '/api' }), []);
   // Feature-detect the shared directory method so older clients keep a manual
   // email input; Chat contacts are a read-only fallback when available.
@@ -266,6 +267,7 @@ export default function WorkspaceTasks() {
   const completedTop = useMemo(() => sortTasks(topLevelOnly(rawCompleted), effectiveSort), [rawCompleted, effectiveSort]);
   const hasCompletedTasks = completedTop.length > 0 || rawTasks.some(task => Boolean(task.completedAt));
   const selectedTask = allKnownTasks.find(task => task.id === selectedTaskId) || null;
+  const originLink = readTaskOrigin(selectedTask?.notes);
   const selectedSubtasks = useMemo(() => (selectedTask ? allKnownTasks.filter(task => task.parentId === selectedTask.id) : []), [allKnownTasks, selectedTask]);
 
   const loading = listsQuery.isPending || deepLookupPending || (Boolean(taskScopeId) && tasksQuery.isPending);
@@ -323,7 +325,7 @@ export default function WorkspaceTasks() {
     const end = taskRepeatEnd(selectedTask);
     setDetail({
       title: selectedTask.title || '',
-      notes: selectedTask.notes || '',
+      notes: taskDescription(selectedTask.notes),
       date: toLocalDateValue(selectedTask.dueAt),
       time: selectedTask.allDay ? '' : toLocalTimeValue(selectedTask.dueAt),
       allDay: Boolean(selectedTask.allDay),
@@ -645,9 +647,9 @@ export default function WorkspaceTasks() {
     } finally { setDetailBusy(false); }
   }
 
-  async function saveDetailNotes() {
+  async function saveDetailNotes(removeLink = false) {
     if (!selectedTask || !selectedTask.canEdit || detailBusy) return;
-    const notes = String(detail.notes ?? '').slice(0, 4000);
+    const notes = taskNotesWithOrigin(detail.notes, removeLink ? null : originLink);
     if (notes === (selectedTask.notes || '')) return;
     setDetailBusy(true); setError('');
     try {
@@ -1321,16 +1323,22 @@ export default function WorkspaceTasks() {
             </button>
           </div>
           <div className="tasks-detail-body">
+            {originLink && <div className="tasks-origin"><Link to={originLink.path} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={16} aria-hidden="true" />{t(originLink.label)}
+            </Link>
+              {selectedTask.canEdit && <button type="button" aria-label={t('Remove link')} title={t('Remove link')}
+                disabled={detailBusy} onClick={() => void saveDetailNotes(true)}><X size={16} aria-hidden="true" /></button>}
+            </div>}
             <div className="tasks-detail-field">
               <label htmlFor="task-detail-notes">{t('Description')}</label>
-              <textarea id="task-detail-notes" className="tasks-detail-notes" rows={3} maxLength={4000} placeholder={t('Add details')}
+              <textarea id="task-detail-notes" className="tasks-detail-notes" rows={3} maxLength={originLink ? 3999 - originLink.path.length : 4000} placeholder={t('Add details')}
                 readOnly={!selectedTask.canEdit} value={detail.notes}
                 onChange={event => setDetail(current => ({ ...current, notes: event.target.value }))}
                 onBlur={() => void saveDetailNotes()}
                 onKeyDown={event => {
                   if (event.key === 'Escape') {
                     event.preventDefault();
-                    setDetail(current => ({ ...current, notes: selectedTask.notes || '' }));
+                    setDetail(current => ({ ...current, notes: taskDescription(selectedTask.notes) }));
                     event.currentTarget.blur();
                   }
                 }} />
@@ -1424,6 +1432,13 @@ export default function WorkspaceTasks() {
                   }} />
                 <span>{t('All day')}</span>
               </label>}
+              {selectedTask.dueAt && Number.isFinite(Date.parse(selectedTask.dueAt)) &&
+                <button type="button" className="tasks-text-btn" disabled={detailBusy || refreshing}
+                  onClick={() => navigate('/dashboard/calendar?' + new URLSearchParams({
+                    task: selectedTask.id, date: new Date(selectedTask.dueAt).toISOString(), view: 'day',
+                  }).toString())}>
+                  <CalendarDays size={16} aria-hidden="true" /> {t('Open in Calendar')}
+                </button>}
             </div>
             <div className="tasks-detail-field">
               <label htmlFor="task-detail-repeat">{t('Repeat')}</label>

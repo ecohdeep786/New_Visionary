@@ -12,6 +12,11 @@ export function sessionLanguage(languages = []) {
 }
 
 const words = {
+  development: [
+    'The development server needs Google Cloud sign-in. Once the developer signs in, try again here.',
+    'डेवलपमेंट सर्वर के लिए Google Cloud में साइन इन करना होगा। डेवलपर के साइन इन करने के बाद यहाँ फिर कोशिश करें।',
+    'ডেভেলপমেন্ট সার্ভারের জন্য Google Cloud-এ সাইন ইন করতে হবে। ডেভেলপার সাইন ইন করলে এখানে আবার চেষ্টা করুন।',
+  ],
   title: ['We couldn’t check your session', 'हम आपका सत्र नहीं जाँच पाए', 'আমরা আপনার সেশন যাচাই করতে পারিনি'],
   return: [
     'Try again in a moment. If you’re signed in, you’ll return to {page}.',
@@ -48,13 +53,14 @@ export function sessionText(locale, key) {
 const sections = new Set(['home', 'learn', 'practice', 'ask', 'build', 'progress', 'prepare', 'classes',
   'learners', 'insights', 'profile', 'settings', 'library', 'notifications', 'connections']);
 
-export function sessionMessage(locale, location, failure, { offline = false, retried = false } = {}) {
+export function sessionMessage(locale, location, failure, { offline = false, retried = false, development = import.meta.env?.DEV } = {}) {
   const t = key => sessionText(locale, key);
   const state = readState(failure, { offline });
   const recovery = key => recoveryText(locale, key);
   if (state === 'offline') return { title: recovery('offline'), detail: recovery('reconnect') };
   if (state === 'rate-limited') return { title: recovery('limited'), detail: recovery('pause') };
   const title = retried ? t('failed') : t('title');
+  if (development && failure?.status === 503 && failure.developmentSignIn) return { title, detail: t('development') };
   if (state === 'blocked') return { title, detail: recovery('blocked') };
   if (location.pathname === '/register') return { title, detail: t('registration') };
   const path = safeReturnTo(location);

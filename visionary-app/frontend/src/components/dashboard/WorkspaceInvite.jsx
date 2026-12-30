@@ -1,17 +1,19 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, CircleCheck, Clock, ClipboardPaste, Copy, Eye, EyeOff, Laptop, Monitor, Plus, Smartphone, Tablet, UserRoundPlus } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, CircleCheck, ClipboardPaste, Copy, Eye, EyeOff, Plus, UserRoundPlus } from 'lucide-react';
 import ReadRecovery from './ReadRecovery';
+import { joinRequestOptions, pendingStudents } from './classJoinRequests';
+import ClassJoinApproval from './ClassJoinApproval';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import ProductAction from '@/components/ui/ProductAction';
-import ProfileAvatar, { AvatarFace } from '@/components/ProfileAvatar';
+import ProfileAvatar from '@/components/ProfileAvatar';
 import { useAuth } from '@/lib/AuthContext';
 import { classCodeDigits, pastedClassCode } from '@/lib/classCode';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
-import { classroomAvatarHue, classroomDeviceKind, classroomDeviceName } from '@/lib/classroomDevice';
+import { classroomDeviceKind } from '@/lib/classroomDevice';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { classroomLink, selectedClassListLink } from '@/services/classroomClient';
 import ClassCreationPreview from './ClassCreationPreview';
@@ -20,21 +22,6 @@ import SubjectCover from '@/components/ui/SubjectCover';
 const subscribeOnline = notify => onlineManager.subscribe(notify);
 const isOnline = () => onlineManager.isOnline();
 const initiallyOnline = () => true;
-
-function DeviceIcon({ device, size = 12 }) {
-  const Icon = device === 'tablet' ? Tablet : device === 'phone' ? Smartphone : device === 'desktop' ? Monitor : Laptop;
-  return <Icon size={size} strokeWidth={2.4} aria-hidden="true" />;
-}
-
-function PersonAvatar({ name, photo, device, t }) {
-  return <span className="v-invite-roster-avatar" style={{ '--v-avatar-hue': classroomAvatarHue(name) }}>
-    <AvatarFace name={name} photo={photo} />
-    <span className="v-invite-roster-check" title={t(classroomDeviceName(device))}>
-      <DeviceIcon device={device} />
-      <span className="sr-only">{t(classroomDeviceName(device))}</span>
-    </span>
-  </span>;
-}
 
 /* The Apple Classroom invitation sheet leads with a large, quiet person-plus
    glyph on the bare surface. This is a local SVG so the plus badge can carry a
@@ -227,25 +214,6 @@ function StudentJoinForm({ scope, t, onJoined, dialogHeading }) {
   </form>;
 }
 
-function RosterGroup({ label, rows, pending = false, t }) {
-  return <div className="v-invite-roster-group">
-    <h3 className="v-invite-roster-heading">
-      {label}
-      <span className="v-invite-roster-count" aria-hidden="true">{rows.length}</span>
-    </h3>
-    <ul className="v-invite-roster-grid">
-      {rows.map(row => <li key={row.enrollmentId}
-        className={pending ? 'v-invite-roster-person is-pending' : 'v-invite-roster-person'}>
-        <PersonAvatar name={row.name} photo={row.photo} device={row.device} t={t} />
-        <p className="v-invite-roster-name" title={row.name} aria-label={row.name}>{row.name}</p>
-        {pending && <p className="v-invite-roster-status">
-          <Clock size={12} aria-hidden="true" />{t('Waiting for approval')}
-        </p>}
-      </li>)}
-    </ul>
-  </div>;
-}
-
 function PendingStudents({ requests, pending, t, close }) {
   const paused = requests?.isPaused;
   const loading = requests?.isPending;
@@ -253,24 +221,20 @@ function PendingStudents({ requests, pending, t, close }) {
   const quiet = !pending.length;
   let body;
   if (paused) body = <p className="v-invite-roster-note" role="status">{t('Reconnect to check students.')}</p>;
-  else if (failed) body = <ReadRecovery error={requests.error} title={t('Students could not be loaded.')} headingLevel={3}
+  else if (failed) body = <ReadRecovery error={requests.error} title={t('Join requests could not be loaded.')} headingLevel={3}
     onRetry={() => requests.refetch()} busy={requests.isFetching} alternative={{ onClick: close, label: t('Cancel') }} />;
   else if (loading && quiet) body = <WorkspaceSkeleton label={t('Loading students…')} rows={2} />;
   else if (quiet) body = <div className="v-invite-empty" role="status">
     <span className="v-invite-empty-icon" aria-hidden="true"><UserRoundPlus size={24} strokeWidth={1.7} /></span>
     <p className="v-invite-empty-title">{t('No new join requests')}</p>
   </div>;
-  else body = <>
-    <RosterGroup label={t('New join requests')} rows={pending} pending t={t} />
-    {requests.hasNextPage && <button type="button" className="v-invite-inline-action" disabled={requests.isFetching}
-      onClick={() => requests.fetchNextPage()}>{t('Show more requests')}</button>}
-  </>;
+  else return null;
   return <section className={`v-invite-roster${quiet ? ' is-quiet' : ''}`} aria-label={t('Students')} aria-live="polite">
     {body}
   </section>;
 }
 
-function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
+function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft, escapeRef }) {
   const navigate = useNavigate();
   const match = useMatch('/dashboard/class/:classId');
   const current = match?.params.classId;
@@ -317,18 +281,9 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
     ...classes,
   ];
   const selected = allClasses.find(row => row.classId === choice) ?? null;
-  const requests = useInfiniteQuery({
-    queryKey: ['account', scope.personId, 'class-join-requests', scope.workspaceId, selected?.classId ?? null, 'pages'],
-    initialPageParam: null, getNextPageParam: page => page.nextAfter ?? undefined,
-    queryFn: ({ signal, pageParam }) => client.joinRequests(selected.classId, pageParam, signal),
-    enabled: Boolean(selected?.classId),
-    retry: false,
-    gcTime: 0,
-    staleTime: 0,
-    refetchInterval: query => query.state.error ? false : 8_000,
-    refetchOnWindowFocus: query => query.state.error ? false : 'always',
-  });
-  const pending = requests.data?.pages.flatMap(page => page.items) ?? [];
+  const queries = useQueryClient();
+  const requests = useInfiniteQuery(joinRequestOptions(scope, client, selected?.classId));
+  const pending = pendingStudents(scope, selected?.classId, requests);
   const pendingCount = pending.length;
   const teacherTitle = t(creating ? 'Create a class' : selected && pendingCount ? 'Join requests' : 'Invite students');
 
@@ -415,19 +370,6 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
       setCopied(false);
       setCopyNotice('Use your device’s Copy command to copy the selected text.');
     }
-  }
-
-  async function approve() {
-    if (!selected) return;
-    if (!pendingCount) {
-      close();
-      return;
-    }
-    await action.run('approve-joins:' + selected.classId, async commandId => {
-      await client.approveJoinRequests(selected.classId, { commandId });
-      window.dispatchEvent(new Event('visionary:classroom-changed'));
-      close();
-    });
   }
 
   function beginCreate() {
@@ -524,10 +466,8 @@ function TeacherInvitation({ scope, t, close, dialogHeading, preserveDraft }) {
             <p className="v-invite-class-subject">{selected.subject}</p>}
         </header>
         <PendingStudents requests={requests} pending={pending} t={t} close={close} />
-        {pendingCount > 0 && !requests.isError && !requests.hasNextPage && <ProductAction variant="primary" className="v-approve-requests"
-          disabled={!online || action.readOnly || requests.isPaused || requests.isFetching} busy={action.busy} onClick={approve}>
-          {t('Approve all requests')}
-        </ProductAction>}
+        <ClassJoinApproval key={selected.classId} {...{ scope, client, requests, queries, action, t }} classId={selected.classId}
+          surface="invite" escapeRef={escapeRef} classNameLabel={selected.name} disabled={!online} />
         {action.notice && <p className="v-join-error" role="alert">{t(action.notice)}</p>}
       </div>
       <section className="v-invite-code-section" aria-label={t('Class code')}>
@@ -629,6 +569,7 @@ export default function WorkspaceInvite({ scope, directory = false, secondary = 
   const [open, setOpen] = useState(false);
   const destination = useRef(null);
   const dialogHeading = useRef(null);
+  const escapeRef = useRef(null);
   const navigate = useNavigate();
   const t = classroomCopy(scope.locale);
   const teacher = scope.role === 'teacher';
@@ -667,7 +608,8 @@ export default function WorkspaceInvite({ scope, directory = false, secondary = 
           <Icon size={20} strokeWidth={1.75} className="shrink-0" aria-hidden="true" /><span>{t(teacher ? 'Invite' : 'Join class')}</span>
         </button>}
     </DialogTrigger>
-    <DialogContent lang={scope.locale} className="workspace-invite-dialog" onOpenAutoFocus={event => {
+    <DialogContent lang={scope.locale} className="workspace-invite-dialog" onEscapeKeyDown={event => escapeRef.current?.(event)}
+      onOpenAutoFocus={event => {
       event.preventDefault();
       const panel = dialogHeading.current?.closest('[role="dialog"]');
       const target = teacher
@@ -686,7 +628,7 @@ export default function WorkspaceInvite({ scope, directory = false, secondary = 
       (document.getElementById('class-choice-' + destination.current) ?? document.getElementById('main'))?.focus();
       destination.current = null;
     }}>
-      {open && (teacher ? <TeacherInvitation scope={scope} t={t} close={close} preserveDraft={!!recipientPicker} dialogHeading={dialogHeading} />
+      {open && (teacher ? <TeacherInvitation scope={scope} t={t} close={close} escapeRef={escapeRef} preserveDraft={!!recipientPicker} dialogHeading={dialogHeading} />
         : <StudentJoinForm scope={scope} t={t} onJoined={showJoinedClass} dialogHeading={dialogHeading} />)}
     </DialogContent>
   </Dialog>;

@@ -1,7 +1,7 @@
 import { useRef, useEffect } from 'react';
 import { composeQuestion, submitOnEnter } from '@/lib/firstQuestion';
 import { useBlocker } from 'react-router-dom';
-import { ArrowUp, ChevronDown, Info, Lightbulb, ListChecks, LockKeyhole, Map, Paperclip, PencilLine, X } from 'lucide-react';
+import { ArrowUp, AudioLines, ChevronDown, Info, Lightbulb, ListChecks, LockKeyhole, Map, Paperclip, PencilLine, X } from 'lucide-react';
 import ExampleLibrary from './ExampleLibrary';
 import { ExamplePrint } from './ExampleDiagram';
 import { exampleContent, exampleCopy, exampleSettings } from '@/lib/chapterExamples';
@@ -16,7 +16,7 @@ const starters = [
   ['Plan a next step', Map, 'Write my next study step'],
 ];
 
-export default function GuideLanding({ ready, blocked, canSend, starting, startFailed, onStart, locale, t, availability, example, reading, setReading, text, setText }) {
+export default function GuideLanding({ ready, blocked, canSend, canStartVoice, starting, startFailed, onStart, locale, t, draftNotice, availability, example, reading, setReading, text, setText }) {
   const aiT = aiTransparencyCopy(locale);
   const starterOnly = starters.some(([, , prompt]) => text === t(prompt) + ': ');
   const hasText = Boolean(text.trim()) && !starterOnly;
@@ -130,11 +130,14 @@ export default function GuideLanding({ ready, blocked, canSend, starting, startF
       </div>}
       {exceedsLimit && <p id="question-length" role="alert" className="v-error">{t('Shorten your question to include the example.')}</p>}
       <div className="guide-landing-foot">
-        {canSend ? <button type="button" className="v-action-link" disabled={!canSubmit} onClick={() => onStart(prompt, false)}>
+        {canSend && canStartVoice && !text && !reading && !startFailed ?
+          <button type="button" className="v-action-link" disabled={!canEdit} onClick={() => onStart('', false)}>
+            <AudioLines size={17} aria-hidden="true" />{t('Create voice conversation')}
+          </button> : canSend ? <button type="button" className="v-action-link" disabled={!canSubmit} onClick={() => onStart(prompt, false)}>
           {t('Save question')}
         </button> : <span className="guide-landing-privacy" role="status">
           <LockKeyhole size={15} aria-hidden="true" />
-          {t(ready && !blocked ? 'AI replies are not enabled yet. You can save a private draft.' : 'Only you can see your draft.')}
+          {draftNotice || t('Only you can see your draft.')}
         </span>}
         {canSend ? <button type="submit" className="guide-landing-send" aria-label={t('Send message')}
           title={t('Send message')} disabled={!canSubmit} aria-busy={starting || undefined}>

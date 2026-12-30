@@ -1,3 +1,4 @@
+import { workspacePeople } from '@/lib/workspacePresence';
 import { StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -7,10 +8,12 @@ import {
   Bold, Copy, Download, Eraser, ExternalLink, Frame, Hand, Image as ImageIcon, Italic, LayoutGrid, Link2, Maximize2, MousePointer2,
   MoveHorizontal, MoveVertical, PanelRight, Pencil, Plus, RotateCcw, Shapes, Square, StickyNote, ThumbsUp, Trash2, Type, Workflow, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
+import { flushWrites } from '@/lib/editorWrites';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
+import { itemShareLink, NATIVE_COPY_KINDS } from '@/lib/fileCrossApp';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import ProductAction from '@/components/ui/ProductAction';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -38,8 +41,8 @@ function safeExportName(name, fallback = 'board') {
   return (String(name || fallback).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() || fallback).slice(0, 120);
 }
 function isFilesServiceUnavailable(error) {
-  if (!error) return false;
-  return [404, 405, 501, 503].includes(error.status) || ['files_unavailable', 'computer_files_503'].includes(error.code);
+  if (!error || ['file_unavailable', 'workspace_unavailable'].includes(error.code)) return false;
+  return [404, 405, 501].includes(error.status) || error.code === 'online_files_required';
 }
 function presenceModeLabel(mode, t) {
   if (mode === 'commenting') return t('Commenting');
@@ -86,7 +89,6 @@ export default function WorkspaceCanvas() {
   const client = useMemo(() => createWorkspaceAppsClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
   const queryRoot = useMemo(() => ['account', account?.id, 'workspace-apps', ctx?.workspaceId], [account?.id, ctx?.workspaceId]);
   if (!itemId) return <NativeAppLibrary app="canvas" title={t('Canvas')} Icon={Shapes} t={t} client={client} queryRoot={queryRoot} locale={locale}
-    description={t('A flexible visual board for diagrams, mind maps and reasoning.')}
     templates={[
       { id: 'mindmap', label: t('Mind map'), description: t('Centre idea with connected branches'), content: mindMapTemplate },
       { id: 'brainstorm', label: t('Brainstorm'), description: t('Sticky-note grid inside a frame'), content: brainstormTemplate },
@@ -98,7 +100,7 @@ export default function WorkspaceCanvas() {
 function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const [, setParams] = useSearchParams();
   const { query, queryClient } = useNativeItem(client, queryRoot, itemId);
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId }), [account?.id, ctx?.workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => account?.id, workspaceId: ctx?.workspaceId, onlineOnly: true }), [account?.id, ctx?.workspaceId]);
   const [board, setBoard] = useState(null); const boardRef = useRef(null);
   const revisionRef = useRef(1); const [lastSaved, setLastSaved] = useState(''); const [saveState, setSaveState] = useState('saved'); const [message, setMessage] = useState('');
   const [saveConflict, setSaveConflict] = useState(false);
@@ -112,13 +114,20 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const [undoStack, setUndoStack] = useState([]); const [redoStack, setRedoStack] = useState([]);
   const [editing, setEditing] = useState(null); const editCancelRef = useRef(false);
   const [gridOpen, setGridOpen] = useState(false); const [grid, setGrid] = useState({ rows: 2, cols: 3, text: '', color: 'mixed' });
+  const [linkPicker, setLinkPicker] = useState(false);
   const [linkEditor, setLinkEditor] = useState(null);
   const [inspectorOpen, setInspectorOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 1180);
   const [titleDraft, setTitleDraft] = useState(''); const titleInputRef = useRef(null); const titleCancelRef = useRef(false);
   const [collabState, setCollabState] = useState({ connected: false, participants: [], you: null });
+  const livePeople = useMemo(() => workspacePeople(collabState), [collabState]);
   const collabSocketRef = useRef(null); const pullRemoteRef = useRef(null); const wheelSaveRef = useRef(null); const commitViewportRef = useRef(null);
   const clipboardRef = useRef(null);
-  const loaded = useRef(false); const saving = useRef(false); const dragRef = useRef(null); const viewportRef = useRef(null);
+  const loaded = useRef(false); const saving = useRef(null); const dragRef = useRef(null); const viewportRef = useRef(null);
+  const committed = useRef('');
+  const blocked = useRef(false);
+  const mounted = useRef(false);
+  const pendingTitle = useRef('');
+  const leaving = useRef(false);
   const surfaceRef = useRef(null); const followingFit = useRef(false); const ignoreClick = useRef(false);
   const capabilities = query.data?.capabilities || {};
   const canEdit = capabilities.edit !== false;
@@ -127,14 +136,22 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const drawingSupported = Number(capabilities.canvasVersion) >= 2;
   const canDraw = canEdit && drawingSupported;
   const inspectorVisible = inspectorOpen && !panel;
-  const connectLabel = connectFrom ? t('Choose target') : t('Connect');
+  const [horizontalTools, setHorizontalTools] = useState(false);
+  const connectLabel = connectFrom ? t('Choose target') : t('Link objects');
   const boardReady = Boolean(board);
 
   useEffect(() => {
     const compact = window.matchMedia('(max-width: 1180px)');
+    const horizontal = window.matchMedia('(max-width: 900px)');
     const handleWidth = () => { if (compact.matches) setInspectorOpen(false); };
+    const updateOrientation = () => setHorizontalTools(horizontal.matches);
+    updateOrientation();
+    horizontal.addEventListener('change', updateOrientation);
     compact.addEventListener('change', handleWidth);
-    return () => compact.removeEventListener('change', handleWidth);
+    return () => {
+      horizontal.removeEventListener('change', updateOrientation);
+      compact.removeEventListener('change', handleWidth);
+    };
   }, []);
   useEffect(() => {
     if ((tool === 'pen' || tool === 'eraser') && !canDraw) {
@@ -158,33 +175,86 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   function setBoardNext(next, history = true) {
     if (!next || !canEdit) return;
     if (history && boardRef.current) { setUndoStack(stack => [...stack.slice(-29), boardRef.current]); setRedoStack([]); }
-    boardRef.current = next; setBoard(next); setSaveState(!saving.current && JSON.stringify(next) === lastSaved ? 'saved' : 'saving');
+    boardRef.current = next; setBoard(next); setSaveState(blocked.current ? 'conflict' : !saving.current && JSON.stringify(next) === committed.current ? 'saved' : 'saving');
   }
-  async function saveNow(explicit = null) {
-    const next = explicit || boardRef.current; if (!next || saving.current || !canEdit) return null;
-    const json = JSON.stringify(next); if (json === lastSaved) return null;
-    saving.current = true; setSaveState('saving');
+  function dirty() {
+    return Boolean(canEdit && boardRef.current && (pendingTitle.current || JSON.stringify(boardRef.current) !== committed.current));
+  }
+  async function commitBoard() {
+    if (blocked.current) {
+      setMessage(t('This board changed elsewhere. Reload before saving again.'));
+      return false;
+    }
+    setSaveState('saving');
     try {
+      const name = pendingTitle.current;
+      if (name) {
+        let titleOverride = false;
+        try { await client.renameItem(itemId, name); }
+        catch (error) {
+          if (!isFilesServiceUnavailable(error)) throw error;
+          try { await filesClient.rename(itemId, name); }
+          catch (cause) {
+            if (!isFilesServiceUnavailable(cause)) throw cause;
+            titleOverride = true;
+          }
+        }
+        // Renaming can take longer than typing or moving a shape. Apply only
+        // the acknowledged title to the latest board, never an older snapshot.
+        if (pendingTitle.current !== name) return true;
+        pendingTitle.current = '';
+        const renamed = value => ({ ...value, title: name, titleOverride });
+        boardRef.current = renamed(boardRef.current); setBoard(boardRef.current);
+        setUndoStack(stack => stack.map(renamed)); setRedoStack(stack => stack.map(renamed));
+      }
+      const next = boardRef.current;
+      const json = JSON.stringify(next);
       const result = await client.save(itemId, next, revisionRef.current);
-      revisionRef.current = result.revision; setLastSaved(json); setSaveConflict(false);
-      setSaveState(JSON.stringify(boardRef.current) === json ? 'saved' : 'saving'); queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result); return result;
+      revisionRef.current = result.revision; committed.current = json; setLastSaved(json);
+      setSaveState(dirty() ? 'saving' : 'saved');
+      queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
+      if (name) setMessage(t('Board renamed'));
+      else setMessage(previous => previous === t('Could not save. Your changes remain in this tab.') ? '' : previous);
+      return true;
     } catch (cause) {
-      if (cause?.code === 'revision_conflict') { setSaveState('conflict'); setSaveConflict(true); setMessage(t('This board changed elsewhere. Reload before saving again.')); }
-      else { setSaveState('error'); setMessage(t('Could not save. Your changes remain in this tab.')); }
-      return null;
-    } finally { saving.current = false; }
+      if (cause?.code === 'revision_conflict') {
+        blocked.current = true; setSaveState('conflict'); setSaveConflict(true);
+        setMessage(t('This board changed elsewhere. Reload before saving again.'));
+      } else { setSaveState('error'); setMessage(t('Could not save. Your changes remain in this tab.')); }
+      return false;
+    }
   }
+  function saveNow() { return flushWrites(saving, dirty, commitBoard); }
+  async function backToBoards() {
+    if (leaving.current) return;
+    leaving.current = true;
+    try {
+      if (wheelSaveRef.current) {
+        clearTimeout(wheelSaveRef.current); wheelSaveRef.current = null;
+        commitViewport(viewportRef.current);
+      }
+      if (await saveNow() && mounted.current && !dirty()) setParams({});
+    } finally { leaving.current = false; }
+  }
+  useEffect(() => {
+    mounted.current = true;
+    const protect = event => {
+      if (saving.current || dirty()) { event.preventDefault(); event.returnValue = true; }
+    };
+    window.addEventListener('beforeunload', protect);
+    return () => { mounted.current = false; window.removeEventListener('beforeunload', protect); };
+  }, [canEdit]);
   function applyRemote(remote, announce = false) {
     const next = normalizeBoard(remote.content, remote.item?.name || 'Board');
     const json = JSON.stringify(next);
-    revisionRef.current = remote.revision; setLastSaved(json); setSaveState('saved'); setSaveConflict(false);
+    revisionRef.current = remote.revision; committed.current = json; blocked.current = false; pendingTitle.current = ''; setLastSaved(json); setSaveState('saved'); setSaveConflict(false);
     boardRef.current = next; setBoard(next);
     const nextViewport = next.viewport || DEFAULT_VIEWPORT; viewportRef.current = nextViewport; setViewport(nextViewport);
     setSelectedIds(ids => ids.filter(id => next.nodes.some(node => node.id === id)));
     setSelectedEdgeId(id => (id && next.edges.some(edge => edge.id === id) ? id : null));
     setEditing(null); setUndoStack([]); setRedoStack([]); setConnectFrom(null); setConnectMode(false); setMarquee(null); setGridOpen(false); setLinkEditor(null);
     dragRef.current = null; setDrawPreview(null);
-    setTitleDraft(remote.item?.name || next.title || '');
+    setTitleDraft((next.titleOverride && next.title) || remote.item?.name || next.title || '');
     queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], remote);
     if (announce) setMessage(t('Loaded the latest version'));
   }
@@ -197,9 +267,9 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     if (typeof document !== 'undefined' && titleInputRef.current && document.activeElement === titleInputRef.current) return;
     try {
       const remote = await client.detail(itemId);
-      if (!remote || remote.revision <= revisionRef.current) return;
-      const clean = JSON.stringify(boardRef.current) === lastSaved;
-      if (!clean) { setSaveState('conflict'); setSaveConflict(true); setMessage(t('This board changed elsewhere. Reload before saving again.')); return; }
+      if (!remote || remote.revision <= revisionRef.current || saving.current || blocked.current || pendingTitle.current || dragRef.current || document.activeElement === titleInputRef.current) return;
+      const clean = JSON.stringify(boardRef.current) === committed.current;
+      if (!clean) { blocked.current = true; setSaveState('conflict'); setSaveConflict(true); setMessage(t('This board changed elsewhere. Reload before saving again.')); return; }
       applyRemote(remote, false);
     } catch { /* polling is best effort */ }
   }
@@ -605,31 +675,20 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     if (!safe) { setMessage(t('Only http, https and mailto links are allowed.')); return; }
     window.open(safe, '_blank', 'noopener,noreferrer');
   }
-  async function commitTitle() {
-    if (titleCancelRef.current) { titleCancelRef.current = false; setTitleDraft(query.data?.item?.name || boardRef.current?.title || ''); return; }
-    const next = titleDraft.trim(); const currentName = query.data?.item?.name || boardRef.current?.title || '';
+  function commitTitle() {
+    const currentName = pendingTitle.current || (boardRef.current?.titleOverride && boardRef.current.title) || query.data?.item?.name || boardRef.current?.title || '';
+    if (titleCancelRef.current) { titleCancelRef.current = false; setTitleDraft(currentName); return; }
+    const next = titleDraft.trim();
     if (!next) { setTitleDraft(currentName); setMessage(t('A board name is required.')); return; }
-    if (next === currentName && boardRef.current?.title === next) return;
-    const updated = { ...(boardRef.current || {}), title: next };
-    try {
-      await filesClient.rename(itemId, next);
-      setBoardNext(updated, false);
-      queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], previous => previous ? { ...previous, item: { ...previous.item, name: next } } : previous);
-      setMessage(t('Board renamed'));
-    } catch (cause) {
-      if (isFilesServiceUnavailable(cause) && boardRef.current) {
-        setBoardNext(updated, false);
-        queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], previous => previous ? { ...previous, item: { ...previous.item, name: next } } : previous);
-        setMessage(t('Board renamed'));
-      } else setMessage(cause?.message || t('Rename failed'));
-    }
+    if (next === currentName) return;
+    pendingTitle.current = next; setTitleDraft(next); void saveNow();
   }
   async function restored(result) {
     const next = normalizeBoard(result.content, result.item?.name || 'Board');
     loaded.current = true; boardRef.current = next; setBoard(next); revisionRef.current = result.revision;
-    const json = JSON.stringify(next); setLastSaved(json); setSaveState('saved'); setSaveConflict(false);
+    const json = JSON.stringify(next); committed.current = json; blocked.current = false; pendingTitle.current = ''; setLastSaved(json); setSaveState('saved'); setSaveConflict(false);
     const nextViewport = next.viewport || DEFAULT_VIEWPORT; viewportRef.current = nextViewport; setViewport(nextViewport);
-    setTitleDraft(result.item?.name || next.title || '');
+    setTitleDraft((next.titleOverride && next.title) || result.item?.name || next.title || '');
     setPanel(null); setSelectedIds([]); setSelectedEdgeId(null); setUndoStack([]); setRedoStack([]);
     setConnectFrom(null); setConnectMode(false); setMarquee(null); setLinkEditor(null); dragRef.current = null; setDrawPreview(null);
     queryClient.setQueryData([...queryRoot, 'apps', 'item', itemId], result);
@@ -672,14 +731,14 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     const json = JSON.stringify(next);
     boardRef.current = next; setBoard(next);
     const nextViewport = next.viewport || DEFAULT_VIEWPORT; viewportRef.current = nextViewport; setViewport(nextViewport);
-    revisionRef.current = query.data.revision; setLastSaved(json); setSaveState('saved'); setSaveConflict(false);
-    setTitleDraft(query.data.item?.name || next.title || '');
+    revisionRef.current = query.data.revision; committed.current = json; blocked.current = false; pendingTitle.current = ''; setLastSaved(json); setSaveState('saved'); setSaveConflict(false);
+    setTitleDraft((next.titleOverride && next.title) || query.data.item?.name || next.title || '');
   }, [query.data]);
   useEffect(() => {
     if (!loaded.current || !board || !canEdit || saveConflict) return undefined;
-    if (JSON.stringify(board) === lastSaved) { if (!saving.current) setSaveState('saved'); return undefined; }
+    if (JSON.stringify(board) === lastSaved && !pendingTitle.current) { if (!saving.current) setSaveState('saved'); return undefined; }
     setSaveState(previous => previous === 'conflict' ? previous : 'saving');
-    const timer = setTimeout(() => { void saveNow(board); }, 850);
+    const timer = setTimeout(() => { void saveNow(); }, 850);
     return () => clearTimeout(timer);
   }, [board, lastSaved, canEdit, saveConflict]);
   useEffect(() => {
@@ -779,7 +838,7 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
         followingFit.current = false; viewportRef.current = next; setViewport(next);
       }
       if (wheelSaveRef.current) clearTimeout(wheelSaveRef.current);
-      wheelSaveRef.current = setTimeout(() => { commitViewportRef.current?.(viewportRef.current, false); }, 180);
+      wheelSaveRef.current = setTimeout(() => { wheelSaveRef.current = null; commitViewportRef.current?.(viewportRef.current, false); }, 180);
     }
     surface.addEventListener('wheel', onWheel, { passive: false });
     return () => {
@@ -789,6 +848,9 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   }, [boardReady, canEdit]);
   useEffect(() => {
     function onKey(event) {
+      if (!event.defaultPrevented && (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 's' && canEdit) {
+        event.preventDefault(); titleInputRef.current?.blur(); void saveNow(); return;
+      }
       const target = event.target;
       if (target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)) return;
       if (event.defaultPrevented) return;
@@ -875,16 +937,16 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const groupOnlySelected = selectedNodes.length > 0 && selectedNodes.every(node => node.type === 'group');
   const edgeSelected = selectedEdge;
   const edgeDashed = (edgeSelected?.style || 'solid') === 'dashed';
-  const liveOnFrame = frame => !collabState.connected ? [] : collabState.participants.filter(person =>
+  const liveOnFrame = frame => !collabState.connected ? [] : livePeople.filter(person =>
     person.connectionId !== collabState.you?.connectionId && (person.blockId === frame.id || frame.childIds.includes(person.blockId)));
-  const liveOnNode = node => !collabState.connected ? [] : collabState.participants.filter(person =>
+  const liveOnNode = node => !collabState.connected ? [] : livePeople.filter(person =>
     person.connectionId !== collabState.you?.connectionId && (person.blockId === node.id || (node.groupId && person.blockId === node.groupId)));
   const gridPreview = Array.from({ length: Math.min(80, Math.max(1, grid.rows) * Math.max(1, grid.cols)) }, (_, index) => grid.color === 'mixed' ? STICKY_COLORS[index % STICKY_COLORS.length] : grid.color);
   const linkEditorNode = linkEditor?.nodeId ? board.nodes.find(node => node.id === linkEditor.nodeId) : null;
 
   return <div className="v-page v-apps-page v-apps-editor-page v-canvas-page" lang={locale}>
     <EditorHeader capabilities={query.data.capabilities} item={query.data.item} t={t}
-      onBack={() => { void saveNow(); setParams({}); }} onShare={() => setShareOpen(true)}
+      onBack={backToBoards} onShare={() => setShareOpen(true)}
       onHistory={canHistory ? () => setPanel(panel === 'history' ? null : 'history') : undefined}
       onComments={canComment ? () => setPanel(panel === 'comments' ? null : 'comments') : undefined}
       saveState={saveState}
@@ -894,13 +956,13 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
           if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); }
           if (event.key === 'Escape') { titleCancelRef.current = true; event.preventDefault(); event.currentTarget.blur(); }
         }} /> : undefined}>
-      {collabState.connected && collabState.participants.length > 0 && <div className="canvas-presence-stack" role="group" aria-label={t('{count} people in this board', { count: collabState.participants.length })}>
-        {collabState.participants.slice(0, 6).map(person => {
+      {collabState.connected && livePeople.length > 0 && <div className="canvas-presence-stack" role="group" aria-label={livePeople.length === 1 ? t('One person in this board') : t('{count} people in this board', { count: livePeople.length })}>
+        {livePeople.slice(0, 6).map(person => {
           const self = person.connectionId === collabState.you?.connectionId;
           const label = `${person.displayName}${self ? ' · ' + t('You') : ''} · ${presenceModeLabel(person.mode, t)}`;
           return <span key={person.connectionId} className="canvas-presence-avatar" style={{ background: person.color || '#1a73e8' }} title={label} aria-label={label}>{initialsForName(person.displayName)}</span>;
         })}
-        {collabState.participants.length > 6 && <span className="canvas-presence-more">+{collabState.participants.length - 6}</span>}
+        {livePeople.length > 6 && <span className="canvas-presence-more">+{livePeople.length - 6}</span>}
       </div>}
     </EditorHeader>
     {message && <div className="apps-notice canvas-notice" data-tone={saveState === 'error' || saveState === 'conflict' ? 'error' : 'info'} role="status">
@@ -949,7 +1011,7 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
     </EditorToolbar>
     <div className={`canvas-layout ${panel || inspectorVisible ? 'has-panel' : ''}`} style={{ '--canvas-paper': paperColor }}>
       <div className="canvas-left-rail">
-        <div className="canvas-tool-rail" role="toolbar" aria-label={t('Canvas tools')} aria-orientation="vertical">
+        <div className="canvas-tool-rail" role="toolbar" aria-label={t('Drawing tools')} aria-orientation={horizontalTools ? 'horizontal' : 'vertical'}>
           <button type="button" className="canvas-rail-tool" aria-pressed={tool === 'hand' && !connectMode}
             onClick={() => selectTool('hand')} aria-label={t('Hand')} title={t('Hand')}><Hand size={18} aria-hidden="true" /><span>{t('Hand')}</span></button>
           <button type="button" className="canvas-rail-tool" aria-pressed={tool === 'select' && !connectMode}
@@ -959,7 +1021,10 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
               onClick={() => selectTool('pen')} aria-label={t('Pen')} title={t('Pen')}><Pencil size={18} aria-hidden="true" /><span>{t('Pen')}</span></button>
             <button type="button" className="canvas-rail-tool canvas-rail-eraser" aria-pressed={tool === 'eraser'} disabled={!canEdit}
               onClick={() => selectTool('eraser')} aria-label={t('Eraser')} title={t('Eraser')}><Eraser size={18} aria-hidden="true" /><span>{t('Eraser')}</span></button>
-          </> : <p className="canvas-rail-note">{t('Drawing tools are not available on this server.')}</p>}
+          </> : <button type="button" className="canvas-rail-tool canvas-rail-note" disabled
+            aria-label={t('Drawing tools are not available on this server.')} title={t('Drawing tools are not available on this server.')}>
+            <Pencil size={18} aria-hidden="true" /><span>{t('Pen')}</span>
+          </button>}
           <span className="canvas-rail-divider" aria-hidden="true" />
           <button type="button" className="canvas-rail-tool" disabled={!canEdit} onClick={() => addNode('sticky')} aria-label={t('Sticky note')} title={t('Sticky note')}><StickyNote size={18} aria-hidden="true" /><span>{t('Sticky note')}</span></button>
           <button type="button" className="canvas-rail-tool" disabled={!canEdit} onClick={() => addNode('shape')} aria-label={t('Shape')} title={t('Shape')}><Square size={18} aria-hidden="true" /><span>{t('Shape')}</span></button>
@@ -967,14 +1032,12 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
           <button type="button" className="canvas-rail-tool" disabled={!canEdit} onClick={() => addNode('image')} aria-label={t('Image')} title={t('Image')}><ImageIcon size={18} aria-hidden="true" /><span>{t('Image')}</span></button>
           <button type="button" className="canvas-rail-tool" disabled={!canEdit} onClick={() => addNode('group')} aria-label={t('Frame')} title={t('Frame')}><Frame size={18} aria-hidden="true" /><span>{t('Frame')}</span></button>
           <button type="button" className="canvas-rail-tool" disabled={!canEdit} onClick={() => setGridOpen(true)} aria-label={t('Note grid')} title={t('Note grid')}><LayoutGrid size={18} aria-hidden="true" /><span>{t('Note grid')}</span></button>
-          <button type="button" className="canvas-rail-tool" aria-pressed={connectMode} disabled={!canEdit} onClick={toggleConnectMode} aria-label={connectLabel} title={connectLabel}><Workflow size={18} aria-hidden="true" /><span>{connectLabel}</span></button>
         </div>
         <aside className="canvas-frame-strip" aria-label={t('Frames')}>
           <header className="canvas-frame-head">
             <h2>{t('Frames')}</h2>
             <div className="canvas-frame-head-actions">
               <button type="button" className="canvas-frame-action" disabled={!canEdit} onClick={addFrame} aria-label={t('Add frame')} title={t('Add frame')}><Plus size={15} aria-hidden="true" /></button>
-              <button type="button" className="canvas-frame-action" onClick={fitView} aria-label={t('Fit')} title={t('Fit')}><Maximize2 size={15} aria-hidden="true" /></button>
             </div>
           </header>
           {frames.length === 0 ? <p className="canvas-frame-empty">{t('No frames yet')}</p> : <ol className="canvas-frame-list">
@@ -1286,12 +1349,19 @@ function CanvasEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
         <DialogFooter className="files-dialog-actions"><ProductAction variant="quiet" onClick={() => setGridOpen(false)}>{t('Cancel')}</ProductAction><ProductAction variant="primary" onClick={addNoteGrid}><Plus size={15} aria-hidden="true" />{t('Add notes')}</ProductAction></DialogFooter>
       </DialogContent>
     </Dialog>
+    <FilesPickerDialog locale={locale} open={linkPicker && linkEditor?.mode === 'link'} onOpenChange={setLinkPicker}
+      workspaceId={ctx?.workspaceId} accountId={account?.id} t={t} kinds={['file', ...NATIVE_COPY_KINDS]}
+      filter={file => Boolean(file.id && !file.trashedAt && file.id !== itemId)}
+      onPick={file => setLinkEditor(current => current && { ...current, url: itemShareLink(file), error: '' })} />
     <Dialog open={Boolean(linkEditor)} onOpenChange={open => { if (!open) setLinkEditor(null); }}>
       <DialogContent className="files-dialog apps-picker-dialog canvas-link-dialog">
         <DialogHeader>
           <DialogTitle>{linkEditor?.mode === 'image' ? t('Image link') : t('Add link')}</DialogTitle>
-          <DialogDescription>{linkEditor?.mode === 'image' ? t('Enter a valid http or https image link.') : t('Link URL (https:// or mailto:)')}</DialogDescription>
+          <DialogDescription>{linkEditor?.mode === 'image' ? t('Enter a valid http or https image link.') : t('Only saved app items are available. Attaching one does not change access.')}</DialogDescription>
         </DialogHeader>
+        {linkEditor?.mode === 'link' && <ProductAction type="button" variant="secondary" onClick={() => setLinkPicker(true)}>
+          <Link2 size={16} aria-hidden="true" />{t('Choose from Files')}
+        </ProductAction>}
         <form className="canvas-link-form" onSubmit={submitLinkEditor}>
           <label className="apps-field">{linkEditor?.mode === 'image' ? t('Image link') : t('Link URL (https:// or mailto:)')}
             <input className="v-field" type="url" autoFocus value={linkEditor?.url || ''}

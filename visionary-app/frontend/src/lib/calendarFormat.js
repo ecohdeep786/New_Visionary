@@ -362,6 +362,37 @@ export function shiftIsoDays(iso, days) {
   if (Number.isNaN(date.getTime())) return iso;
   return new Date(date.getTime() + days * DAY).toISOString();
 }
+// A civil day is already in the viewer's calendar. Parse an instant only when
+// the source supplied an explicit timezone, including UTC.
+export function calendarLinkDay(value, zone) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) return '';
+  const day = value.slice(0, 10);
+  const date = new Date(day);
+  if (!Number.isFinite(+date) || date.toISOString().slice(0, 10) !== day) return '';
+  if (day === value) return day;
+  if (!/(?:Z|[+-]\d\d:\d\d)$/.test(value)) return '';
+  const instant = new Date(value);
+  return Number.isFinite(+instant) ? localDateKeyInZone(instant, zone) : '';
+}
+
+export function calendarTarget(params, zone) {
+  const task = params.get('task');
+  const id = task || params.get('event');
+  const day = calendarLinkDay(params.get('date'), zone);
+  if (!day || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id || '')) return null;
+  return { id, day, kind: task ? 'task' : 'event' };
+}
+
+// Only match rows from the authenticated calendar query. A task projection and
+// a calendar event may have the same source ID but are different records.
+export function matchesCalendarTarget(event, target, zone) {
+  if (!target || !event) return false;
+  const match = target.kind === 'task'
+    ? event.sourceKind === 'task' && event.sourceId === target.id
+    : event.sourceKind !== 'task' && [event.id, event.seriesId, event.meetingId].includes(target.id);
+  return match && calendarLinkDay(eventStart(event), zone) === target.day;
+}
+
 export function eventStart(event) { return event?.occurrenceStart || event?.startsAt; }
 export function eventEnd(event) { return event?.occurrenceEnd || event?.endsAt; }
 

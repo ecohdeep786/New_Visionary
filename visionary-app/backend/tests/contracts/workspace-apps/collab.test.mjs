@@ -65,11 +65,13 @@ test('document collaboration issues one-time tickets, broadcasts presence, curso
   };
   const config = { get: key => key === 'AUTH_PUBLIC_ORIGIN' ? origin : undefined };
   const itemId = randomUUID();
+  let friendHasAccess = true;
   const authority = {
     transaction: async perform => perform({}),
     requireWorkspaceRead: async (tx, actor) => { tx.actor = actor; },
     requireNative: async (tx, _actor, id) => {
       assert.equal(id, itemId);
+      if (tx.actor.uid === 'friend' && !friendHasAccess) throw Error('Grant expired.');
       return {
         access: { role: tx.actor.uid === 'owner' ? 'owner' : 'editor', item: { id, name: 'Shared document', current_revision: 7, trashed_at: null } },
         doc: { app: 'documents' },
@@ -120,8 +122,16 @@ test('document collaboration issues one-time tickets, broadcasts presence, curso
     assert.equal(changed.itemId, itemId);
     assert.ok(changed.at);
 
-    friend.ws.close();
+    // The recipient remains idle. A grant can expire without a client ping,
+    // cursor update, refresh or any explicit revocation notification.
+    friendHasAccess = false;
+    const closed = new Promise(resolve => friend.ws.once('close', resolve));
+    const forbidden = [];
+    friend.ws.on('message', data => forbidden.push(JSON.parse(String(data))));
+    hub.publish(itemId, { type: 'comment-added', comment: { body: 'Private after expiry' } });
     const left = await waitMessage(owner, message => message.type === 'presence' && message.participants.length === 1);
+    assert.equal(await closed, 4403);
+    assert.deepEqual(forbidden, []);
     assert.equal(left.participants[0].uid, 'owner');
     assert.equal(hub.connectionCount(itemId), 1);
   } finally {

@@ -1,0 +1,18 @@
+diff --git a/backend/prisma/schema.prisma b/backend/prisma/schema.prisma
+index 0003da547..b33c139c0 100644
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ -3722,0 +3723,13 @@ model AiUsageEvent {
++
++model ClassroomTeacherApproval {
++  uid         String
++  workspaceId String    @map("workspace_id")
++  reviewerUid String    @map("reviewer_uid")
++  evidenceRef String    @map("evidence_ref")
++  approvedAt  DateTime  @map("approved_at") @db.Timestamptz(3)
++  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
++  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(3)
++
++  @@id([uid, workspaceId])
++  @@map("classroom_teacher_approvals")
++}

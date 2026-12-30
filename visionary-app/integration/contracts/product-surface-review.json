@@ -506,11 +506,14 @@
     },
     "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx": {
       "profile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "reason": "Uses the existing dev policy contract. Approved policy records require the deployed backend.",
+      "reason": "Reads the signed-in account's policy through the registered controller. The service still requires an approved record. Hosted configuration is unverified.",
       "followUp": [
         "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/privacy/policy"
       ]
     },
     "frontend/src/components/dashboard/AuthoredOutline.jsx": {
@@ -575,11 +578,15 @@
     },
     "frontend/src/components/dashboard/ConnectedConsents.jsx": {
       "profile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "reason": "Uses the dev consent list and revocation endpoints. Live use requires the deployed consent service and its SQL configuration.",
+      "reason": "Lists the current account's consents and asks for confirmation before revocation. Hosted availability still depends on the consent service and its SQL configuration.",
       "followUp": [
         "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/privacy/consents",
+        "POST /api/account/privacy/consents/revoke"
       ]
     },
     "frontend/src/components/dashboard/ConnectedLearningHistory.jsx": {
@@ -592,6 +599,20 @@
       ],
       "endpoints": [
         "GET /api/account/learning/history"
+      ]
+    },
+    "frontend/src/components/dashboard/SessionEvidence.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads the owner's current lesson and scoped estimate. Only an explicit request can include an assessed check in the estimate.",
+      "followUp": [
+        "LEARN-03"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/account/learning/knowledge/projections",
+        "POST /api/account/learning/knowledge/project"
       ]
     },
     "frontend/src/components/dashboard/ConnectedProfile.jsx": {
@@ -780,18 +801,6 @@
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
-      ]
-    },
-    "frontend/src/components/dashboard/JourneyCatalogue.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Role-eligible authored examples open Guide without saving a session.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
       ]
     },
     "frontend/src/components/dashboard/LearningAttemptHistory.jsx": {
@@ -1666,7 +1675,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "reason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -1677,7 +1686,9 @@
         "POST /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
-        "POST /api/workspaces/:workspaceId/career/self-reviews"
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
       ]
     },
     "frontend/src/pages/dashboard/AccountGuide.jsx": {
@@ -1701,7 +1712,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "reason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -1709,6 +1720,8 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ]
@@ -2027,11 +2040,121 @@
         "POST /api/workspaces/:workspaceId/classes/:classId/manage"
       ]
     },
+    "frontend/src/components/dashboard/ClassroomLive3d.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The classroom owner starts or stops a transient 3D lesson. Active members can follow the authenticated socket, explore privately and rejoin. Only the model, frame and camera are synchronized within the relay process. A learner can save that public scene on this device for later review in the same authorized classroom. Answers stay private.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId"
+      ]
+    },
     "frontend/src/components/dashboard/ExampleLibrary.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "reason": "Browse, filter and demonstrate authored examples. Choosing a suggestion does not submit or publish work.",
+      "reason": "Browse, filter and demonstrate authored examples. Explicit live starts in Classroom delegate to the authenticated teacher socket.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/ExploreStage.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Shows local lesson playback and transcript, opt-in device narration and dictation, and navigation to a private question draft. No automatic submission.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/LiveLessonConversation.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "English development lessons use local speech, hosted public lesson plans and optional quota-limited teaching cues. No work is submitted and no assessment state is recorded.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17",
+        "AI-18"
+      ]
+    },
+    "frontend/src/components/dashboard/PrivateLessonAsk.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17",
+        "AI-01",
+        "AI-03"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonTalk.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Retrieves short explanations from the current authored example, with optional device speech and no saving. Class presentations keep personal questions off screen.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonApplication.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Authored real-world predictions and hints use transient choices. No conversation, assessment or device record is created.",
+      "followUp": [
+        "LEARN-07"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonCheck.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "An ungraded lesson check offers correction and review at the selected model step. Only the Student context supplies optional device recording.",
+      "followUp": [
+        "LEARN-07"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonCanvas.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Interactive local projection of authored examples. During a live classroom lesson the teacher shares camera and step changes through the classroom socket. Student adjustments stay private.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/TeacherPractice.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Personal Teacher Growth offers private authored practice and teach-back prompts. Nothing is graded, stored, shared with a class or used to rank a teacher.",
+      "followUp": [
+        "ROLE-10"
+      ]
+    },
+    "frontend/src/components/dashboard/TeacherLesson.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "On-screen curriculum presentation and answer reveal for the teacher, without saved attempts or broadcasts.",
       "followUp": [
         "SCOPE-03",
         "SCOPE-04",
@@ -2107,20 +2230,53 @@
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId"
       ]
     },
+    "frontend/src/components/dashboard/ClassroomDocumentImport.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Eligible teachers and students review one tab of their own computer document. The picker verifies the saved revision before copying plain text. Teachers can also opt into a live view through the private computer adapter. Publication and submission require separate confirmation.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files",
+        "GET /api/workspaces/:workspaceId/apps/:app/items",
+        "GET /api/workspaces/:workspaceId/apps/items/:itemId"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassroomLiveDocument.jsx": {
+      "profile": "authenticated-account",
+      "state": "preview",
+      "execution": "server",
+      "reason": "The private computer adapter verifies the current assignment and a local grant on every live read. Teachers can revoke an attachment across versions. The hosted runtime has no live document adapter.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId"
+      ]
+    },
     "frontend/src/components/dashboard/ClassroomWorkPanels.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Edits saved assignment, response and review drafts and verifies publication, submission, grade release and the exact curriculum reference.",
+      "reason": "Verifies publication, the saved submission, grade release and the exact curriculum reference. Earlier attempts require a fresh membership check for each page. Teachers can close, archive, restore as closed or reopen released work after confirmation.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
+        "ROLE-03",
         "SYNC-02"
       ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId/history",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
@@ -2619,6 +2775,7 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ]
     },
@@ -2702,13 +2859,27 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "reason": "The signed-in owner confirms one download for the displayed file and saved revision under the current policy. The server rechecks access and consumes the permission within five minutes. The browser verifies the file digest before saving the copy.",
       "followUp": [
         "FILE-03",
         "BUILD-05"
       ],
       "endpoints": [
-        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+      ]
+    },
+    "frontend/src/components/dashboard/ReadingPlaceHelp.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "A confirmed saved-place error shows a checked request reference and links to Support. The link sends no reading history and makes no repair or support request.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/curriculum/progress",
+        "POST /api/account/learning/curriculum/progress"
       ]
     },
     "frontend/src/components/dashboard/PersonalCurriculum.jsx": {
@@ -2741,7 +2912,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "A learner submits a code to request access. The owning teacher reads pending requests and approves them through the class service.",
+      "reason": "A learner submits a code to request access. The teacher can confirm selected pending requests when the class service supports reviewed IDs. Earlier services show a read-only list.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -2992,6 +3163,34 @@
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding"
       ]
     },
+    "frontend/src/components/student/HomeFeedback.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Student Home links to released, graded work from authorized class detail. Show more reveals existing results. The class page checks access again.",
+      "followUp": [
+        "ROLE-02",
+        "ROLE-03"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassJoinApproval.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The teacher reviews the names and count of selected requests. The server verifies ownership and every selected ID together. Unselected requests and later arrivals stay pending.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/join-requests",
+        "POST /api/workspaces/:workspaceId/classes/:classId/join-requests"
+      ]
+    },
     "frontend/src/components/dashboard/ClassManagement.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3065,6 +3264,20 @@
         "FILE-01"
       ]
     },
+    "frontend/src/components/dashboard/SavedAppLibrary.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "When File reports storage unavailable, seven authorized editor lists supply saved work. Search filters the loaded names and app labels. Opening an item returns to its editor. No upload, folder or permission command runs here.",
+      "followUp": [
+        "FILE-01",
+        "FILE-02",
+        "FILE-03"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/apps/:app/items"
+      ]
+    },
     "frontend/src/pages/dashboard/WorkspaceFiles.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3106,6 +3319,8 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shortcut",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/visibility",
         "POST /api/workspaces/:workspaceId/files/links/redeem",
@@ -3165,6 +3380,16 @@
       "state": "connected",
       "execution": "client",
       "reason": "Accessible document menubar, nested submenus and menu search. Every item delegates to the shared Command Registry owned by the Documents editor; no independent authority is created here.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
+    "frontend/src/components/dashboard/DocumentToolsPanel.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Citations, document variables and linked charts use the Documents editor permissions, save queue and Sheets picker. This panel has no separate storage or permission grants.",
       "followUp": [
         "SCOPE-06",
         "ACCEPT-05"
@@ -3510,24 +3735,6 @@
         "ACCEPT-05"
       ]
     },
-    "frontend/src/components/dashboard/FileBatchResults.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Per-item receipts stay in this account and workspace. Retries retain the original intent and command IDs. Destructive requests are checked against the selected version on the server.",
-      "followUp": [
-        "FILE-01",
-        "FILE-02",
-        "FILE-03",
-        "SCOPE-06"
-      ],
-      "endpoints": [
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/restore",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/delete"
-      ]
-    },
     "frontend/src/components/dashboard/FileDestinationPicker.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3567,21 +3774,6 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shares/:shareId/revoke"
       ]
     },
-    "frontend/src/components/dashboard/FileAssignments.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Teachers can locate active assignment drafts and publications that rely on an authorized File original.",
-      "followUp": [
-        "FILE-01",
-        "FILE-02",
-        "FILE-03",
-        "SCOPE-06"
-      ],
-      "endpoints": [
-        "GET /api/workspaces/:workspaceId/classes/file-assignments"
-      ]
-    },
     "frontend/src/components/dashboard/AssignmentFileAccess.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3609,21 +3801,6 @@
       ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/files/items/:itemId/content"
-      ]
-    },
-    "frontend/src/components/dashboard/FileAdvancedSearch.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Advanced search uses verified account and workspace membership. Recipient filters are submitted in the request body and remain in memory for this tab.",
-      "followUp": [
-        "SCOPE-06",
-        "FILE-01"
-      ],
-      "endpoints": [
-        "POST /api/workspaces/:workspaceId/files/search",
-        "GET /api/workspaces/:workspaceId/files",
-        "GET /api/workspaces/:workspaceId/files/folders"
       ]
     },
     "frontend/src/components/dashboard/FileCommentPoints.jsx": {
@@ -3699,20 +3876,6 @@
         "FILE-01"
       ]
     },
-    "frontend/src/components/dashboard/FileMoveSuggestion.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "An optional title match proposes a location. A separate review checks access before moving and before undo.",
-      "followUp": [
-        "SCOPE-06",
-        "FILE-01"
-      ],
-      "endpoints": [
-        "GET /api/workspaces/:workspaceId/files",
-        "POST /api/workspaces/:workspaceId/files/items/:itemId/move"
-      ]
-    },
     "frontend/src/components/dashboard/FileOffice.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3770,12 +3933,24 @@
     },
     "frontend/src/components/dashboard/FileVersionHistory.jsx": {
       "profile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "reason": "Version history listing, protection and permanent removal still call file version endpoints absent from the selected runtime. Restore and download require a reviewed version-history endpoint before this panel is connected.",
+      "reason": "Owners can page through versions and manage protection. Restore requires edit permission and the reviewed head revision. Workspace Files handles authorized downloads and new uploads.",
       "followUp": [
         "SCOPE-06",
         "FILE-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/files/items/:itemId",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/content",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
+        "POST /api/workspaces/:workspaceId/files/uploads",
+        "GET /api/workspaces/:workspaceId/files/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/cancel",
+        "POST /api/workspaces/:workspaceId/files/uploads/:uploadId/complete",
+        "PUT /api/workspaces/:workspaceId/files/uploads/:uploadId/parts/:offset"
       ]
     },
     "frontend/src/components/dashboard/DocumentVisualBlocks.jsx": {
@@ -3795,6 +3970,123 @@
       "reason": "Renders provided lesson-preparation drafts and links to their separately authorized preparation routes. It performs no independent server mutation.",
       "followUp": [
         "SCOPE-06"
+      ]
+    },
+    "frontend/src/components/dashboard/HomeCollection.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Opens the saved classroom or personal learning item from the student dashboard.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonFeature.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Uses the active curriculum and saved lesson links to open study and practice.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/TopicPractice.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Runs a topic exercise and stores the learner’s answers on this device.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/TopicPracticeHistory.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Opens and reviews attempts scoped to the current student and workspace.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/AskAnswer.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Renders model text, Markdown and math and copies selected responses or code on demand.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/BuildConversation.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Updates device-scoped drafts and checks isolated previews. Verified files can be explicitly saved to Projects without the private thread.",
+      "followUp": [
+        "AI-01",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/guide/agent",
+        "GET /api/workspaces/:workspaceId/guide/sandbox"
+      ]
+    },
+    "frontend/src/components/student/GuidedStudy.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Presents a lesson, its current example, interactive controls and local dialogue with optional Live help.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/StudentAsk.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Saves private device history and cancels or retries model replies. Opening Build passes a tab-local reference.",
+      "followUp": [
+        "AI-01",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/guide/agent"
+      ]
+    },
+    "frontend/src/components/student/StudentBuilder.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Opens an existing guided app, its preview and saved work or the conversational project workspace.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/StudentLive.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Routes finalized speech and text to the active surface, manages microphone, mute and playback, and interrupts pending work.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/TopicFinder.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Searches available curriculum and opens a selected topic in the student workspace.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
       ]
     }
   },
@@ -4513,7 +4805,7 @@
         "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
         "frontend/src/services/projectCopilotClient.js"
       ],
-      "reason": "The private Build API restores prompts, plan progress and source proposals from SQL. Only explicit review and a matching project and draft revision admit a multi-file change. The hosted model and worker require qualification.",
+      "reason": "The private Build API restores prompts, plan progress and source proposals from SQL. Only explicit review and a matching project and draft revision admit a multi-file change. Dismiss records the decision for the reviewed proposal without changing source files. The hosted model and worker require qualification.",
       "followUp": [
         "BUILD-09",
         "AI-17"
@@ -4524,6 +4816,7 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ]
     },
@@ -4711,8 +5004,11 @@
       ],
       "files": [
         "frontend/src/components/dashboard/WorkspaceInvite.jsx",
+        "frontend/src/components/dashboard/ClassJoinApproval.jsx",
+        "frontend/src/components/student/HomeFeedback.jsx",
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/components/dashboard/TeacherPreparation.jsx",
+        "frontend/src/components/dashboard/ClassroomDocumentImport.jsx",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
         "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
@@ -4763,11 +5059,13 @@
         "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId/assignment",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId/history",
         "POST /api/workspaces/:workspaceId/classes",
         "POST /api/workspaces/:workspaceId/classes/join",
         "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",
         "POST /api/workspaces/:workspaceId/classes/:classId/assignments",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
@@ -4843,7 +5141,7 @@
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/pages/dashboard/AccountPortfolio.jsx"
       ],
-      "reason": "Professional goals and reviews are owner bound. Career links the published track edition to personal Learn. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
+      "reason": "Professional goals and reviews are owner bound. Career links the published track edition to personal Learn. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -4857,6 +5155,8 @@
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions",
         "GET /api/workspaces/:workspaceId/career/sources",
         "GET /api/workspaces/:workspaceId/career/sources/revisions",
         "GET /api/workspaces/:workspaceId/career/portfolio/preview",
@@ -5068,13 +5368,13 @@
         "frontend/src/components/dashboard/SavedFileDownload.jsx",
         "frontend/src/services/readSavedFile.js"
       ],
-      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "reason": "The signed-in owner confirms one download for the displayed file and saved revision under the current policy. The server rechecks access and consumes the permission within five minutes. The browser verifies the file digest before saving the copy.",
       "followUp": [
         "FILE-03",
         "BUILD-05"
       ],
       "endpoints": [
-        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
       ]
     },
     {
@@ -5087,6 +5387,7 @@
       ],
       "files": [
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
+        "frontend/src/components/dashboard/ReadingPlaceHelp.jsx",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/services/personalCurriculum.js",
@@ -5151,6 +5452,8 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shortcut",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
         "POST /api/workspaces/:workspaceId/files/links/redeem",
         "POST /api/workspaces/:workspaceId/files/uploads",
@@ -5179,6 +5482,8 @@
       "files": [
         "frontend/src/components/dashboard/WorkspaceAppsShared.jsx",
         "frontend/src/services/workspaceAppsClient.js",
+        "frontend/src/components/dashboard/SavedAppLibrary.jsx",
+        "frontend/src/lib/recentAppWork.js",
         "frontend/src/pages/dashboard/WorkspaceDocuments.jsx",
         "frontend/src/pages/dashboard/WorkspaceNotes.jsx",
         "frontend/src/pages/dashboard/WorkspaceSheets.jsx",
@@ -5274,12 +5579,36 @@
         "GET /api/workspaces/:workspaceId/apps/directory",
         "POST /api/workspaces/:workspaceId/apps/items/:itemId/responder-link"
       ]
+    },
+    {
+      "id": "student-ask-build",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/ask",
+        "/dashboard/build"
+      ],
+      "files": [
+        "frontend/src/components/student/StudentAsk.jsx",
+        "frontend/src/components/student/BuildConversation.jsx",
+        "frontend/src/services/studentAgent.js",
+        "backend/upstream/backend/src/guide/guide.controller.ts"
+      ],
+      "reason": "Student Ask and Build use the authenticated Guide route. The model requires a separate server credential. Browser execution covers local HTML, CSS and JavaScript projects. Hosted model operation is unverified.",
+      "followUp": [
+        "AI-01",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/guide/agent",
+        "GET /api/workspaces/:workspaceId/guide/sandbox"
+      ]
     }
   ],
   "gaps": [
     {
       "id": "domain-runtime",
-      "finding": "Only auth/account/billing/feedback controllers are registered; no product learning/project/classroom/model endpoints are connected.",
+      "finding": "Learning, projects and Classroom have registered controllers. Each hosted journey still requires matching clients, service configuration and independent account checks. Live model answers require separate provider verification.",
       "followUp": [
         "SCOPE-03",
         "DATA-01",
@@ -5308,7 +5637,7 @@
     },
     {
       "id": "lifelong-continuity",
-      "finding": "Stage transitions, learning history, goals and private teacher coaching use local/authored workflows; durable adaptation and reviewed L7 remain open.",
+      "finding": "Learning history has an account service. A saved live scene remains on one device. Longitudinal adaptation and coaching outcomes still require separate review.",
       "followUp": [
         "LEARN-14",
         "ROLE-10",

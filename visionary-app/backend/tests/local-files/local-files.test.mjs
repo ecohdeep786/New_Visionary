@@ -108,7 +108,9 @@ test('multiple upload parts, cold reopen, original bytes, quota, activity, title
   assert.equal(search.items[0].id, file.id);
   assert.equal(search.storageLocation, 'computer');
   await call(teacher, path + '/open', command({}));
-  const recent = await call(teacher, '/activity');
+  const events = await call(teacher, '/activity');
+  assert.ok(events.items.some(row => row.item.id === file.id));
+  const recent = await call(teacher, '/activity?app=files');
   assert.equal(recent.items[0].id, file.id);
   assert.equal(recent.items[0].action, 'opened');
   assert.equal((await call(teacher, '/activity?q=Geometry', undefined, 200, { activity: true })).items[0].id, file.id);
@@ -247,13 +249,32 @@ test('only the owner can manage a reviewed revision and protection survives rest
   assert.equal((await call(teacher, '/usage')).usage.historyBytes, before.historyBytes - first.length);
   assert.ok((await call(teacher, path + '/content')).equals(second));
   await call(teacher, path + '/content?version=1', undefined, 404);
-  await call(teacher, versions + '/1/restore', command({}), 404);
+  await call(teacher, versions + '/1/restore', command({ expectedHead: history.head }), 404);
   await upload(teacher, file.name, Buffer.from('Third draft'), null, file.id);
   assert.deepEqual((await review()).versions.map(row => row.revision), [3, 2]);
   assert.deepEqual((await call(teacher, versions + '?before=3')).versions.map(row => row.revision), [2]);
   await call(teacher, parent + '/trash', command({}));
   await call(teacher, parent + '/delete', command({}));
   await call(teacher, path, undefined, 404);
+});
+
+test('an old File history cannot replace a newer upload, and a lost restore reply can be retried', async () => {
+  const file = await upload(teacher, 'Review.txt', Buffer.from('first'));
+  const path = '/items/' + file.id;
+  const restore = path + '/versions/1/restore';
+  await upload(teacher, file.name, Buffer.from('second'), null, file.id);
+  const { head } = await call(teacher, path + '/versions');
+  await upload(teacher, file.name, Buffer.from('third'), null, file.id);
+  await call(teacher, restore, command({}), 400);
+  const stale = await call(teacher, restore, command({ expectedHead: head }), 409);
+  assert.equal(stale.code, 'history_changed');
+  assert.equal((await call(teacher, path + '/content')).toString(), 'third');
+  const latest = await call(teacher, path + '/versions');
+  assert.equal(latest.head, 3);
+  const retry = command({ expectedHead: latest.head });
+  await call(teacher, restore, retry);
+  assert.equal((await call(teacher, restore, retry)).item.revision, 4);
+  assert.equal((await call(teacher, path + '/versions')).head, 4);
 });
 
 test('deleting superseded revisions preserves shared bytes, validates the head and checks reviewed savings again', async () => {

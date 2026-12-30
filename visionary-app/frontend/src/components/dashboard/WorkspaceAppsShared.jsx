@@ -1,12 +1,16 @@
+import { computerWorkspace } from '@/lib/workspaceProvider';
+import { retryNativeDetail } from '@/lib/nativeItemRead';
+import { libraryItems } from '@/lib/workspaceLibrary';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, Check, CheckCircle2, Copy, History, Link2, MessageSquare, Pencil, Plus, Printer, RotateCcw, Save, Send, Share2, Tag, Trash2, X,
+  ArrowLeft, Check, CheckCircle2, ChevronDown, Copy, FilePlus, History, LayoutGrid, Link2, List, MessageSquare, Pencil, Plus, Printer, RotateCcw, Save, Send, Share2, Tag, Trash2, X,
 } from 'lucide-react';
 import { diffDocumentContent, documentToHtml, encodeCommentAnchor, parseCommentAnchor, runsText } from '@/lib/documentFormat';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ProductAction from '@/components/ui/ProductAction';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -31,6 +35,23 @@ export function formatWhen(value, locale = 'en') {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+// List dates stay short. Keep the exact local date and time for hover,
+// assistive technology and the machine-readable timestamp.
+export function RowTime({ value, locale, describe }) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const today = new Date();
+  const options = date.toDateString() === today.toDateString()
+    ? { timeStyle: 'short' }
+    : { day: 'numeric', month: 'short', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' };
+  const when = formatWhen(date, locale);
+  const label = describe ? describe(when) : when;
+  return <time dateTime={date.toISOString()} title={label} aria-label={label}>
+    {new Intl.DateTimeFormat(locale, options).format(date)}
+  </time>;
+}
+
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -42,14 +63,18 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export function useNativeItem(client, queryRoot, itemId) {
+export function useNativeItem(client, queryRoot, itemId, { verifyOnOpen = false } = {}) {
   const { ctx } = useWorkspace();
   const lastOpen = useRef(null);
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: [...queryRoot, 'apps', 'item', itemId],
-    enabled: Boolean(itemId),
-    retry: false,
+    enabled: Boolean(itemId && ctx?.personId && ctx.workspaceId && queryRoot[1] === ctx.personId && queryRoot[3] === ctx.workspaceId),
+    // A previous tab's cached item cannot establish current share permissions.
+    // Editors opting in also reconcile pending drafts themselves on reconnect.
+    ...(verifyOnOpen && { refetchOnMount: 'always', refetchOnReconnect: false, gcTime: 0 }),
+    retry: (failures, error) => retryNativeDetail(failures, error, computerWorkspace()),
+    retryDelay: 1000,
     queryFn: ({ signal }) => client.detail(itemId, signal),
   });
   // Older services only report modification times. Keep a single in-memory
@@ -71,10 +96,45 @@ export function useNativeItem(client, queryRoot, itemId) {
   return { query, invalidate, queryClient };
 }
 
-export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, locale, templates = [], description, extraActions = null }) {
+// Returning students can start a blank item or open the gallery from one place.
+export function LibraryCreateMenu({ t, busy, blankLabel, onBlank, onGallery, onShowTemplates, triggerRef }) {
+  return <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <ProductAction ref={triggerRef} variant="primary" busy={busy}>
+        <Plus size={17} aria-hidden="true" />{t('New')}<ChevronDown size={14} aria-hidden="true" />
+      </ProductAction>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" sideOffset={6} className="files-action-menu">
+      <DropdownMenuItem onSelect={onBlank}><FilePlus size={17} aria-hidden="true" />{blankLabel}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={onGallery}><LayoutGrid size={17} aria-hidden="true" />{t('Template gallery')}</DropdownMenuItem>
+      {onShowTemplates && <DropdownMenuItem onSelect={onShowTemplates}><List size={17} aria-hidden="true"/>{t('Show all templates')}</DropdownMenuItem>}
+    </DropdownMenuContent>
+  </DropdownMenu>;
+}
+
+export function LibraryLayout({ layout, setLayout, label, gridLabel, listLabel, className = '' }) {
+  return <div className={`library-layout ${className}`.trim()} role="group" aria-label={label}>
+    <button type="button" aria-label={gridLabel} title={gridLabel} aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><LayoutGrid size={17} aria-hidden="true" /></button>
+    <button type="button" aria-label={listLabel} title={listLabel} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List size={18} aria-hidden="true" /></button>
+  </div>;
+}
+
+export function LibraryControls({ t, sort, setSort, layout, setLayout }) {
+  return <>
+    <select aria-label={t('Sort by')} value={sort} onChange={event => setSort(event.target.value)}>
+      <option value="modified">{t('Last modified')}</option>
+      <option value="name">{t('Name')}</option>
+    </select>
+    <LibraryLayout layout={layout} setLayout={setLayout} label={t('View')} gridLabel={t('Grid view')} listLabel={t('List view')} />
+  </>;
+}
+
+export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, locale, templates = [], extraActions = null }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [layout, setLayout] = useState('grid');
+  const [sort, setSort] = useState('modified');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [name, setName] = useState('');
   const [templateId, setTemplateId] = useState('blank');
@@ -85,7 +145,11 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
     retry: false,
     queryFn: ({ signal }) => client.appList(app, {}, signal),
   });
-  const items = (listQuery.data?.items || []).filter(item => !search.trim() || item.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const term = search.trim();
+  const starter = useRef(null);
+  const student = useWorkspace().ctx?.role === 'student';
+  const firstVisit = listQuery.isSuccess && !listQuery.data?.items?.length && !term;
+  const items = libraryItems(listQuery.data?.items, { search, sort, locale });
   const emptyTitle = {
     documents: 'No documents yet', sheets: 'No spreadsheets yet', slides: 'No presentations yet',
     forms: 'No forms yet', canvas: 'No canvases yet', projects: 'No projects yet',
@@ -93,8 +157,18 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
   const resourceKey = ({ documents: 'document', sheets: 'spreadsheet', slides: 'presentation', forms: 'form', canvas: 'canvas', projects: 'project' })[app];
   const resourceName = resourceKey ? t(resourceKey) : title;
   const allTemplates = [{ id: 'blank', label: t('Blank'), description: t('Start with a blank {app}', { app: resourceName }), content: null }, ...templates];
-  function openCreate() {
-    setName(`${t('Untitled')} ${resourceName}`); setTemplateId('blank'); setError(''); setDialogOpen(true);
+  const defaultName = template => template.id === 'blank' ? t('Untitled') + ' ' + resourceName : template.label;
+  function chooseTemplate(template) {
+    const previous = allTemplates.find(row => row.id === templateId);
+    if (previous && name === defaultName(previous)) setName(defaultName(template));
+    setTemplateId(template.id);
+  }
+  function openCreate(event, template = allTemplates[0]) {
+    starter.current = event.currentTarget;
+    setName(defaultName(template));
+    setTemplateId(template.id);
+    setError('');
+    setDialogOpen(true);
   }
   async function create(event) {
     event.preventDefault();
@@ -115,42 +189,59 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
   return <div className="v-page v-apps-page v-apps-library" lang={locale}>
     <header className="apps-library-header">
       <div className="apps-library-title">
-        <div><h1>{title}</h1>{description && <p>{description}</p>}</div>
+        <div><h1>{title}</h1></div>
       </div>
       <div className="apps-library-actions">
         <SearchField label={t('Search {app}', { app: title })} value={search}
           onValueChange={setSearch} clearLabel={t('Clear search')} />
         {extraActions}
-        <ProductAction variant="primary" onClick={openCreate}><Plus size={17} aria-hidden="true" />{t('New')}</ProductAction>
+        {((student && !firstVisit) || term) && <ProductAction variant="primary" onClick={event => openCreate(event)} aria-haspopup="dialog">
+          <Plus size={17} aria-hidden="true" />{t('New')}
+        </ProductAction>}
       </div>
     </header>
+    {(student ? firstVisit : !term) && <section className="library-start">
+      <h2>{app === 'sheets' ? t('Start a new spreadsheet') : t('Start a new canvas')}</h2>
+      <div className="library-templates">
+        {allTemplates.map(template => <button key={template.id} type="button" onClick={event => openCreate(event, template)} aria-haspopup="dialog" title={template.description}>
+          {template.id === 'blank' ? <Plus size={24} aria-hidden="true" /> : <Icon size={24} aria-hidden="true" />}
+          <span>{template.label}</span>
+        </button>)}
+      </div>
+    </section>}
+    {(!student || !firstVisit) && <div className="library-collection">
+      <h2>{term ? t('Search results') : app === 'sheets' ? t('Recent spreadsheets') : t('Recent canvases')}</h2>
+      {items.length > 0 && <LibraryControls {...{ t, sort, setSort, layout, setLayout }} />}
+    </div>}
     {listQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} />}
     {listQuery.isError && <StateMessage tone="error" title={t('Could not load items.')}>
       <ProductAction onClick={() => listQuery.refetch()}>{t('Try again')}</ProductAction>
     </StateMessage>}
     {!listQuery.isPending && !listQuery.isError && items.length === 0 && <StateMessage
       icon={Icon} illustration={search.trim() ? undefined : app} title={t(search.trim() ? 'No results' : emptyTitle || 'No items yet')}
-      detail={search.trim() ? t('Try a different search.') : t('Create your first {app} to get started.', { app: resourceName })} />}
-    {!listQuery.isPending && !listQuery.isError && items.length > 0 && <ul className="apps-card-grid" aria-label={title}>
+      detail={term ? t('Try a different search.') : undefined} />}
+    {!listQuery.isPending && !listQuery.isError && items.length > 0 && <ul className="apps-card-grid" data-layout={layout} aria-label={title}>
       {items.map(item => <li key={item.id}>
         <button type="button" className="apps-card" onClick={() => navigate('?item=' + encodeURIComponent(item.id))}>
           <span className="apps-card-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.75} /></span>
           <span className="apps-card-copy">
             <strong dir="auto">{item.name}</strong>
-            <span>{t('Edited {when}', { when: formatWhen(item.updatedAt, locale) })}{item.shared ? ` · ${t('Shared')}` : ''}</span>
+            <span><RowTime value={item.updatedAt} locale={locale} describe={when => t('Edited {when}', { when })} />{item.shared ? ` · ${t('Shared')}` : ''}</span>
           </span>
         </button>
       </li>)}
     </ul>}
     <Dialog open={dialogOpen} onOpenChange={open => { if (!busy) setDialogOpen(open); }}>
-      <DialogContent className="files-dialog apps-new-dialog">
+      <DialogContent className="files-dialog apps-new-dialog" onCloseAutoFocus={event => {
+        if (starter.current?.isConnected) { event.preventDefault(); starter.current.focus(); }
+      }}>
         <DialogHeader><DialogTitle>{resourceKey ? t('New ' + resourceKey) : t('New {app}', { app: title })}</DialogTitle><DialogDescription>{t('Name it and choose a starting point.')}</DialogDescription></DialogHeader>
         <form className="files-dialog-form" onSubmit={create}>
           <label htmlFor="apps-new-name">{t('Name')}</label>
-          <input id="apps-new-name" autoFocus readOnly={busy} className="v-field" maxLength={180} value={name} onChange={event => setName(event.target.value)} required />
+          <input id="apps-new-name" autoFocus onFocus={event => event.currentTarget.select()} readOnly={busy} className="v-field" maxLength={180} value={name} onChange={event => setName(event.target.value)} required />
           {allTemplates.length > 1 && <div className="apps-template-list" role="radiogroup" aria-label={t('Template')}>
             {allTemplates.map(template => <label key={template.id} className="apps-template-option" data-selected={templateId === template.id || undefined}>
-              <input type="radio" name="apps-template" disabled={busy} value={template.id} checked={templateId === template.id} onChange={() => setTemplateId(template.id)} />
+              <input type="radio" name="apps-template" disabled={busy} value={template.id} checked={templateId === template.id} onChange={() => chooseTemplate(template)} />
               <span><strong>{template.label}</strong>{template.description && <em>{template.description}</em>}</span>
             </label>)}
           </div>}
@@ -185,10 +276,11 @@ function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, fi
   const [failure, setFailure] = useState('');
   const pending = useRef(null);
   useEffect(() => () => pending.current?.abort(), []);
+  const computerMode = computerWorkspace();
   const acceptsNative = kinds.some(kind => kind !== 'file');
   const allowedKinds = useMemo(() => new Set(kinds), [kinds]);
   const list = useInfiniteQuery({
-    queryKey: ['apps-file-picker', accountId, workspaceId, acceptsNative ? 'all' : 'file', importText],
+    queryKey: ['apps-file-picker', accountId, workspaceId, computerMode, acceptsNative ? 'all' : 'file', importText],
     enabled: Boolean(accountId && workspaceId), gcTime: 0, staleTime: 0, retry: false, refetchOnWindowFocus: false,
     initialPageParam: null,
     getNextPageParam: (_, pages) => pickerPageResults(pages)?.nextCursor || undefined,
@@ -201,13 +293,13 @@ function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, fi
         type: acceptsNative ? 'all' : 'file', sort: 'updated', after: pageParam,
         }, signal);
       } catch (error) {
-        if (error?.status !== 404 || error?.code !== 'files_unavailable' || pageParam) throw error;
-        const saved = acceptsNative ? await recentAppWork(createWorkspaceAppsClient(scope), signal) : null;
+        if (computerMode || error?.status !== 404 || error?.code !== 'files_unavailable' || pageParam) throw error;
+        const saved = acceptsNative ? await recentAppWork(createWorkspaceAppsClient(scope), signal, { ownedOnly: true }) : null;
         return { mode: 'unavailable', items: saved?.items || [], partial: saved?.partial };
       }
       const source = await filePickerSources({ page, apps: createWorkspaceAppsClient(scope),
-        workspaceId, accountId, acceptsNative, importText }, signal);
-      return { ...source, nextCursor: ['copy', 'original'].includes(source.mode) ? page.nextCursor : null };
+        workspaceId, accountId, acceptsNative, importText, computerMode }, signal);
+      return { ...source, nextCursor: ['copy', 'original', 'workspace'].includes(source.mode) ? page.nextCursor : null };
     },
   });
   const result = list.isSuccess ? pickerPageResults(list.data.pages) : null;
@@ -284,7 +376,8 @@ function FilePickerContent({ onOpenChange, onPick, t, workspaceId, accountId, fi
 // Leave the editor mounted until the last edit is acknowledged. The router
 // remembers the exact destination, including browser Back and item changes.
 function EditorNavigationGuard({ saveState, t }) {
-  const pending = saveState !== 'saved';
+  const pending = saveState !== 'saved' && saveState !== 'offline_queued';
+  const conflict = saveState === 'conflict';
   const failed = saveState === 'error';
   const blocker = useBlocker(({ currentLocation, nextLocation }) => pending && (
     currentLocation.pathname !== nextLocation.pathname ||
@@ -311,8 +404,8 @@ function EditorNavigationGuard({ saveState, t }) {
   return <Dialog open onOpenChange={open => { if (!open) blocker.reset(); }}>
     <DialogContent className="files-dialog">
       <DialogHeader>
-        <DialogTitle>{t(failed ? 'Saving failed' : 'Saving…')}</DialogTitle>
-        <DialogDescription>{t(failed ? 'Leaving now will discard your unsaved changes.' : 'Your destination will open when your changes are saved.')}</DialogDescription>
+        <DialogTitle>{t(conflict ? 'Changed elsewhere' : failed ? 'Saving failed' : 'Saving…')}</DialogTitle>
+        <DialogDescription>{t(conflict ? 'Reload the latest version or save your current changes as a separate copy.' : failed ? 'Leaving now will discard your unsaved changes.' : 'Your destination will open when your changes are saved.')}</DialogDescription>
       </DialogHeader>
       <DialogFooter className="files-dialog-actions">
         <ProductAction onClick={() => blocker.reset()}>{t('Keep editing')}</ProductAction>
@@ -336,7 +429,7 @@ export function EditorHeader({ item, capabilities, t, onBack, onShare, onHistory
   return <header className="apps-editor-head">
     <EditorNavigationGuard saveState={saveState} t={t} />
     <div className="apps-editor-head-left">
-      <button type="button" className="apps-back" onClick={onBack} aria-label={t('Back to list')}><ArrowLeft size={19} aria-hidden="true" /></button>
+      <button type="button" className="apps-back" onClick={onBack} aria-label={t('Back to list')} title={t('Back to list')}><ArrowLeft size={19} aria-hidden="true" /></button>
       {leading}
       <div className="apps-editor-title">
         {titleEditor || <h1 dir="auto">{item?.name || t('Loading…')}</h1>}
@@ -345,18 +438,18 @@ export function EditorHeader({ item, capabilities, t, onBack, onShare, onHistory
     </div>
     <div className="apps-editor-head-actions">
       {children}
-      {onComments && <ProductAction variant="quiet" onClick={onComments} title={t('Comments')} aria-pressed={undefined}>
+      {onComments && <ProductAction variant="quiet" onClick={onComments} title={t('Comments')} aria-label={commentsCount > 0 ? t('{count} open comments', { count: commentsCount }) : t('Comments')}>
         <MessageSquare size={16} aria-hidden="true" /><span className="editor-action-label">{t('Comments')}</span>
         {commentsCount > 0 && <span className="apps-head-count" aria-label={t('{count} open comments', { count: commentsCount })}>{commentsCount > 99 ? '99+' : commentsCount}</span>}
       </ProductAction>}
-      {onHistory && <ProductAction variant="quiet" onClick={onHistory} title={t('Version history')}><History size={16} aria-hidden="true" /><span className="editor-action-label">{t('Version history')}</span></ProductAction>}
-      {onShare && capabilities?.share === true && <ProductAction variant="secondary" onClick={onShare} title={shareTitle || t('Share')}><Share2 size={16} aria-hidden="true" /><span className="editor-action-label">{shareLabel || t('Share')}</span></ProductAction>}
+      {onHistory && <ProductAction variant="quiet" onClick={onHistory} aria-label={t('Version history')} title={t('Version history')}><History size={16} aria-hidden="true" /><span className="editor-action-label">{t('Version history')}</span></ProductAction>}
+      {onShare && capabilities?.share === true && <ProductAction variant="secondary" onClick={onShare} aria-label={shareLabel || t('Share')} title={shareTitle || t('Share')}><Share2 size={16} aria-hidden="true" /><span className="editor-action-label">{shareLabel || t('Share')}</span></ProductAction>}
     </div>
   </header>;
 }
 
 export function ResourceShareDialog({ open, onOpenChange, item, workspaceId, accountId, t, locale }) {
-  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => accountId, workspaceId }), [accountId, workspaceId]);
+  const filesClient = useMemo(() => createWorkspaceFilesClient({ getAccountId: () => accountId, workspaceId, onlineOnly: true }), [accountId, workspaceId]);
   const fileText = workspaceFilesCopy(locale);
   const roleLabel = role => fileText(({ editor: 'Can edit', commenter: 'Can comment', viewer: 'Can view' })[role] || 'Can view');
   const [email, setEmail] = useState('');
@@ -438,19 +531,22 @@ export function ResourceShareDialog({ open, onOpenChange, item, workspaceId, acc
     try { await navigator.clipboard.writeText(linkUrl); setNotice(t('Link copied')); }
     catch { setError(t('Link could not be copied.')); }
   }
+  const shareIssues = [sharesQuery.error, linksQuery.error];
+  const separateStorage = shareIssues.some(issue => issue?.code === 'online_files_required');
+  const unavailable = shareIssues.some(issue => issue?.status === 503 || ['files_unavailable', 'computer_files_503'].includes(issue?.code));
   return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
     <DialogContent className="files-dialog apps-share-dialog" lang={locale} aria-busy={busy || undefined} closeDisabled={busy}>
       <DialogHeader><DialogTitle>{t('Share')}</DialogTitle><DialogDescription>{item?.name}</DialogDescription></DialogHeader>
       {sharesQuery.isError || linksQuery.isError ? <>
         <p className="files-muted" role="alert">{t(
-          [sharesQuery.error, linksQuery.error].some(issue => issue?.status === 503 || issue?.status === 404 || ['files_unavailable', 'computer_files_503'].includes(issue?.code))
-            ? 'Sharing is unavailable because workspace Files storage is not connected yet.'
-            : 'Access could not be checked. Try again before sharing.'
+          separateStorage ? 'This item is online. Sharing requires online File storage.'
+            : unavailable ? 'Sharing is unavailable because workspace Files storage is not connected yet.'
+              : shareIssues.some(issue => issue?.status === 404) ? 'This item is unavailable or your access has changed.'
+                : 'Access could not be checked. Try again before sharing.'
         )}</p>
-        <DialogFooter className="files-dialog-actions">
-          <ProductAction variant="quiet" onClick={() => onOpenChange(false)}>{t('Close')}</ProductAction>
+        {!separateStorage && <DialogFooter className="files-dialog-actions">
           <ProductAction variant="primary" busy={sharesQuery.isFetching || linksQuery.isFetching} onClick={refresh}>{t('Try again')}</ProductAction>
-        </DialogFooter>
+        </DialogFooter>}
       </> : sharesQuery.isPending || linksQuery.isPending ? <WorkspaceSkeleton label={t('Loading…')} variant="compact" rows={3} /> :
       <div className="files-share">
         <h3>{t('People with access')}</h3>
@@ -589,11 +685,16 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
   const [error, setError] = useState('');
   const queryKey = [...queryRoot, 'apps', 'comments', itemId];
   const query = useQuery({ queryKey, enabled: Boolean(itemId), retry: false, queryFn: ({ signal }) => client.comments(itemId, signal) });
-  const comments = query.data?.comments || [];
+  const comments = query.isSuccess ? query.data?.comments || [] : [];
   useEffect(() => { setKind(defaultKind === 'suggestion' ? 'suggestion' : 'comment'); }, [defaultKind]);
   useEffect(() => { setFilter(initialFilter); }, [initialFilter]);
   const roots = comments.filter(comment => !comment.parentId);
-  const repliesFor = id => comments.filter(comment => comment.parentId === id);
+  const replies = new Map();
+  for (const comment of comments) {
+    if (!comment.parentId) continue;
+    if (!replies.has(comment.parentId)) replies.set(comment.parentId, []);
+    replies.get(comment.parentId).push(comment);
+  }
   const openSuggestions = roots.filter(comment => comment.kind === 'suggestion' && !comment.resolvedAt);
   const openInline = Array.isArray(inlineSuggestions) ? inlineSuggestions : [];
   const openSuggestionCount = openSuggestions.length + openInline.length;
@@ -725,7 +826,7 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
     </li>;
   }
   function renderComment(comment, reply = false) {
-    const children = reply ? [] : repliesFor(comment.id);
+    const children = reply ? [] : replies.get(comment.id) || [];
     const anchor = parseCommentAnchor(comment.blockId);
     const blockText = describeBlock && anchor.blockId ? describeBlock(anchor.blockId) : '';
     const own = comment.authorUid === currentUid;
@@ -777,6 +878,15 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
       </form>}
     </li>;
   }
+  if (!query.isSuccess) return <aside className="apps-side-panel apps-comments" aria-label={t('Comments')}>
+    <EditorPanelHeader icon={MessageSquare} title={t('Comments')} closeLabel={t('Close')} onClose={onClose} />
+    <div className="apps-side-scroll">
+      {query.isError ? <>
+        <p className="files-dialog-error" role="alert">{t('Comments could not be loaded.')}</p>
+        <ProductAction busy={query.isFetching} onClick={() => void query.refetch()}>{t('Try again')}</ProductAction>
+      </> : <WorkspaceSkeleton label={t('Loading…')} variant="compact" rows={3} />}
+    </div>
+  </aside>;
   return <aside className="apps-side-panel apps-comments" aria-label={t('Comments')}>
     <EditorPanelHeader icon={MessageSquare} title={t('Comments')} closeLabel={t('Close')} onClose={onClose} />
     <div className="apps-side-scroll">
@@ -788,10 +898,8 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
         {onRejectAllSuggestions && <button type="button" disabled={bulkBusy} onClick={() => void runBulk(onRejectAllSuggestions)}>{t('Reject all')}</button>}
         {onAcceptAllSuggestions && <button type="button" disabled={bulkBusy} onClick={() => void runBulk(onAcceptAllSuggestions)}>{t('Accept all')}</button>}
       </div>}
-      {query.isPending && <WorkspaceSkeleton label={t('Loading…')} variant="compact" rows={3} />}
-      {query.isError && <p className="files-dialog-error" role="alert">{t('Comments could not be loaded.')}</p>}
-      {!query.isPending && !hasAnyEntries && <p className="apps-muted">{t('No comments yet. Select text or add a note for collaborators.')}</p>}
-      {!query.isPending && hasAnyEntries && !hasVisibleEntries && <p className="apps-muted">{t('No comments match this filter.')}</p>}
+      {!hasAnyEntries && <p className="apps-muted">{t('No comments yet. Select text or add a note for collaborators.')}</p>}
+      {hasAnyEntries && !hasVisibleEntries && <p className="apps-muted">{t('No comments match this filter.')}</p>}
       <ul className="apps-comment-list">
         {visibleInline.map(suggestion => renderInlineSuggestion(suggestion))}
         {visible.map(comment => renderComment(comment))}
@@ -813,7 +921,8 @@ export function CommentsPanel({ itemId, client, queryRoot, t, locale, currentUid
   </aside>;
 }
 
-export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t, locale, onClose, content = null, currentRevision = null, onNameVersion = null, onMakeCopy = null, onPrintVersion = null, documentTitle = '', currentUid = null }) {
+export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t, locale, onClose, content = null, currentRevision = null,
+  restoreBlocked = false, canRestoreNow = null, onHistoryChanged = null, onNameVersion = null, onMakeCopy = null, onPrintVersion = null, documentTitle = '', currentUid = null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -821,36 +930,67 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
   const [onlyNamed, setOnlyNamed] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [nameBusy, setNameBusy] = useState(false);
-  const query = useQuery({ queryKey: ['apps-revisions', itemId], enabled: Boolean(itemId), retry: false, queryFn: ({ signal }) => client.revisions(itemId, signal) });
-  const versions = query.data?.versions || [];
+  const query = useQuery({ queryKey: ['apps-revisions', itemId], enabled: Boolean(itemId), retry: false, gcTime: 0,
+    refetchOnMount: 'always', queryFn: ({ signal }) => client.revisions(itemId, signal) });
+  const versions = query.isSuccess ? query.data?.versions || [] : [];
+  const head = versions.find(version => version.current)?.revision;
+  const stale = currentRevision !== null && head != null && currentRevision !== head;
+  const restoreDisabled = busy || nameBusy || restoreBlocked || query.isFetching || query.isError || !head || stale;
+  useEffect(() => {
+    if (!stale || restoreBlocked) return;
+    if (head < currentRevision) void query.refetch();
+    else void onHistoryChanged?.();
+  }, [currentRevision, head, restoreBlocked]);
   const isDocument = Boolean(content && Array.isArray(content.tabs));
   const namedVersions = content?.namedVersions || {};
-  const selected = versions.find(version => version.revision === selectedRevision) || versions.find(version => version.current) || versions[0] || null;
-  useEffect(() => {
-    if (selectedRevision !== null && versions.some(version => version.revision === selectedRevision)) return;
-    const current = versions.find(version => version.current) || versions[0];
-    if (current) setSelectedRevision(current.revision);
-  }, [versions, selectedRevision]);
+  const nameDirty = isDocument && nameDraft.trim() !== (namedVersions[String(currentRevision)] || '');
+  // A background refresh that changes the head also ends the old review.
+  const selected = (selectedRevision?.head === head && versions.find(version => version.revision === selectedRevision?.revision))
+    || versions.find(version => version.current) || versions[0] || null;
   useEffect(() => {
     if (!isDocument) return;
     setNameDraft(namedVersions[String(currentRevision)] || '');
   }, [isDocument, namedVersions, currentRevision]);
   async function restore(revision) {
-    if (busy) return;
+    if (!canRestore || restoreDisabled || nameDirty || revision >= head) return;
+    if (canRestoreNow && !canRestoreNow(head)) {
+      setError(t('Save your changes or resolve the conflict before restoring a version.'));
+      return;
+    }
     setBusy(true); setError(''); setNotice('');
-    try { const result = await client.restoreRevision(itemId, revision); await onRestored?.(result); setNotice(t('Version restored')); }
-    catch (cause) { setError(cause?.message || t('Version could not be restored.')); } finally { setBusy(false); }
+    try {
+      const result = await client.restoreRevision(itemId, revision, head);
+      if (await onRestored?.(result, head) === false) {
+        setError(t('Version history changed. Review the latest versions.'));
+        await query.refetch();
+        setSelectedRevision(null);
+        return;
+      }
+      setNotice(t('Version restored'));
+    } catch (cause) {
+      if (cause?.code === 'revision_conflict' || cause?.code === 'history_changed') {
+        setError(t('Version history changed. Review the latest versions.'));
+        await Promise.all([query.refetch(), onHistoryChanged?.()]);
+        setSelectedRevision(null);
+      } else setError(t('Version could not be restored.'));
+    } finally { setBusy(false); }
   }
   async function makeCopy(revision) {
-    if (busy || !onMakeCopy) return;
+    const version = versions.find(row => row.revision === revision);
+    if (busy || !onMakeCopy || !version) return;
     setBusy(true); setError(''); setNotice('');
-    try { await onMakeCopy(revision); } catch (cause) { setError(cause?.message || t('Copy could not be created.')); } finally { setBusy(false); }
+    try { await onMakeCopy(version); } catch (cause) { setError(cause?.message || t('Copy could not be created.')); } finally { setBusy(false); }
   }
-  async function saveName(event) {
+  async function saveName(event, clearRevision = null) {
     event.preventDefault();
-    if (!onNameVersion || nameBusy || currentRevision === null) return;
+    if (!onNameVersion || restoreDisabled || (clearRevision === null && !nameDirty) || currentRevision === null) return;
     setNameBusy(true); setError(''); setNotice('');
-    try { await onNameVersion(currentRevision, nameDraft.trim()); setNotice(nameDraft.trim() ? t('Version named') : t('Version name cleared')); }
+    const name = clearRevision === null ? nameDraft.trim() : '';
+    try {
+      await onNameVersion(clearRevision ?? currentRevision, name);
+      if (!name) setNameDraft('');
+      setNotice(name ? t('Version named') : t('Version name cleared'));
+    }
     catch (cause) { setError(cause?.message || t('Version could not be named.')); }
     finally { setNameBusy(false); }
   }
@@ -864,7 +1004,7 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
         {versions.map(version => <li key={version.revision} data-current={version.current || undefined}>
           <div><strong>{t('Version {number}', { number: version.revision })}</strong><span>{formatWhen(version.createdAt, locale)}</span></div>
           {version.current ? <span className="apps-current"><Check size={14} aria-hidden="true" />{t('Current')}</span>
-            : canRestore && <ProductAction variant="quiet" disabled={busy} onClick={() => restore(version.revision)}><RotateCcw size={14} aria-hidden="true" />{t('Restore')}</ProductAction>}
+            : canRestore && <ProductAction variant="quiet" disabled={restoreDisabled} onClick={() => restore(version.revision)}><RotateCcw size={14} aria-hidden="true" />{t('Restore')}</ProductAction>}
         </li>)}
       </ol>
     </div>
@@ -881,6 +1021,8 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
       </div>
     </header>
     {error && <p className="files-dialog-error doc-history-error" role="alert">{error}</p>}
+    {(restoreBlocked || nameDirty) && <p className="apps-muted doc-history-notice" role="status">{t('Save your changes or resolve the conflict before restoring a version.')}</p>}
+    {stale && !restoreBlocked && !error && <p className="apps-muted doc-history-notice" role="status">{t('Version history changed. Review the latest versions.')}</p>}
     {notice && <p className="apps-muted doc-history-notice" role="status">{notice}</p>}
     {query.isPending && <WorkspaceSkeleton label={t('Loading…')} variant="editor" rows={4} />}
     {query.isError && <p className="files-dialog-error" role="alert">{t('Version history could not be loaded.')}</p>}
@@ -889,21 +1031,21 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
         {canRestore && onNameVersion && <form className="doc-history-name" onSubmit={saveName}>
           <label htmlFor="doc-current-version-name"><Tag size={14} aria-hidden="true" />{t('Name current version')}</label>
           <div>
-            <input id="doc-current-version-name" className="v-field" maxLength={120} value={nameDraft} disabled={nameBusy}
+            <input id="doc-current-version-name" className="v-field" maxLength={120} value={nameDraft} disabled={busy || nameBusy}
               onChange={event => setNameDraft(event.target.value)} placeholder={t('e.g. Reviewed draft')} />
-            <ProductAction variant="secondary" type="submit" busy={nameBusy} disabled={nameDraft.trim() === (namedVersions[String(currentRevision)] || '')}>{t('Save')}</ProductAction>
+            <ProductAction variant="secondary" type="submit" busy={nameBusy} disabled={restoreDisabled || !nameDirty}>{t('Save')}</ProductAction>
           </div>
         </form>}
         {!visibleVersions.length && <p className="apps-muted">{t('No named versions yet. Name the current version to keep an important milestone.')}</p>}
         <ol className="apps-history-list doc-history-list">
-          {visibleVersions.map((version, index) => {
+          {visibleVersions.map(version => {
             const previous = versions[versions.findIndex(row => row.revision === version.revision) + 1];
-            const diff = previous ? diffDocumentContent(previous.content, version.content) : null;
+            const diff = previous?.revision === version.revision - 1 ? diffDocumentContent(previous.content, version.content) : null;
             const name = namedVersions[String(version.revision)];
             const authorYou = currentUid && version.createdBy === currentUid;
             return <li key={version.revision} data-current={version.current || undefined} data-selected={selected?.revision === version.revision || undefined}>
               <button type="button" className="doc-history-version" aria-current={selected?.revision === version.revision ? 'true' : undefined}
-                onClick={() => setSelectedRevision(version.revision)}>
+                onClick={() => setSelectedRevision({ revision: version.revision, head })}>
                 <span className="doc-history-dot" data-you={authorYou || undefined} aria-hidden="true">{authorYou ? 'Y' : (version.createdBy || 'V').slice(0, 1).toUpperCase()}</span>
                 <span className="doc-history-version-copy">
                   <strong>{name || t('Version {number}', { number: version.revision })}{version.current && <span className="apps-current"><Check size={12} aria-hidden="true" />{t('Current')}</span>}</strong>
@@ -923,9 +1065,11 @@ export function VersionHistoryPanel({ canRestore, itemId, client, onRestored, t,
               <span>{formatWhen(selected.createdAt, locale)}{selected.current ? ' · ' + t('Current version') : ''}</span>
             </div>
             <div className="doc-history-preview-actions">
+              {selectedName && canRestore && onNameVersion && <ProductAction variant="quiet" disabled={restoreDisabled}
+                onClick={event => void saveName(event, selected.revision)}>{t('Clear version name')}</ProductAction>}
               {onPrintVersion && <button type="button" className="apps-tool" disabled={busy} onClick={() => onPrintVersion(selected)}><Printer size={15} aria-hidden="true" /><span>{t('Print')}</span></button>}
               {onMakeCopy && <button type="button" className="apps-tool" disabled={busy} onClick={() => void makeCopy(selected.revision)}><Copy size={15} aria-hidden="true" /><span>{t('Make a copy')}</span></button>}
-              {canRestore && !selected.current && <ProductAction variant="primary" busy={busy} onClick={() => void restore(selected.revision)}><RotateCcw size={14} aria-hidden="true" />{t('Restore this version')}</ProductAction>}
+              {canRestore && !selected.current && <ProductAction variant="primary" busy={busy} disabled={restoreDisabled || nameDirty} onClick={() => void restore(selected.revision)}><RotateCcw size={14} aria-hidden="true" />{t('Restore this version')}</ProductAction>}
             </div>
           </div>
           <iframe className="doc-history-frame" title={previewTitle} sandbox="allow-same-origin" srcDoc={documentToHtml(selected.content, documentTitle || content.title || 'Document')} />

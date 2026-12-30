@@ -1,4 +1,7 @@
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import ReadingPlaceHelp from './ReadingPlaceHelp';
+import SessionEvidence from './SessionEvidence';
+import { needsReadingSupport } from '@/services/personalCurriculum';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { onlineManager, useQuery } from '@tanstack/react-query';
@@ -31,11 +34,14 @@ function ReadingRow({ place, current, t, formatter }) {
     <Link to={'/dashboard/learn?' + new URLSearchParams({ node: place.nodeId })}>
       <CourseArtwork title={place.title} subject={subject} />
       <span className="v-progress-item">
-        <span className="v-muted">{t(current ? 'Saved place' : 'Curriculum reading')}{subject && <> · {subject}</>}</span>
-        <span data-type="item">{place.title}</span>
+        <span className="v-muted" dir="auto">{subject || t(current ? 'Saved place' : 'Curriculum reading')}</span>
+        <span data-type="item" dir="auto">{place.title}</span>
         <time className="v-muted" dateTime={place.updatedAt}>{formatter.format(new Date(place.updatedAt))}</time>
       </span>
-      <ChevronRight size={20} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+      <span className={current ? 'progress-continue' : undefined}>
+        {current && <span>{t('Continue learning')}</span>}
+        <ChevronRight size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+      </span>
     </Link>
   </li>;
 }
@@ -97,7 +103,8 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
   // only addresses lesson history, so older pages must not repeat positions.
   const showReading = reading && !after;
   const readingLost = [401, 403, 404, 409].includes(reading?.error?.status);
-  const places = showReading && !readingLost && reading.data
+  const readingHelp = needsReadingSupport(reading?.error);
+  const places = showReading && !readingLost && !readingHelp && reading.data
     ? [reading.data.progress, ...reading.data.previous].filter(Boolean) : [];
   const rows = [...places, ...items].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const offline = Boolean(reading) && (!online || query.isPaused || reading.isPaused);
@@ -111,7 +118,7 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
   const closeBlocked = offline || Boolean(reading && query.isError);
   const refresh = () => {
     void query.refetch();
-    if (showReading) void reading.refetch();
+    if (showReading && !readingHelp) void reading.refetch();
     if (practice) void practice.refetch();
   };
   const toSession = item => {
@@ -201,7 +208,8 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
       <p>{loadError}</p><RequestReference id={query.error?.requestId} locale={locale} />
     </div>}
     {waitingForReading && readState !== 'pending' && <WorkspaceSkeleton label={t('Checking your recent reading…')} variant="compact" rows={3} />}
-    {showReading && reading.isError && !offline && <div className="v-progress-retry" role="status">
+    {showReading && readingHelp && <ReadingPlaceHelp error={reading.error} locale={locale} />}
+    {showReading && reading.isError && !readingHelp && !offline && <div className="v-progress-retry" role="status">
       <p>{t(readingLost ? 'Check your personal workspace to find this reading history.' : 'Recent reading could not be checked.')}</p>
       {places.length > 0 && <p className="v-muted">{t('Showing the last saved reading places.')}</p>}
       <RequestReference id={reading.error?.requestId} locale={locale} />
@@ -214,7 +222,7 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
       <ProductAction busy={practice.isFetching} onClick={() => practice.refetch()}>{t('Refresh practice')}</ProductAction>
     </div>}
     {empty && (reading ? <ProductState className="v-progress-first" headingLevel={3}
-      artwork={<EmptyArtwork kind="reading" />} title={t('No saved learning yet')}
+      artwork={<EmptyArtwork kind="reading" />} title={t('No saved chapters or lesson sessions yet')}
       description={t('Open a chapter or start a lesson. You’ll find it here when you come back.')}
       actions={<ProductAction variant="primary" to="/dashboard/learn">{t('Start learning')}</ProductAction>} />
       : <div className="v-saved-learning-empty">
@@ -248,6 +256,10 @@ export default function ConnectedLearningHistory({ accountId, embedded = false, 
             {!reading && <span aria-hidden="true">·</span>}
             <time dateTime={item.updatedAt}>{(item.status === 'completed' ? archiveDate : formatter).format(new Date(item.updatedAt))}</time>
           </p>
+          {reading && !offline && status === 'ready' && readState === 'ready' && !query.isError &&
+            item.status === 'active' && !item.archivedExample && confirmation?.id !== item.id &&
+            <SessionEvidence key={JSON.stringify([accountId, workspaceId, item.id, item.updatedAt])}
+              accountId={accountId} workspaceId={workspaceId} sessionId={item.id} t={t} />}
           {item.status === 'active' && confirmation?.id !== item.id &&
             <ProductAction variant="quiet" busy={working} disabled={closeBlocked}
               ref={node => { if (node) closeTriggers.current.set(item.id, node); else closeTriggers.current.delete(item.id); }}

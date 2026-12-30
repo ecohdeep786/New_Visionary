@@ -1,4 +1,5 @@
 -- Substitute the quoted workspace runtime role in the approved product schema.
+GRANT SELECT (uid, workspace_id, approved_at, expires_at, revoked_at) ON product.classroom_teacher_approvals TO WORKSPACE_ROLE;
 GRANT SELECT, INSERT ON product.classrooms, product.classroom_enrollments, product.assignments,
   product.assignment_versions, product.submissions, product.classwork_drafts, product.submission_revisions,
   product.submission_review_drafts, product.submission_reviews, product.classroom_commands, product.classwork_studies,
@@ -14,7 +15,7 @@ GRANT UPDATE (name,subject,management_revision,submission_alerts,archived,sort_r
   join_code,code_enabled,code_revision) ON product.classrooms TO WORKSPACE_ROLE;
 -- Listing a learner's classes refreshes their displayed name and photo together.
 GRANT UPDATE (revoked_at,status,joined_at,learner_name,learner_photo) ON product.classroom_enrollments TO WORKSPACE_ROLE;
-GRANT UPDATE (title,instructions,max_points,draft_revision,current_version,updated_at,practice_questions,curriculum_link,due_date,rubric,checks,materials,plan) ON product.assignments TO WORKSPACE_ROLE;
+GRANT UPDATE (title,instructions,max_points,draft_revision,current_version,updated_at,practice_questions,curriculum_link,due_date,rubric,checks,materials,plan,lifecycle_state,lifecycle_revision) ON product.assignments TO WORKSPACE_ROLE;
 GRANT UPDATE (assignment_version,current_revision,state) ON product.submissions TO WORKSPACE_ROLE;
 GRANT UPDATE (revision,answer,step,updated_at,editor_position) ON product.classwork_drafts TO WORKSPACE_ROLE;
 GRANT UPDATE (responses) ON product.classwork_response_drafts TO WORKSPACE_ROLE;

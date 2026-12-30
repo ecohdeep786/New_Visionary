@@ -1,3 +1,4 @@
+import { computerWorkspace } from '../lib/workspaceProvider.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 // Meetings-only client for additive lifecycle, host-control and signaling
@@ -61,6 +62,7 @@ export function createMeetingSignalTransport({ getAccountId, workspaceId, meetin
   const client = typeof clientId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(clientId) ? clientId : '';
   if (!client) throw Error('Invalid signal client.');
   return {
+    computer: computerWorkspace(),
     async poll(since, signal) {
       guard();
       const query = new URLSearchParams({ client: client });

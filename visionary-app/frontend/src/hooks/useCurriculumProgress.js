@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
-import { createPersonalCurriculum } from '@/services/personalCurriculum';
+import { createPersonalCurriculum, needsReadingSupport } from '@/services/personalCurriculum';
 
 const client = createPersonalCurriculum(() => firebaseAuth.currentProfile()?.id);
 
@@ -22,6 +22,8 @@ export function useCurriculumProgress(accountId, workspaceId, enabled = true, { 
     queryKey: ['account', accountId, includeRecent ? 'recent-curriculum-reading' : 'personal-curriculum-place', workspaceId],
     queryFn: ({ signal }) => client.progress(accountId, workspaceId, signal, { includeRecent }),
     enabled: Boolean(accountId && workspaceId && enabled),
-    retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always', refetchInterval: 30000,
+    retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
+    retryOnMount: query => !needsReadingSupport(query.state.error),
+    refetchInterval: query => needsReadingSupport(query.state.error) ? false : 30000,
   });
 }

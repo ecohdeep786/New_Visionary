@@ -3,8 +3,7 @@
  * D3/FAP performance law check — build budget. Static, dependency-free.
  *
  * Law: after `vite build`, every emitted JS chunk in dist/assets must stay
- * within its recorded budget (bytes, gzip estimated by ratio if a .gz report
- * is unavailable), and the whole emitted JavaScript payload must stay within
+ * within its recorded budget, and the whole emitted JavaScript must stay within
  * its recorded total budget. Budgets live in scripts/perf-budget.json,
  * machine-recorded (committed):
  *   - `record-baseline` mode snapshots the CURRENT dist output (run the build
@@ -37,6 +36,46 @@ const noteIdx = args.indexOf("--note");
 const NOTE = noteIdx >= 0 ? args[noteIdx + 1] : null;
 
 const TOLERANCE = 0.02; // 2% — chunk-hash/name churn tolerance
+
+// Count every JS file imported synchronously by the HTML entry, once. These
+// ceilings stay fixed when a deliberate release changes the lazy chunk ledger.
+const INITIAL_LIMIT = { bytes: 620000, gzipBytes: 185000 };
+// The complete f508506d9 client, including all deferred routes and workers.
+const TOTAL_LIMIT = 8362618;
+
+function checkInitial(measured, problems) {
+  const files = new Map(measured.map(m => ['assets/' + m.file, m]));
+  const included = new Set();
+  const seen = new Set();
+  const totals = { bytes: 0, gzipBytes: 0 };
+  const totalBytes = measured.reduce((n, m) => n + m.bytes, 0);
+  if (totalBytes > TOTAL_LIMIT) problems.push(`total JS ${totalBytes}B exceeds pre-optimization size ${TOTAL_LIMIT}B`);
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(frontendRoot, 'dist/.vite/manifest.json'), 'utf8'));
+    if (!manifest['index.html']?.isEntry) throw Error('missing index.html entry');
+    function visit(id) {
+      if (seen.has(id)) return;
+      seen.add(id);
+      const chunk = manifest[id];
+      const size = files.get(chunk?.file);
+      if (!size) throw Error('missing chunk for ' + id);
+      if (!included.has(size.file)) {
+        included.add(size.file);
+        totals.bytes += size.bytes;
+        totals.gzipBytes += size.gzipBytes;
+      }
+      for (const dependency of chunk.imports ?? []) visit(dependency);
+    }
+    visit('index.html');
+    for (const [unit, limit] of Object.entries(INITIAL_LIMIT)) {
+      if (totals[unit] > limit) problems.push(`initial JS ${unit} ${totals[unit]} exceeds ${limit}`);
+    }
+    return { ...totals, files: included.size };
+  } catch (error) {
+    problems.push('Cannot measure initial JS: ' + error.message);
+    return null;
+  }
+}
 
 function measureDist() {
   const entries = [];
@@ -85,6 +124,7 @@ function verify() {
   if (!fs.existsSync(DIST_ASSETS)) return { ok: false, problems: ["dist/assets missing — run vite build first"] };
 
   const measured = measureDist();
+  const initial = checkInitial(measured, problems);
   const groups = groupByName(measured);
   const byKey = new Map(budget.chunks.map((c) => [c.file, c]));
   /* backward compatibility — flat single-chunk ledger lines (pre-grouping) */
@@ -124,7 +164,7 @@ function verify() {
       `total JS ${measuredTotal}B exceeds recorded total budget ${budget.totals.jsBytes}B`
     );
   }
-  return { ok: problems.length === 0, problems, budget, measured };
+  return { ok: problems.length === 0, problems, budget, measured, initial, measuredTotal };
 }
 
 function recordBaseline() {
@@ -133,6 +173,12 @@ function recordBaseline() {
     return false;
   }
   const measured = measureDist();
+  const problems = [];
+  checkInitial(measured, problems);
+  if (problems.length) {
+    console.error(problems.join('\n'));
+    return false;
+  }
   const groups = groupByName(measured);
   const emitted = measured.length;
   const budget = {
@@ -161,7 +207,7 @@ function recordBaseline() {
 const result = doRecordBaseline
   ? (recordBaseline()
       ? { ok: true, recorded: true }
-      : { ok: false, problems: ["record-baseline failed — dist/assets missing or unwritable"] })
+      : { ok: false, problems: ["record-baseline failed — check build files and fixed limits"] })
   : verify();
 
 if (OUT_PATH) {
@@ -173,6 +219,10 @@ if (OUT_PATH) {
         at: new Date().toISOString(),
         ok: result.ok,
         totals: result.budget ? result.budget.totals : null,
+        measuredJsBytes: result.measuredTotal,
+        initial: result.initial,
+        initialLimit: INITIAL_LIMIT,
+        totalLimit: TOTAL_LIMIT,
         problems: result.problems || [],
       },
       null,
@@ -189,5 +239,5 @@ if (!result.ok) {
 }
 if (process.env.QA_PERF_QUIET !== "1") {
   if (result.recorded) console.log("qa-perf: baseline recorded");
-  else console.log(`qa-perf PASS: ${result.measured.length} chunks within recorded budgets`);
+  else console.log(`qa-perf PASS: ${result.measured.length} chunks within recorded budgets, initial JS ${result.initial.bytes}B (${result.initial.gzipBytes}B gzip)`);
 }

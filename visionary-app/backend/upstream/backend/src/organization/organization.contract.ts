@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const organizationId = /^[A-Za-z0-9_-]{1,128}$/;
+export const organizationAdministratorProfile = (identity: unknown) => identity === 'organization';
 const periods = [7, 30, 90] as const;
 const sources = ['all', 'membership', 'workspace', 'billing', 'curriculum'] as const;
 export const organizationRoles = ['OWNER', 'ADMIN', 'MEMBER', 'GUEST'] as const;

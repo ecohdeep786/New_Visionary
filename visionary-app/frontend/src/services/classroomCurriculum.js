@@ -22,6 +22,11 @@ export const curriculumCatalogSelection = params => ({
   after: params.get('after'),
 });
 
+// A new search or clear starts on the first page of the same published release.
+export function topicSearchSelection(releaseId, value = '') {
+  return { releaseId, topicId: null, query: String(value ?? '').trim(), after: null };
+}
+
 export function curriculumCatalogParams(selection) {
   const { releaseId, topicId, query, after } = selection;
   return new URLSearchParams({

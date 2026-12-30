@@ -54,9 +54,9 @@ test('Files renders its Drive workspace inside the shared shell without app-owne
   assert.match(layout, /<Outlet/);
   assert.doesNotMatch(layout, /appRouteKey|standaloneApps|standaloneRoute|workspace-files-route|files-route-main/);
   assert.match(page, /<header className="files-topbar">/);
-  assert.match(page, /t\('Drive'\)/);
-  assert.match(page, /placeholder=\{t\('Get answers from Drive'\)\}/);
-  assert.match(page, /<Sparkles size=\{18\} \/>/);
+  assert.match(page, /t\('File'\)/);
+  assert.match(page, /placeholder=\{t\('Search files and folders'\)\}/);
+  assert.match(page, /<Search size=\{18\} \/>/);
   assert.match(page, /<SlidersHorizontal size=\{18\}/);
   assert.match(page, /aria-label=\{t\('Search options'\)\}/);
   assert.match(page, /aria-label=\{t\('Settings'\)\}/);
@@ -71,7 +71,7 @@ test('Files left rail follows Drive order, starts with New and omits unavailable
   assert.ok(block, 'fileLocations exists');
   const labels = [...block[1].matchAll(/\['(\w+)', '([^']+)'/g)].map(match => [match[1], match[2]]);
   assert.deepEqual(labels, [
-    ['home', 'Home'], ['activity', 'Activity'], ['my', 'My Drive'], ['shared', 'Shared with me'],
+    ['home', 'Home'], ['activity', 'Activity'], ['my', 'My files'], ['shared', 'Shared with me'],
     ['recent', 'Recent'], ['starred', 'Starred'], ['trash', 'Bin'], ['storage', 'Storage'],
   ]);
   const rail = page.slice(page.indexOf('<aside className="files-rail"'), page.indexOf('</aside>', page.indexOf('<aside className="files-rail"')));
@@ -79,16 +79,16 @@ test('Files left rail follows Drive order, starts with New and omits unavailable
   assert.ok(rail.indexOf('className="files-new-button"') < rail.indexOf('fileLocations.map'), 'New is the first rail control');
   assert.match(rail, /\{t\(label\)\}/);
   assert.match(rail, /key === 'storage' && usage && !activeQuery\.isError && <small>\{t\('\{used\} used', \{ used: formatBytes\(usage\.usedBytes, locale\) \}\)\}<\/small>/);
-  assert.doesNotMatch(rail, /FileFolderTree|files-storage|Keyboard shortcuts|Access requests|My files|>Trash</);
+  assert.doesNotMatch(rail, /FileFolderTree|files-storage|Keyboard shortcuts|Access requests|My Drive|>Trash</);
   assert.match(page, /\['activity', 'Activity', Activity\]/);
   assert.doesNotMatch(rail, /t\('Spam'\)|t\('Shared drives'\)|t\('Workspaces'\)/);
 });
 
 test('Files header, filters and sort mirror Drive labels and placement', () => {
   const page = read('src/pages/dashboard/WorkspaceFiles.jsx');
-  assert.match(page, /<h1>\{blocked \? t\('Drive'\) : currentViewTitle\}<\/h1>/);
-  assert.match(page, /blocked \? t\('Drive'\) : currentViewTitle/);
-  assert.match(page, /view === 'home' \? t\('Home'\) : view === 'activity' \? t\('Activity'\) : view === 'my' \? t\('My Drive'\)/);
+  assert.match(page, /<h1>\{blocked \? t\('File'\) : currentViewTitle\}<\/h1>/);
+  assert.match(page, /blocked \? t\('File'\) : currentViewTitle/);
+  assert.match(page, /view === 'home' \? t\('Home'\) : view === 'activity' \? t\('Activity'\) : view === 'my' \? t\('My files'\)/);
   assert.match(page, /t\('Bin'\)\);/);
   assert.match(page, /aria-label=\{t\('All locations'\)\}/);
   assert.match(page, /<div className="files-view-toggle" role="group" aria-label=\{t\('View'\)\}>/);
@@ -120,11 +120,11 @@ test('Files removes non-Google extras from the Drive surface', () => {
     'HomeSections', 'educationHome', 'groupByOpen', 'recentGroups', 'openedPeriod', 'suggestionReason',
     'stageItem', 'pasteItem', "t('Paste')", "t('Cut')", 'Create in the original app', 'Hide this suggestion',
     'Hide from Shared with me', 'Manage versions', 'Copy restricted link', 'Move to trash', 'Moved to trash',
-    'My files', 'Trash is empty', 'Visionary File', 'Files settings',
+    'My Drive', 'Trash is empty', 'Visionary File', 'Files settings',
   ]) {
     assert.ok(!page.includes(removed), `Files no longer renders ${removed}`);
   }
-  assert.doesNotMatch(page, /t\('My files'\)/);
+  assert.doesNotMatch(page, /My Drive|Get answers from Drive/);
   assert.doesNotMatch(page, /t\('Move to trash'\)/);
   assert.doesNotMatch(page, /t\('Moved to trash'\)/);
   assert.doesNotMatch(page, /t\('Manage versions'\)/);
@@ -145,7 +145,7 @@ test('Files keeps the Google Drive New menu, kebab menu, details panel and share
     "<DropdownMenuSubTrigger className=\"files-action-subtrigger\">{t('More')}</DropdownMenuSubTrigger>",
     "{t('Note')}", "{t('Canvas')}", "{t('Project')}",
     "{t('Open')}", "{t('Preview')}", "{t('Download')}", "{t('Copy link')}", "{t('Rename')}", "{t('Share')}",
-    "{t('Move to')}", "{t('Add shortcut to Drive')}",
+    "{t('Move to')}", "{t('Add shortcut')}",
     "{t(item.starred ? 'Remove from starred' : 'Mark as starred')}",
     "{t('Folder colour')}", "{t('Make a copy')}", "{t('Version history')}", "{t('Details')}", "{t('Move to bin')}", "{t('Restore')}", "{t('Delete forever')}",
     'className="files-inspector-empty"',
@@ -165,7 +165,7 @@ test('Files keeps the Google Drive New menu, kebab menu, details panel and share
   assert.match(page, /announce\(t\('Moved to bin'\)/);
   assert.match(page, /<DialogTitle>\{t\('Empty bin\?'\)\}<\/DialogTitle>/);
   assert.match(page, /onClose=\{\(\) => setDetailsOpen\(false\)\}/);
-  assert.match(page, /const \[detailsOpen, setDetailsOpen\] = useState\(true\);/);
+  assert.match(page, /const \[detailsOpen, setDetailsOpen\] = useState\(false\);/);
   assert.match(page, /!blocked && detailsOpen && <Inspector/);
   assert.match(page, /selectedId=\{selectedId\} title=\{currentViewTitle\}/);
   assert.match(page, /onClick=\{\(\) => setDetailsOpen\(value => !value\)\}/);
@@ -211,9 +211,9 @@ test('Drive layout CSS owns the workspace grid, docked panel and responsive brea
 test('new Files controls carry English, Hindi and Bengali copy', () => {
   const copy = { en: workspaceFilesCopy('en'), hi: workspaceFilesCopy('hi'), bn: workspaceFilesCopy('bn') };
   const keys = [
-    'Drive', 'Get answers from Drive', 'Search options', 'Help', 'Settings', 'Apps', 'Account', 'Your profile', 'Sign out',
-    'My Drive', 'Bin', 'Move to bin', 'Moved to bin', 'Mark as starred', 'Remove from starred', 'Folder colour',
-    'Add shortcut to Drive', 'Select an item to see the details', 'Open details', 'Close details', 'Locations',
+    'File', 'Search files and folders', 'Search options', 'Help', 'Settings', 'Apps', 'Account', 'Your profile', 'Sign out',
+    'My files', 'Bin', 'Move to bin', 'Moved to bin', 'Mark as starred', 'Remove from starred', 'Folder colour',
+    'Add shortcut', 'Select an item to see the details', 'Open details', 'Close details', 'Locations',
     'Type', 'People', 'Modified', 'Source', 'Date modified', 'Date binned', 'Version history', 'Version history for {name}',
     'Upload files', 'Upload folder', 'New folder', 'Document', 'Spreadsheet', 'Presentation', 'Form', 'More', 'Note', 'Canvas', 'Project',
     'Share “{name}”', 'Add people, groups and calendar events', 'Viewer', 'Commenter', 'Editor', 'Send',
@@ -233,7 +233,10 @@ test('Files end-to-end corrections: mobile panel, search clear, relevance reset,
   const css = read('src/styles/files-google-material3.css');
   const access = read('src/components/dashboard/FileAccess.jsx');
   // Phones start on the file list; the full-screen Details sheet opens on demand.
-  assert.match(page, /if \(window\.matchMedia\('\(max-width: 1023px\)'\)\.matches\) setDetailsOpen\(false\);/);
+  assert.match(page, /const compact = window\.matchMedia\('\(max-width: 1023px\)'\);/);
+  assert.match(page, /if \(compact\.matches\) setDetailsOpen\(false\);/);
+  assert.match(page, /compact\.addEventListener\('change', closeDock\);/);
+  assert.match(page, /compact\.removeEventListener\('change', closeDock\);/);
   // Clearing the query also leaves relevance ordering behind.
   assert.match(page, /const sortParam = params\.get\('sort'\);/);
   assert.match(page, /sortParam === 'relevance' \|\| sort === 'relevance'\) \? \{ sort: null, direction: null \}/);
@@ -254,7 +257,7 @@ test('Files end-to-end corrections: mobile panel, search clear, relevance reset,
   assert.match(css, /\.v-files-page \.files-new-button \{[\s\S]*?grid-area: auto;/);
   assert.match(css, /\.v-files-page \.files-list\[data-display="grid"\] \.files-row\[data-checked\] \.files-card-head \.files-glyph/);
   assert.match(css, /\.v-files-page \.files-nav \{ display: grid; grid-template-columns: minmax\(0, 1fr\); \}/);
-  assert.match(access, /t\(item\.shared \? 'Shared with me' : 'My Drive'\)/);
+  assert.match(access, /t\(item\.shared \? 'Shared with me' : 'My files'\)/);
 });
 
 test('Files parity styling keeps Visionary naming without third-party branding', () => {
@@ -263,8 +266,8 @@ test('Files parity styling keeps Visionary naming without third-party branding',
   assert.doesNotMatch(page, /Google Drive|drive\.google\.com|Google Workspace logo|Google Docs|Google Sheets|Google Slides/i);
   assert.doesNotMatch(css, /drive\.google\.com|Google Drive|Google logo/i);
   assert.doesNotMatch(page, /Google Drive/i);
-  assert.match(page, /t\('Drive'\)/);
-  assert.match(page, /t\('Get answers from Drive'\)/);
+  assert.match(page, /t\('File'\)/);
+  assert.match(page, /t\('Search files and folders'\)/);
   assert.doesNotMatch(page, /VisionaryLogo|ProfileAvatar|files-app-rail/);
 });
 

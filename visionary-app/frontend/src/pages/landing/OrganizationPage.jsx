@@ -108,9 +108,9 @@ const LANGUAGE_CHIPS = [
 ];
 
 const LANGUAGE_QUESTIONS = [
-  { hi: "Hamare learners kahan atak rahe hain?", en: "Where are our learners getting stuck?", bn: "আমাদের শিক্ষার্থীরা কোথায় আটকে আছে?" },
-  { hi: "Kaun si class ko zyada support chahiye?", en: "Which class needs more support?", bn: "কোন শ্রেণির বেশি সাহায্য দরকার?" },
-  { hi: "Training ka impact kahan dikh raha hai?", en: "Where is the training impact showing?", bn: "প্রশিক্ষণের প্রভাব কোথায় দেখা যাচ্ছে?" },
+  { hi: "हमारे विद्यार्थी कहाँ अटक रहे हैं?", en: "Where are our learners getting stuck?", bn: "আমাদের শিক্ষার্থীরা কোথায় আটকে আছে?" },
+  { hi: "किस कक्षा को ज़्यादा मदद चाहिए?", en: "Which class needs more support?", bn: "কোন শ্রেণির বেশি সাহায্য দরকার?" },
+  { hi: "प्रशिक्षण का असर कहाँ दिख रहा है?", en: "Where is the training impact showing?", bn: "প্রশিক্ষণের প্রভাব কোথায় দেখা যাচ্ছে?" },
 ];
 
 const ACHIEVEMENT_TABS = [

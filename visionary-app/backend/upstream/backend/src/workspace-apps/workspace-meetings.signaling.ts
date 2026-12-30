@@ -50,7 +50,7 @@ type ClientState = {
 };
 
 type Waiter = {
-  client: string; since: number; res: Response; timer: ReturnType<typeof setTimeout>; done: boolean;
+  client: string; since: number; timer: ReturnType<typeof setTimeout>; done: boolean;
   finish: (status?: number, body?: unknown) => void;
 };
 
@@ -87,21 +87,15 @@ function plainObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-export class MeetingsSignaling {
+// HTTP authentication belongs to the host. The channel always verifies joined
+// membership through the meeting service before returning any room state.
+export class MeetingSignalChannel {
   private readonly rooms = new Map<string, Room>();
-  private readonly authority: MeetingsSignalAuthority;
   private sweep: ReturnType<typeof setInterval> | undefined;
 
-  constructor(private readonly options: {
-    accounts: FirebaseProductService; config: ConfigService; meetings: MeetingsSignalService;
-  }) {
-    this.authority = new MeetingsSignalAuthority(options.accounts, options.config);
+  constructor() {
     this.sweep = setInterval(() => this.prune(), 15000);
     this.sweep.unref?.();
-  }
-
-  actor(req: Request, workspace: string, write: boolean) {
-    return this.authority.actor(req, workspace, write);
   }
 
   stop() {
@@ -183,50 +177,164 @@ export class MeetingsSignaling {
     return created;
   }
 
-  async read(req: Request, res: Response) {
-    try {
-      const workspace = String(req.params.workspaceId || '');
-      const meetingId = String(req.params.meetingId || '');
-      const actor = await this.authority.actor(req, workspace, false);
-      if (!uuidPattern.test(meetingId)) throw resourceMissing();
-      const clientId = String(req.query.client || '');
-      if (!clientPattern.test(clientId)) throw invalidAppRequest('Check the signal client.');
-      const access = await this.options.meetings.signalAccess(actor, meetingId);
-      if (access.meetingId !== meetingId) throw resourceMissing();
-      const room = this.room(meetingId, access.hostUid);
-      const client = this.touch(room, clientId, actor.uid, access.email);
-      const rawSince = req.query.since;
-      const hasSince = rawSince !== undefined && rawSince !== '' && Number.isSafeInteger(Number(rawSince)) && Number(rawSince) >= 0;
-      let since = hasSince ? Number(rawSince) : room.seq;
-      if (since > room.seq) since = room.seq;
-      const current = { cursor: room.seq, events: this.visible(room, clientId, since), participants: this.participants(room, clientId) };
-      if (current.events.length || !hasSince || room.waiters.size >= maxWaiters) {
-        send(res, 200, current);
-        return;
-      }
-      let settled = false;
-      const waiter: Waiter = {
-        client: clientId, since, res, timer: undefined as unknown as ReturnType<typeof setTimeout>, done: false,
-        finish: (status = 200, body?: unknown) => {
-          if (settled) return;
-          settled = true;
-          waiter.done = true;
-          clearTimeout(waiter.timer);
-          room.waiters.delete(waiter);
-          try { send(res, status, body ?? { cursor: room.seq, events: [], participants: this.participants(room, clientId), heartbeat: true }); }
-          catch { /* client closed */ }
-        },
-      };
-      waiter.timer = setTimeout(() => waiter.finish(), waitMs);
-      room.waiters.add(waiter);
-      res.once('close', () => {
+  async read(meetings: MeetingsSignalService, actor: Actor, meetingId: string, query: Record<string, unknown>,
+    respond: (status: number, data: unknown) => void, onClose: (callback: () => void) => void) {
+    if (!uuidPattern.test(meetingId)) throw resourceMissing();
+    const clientId = String(query.client || '');
+    if (!clientPattern.test(clientId)) throw invalidAppRequest('Check the signal client.');
+    const access = await meetings.signalAccess(actor, meetingId);
+    if (access.meetingId !== meetingId) throw resourceMissing();
+    const room = this.room(meetingId, access.hostUid);
+    const client = this.touch(room, clientId, actor.uid, access.email);
+    const rawSince = query.since;
+    const hasSince = rawSince !== undefined && rawSince !== '' && Number.isSafeInteger(Number(rawSince)) && Number(rawSince) >= 0;
+    let since = hasSince ? Number(rawSince) : room.seq;
+    if (since > room.seq) since = room.seq;
+    const current = { cursor: room.seq, events: this.visible(room, clientId, since), participants: this.participants(room, clientId) };
+    if (current.events.length || !hasSince || room.waiters.size >= maxWaiters) {
+      respond(200, current);
+      return;
+    }
+    let settled = false;
+    const waiter: Waiter = {
+      client: clientId, since, timer: undefined as unknown as ReturnType<typeof setTimeout>, done: false,
+      finish: (status = 200, body?: unknown) => {
         if (settled) return;
         settled = true;
+        waiter.done = true;
         clearTimeout(waiter.timer);
         room.waiters.delete(waiter);
-      });
-      // Touch again so a long wait does not look stale to other participants.
-      client.lastSeen = Date.now();
+        try { respond(status, body ?? { cursor: room.seq, events: [], participants: this.participants(room, clientId), heartbeat: true }); }
+        catch { /* client closed */ }
+      },
+    };
+    waiter.timer = setTimeout(() => waiter.finish(), waitMs);
+    room.waiters.add(waiter);
+    onClose(() => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(waiter.timer);
+      room.waiters.delete(waiter);
+    });
+    // Touch again so a long wait does not look stale to other participants.
+    client.lastSeen = Date.now();
+  }
+
+  async write(meetings: MeetingsSignalService, actor: Actor, meetingId: string, body: unknown) {
+    if (!uuidPattern.test(meetingId)) throw resourceMissing();
+    if (!plainObject(body)) throw invalidAppRequest('Check the signal request.');
+    const clientId = String(body.client || '');
+    if (!clientPattern.test(clientId)) throw invalidAppRequest('Check the signal client.');
+    if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 22000) throw invalidAppRequest('This signal event is too large.');
+    const access = await meetings.signalAccess(actor, meetingId);
+    if (access.meetingId !== meetingId) throw resourceMissing();
+    const room = this.room(meetingId, access.hostUid);
+    const client = this.touch(room, clientId, actor.uid, access.email);
+    const type = String(body.type || '');
+
+    if (type === 'signal') {
+      const to = String(body.to || '');
+      if (!clientPattern.test(to) || to === clientId) throw invalidAppRequest('Check the signal target.');
+      const data = body.data;
+      if (!plainObject(data)) throw invalidAppRequest('Check the signal data.');
+      let clean: Record<string, unknown>;
+      if (plainObject(data.description)) {
+        const kind = String(data.description.type || '');
+        const sdp = data.description.sdp;
+        if (!['offer', 'answer'].includes(kind) || typeof sdp !== 'string' || !sdp || sdp.length > 18000) {
+          throw invalidAppRequest('Check the session description.');
+        }
+        clean = { description: { type: kind, sdp } };
+      } else if (plainObject(data.candidate)) {
+        const candidate = data.candidate;
+        if (typeof candidate.candidate !== 'string' || candidate.candidate.length > 2000) throw invalidAppRequest('Check the connection candidate.');
+        if (!(candidate.sdpMid === null || candidate.sdpMid === undefined || typeof candidate.sdpMid === 'string')) throw invalidAppRequest('Check the connection candidate.');
+        if (!(candidate.sdpMLineIndex === null || candidate.sdpMLineIndex === undefined
+          || (Number.isSafeInteger(candidate.sdpMLineIndex) && Number(candidate.sdpMLineIndex) >= 0 && Number(candidate.sdpMLineIndex) <= 64))) {
+          throw invalidAppRequest('Check the connection candidate.');
+        }
+        clean = {
+          candidate: {
+            candidate: candidate.candidate,
+            sdpMid: typeof candidate.sdpMid === 'string' ? candidate.sdpMid.slice(0, 80) : null,
+            sdpMLineIndex: Number.isSafeInteger(candidate.sdpMLineIndex) ? Number(candidate.sdpMLineIndex) : null,
+            usernameFragment: typeof candidate.usernameFragment === 'string' ? candidate.usernameFragment.slice(0, 120) : null,
+          },
+        };
+      } else {
+        throw invalidAppRequest('Check the signal data.');
+      }
+      this.push(room, { from: clientId, uid: actor.uid, to, type: 'signal', data: clean });
+    } else if (type === 'reaction') {
+      const emoji = String(body.emoji || '');
+      if (!reactions.has(emoji)) throw invalidAppRequest('Check the reaction.');
+      const now = Date.now();
+      client.reactions = client.reactions.filter(time => now - time < 2000);
+      if (client.reactions.length >= 6) throw new HttpException('Too many reactions. Wait a moment and retry.', 429);
+      client.reactions.push(now);
+      this.push(room, { from: clientId, uid: actor.uid, type: 'reaction', emoji });
+    } else if (type === 'caption') {
+      const text = typeof body.text === 'string' ? body.text.trim().slice(0, 280) : '';
+      if (!text) throw invalidAppRequest('Check the caption text.');
+      const final = body.final === true;
+      const lang = typeof body.lang === 'string' && langPattern.test(body.lang) ? body.lang : 'en-US';
+      this.push(room, { from: clientId, uid: actor.uid, type: 'caption', text, final, lang });
+    } else if (type === 'presence') {
+      const patch = body.presence;
+      if (!plainObject(patch)) throw invalidAppRequest('Check the presence update.');
+      const update: Partial<Record<(typeof presenceKeys)[number], boolean>> = {};
+      for (const key of presenceKeys) {
+        if (key in patch) {
+          if (typeof patch[key] !== 'boolean') throw invalidAppRequest('Check the presence update.');
+          update[key] = patch[key] as boolean;
+        }
+      }
+      if (!Object.keys(update).length) throw invalidAppRequest('Check the presence update.');
+      Object.assign(client, update);
+      this.push(room, { from: clientId, uid: actor.uid, type: 'presence', presence: update });
+    } else if (type === 'control') {
+      if (!access.host) throw new HttpException({ code: 'host_only', message: 'Only the host can use meeting controls.' }, 403);
+      const action = String(body.action || '');
+      if (action === 'mute') {
+        const targetUid = String(body.targetUid || '');
+        if (!uidTarget.test(targetUid) || targetUid === actor.uid) throw invalidAppRequest('Check the host control target.');
+        this.push(room, { from: clientId, uid: actor.uid, type: 'control', action: 'mute', targetUid });
+      } else if (action === 'mute-all') {
+        this.push(room, { from: clientId, uid: actor.uid, type: 'control', action: 'mute-all' });
+      } else {
+        throw invalidAppRequest('Check the host control.');
+      }
+    } else if (type === 'leave') {
+      room.clients.delete(clientId);
+      this.push(room, { from: clientId, uid: actor.uid, type: 'peer', action: 'left' });
+    } else {
+      throw invalidAppRequest('Check the signal event type.');
+    }
+    return { ok: true, cursor: room.seq };
+  }
+}
+
+export class MeetingsSignaling {
+  private readonly authority: MeetingsSignalAuthority;
+  private readonly channel = new MeetingSignalChannel();
+
+  constructor(private readonly options: {
+    accounts: FirebaseProductService; config: ConfigService; meetings: MeetingsSignalService;
+  }) {
+    this.authority = new MeetingsSignalAuthority(options.accounts, options.config);
+  }
+
+  actor(req: Request, workspace: string, write: boolean) {
+    return this.authority.actor(req, workspace, write);
+  }
+
+  stop() { this.channel.stop(); }
+
+  async read(req: Request, res: Response) {
+    try {
+      const actor = await this.actor(req, String(req.params.workspaceId || ''), false);
+      await this.channel.read(this.options.meetings, actor, String(req.params.meetingId || ''), req.query,
+        (status, body) => send(res, status, body), close => res.once('close', close));
     } catch (error) {
       failure(res, error);
     }
@@ -234,100 +342,9 @@ export class MeetingsSignaling {
 
   async write(req: Request, res: Response) {
     try {
-      const workspace = String(req.params.workspaceId || '');
-      const meetingId = String(req.params.meetingId || '');
-      const actor = await this.authority.actor(req, workspace, true);
-      if (!uuidPattern.test(meetingId)) throw resourceMissing();
-      const body = req.body;
-      if (!plainObject(body)) throw invalidAppRequest('Check the signal request.');
-      const clientId = String(body.client || '');
-      if (!clientPattern.test(clientId)) throw invalidAppRequest('Check the signal client.');
-      if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 22000) throw invalidAppRequest('This signal event is too large.');
-      const access = await this.options.meetings.signalAccess(actor, meetingId);
-      if (access.meetingId !== meetingId) throw resourceMissing();
-      const room = this.room(meetingId, access.hostUid);
-      const client = this.touch(room, clientId, actor.uid, access.email);
-      const type = String(body.type || '');
-
-      if (type === 'signal') {
-        const to = String(body.to || '');
-        if (!clientPattern.test(to) || to === clientId) throw invalidAppRequest('Check the signal target.');
-        const data = body.data;
-        if (!plainObject(data)) throw invalidAppRequest('Check the signal data.');
-        let clean: Record<string, unknown>;
-        if (plainObject(data.description)) {
-          const kind = String(data.description.type || '');
-          const sdp = data.description.sdp;
-          if (!['offer', 'answer'].includes(kind) || typeof sdp !== 'string' || !sdp || sdp.length > 18000) {
-            throw invalidAppRequest('Check the session description.');
-          }
-          clean = { description: { type: kind, sdp } };
-        } else if (plainObject(data.candidate)) {
-          const candidate = data.candidate;
-          if (typeof candidate.candidate !== 'string' || candidate.candidate.length > 2000) throw invalidAppRequest('Check the connection candidate.');
-          if (!(candidate.sdpMid === null || candidate.sdpMid === undefined || typeof candidate.sdpMid === 'string')) throw invalidAppRequest('Check the connection candidate.');
-          if (!(candidate.sdpMLineIndex === null || candidate.sdpMLineIndex === undefined
-            || (Number.isSafeInteger(candidate.sdpMLineIndex) && Number(candidate.sdpMLineIndex) >= 0 && Number(candidate.sdpMLineIndex) <= 64))) {
-            throw invalidAppRequest('Check the connection candidate.');
-          }
-          clean = {
-            candidate: {
-              candidate: candidate.candidate,
-              sdpMid: typeof candidate.sdpMid === 'string' ? candidate.sdpMid.slice(0, 80) : null,
-              sdpMLineIndex: Number.isSafeInteger(candidate.sdpMLineIndex) ? Number(candidate.sdpMLineIndex) : null,
-              usernameFragment: typeof candidate.usernameFragment === 'string' ? candidate.usernameFragment.slice(0, 120) : null,
-            },
-          };
-        } else {
-          throw invalidAppRequest('Check the signal data.');
-        }
-        this.push(room, { from: clientId, uid: actor.uid, to, type: 'signal', data: clean });
-      } else if (type === 'reaction') {
-        const emoji = String(body.emoji || '');
-        if (!reactions.has(emoji)) throw invalidAppRequest('Check the reaction.');
-        const now = Date.now();
-        client.reactions = client.reactions.filter(time => now - time < 2000);
-        if (client.reactions.length >= 6) throw new HttpException('Too many reactions. Wait a moment and retry.', 429);
-        client.reactions.push(now);
-        this.push(room, { from: clientId, uid: actor.uid, type: 'reaction', emoji });
-      } else if (type === 'caption') {
-        const text = typeof body.text === 'string' ? body.text.trim().slice(0, 280) : '';
-        if (!text) throw invalidAppRequest('Check the caption text.');
-        const final = body.final === true;
-        const lang = typeof body.lang === 'string' && langPattern.test(body.lang) ? body.lang : 'en-US';
-        this.push(room, { from: clientId, uid: actor.uid, type: 'caption', text, final, lang });
-      } else if (type === 'presence') {
-        const patch = body.presence;
-        if (!plainObject(patch)) throw invalidAppRequest('Check the presence update.');
-        const update: Partial<Record<(typeof presenceKeys)[number], boolean>> = {};
-        for (const key of presenceKeys) {
-          if (key in patch) {
-            if (typeof patch[key] !== 'boolean') throw invalidAppRequest('Check the presence update.');
-            update[key] = patch[key] as boolean;
-          }
-        }
-        if (!Object.keys(update).length) throw invalidAppRequest('Check the presence update.');
-        Object.assign(client, update);
-        this.push(room, { from: clientId, uid: actor.uid, type: 'presence', presence: update });
-      } else if (type === 'control') {
-        if (!access.host) throw new HttpException({ code: 'host_only', message: 'Only the host can use meeting controls.' }, 403);
-        const action = String(body.action || '');
-        if (action === 'mute') {
-          const targetUid = String(body.targetUid || '');
-          if (!uidTarget.test(targetUid) || targetUid === actor.uid) throw invalidAppRequest('Check the host control target.');
-          this.push(room, { from: clientId, uid: actor.uid, type: 'control', action: 'mute', targetUid });
-        } else if (action === 'mute-all') {
-          this.push(room, { from: clientId, uid: actor.uid, type: 'control', action: 'mute-all' });
-        } else {
-          throw invalidAppRequest('Check the host control.');
-        }
-      } else if (type === 'leave') {
-        room.clients.delete(clientId);
-        this.push(room, { from: clientId, uid: actor.uid, type: 'peer', action: 'left' });
-      } else {
-        throw invalidAppRequest('Check the signal event type.');
-      }
-      send(res, 200, { ok: true, cursor: room.seq });
+      const actor = await this.actor(req, String(req.params.workspaceId || ''), true);
+      const result = await this.channel.write(this.options.meetings, actor, String(req.params.meetingId || ''), req.body);
+      send(res, 200, result);
     } catch (error) {
       failure(res, error);
     }

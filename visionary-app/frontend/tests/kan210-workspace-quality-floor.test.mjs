@@ -30,6 +30,37 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (p) => readFileSync(join(root, p), "utf8");
 
+test("KAN-210 Home reflows the header with text zoom and preserves the compact invite label", () => {
+  const nav = read("src/styles/workspace-navigation.css");
+  const home = read("src/components/dashboard/home-workspace.css");
+  // At 390px and double text size the label used to grow above the bar and into search.
+  assert.match(nav, /container: workspace-frame \/ inline-size;/);
+  const compact = nav.match(/@container workspace-frame \(max-width: 23rem\) \{[\s\S]*?\n\}/)?.[0];
+  assert.match(compact, /\.workspace-invite-trigger \{[\s\S]*width: 44px;/);
+  assert.match(compact, /& > span \{[\s\S]*clip-path: inset\(50%\)/);
+  const stacked = home.match(/@container workspace-frame \(max-width: 68rem\) \{[\s\S]*?\n\}/)?.[0];
+  assert.match(stacked, /height: auto !important/);
+  // Compact search replaces the toolbar while active. At 200% text size
+  // there must be room for the field, a back control and a return target.
+  assert.match(stacked, /min-height: max\(64px, calc\(1\.5rem \+ 16px\)\)/);
+  assert.match(stacked, /\.hw-launch[\s\S]*min-height: 44px/);
+  assert.match(stacked, /:has\(\.hw-search\[data-open\]\) \{ display: block/);
+  assert.match(stacked, /:not\(#workspace-home-search\)[\s\S]*visibility: hidden/);
+  assert.match(stacked, /\.hw-field \.hw-back \{ display: grid/);
+  assert.doesNotMatch(stacked, /padding-block-end: var\(--home-search-row\)/);
+});
+
+test("KAN-210 notification filters keep readable text on the tinted track in both themes", () => {
+  const css = read("src/styles/student-experience.css");
+  const action = css.match(/\.v-view-switcher \.v-product-action \{([^}]+)\}/)?.[1];
+  const selected = css.match(/\.v-view-switcher \.v-product-action\[aria-current="page"\] \{([^}]+)\}/)?.[1];
+  // At 15px the secondary ink on this tinted track measured only 4.29:1.
+  assert.match(action, /color:\s*var\(--sp-ink\)\s*!important/);
+  assert.match(action, /min-height:\s*44px/);
+  assert.match(selected, /background:\s*var\(--sp-surface\)/);
+  assert.match(selected, /box-shadow:\s*var\(--sp-shadow-sm\)/);
+});
+
 test("KAN-210 reveal law: the scroll-reveal CSS never hides content by default", () => {
   const css = read("src/index.css");
   assert.doesNotMatch(css, /^\.scroll-reveal \{\s*opacity: 0;/m, "the old hide-by-default wrapper rule is gone");
@@ -108,7 +139,7 @@ test("KAN-210 shell law: the connected production composition keeps the full she
   const connected = read("src/components/dashboard/ConnectedWorkspaceLayout.jsx");
   // The production shell renders every state through shellFor — loading,
   // unavailable and ready alike.
-  assert.match(connected, /function shellFor\(mainNode\)/, "the connected shell renders through one function");
+  assert.match(connected, /function shellFor\(mainNode, feedback = undefined\)/, "the connected shell renders through one function");
   assert.match(connected, /status === 'loading'[\s\S]{0,80}shellFor\(<div className="workspace-surface min-h-full overflow-hidden"><WorkspaceOpening/, "the connected opening state renders inside the shell");
   const unavailableStart = connected.indexOf("function unavailable(message, onRetry)");
   assert.ok(unavailableStart > -1, "the connected error state renders through shellFor");

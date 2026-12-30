@@ -24,6 +24,12 @@ import type {
 import { IdentityError } from './service-identity-types';
 import type { ServiceIdentityStore } from './service-identity-lookups';
 
+function checkedOwner(owner: IdentityOwner): IdentityOwner {
+  if (typeof owner?.uid !== 'string' || !owner.uid.trim() ||
+      typeof owner.workspaceId !== 'string' || !owner.workspaceId.trim()) throw new IdentityError('not_owner');
+  return { uid: owner.uid, workspaceId: owner.workspaceId };
+}
+
 export class ServiceIdentityService {
   constructor(
     private readonly store: ServiceIdentityStore,
@@ -45,7 +51,7 @@ export class ServiceIdentityService {
         expiresAt.getTime() <= issuedAt.getTime()) throw new IdentityError('grant_expired');
     const grant: ServiceGrant = {
       grantId: `gnt_${randomUUID()}`,
-      owner: { ...input.owner },
+      owner: checkedOwner(input.owner),
       subject: input.subject,
       audience: input.audience,
       runId: input.runId,
@@ -64,21 +70,24 @@ export class ServiceIdentityService {
     runId?: string;
     requiredScope: string;
   }): Promise<AuthorizedContext> {
-    const grant = await this.store.byGrantId(input.grantId);
-    if (!grant) throw new IdentityError('unknown_grant');
-    // Revocation is a REQUIRED store answer (awaited): an adapter that cannot
-    // answer it must fail compilation, not silently skip the check.
-    if (await this.store.isGrantRevoked(input.grantId)) {
+    // Both asynchronous lookups must refer to the same requested grant.
+    const { grantId, audience, runId, requiredScope } = input;
+    const grant = await this.store.byGrantId(grantId);
+    if (!grant || grant.grantId !== grantId || !grantId) throw new IdentityError('unknown_grant');
+    checkedOwner(grant.owner);
+    if (await this.store.isGrantRevoked(grantId) !== false) {
       throw new IdentityError('grant_revoked');
     }
     const validatedAt = this.now();
     const expiresAt = Date.parse(grant.expiresAt);
     if (!(validatedAt.getTime() < expiresAt)) throw new IdentityError('grant_expired');
-    if (grant.audience !== input.audience) throw new IdentityError('audience_mismatch');
-    if (grant.runId !== null && grant.runId !== input.runId) {
+    if (!audience || grant.audience !== audience) throw new IdentityError('audience_mismatch');
+    if (grant.runId !== null && (!runId || grant.runId !== runId)) {
       throw new IdentityError('run_mismatch');
     }
-    if (!grant.scopes.includes(input.requiredScope)) throw new IdentityError('scope_missing');
+    if (!requiredScope || !Array.isArray(grant.scopes) || !grant.scopes.includes(requiredScope)) {
+      throw new IdentityError('scope_missing');
+    }
 
     return {
       grantId: grant.grantId,
@@ -97,9 +106,11 @@ export class ServiceIdentityService {
 
   /** Revoke immediately (owner-only); the grant fails closed from now on. */
   async revokeGrant(grantId: string, owner: IdentityOwner): Promise<void> {
+    const { uid, workspaceId } = checkedOwner(owner);
     const grant = await this.store.byGrantId(grantId);
-    if (!grant) throw new IdentityError('unknown_grant');
-    if (grant.owner.uid !== owner.uid || grant.owner.workspaceId !== owner.workspaceId) {
+    if (!grant || grant.grantId !== grantId || !grantId) throw new IdentityError('unknown_grant');
+    const issuer = checkedOwner(grant.owner);
+    if (issuer.uid !== uid || issuer.workspaceId !== workspaceId) {
       throw new IdentityError('not_owner');
     }
     await this.store.revokeGrant(grantId);

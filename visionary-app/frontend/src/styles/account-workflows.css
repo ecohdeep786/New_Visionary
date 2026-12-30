@@ -29,6 +29,7 @@
     }
     & .settings-heading { grid-column: 1/-1; padding: 0; margin: 0; border: 0; background: transparent !important; }
     & .settings-heading h1 { margin: 0; color: var(--v-text); }
+    &.account-preferences .settings-groups { row-gap: var(--space-group,1.25rem); }
     & .settings-jump { display: grid; min-width: 0; align-items: start; gap: .75rem; }
     & .settings-jump-trigger {
       display: inline-flex;
@@ -86,34 +87,50 @@
         & .settings-profile-form .v-classroom-actions { margin-block: .5rem; }
         & .profile-photo-email { overflow-wrap: anywhere; max-width: 100%; text-align: center; }
       }
-      & #settings-accessibility .preference-switch { width: 100%; }
-      & #settings-appearance {
-        grid-template-columns: minmax(0,1fr) minmax(5rem,22%);
-        & .appearance-sample {
-          grid-area: 1/2/4;
+      & .settings-basics {
+        display: grid;
+        min-width: 0;
+        padding-inline: clamp(1rem, 3cqi, 1.5rem);
+        background: var(--v-surface);
+        border-radius: 1.25rem;
+        & .settings-group {
+          --v-type-section: var(--v-type-item,1rem);
           display: grid;
-          aspect-ratio: 1.36;
-          grid-template-columns: 28% minmax(0,1fr);
-          border: 1px solid var(--v-border);
-          border-radius: .625rem;
-          overflow: hidden;
-          align-self: center;
-          background: var(--v-surface);
+          grid-template-columns: minmax(0,1fr) minmax(9rem,44%);
+          align-items: center;
+          gap: .5rem .875rem;
+          scroll-margin-block: 1rem;
+          border: none !important;
+          border-radius: 0 !important;
+          background: transparent !important;
+          box-shadow: none !important;
+          padding: .875rem 0 !important;
+          margin: 0;
+          & + .settings-group { border-block-start: 1px solid var(--v-border) !important; }
+          & .settings-section-title label, & .preference-switch {
+            font-size: 1rem !important;
+            font-weight: 500 !important;
+            color: var(--v-text);
+          }
+          & .preference-switch { grid-column: 1/-1; min-height: 44px; }
+          & select.v-field { grid-area: 1/2; width: 100%; min-width: 0; max-width: none; min-height: 44px; }
+          & > [role=status] { grid-column: 1/-1; }
         }
-        & .appearance-sidebar {
-          padding: 22% 12%;
-          background: var(--v-raised);
-          &::before { content: ""; display: block; height: 16%; border-radius: .1875rem; background: var(--v-action); }
+      }
+      & .settings-security {
+        grid-template-columns: minmax(0,1fr) auto;
+        gap: .5rem 1rem;
+        & > :not(h2,.settings-refresh) { grid-column: 1/-1; }
+        & > .settings-refresh { grid-area: 1/2; justify-self: end; }
+        & .settings-session-row {
+          display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+          padding-block: .75rem;
+          & p { margin: 0; }
         }
-        & .appearance-document {
-          display: flex;
-          flex-direction: column;
-          gap: 10%;
-          padding: 16% 12%;
-          & span { display: block; height: 8%; background: var(--v-raised); border-radius: 1rem; }
-          & span:first-child { height: 13%; width: 58%; background: var(--v-text); margin-bottom: 6%; }
-          & span:last-child { width: 80%; }
-        }
+        & .settings-session-history .settings-session-list { margin-block-start: 0; }
+        & summary { cursor: pointer; color: var(--v-action-on-soft); min-height: 44px; padding-block: .75rem; }
+        & .settings-pagination:empty { display: none; }
+        & .settings-sign-out { margin-block-start: 0; padding-block-start: .875rem; }
       }
     }
   }
@@ -136,23 +153,23 @@
       & .settings-jump-trigger { display: none; }
     }
     & .settings-page .settings-jump + .settings-groups { grid-area: 2/2; width: 100%; min-width: 0; }
-    & .settings-page .settings-groups > .settings-group:is(#settings-language,#settings-workspace) {
-      grid-template-columns: minmax(0,1fr) minmax(10rem,45%);
-      & > select.v-field { grid-area: 1 / 2 / -1; align-self: start; width: 100%; }
-      & > label { grid-column: 1; }
-      & > select#settings-default-workspace { grid-row: 1 / span 3; align-self: center; }
-    }
   }
-  @container preferences (width < 23rem) {
-    & .settings-page .settings-groups #settings-appearance { grid-template-columns: minmax(0,1fr); }
-    & .settings-page .settings-groups #settings-appearance .appearance-sample { display: none; }
+  @container preferences (width < 25rem) {
+    & .settings-page:has(.settings-jump) .settings-groups .settings-basics .settings-group {
+      grid-template-columns: minmax(0,1fr);
+      & select.v-field { grid-area: auto / 1; }
+    }
+    & .settings-page:has(.settings-jump) .settings-groups .settings-security {
+      grid-template-columns: minmax(0,1fr);
+      & > .settings-refresh { grid-area: auto / 1; justify-self: start; }
+    }
   }
   @media (forced-colors: active) {
     & .settings-page:has(.settings-jump) .settings-index:has(.settings-symbol),
     & .settings-page:has(.settings-jump) .settings-jump-trigger,
     & .settings-page:has(.settings-jump) .settings-groups > .settings-group { border: 1px solid CanvasText !important; }
     & .settings-page:has(.settings-jump) .settings-index a[aria-current] { outline: 2px solid Highlight; }
-    & .appearance-sample { display: none !important; }
+    & .settings-basics { border: 1px solid CanvasText; }
   }
 }
 .visionary-workspace:is([data-role=student],[data-role=teacher]) #main {
@@ -170,29 +187,6 @@
       & .v-class-person { gap: .875rem; }
       & .v-enrollment-action { min-height: 44px; }
     }
-  }
-  & .v-inbox-page {
-    max-width: 53rem;
-    margin-inline: auto;
-    width: 100%;
-    & .v-inbox-panel {
-      padding: 0 !important;
-      border: none !important;
-      background: transparent !important;
-      box-shadow: none !important;
-      gap: 1rem;
-    }
-    & .v-inbox-toolbar { flex-wrap: wrap; justify-content: start; gap: .75rem 1rem; }
-    & .v-inbox-toolbar > button { margin-inline-start: auto; min-height: 44px; padding-inline: .375rem; }
-    & .v-inbox-row { padding: clamp(1rem, 3cqi,1.5rem); border-radius: 1.25rem; background: var(--v-surface) !important; }
-    & .v-inbox-head { gap: .875rem; align-items: start; }
-    & .v-inbox-copy { display: grid; gap: .375rem; }
-    & .v-inbox-mark { width: 2.625rem; height: 2.625rem; border-radius: .875rem; color: var(--v-action); background: var(--sp-tint-blue); }
-    & .v-inbox-row[data-unread] .v-inbox-mark { background: var(--v-action); color: var(--v-surface); }
-    & .v-inbox-title { margin: 0; overflow-wrap: anywhere; }
-    & .v-inbox-actions { gap: .875rem; padding-inline-start: 3.5rem; margin-top: .875rem; }
-    & .v-inbox-actions .v-product-action { min-height: 44px; }
-    & .v-inbox-pagination:empty { display: none; }
   }
   & .v-support-page {
     max-width: 47rem;
@@ -212,17 +206,6 @@
     & .v-support-topics summary { min-height: 3.75rem; display: flex; align-items: center; justify-content: space-between; }
     & .v-support-topics .v-details-body { padding-block: 0 1.25rem; }
   }
-  & .privacy-center {
-    max-width: 52rem;
-    margin-inline: auto;
-    & .v-trust-actions {
-      grid-template-columns: minmax(0,1fr);
-      & > section:only-child { grid-column: 1/-1; }
-    }
-    & .v-trust-actions h2 { gap: .875rem; align-items: center; }
-    & .v-card p { line-height: 1.55; max-width: 65ch; }
-    & .v-card .v-button { min-height: 44px; }
-  }
   & .v-record-page[data-teaching] {
     & > header { gap: .875rem 1rem; }
     & .v-career-form { gap: 1.375rem; padding: clamp(1rem,3cqi,2rem) !important; }
@@ -232,14 +215,56 @@
   }
   & :is(.v-connection-state,.v-project-start,.v-practice-empty) p { max-width: 36ch; line-height: 1.5; text-wrap: pretty; }
   @media (max-width: 40rem) {
-    & .v-inbox-page .v-inbox-actions { padding-inline: 0; gap: .375rem 1rem; flex-wrap: wrap; }
-    & .v-inbox-page .v-inbox-toolbar { gap: .5rem; }
-    & .v-inbox-page .v-inbox-count { margin-inline-start: auto; }
-    & .v-inbox-page .v-inbox-toolbar > button { margin-inline-start: 0; }
     & .v-support-page .v-support-start .v-button { grid-column: 1/-1; }
     & .learner-index .v-enrollments .v-enrollment-action { padding-inline: 0; }
   }
   @media (forced-colors: active) {
+  }
+}
+
+.visionary-workspace[data-role] #main .v-page.privacy-center {
+  --space-section: var(--space-group,1.25rem);
+  container: privacy / inline-size;
+  max-width: 54rem;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+  & .v-trust-actions {
+    max-width: none;
+    grid-template-columns: minmax(0,1fr);
+    & .v-card { padding: var(--space-panel,1.25rem) !important; gap: .625rem; }
+    & dialog.v-card:not([open]) { display: none; }
+    & h2 { gap: .75rem; align-items: center; }
+    & .v-card > .v-muted { margin: 0; }
+    & .v-card > :is(.v-button,.v-product-action,div.flex) { margin-top: auto; min-height: 44px; }
+  }
+  & > section {
+    margin: 0;
+    max-width: none;
+    min-width: 0;
+    background: var(--v-surface);
+    border: 1px solid var(--sp-line-soft,var(--v-border));
+    border-radius: 1.25rem;
+    padding: var(--space-panel,1.25rem);
+    gap: .625rem;
+    & > :is(p,div,details) { margin-block: 0; }
+    & > button { justify-self: start; }
+    & > div.flex > button { border-radius: 999px; }
+    & > details { border-block-start: 1px solid var(--v-border); }
+    & summary { color: var(--v-action-on-soft); cursor: pointer; min-height: 44px; }
+  }
+  & .privacy-purposes dl {
+    margin-top: 1rem;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    & > div { padding: .875rem 0; }
+  }
+  @container privacy (width >= 40rem) {
+    & .v-trust-actions {
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      & > section:only-child { grid-column: 1/-1; }
+    }
+    & .privacy-purposes dl > div { grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 1rem; }
   }
 }
 

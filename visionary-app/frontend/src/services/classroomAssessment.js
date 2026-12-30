@@ -67,3 +67,14 @@ export function currentSubmissionReview(submission, history) {
   if (!latest?.review || latest.revision !== submission.revision || latest.review.decision !== submission.state) return null;
   return confirmedReleasedGrade(latest.review) ? latest.review : null;
 }
+
+// The study and submission reads can straddle a resubmission or a publication.
+// Navigation intent alone must never select an older release.
+export function feedbackStudy(work, study) {
+  if (work.role !== 'learner' || study.historic || study.classId !== work.classroom.classId ||
+      study.assignmentId !== work.assignment.assignmentId || study.submissionId !== work.submission.submissionId ||
+      study.assignmentVersion !== work.assignment.version || study.assignmentVersion !== work.history[0]?.assignmentVersion)
+    return null;
+  const review = currentSubmissionReview(work.submission, work.history);
+  return review ? { review, rehearsal: study.questions.length > 0 } : null;
+}

@@ -91,7 +91,15 @@ test('Support intake follows workspace access and opens one case from its confir
 
   const legacy = openCase(command({ workspaceId: personalId, subject: 'Existing client', category: 'account', body: 'Case body' }));
   assert.deepEqual(await support.open(writer, legacy), await support.open(writer, legacy));
+  const teamRequest = openCase(command({ workspaceId, subject: 'Class help', category: 'learning', body: 'Check access' }));
+  const recorded = await support.open(writer, teamRequest);
+  assert.deepEqual(await support.open(writer, teamRequest), recorded);
   await db.workspaceMembership.deleteMany({ where: { workspaceId, uid: writer } });
+  await assert.rejects(support.open(writer, teamRequest), { status: 404 });
+  await assert.rejects(support.open(writer, { ...teamRequest, commandId: randomUUID() }), { status: 404 });
+  // Leaving a workspace does not remove private support history from its author.
+  assert.equal((await support.thread(writer, recorded.id, null)).case.id, recorded.id);
+  await assert.rejects(support.thread(owner, recorded.id, null), { status: 404 });
   await assert.rejects(support.readIntake(writer, workspaceId), { status: 404 });
   await assert.rejects(support.saveIntake(writer, first), { status: 404 });
   await assert.rejects(support.open(writer, request), { status: 404 });

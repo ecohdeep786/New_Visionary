@@ -44,8 +44,13 @@ export class FirebaseProductController extends ProductRequestAuthority {
       const privateProjects = this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(profile);
       const sources = privateProjects && this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true';
       const runs = sources && this.config.get('DATA_BUILD_RUNS_ENABLED') === 'true';
+      const policy = this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION');
+      const downloads = privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
+        this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true' && this.config.get('DATA_CONSENT_ENABLED') === 'true' &&
+        isConsentVersion(policy);
       return { ...profile, workspace_features: {
         private_projects: privateProjects,
+        ...(privateProjects && { private_project_review_version: 1 }),
         private_project_continuity: privateProjects && this.config.get('DATA_CONTINUITY_ENABLED') === 'true',
         private_project_source_editor: sources,
         private_project_copilot: sources && this.config.get('DATA_BUILD_COPILOT_ENABLED') === 'true',
@@ -53,9 +58,8 @@ export class FirebaseProductController extends ProductRequestAuthority {
         private_project_deployments: runs && this.config.get('DATA_BUILD_DEPLOYMENTS_ENABLED') === 'true',
         private_project_revision_files: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
           this.config.get('DATA_PROJECT_REVISION_FILES_ENABLED') === 'true',
-        private_project_downloads: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
-          this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true' &&
-          isConsentVersion(this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION')),
+        private_project_downloads: downloads,
+        ...(downloads && { private_project_download_policy: policy }),
         private_project_uploads: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true',
       } };
     }

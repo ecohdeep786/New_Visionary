@@ -4,7 +4,7 @@ import { teachingSlides } from '@/lib/teachingSlides';
 import { exampleContent, exampleSettings, teachingModel } from '@/lib/chapterExamples';
 import CourseArtwork from '@/components/ui/CourseArtwork';
 import ProductAction from '@/components/ui/ProductAction';
-import { ExampleFigure } from './StudyExample';
+import TeacherLesson from './TeacherLesson';
 import './teaching-presentation.css';
 
 export default function TeachingPresentation({ value, locale, t, Formatted, demonstration, initialSetting, onSettingChange }) {
@@ -16,7 +16,7 @@ export default function TeachingPresentation({ value, locale, t, Formatted, demo
   const [setting, setSetting] = useState(0);
   const page = pages[index];
   const title = pages[0]?.kind === 'title' ? pages[0].text : '';
-  const model = demonstration || teachingModel(title);
+  const model = teachingModel(title);
   const example = model && exampleContent(model, locale);
   const last = index === pages.length - 1;
   const move = direction => {
@@ -34,11 +34,14 @@ export default function TeachingPresentation({ value, locale, t, Formatted, demo
     if (!deck.length) return;
     setPages(deck);
     setIndex(0);
-    const key = demonstration || teachingModel(value.title);
+    const key = teachingModel(value.title);
     if (key) setSetting(exampleSettings(key, initialSetting));
     dialog.current.showModal();
   }
   const close = () => dialog.current.close();
+  if (demonstration) return <TeacherLesson demonstration={demonstration} title={value.title}
+    initialSetting={initialSetting} locale={locale} onSettingChange={onSettingChange}
+    label={t('Present')} ariaLabel={t('Present on this screen')}/>;
   return <>
     <ProductAction variant="quiet" onClick={present} aria-haspopup="dialog" aria-label={t('Present on this screen')}
       disabled={!value.instructions.trim() && !value.checks?.some(check => check.prompt.trim())}>
@@ -58,21 +61,12 @@ export default function TeachingPresentation({ value, locale, t, Formatted, demo
       </header>
       <section className="presentation-content" tabIndex={-1} ref={stage} aria-live="polite" aria-atomic="true">
         {page && <div className="presentation-slide" data-kind={page.kind}>
-          {page.kind === 'title' && !demonstration && <CourseArtwork title={title}/>}
+          {page.kind === 'title' && <CourseArtwork title={title}/>}
           {page.kind === 'question' && <p>{t('Check understanding')}</p>}
           {page.kind === 'instruction' && Formatted ? <Formatted text={page.text}/> :
             <h2 dir="auto">{page.text}</h2>}
-          {page.kind === 'title' && example && (demonstration
-            ? <div className="presentation-visual">
-              <ExampleFigure content={example} model={model} setting={setting} onSelect={value => {
-                setSetting(value);
-                onSettingChange?.(value);
-              }}/>
-            </div>
-            : <details className="presentation-example">
-              <summary>{t('Explore an example')}</summary>
-              <ExampleFigure content={example} model={model} setting={setting} onSelect={setSetting}/>
-            </details>)}
+          {page.kind === 'title' && example && <TeacherLesson locale={locale} title={title}
+            demonstration={model} initialSetting={setting} onSettingChange={setSetting}/>}
         </div>}
       </section>
       <footer>

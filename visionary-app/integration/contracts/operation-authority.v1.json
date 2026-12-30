@@ -154,6 +154,18 @@
     }
   },
   "profiles": {
+    "classroomLive": {
+      "actor": "Exact origin, current device, session and expected account, with Classroom enabled",
+      "workspace": "The owner teacher controls one session per class on the relay. Learners require active enrollment. Membership and host scope are renewed during the connection",
+      "object": "Transient model, frame, camera and revision in the relay process. No database writes or saved participation records",
+      "source": "The server accepts only listed model ids, bounded camera values and known frame numbers. Students have read-only access",
+      "consent": "Teachers choose the class preview and explicitly start sharing. Learner answers, drafts, narration and private exploration stay on device",
+      "stores": [
+        "classroom",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "classroomTeachingRead": {
       "actor": "Current verified expected account, onboarded adult teacher, classroom runtime enabled and per-account read budget",
       "workspace": "Current teacher workspace, SQL class ownership and active learner enrollment with membership and deletion checks",
@@ -474,11 +486,11 @@
       "state": "observed"
     },
     "projectDownload": {
-      "actor": "Verified expected account, session, eligible adult and explicit download capability; session and profile rechecked after object read",
+      "actor": "Verified expected account, session, eligible adult, CSRF and explicit download confirmation. Session and profile rechecked after object read",
       "workspace": "Current SQL membership and deletion state before and after reading private bytes",
       "object": "Project owner and selected revision must retain the same scanned original generation, size, type and digest through delivery",
       "source": "Only the owner’s version-pinned project file; no catalog or publication authority",
-      "consent": "The same active SQL downloads-purpose grant and policy edition must cover the subject and exact file before and after storage I/O. A downloaded copy remains with the recipient",
+      "consent": "The owner confirms the file and saved revision under the current policy. SQL rejects a repeated decision and checks withdrawal and the five-minute deadline before consuming permission. A downloaded copy remains with the recipient",
       "stores": [
         "projects",
         "projectFiles",
@@ -635,7 +647,7 @@
     "careerRead": {
       "actor": "Verified expected adult teacher or professional and bounded read budget",
       "workspace": "Personal owner for Teacher Growth. Professionals use authorized personal or company workspaces.",
-      "object": "Lists owner-only goals, evidence and self-review drafts for the current account role. Confirmed earlier goal drafts require a personal workspace. Professional tracks use the current published curriculum for the verified profile.",
+      "object": "Lists owner-only goals, evidence and self-review drafts for the current account role. Saved review versions are restricted to the professional owner in a personal workspace. Confirmed earlier goal drafts require a personal workspace. Professional tracks use the current published curriculum for the verified profile.",
       "source": "Sources use owned saved lesson or Build revision coordinates",
       "consent": "Company membership does not authorize another person’s career work",
       "stores": [
@@ -674,7 +686,7 @@
     "careerWrite": {
       "actor": "Verified expected adult teacher or professional, exact Origin and CSRF and bounded write budget",
       "workspace": "The command identifies the confirmed goal kind. Workspace access is checked under the owner or membership lock.",
-      "object": "Revision-fenced goal and review saves and idempotent evidence receipts",
+      "object": "Revision-fenced goal and review saves and idempotent evidence receipts. Only a professional owner can preserve a confirmed draft revision in a personal workspace on explicit request.",
       "source": "Only an owned Build revision or saved lesson can be linked",
       "consent": "The receipt carries identifiers and revisions",
       "stores": [
@@ -859,8 +871,8 @@
     },
     "projectCopilotWrite": {
       "actor": "Current expected account, active device, adult onboarding, exact Origin and CSRF, and Copilot command budget",
-      "workspace": "Private project and workspace checked on admission, application and replay. The worker checks authority before model dispatch and persistence.",
-      "object": "The prompt, run and patch use scoped revisions. Explicit Apply verifies the immutable proposal digest, project head and source draft revision in one transaction.",
+      "workspace": "Private project and workspace checked on admission, dismissal, application and replay. The worker checks authority before model dispatch and persistence.",
+      "object": "The prompt, run and patch use scoped revisions. Dismiss verifies the reviewed proposal and leaves the draft unchanged. Apply verifies the immutable proposal digest, project head and source draft revision in one transaction.",
       "source": "The qualified private model receives only the explicitly submitted project input. A fenced worker validates and persists its proposed changes.",
       "consent": "Apply updates the source draft. Separate authority governs versions, runs and deployment.",
       "stores": [
@@ -1386,7 +1398,7 @@
     },
     "workspaceFilesRead": {
       "actor": "Verified current session, expected account and bounded read admission; content requires the same membership or share authority",
-      "workspace": "Current workspace membership or explicit/link-bound share on the item tree, with trash and expiry checks",
+      "workspace": "Current workspace membership or explicit/link-bound share on the item tree, with trash and expiry checks. Version management requires the owner of the file in its own workspace",
       "object": "PostgreSQL owns item, revision, share and link metadata. Local tests read digest-verified bytes. The optional isolated staging adapter reads generation-pinned originals. Production storage stays disabled.",
       "source": "Uploaded bytes must match the explicit MIME allowlist, size bounds, digest and signature; links are opaque hashed tokens redeemed by a signed-in verified Visionary account",
       "consent": "Access outside the owning workspace requires an explicit recipient or signed-in link grant. Anonymous reads are unavailable.",
@@ -2280,6 +2292,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+      "profile": "careerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/career/sources",
       "profile": "careerRead",
       "controller": "CareerController",
@@ -2477,6 +2496,13 @@
     },
     {
       "route": "GET /api/workspaces/:workspaceId/files/items/:itemId/shares",
+      "profile": "workspaceFilesRead",
+      "controller": "WorkspaceFilesController",
+      "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
       "profile": "workspaceFilesRead",
       "controller": "WorkspaceFilesController",
       "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
@@ -2735,13 +2761,6 @@
       "exposure": "registered-controller"
     },
     {
-      "route": "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId",
-      "profile": "projectDownload",
-      "controller": "ProjectsController",
-      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "exposure": "registered-controller"
-    },
-    {
       "route": "GET /api/workspaces/:workspaceId/projects/:id/runs",
       "profile": "projectRunRead",
       "controller": "ProjectsController",
@@ -2764,6 +2783,13 @@
     },
     {
       "route": "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+      "profile": "classroomRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/submissions/:submissionId/history",
       "profile": "classroomRead",
       "controller": "ClassroomController",
       "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
@@ -3708,6 +3734,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/assignments/:assignmentId/outstanding",
       "profile": "classroomWrite",
       "controller": "ClassroomController",
@@ -3779,6 +3812,13 @@
     },
     {
       "route": "POST /api/workspaces/:workspaceId/career/self-reviews",
+      "profile": "careerWrite",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/career/self-reviews/versions",
       "profile": "careerWrite",
       "controller": "CareerController",
       "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
@@ -4038,6 +4078,13 @@
     },
     {
       "route": "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+      "profile": "workspaceFilesWrite",
+      "controller": "WorkspaceFilesController",
+      "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
       "profile": "workspaceFilesWrite",
       "controller": "WorkspaceFilesController",
       "sourceFile": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
@@ -4310,6 +4357,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
+      "profile": "projectCopilotWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/deployments",
       "profile": "projectDeploymentWrite",
       "controller": "ProjectsController",
@@ -4347,6 +4401,13 @@
     {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/revisions",
       "profile": "projectWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId",
+      "profile": "projectDownload",
       "controller": "ProjectsController",
       "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
       "exposure": "registered-controller"
@@ -4476,6 +4537,12 @@
       "route": "WS /api/workspaces/:workspaceId/voice/sessions/:sessionId",
       "profile": "liveVoice",
       "sourceFile": "backend/upstream/backend/src/voice/voice-socket.ts",
+      "exposure": "device-bound-websocket"
+    },
+    {
+      "route": "WS /api/workspaces/:workspaceId/classes/:classId/live-3d",
+      "profile": "classroomLive",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom-live.socket.ts",
       "exposure": "device-bound-websocket"
     }
   ],
@@ -5180,6 +5247,7 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/reject",
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ],
       "followUpSourceIds": [
@@ -5334,11 +5402,13 @@
         "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId/assignment",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId/history",
         "POST /api/workspaces/:workspaceId/classes",
         "POST /api/workspaces/:workspaceId/classes/join",
         "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",
         "POST /api/workspaces/:workspaceId/classes/:classId/assignments",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/lifecycle",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
@@ -5410,6 +5480,8 @@
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions",
         "GET /api/workspaces/:workspaceId/career/sources",
         "GET /api/workspaces/:workspaceId/career/sources/revisions",
         "GET /api/workspaces/:workspaceId/career/portfolio/preview",
@@ -5564,7 +5636,7 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
-        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
       ],
       "followUpSourceIds": [
         "FILE-03",
@@ -5620,6 +5692,8 @@
         "POST /api/workspaces/:workspaceId/files/items/:itemId/shortcut",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/star",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/trash",
+        "GET /api/workspaces/:workspaceId/files/items/:itemId/versions",
+        "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage",
         "POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore",
         "POST /api/workspaces/:workspaceId/files/links/redeem",
         "POST /api/workspaces/:workspaceId/files/uploads",
@@ -5781,11 +5855,11 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice.controller.ts",
-      "sha256Lf": "c017ea7acd2bcfcf8c45f842f0c4282758e943470e97e1000d0927f667ede9a3"
+      "sha256Lf": "6afb344a58474cdf7f8327634c139156a88db2453383cb648f2c4411972f6813"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "9a80670a05dcbc7b9aa9b49b6d8526ef4dce75ef779c5c54f1a3e2cd01282b93"
+      "sha256Lf": "e877bcd41398b609974d98335c759de82289328c3490f8f9f176a3dfa8bfea7b"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -5833,7 +5907,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
-      "sha256Lf": "84520838bc7477cdb606a67457f73630172f0d8ceecd2d6d3b05e240d65c9ff8"
+      "sha256Lf": "63c5e2128c815aaa0578328c2313ba43aec640a70d17370bf879f12dc82f9481"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
@@ -5885,7 +5959,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "sha256Lf": "bf8aecdb7144fd1cebf96dbb5d0df6ac3b8847d6181242543c522f4b0e0d6abd"
+      "sha256Lf": "4c45decdaf5a7137da24269716a69331ab74a92041a8465cde4b7e18f7b48270"
     },
     {
       "file": "backend/upstream/backend/src/consent/product-consent.controller.ts",
@@ -5893,7 +5967,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "f29a214f7814429989ee39387facc2a3be88367e783b5c94575bb90c63d1e9b5"
+      "sha256Lf": "bce3d22887991e6ae4922a304e4a503f99afae9b1d3414e14ff2d93b0d14ffc2"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -5901,11 +5975,11 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sha256Lf": "49b0004f8c549a76c9846a90c13f88b6169bc4e59662ac1ef7472248a5a8ba02"
+      "sha256Lf": "d5a884ad529f9f9893fb9e00fd63b6f456d68d7382543a3d450185717dac2d23"
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sha256Lf": "4169c1598a03e0b22cf5d6040d97f9d6eba08883fc2cb0254a2f807ea46992b3"
+      "sha256Lf": "5cf68842359f11974ea96ada91911908f93062d8eaad386b83a5e84e3551ad53"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -5941,15 +6015,15 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.controller.ts",
-      "sha256Lf": "f6001a25266b778a1a98fee6efbfc4665184c0dfb75ac2afb17668c7da0156b8"
+      "sha256Lf": "1ae9a8ac0aa7a7a31b6fa7d4823e65fe284339e4c536ca99e75598d4bc0482e4"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.controller.ts",
-      "sha256Lf": "6f02c8a8edac4641054cbd94397418aa4e2b03513d26e409c52cf92bc078a5fc"
+      "sha256Lf": "a1889d5f3e6c82c48c4f5905a1833acb17ba9c988e282ad89b2666c6ec7aae88"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "0e04aff923c0b92068e1e76d5d3c54edd07160e25895dee7f006cf3962bea80e"
+      "sha256Lf": "8dc1868848f3e6cd51196fa940b49e9001742d59d58ceb15d4d07669a75fc639"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -6001,7 +6075,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "dd08bf99cc6ba1d7216c0bcbbcc99ac93c95fc806909ee8d9f46e446b260921f"
+      "sha256Lf": "2db80cb04c03f0e42952a86d50dc3751646f2e3105be7dead67148dde55d4675"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -6045,7 +6119,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
-      "sha256Lf": "b224c3344475d8601fd7cb3a03eb77614999f19ec1384680bad4eb366a2ca462"
+      "sha256Lf": "fbd5fcaaca9297c785ed6b7887c9b554bd36b8d1b55bc67f5d22378c3701bf33"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-study-transfer.ts",
@@ -6057,7 +6131,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/device-preparation-transfer.ts",
-      "sha256Lf": "d7f707b15c47007d068124576e183013b75f794bdee0c6a419f080b3a3b59ce2"
+      "sha256Lf": "d031c02b1ef7373c966c07248130a4a10ff0564d6671fc52bae56f14e3b2b8c5"
     },
     {
       "file": "backend/upstream/backend/src/migration/career-direction-transfer.contract.ts",
@@ -6109,11 +6183,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "6f2ae0bc7eda1e1d92ba03d19ccfbd0f56af763bd844544859b66d0a366c3b17"
+      "sha256Lf": "6c1b94999900834ad05bc3d3a61c276cd53765921e55acef79a7b228c5f14d8c"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
-      "sha256Lf": "399e4ce71e46fda77aeef70f02eeb88d7818aabba26a619ed5c56bd6977e7228"
+      "sha256Lf": "ce09fe94f87eb0df95eac1705151a1d4c4cd4c93804c9cd0ceb40fc4c9ab8af1"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
@@ -6121,7 +6195,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/cloud-run-intelligence-client.ts",
-      "sha256Lf": "5f1f484a01bb415e867c99b4fc1f185f684bde815b9cf589cbaa8b33946865be"
+      "sha256Lf": "a33bbe30780889e5ac0a002e21b0f2753ad91420232fcbe71761cddb8a1726b2"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide-clip.contract.ts",
@@ -6137,7 +6211,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide-clip-worker.ts",
-      "sha256Lf": "7e0b0cb961e2c200968135e9f4cc4072c37a012c656a126d6c4ec3910234d128"
+      "sha256Lf": "e63d53860599cd9a542c6a021c01e2f94dc4aff3f5126ec0be9730512c8528e4"
     },
     {
       "file": "backend/upstream/backend/src/guide/main-ask-worker.ts",
@@ -6145,7 +6219,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/ask-run-worker.ts",
-      "sha256Lf": "b2ca5e4080a131906618a817511ddb69f2c58c6783c7a6e9711e396eb4ce45ad"
+      "sha256Lf": "8f2a66248388a812bede6389e148d91a865a30932d04462f3ea6cd990d262aed"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
@@ -6161,7 +6235,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor-worker.ts",
-      "sha256Lf": "9ead72514d43a4ef668256b91856a15274cc139ed38e40886c6b10882b10f182"
+      "sha256Lf": "b2e10a8e57de29ffdb2e5f3e84ae0a6b527c48c484c313bbb32a32cbaaf14e2c"
     },
     {
       "file": "backend/upstream/backend/src/learning/main-tutor-worker.ts",
@@ -6169,7 +6243,7 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice.contract.ts",
-      "sha256Lf": "eb9e600dcdae85329773167ecc9e0c2e718db4f9a99d6530df19608fd4474949"
+      "sha256Lf": "64b1dc8d78f2b73e3a73f1adb2e32a091de1d5d036299734268b55fae460c18b"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-state.ts",
@@ -6177,27 +6251,27 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-socket.ts",
-      "sha256Lf": "e79ab0ed528ddace5d675bf2f98725e73d075955ad832e2a18de8519f5f59689"
+      "sha256Lf": "15b2fb9c24e058706cba3ea2e77b22d32c74d9e792577e7e1197646962bae0f9"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-topics.ts",
-      "sha256Lf": "06432470f3b50e4b8b90da06e78ac0e6f2131675b6123e2e8244f87f5b04a3d6"
+      "sha256Lf": "333595e2eec05158369caecd5f64b5bbcc01792e2aab28e3c5238bf8436f58da"
     },
     {
       "file": "backend/upstream/backend/src/voice/live-voice.ts",
-      "sha256Lf": "57c4d0d924b8745793fc97fdd79ca9c093845370c2d88f033a0cc8e6c9e8baf6"
+      "sha256Lf": "5a6fd8a7e3d3dacc4a66b9a64d098e15e7161e87f42deaef43948c49c97f1900"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-intelligence.ts",
-      "sha256Lf": "a1c48269ac757079476c04cca221aae1bfb9fcf0e2cd5ce10b3077c93c5e0b43"
+      "sha256Lf": "9db4ad66a313188f5773c692cc32baf072fbf1c309238700aba1b016a90a1077"
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
-      "sha256Lf": "792c2739061a76c8a8d0d0d948ae52b76bc807225ee288aa9d7fbeddc8700f20"
+      "sha256Lf": "6779513d06d7c308cd98971abb38efb20f4052c598052cde3ba020d515182b66"
     },
     {
       "file": "backend/upstream/backend/src/career/career-database.ts",
-      "sha256Lf": "3d258a8cc910c0371ac22147115cbdeab3cda5811c56e825dc40985da6e24c9a"
+      "sha256Lf": "291a0ae06a333e6a81ced358668ec68cb0d650fab1d344132d25d48449ac6dc5"
     },
     {
       "file": "backend/upstream/backend/src/career/career-direction-store.ts",
@@ -6213,11 +6287,11 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.service.ts",
-      "sha256Lf": "31638c0c21e004641057089fdf5eb7791d7a536c7dbdac0508b2a43888858283"
+      "sha256Lf": "7b80839d15f101a0677379f24d11e6c7153678d3104421922410f62f7725d0c2"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.service.ts",
-      "sha256Lf": "59b543845a60f471c83d641cf03221dc87c386f63a12440e5ce90a6f51e064f2"
+      "sha256Lf": "619a6630481bf1c92f9b00513213860ff0a4151d85a6e86ad7c1d4837ed7a77a"
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.contract.ts",
@@ -6229,7 +6303,7 @@
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.service.ts",
-      "sha256Lf": "85e2b7ecac6fd5cc09f191f815afa2db605d7b7460f10594d762215acc47444f"
+      "sha256Lf": "819a970acd61fbaa7ea20d120e63b369848bad709044bdf80d1bcd7e876f7885"
     },
     {
       "file": "backend/upstream/backend/src/notifications/classroom-notifications.ts",
@@ -6237,7 +6311,7 @@
     },
     {
       "file": "backend/upstream/backend/src/notifications/support.service.ts",
-      "sha256Lf": "3c6869df0bafa1ffe66d67946424c67fca776b090573fb9be27898242c973b5e"
+      "sha256Lf": "1ccd399a37c972eed6b850076f5cc8268117e1254b21d8738ee7a51ac34a8d26"
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.contract.ts",
@@ -6261,7 +6335,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-runs.ts",
-      "sha256Lf": "557d393c9597fd3d37326574c049acc7de000fc72236b7ad418da53716ee6bbc"
+      "sha256Lf": "4801c3fe45003ccf4342230a0470b2765e2871de10742f4c306d8a73dccde4b4"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-run-authority.ts",
@@ -6269,11 +6343,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/build-copilot.contract.ts",
-      "sha256Lf": "16ffc28e338b94a08765d29ee9ac42a5f856af872f653f9ced3d7a5fbc04f12f"
+      "sha256Lf": "c0d2e6932c11ceeac2b4891632043a893019b5ca6348d72ceeccb6db9909bf63"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-copilot.ts",
-      "sha256Lf": "cc7a23209b99fd79d954ce62119b44ddbc121bdeb224948294d865368998b6c7"
+      "sha256Lf": "c3869c487c27d1088838096517ec22731f2fec82f5c270655c0ad4f22e7650d2"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-copilot-authority.ts",
@@ -6321,7 +6395,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "92843a6efa786502e90a0fcae94c493a78dbecf82a61ff1a10719765ec10edc6"
+      "sha256Lf": "728ec54b7be73da71f1f6f38b0a2d0683a83ec3046df06cd2409fe023bb2bf32"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-announcements.ts",
@@ -6329,31 +6403,47 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
-      "sha256Lf": "9b1127dfdf549fa2032157d9414b41752d66644a53575bd3a92403793caefc23"
+      "sha256Lf": "07723c9c0a7dc2db4ab6b9657802a81835583e18ec1c621f821972e1557377ab"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-scope.ts",
-      "sha256Lf": "e626c5b7c6048bea680214b31153ecb2e8db50cc13dfe4c15a3a23ee2dce4ffd"
+      "sha256Lf": "976c84374109b591cfae7f2e11256099c72afc6d0f2d2b0541428c2d0a2945a2"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/teacher-approval.ts",
+      "sha256Lf": "92aa8dd023bd326b47e4d50813fe605e820e51491278b2cea4a54dc6c0b6b09f"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-live.socket.ts",
+      "sha256Lf": "a6c27f94467a7ad8c0a03d60572e5a36ef9908533098529be7bd82d99dfa0fc4"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-live.hub.ts",
+      "sha256Lf": "4d686d3e6f6c2de13c8044b9b2999bc5b95c693ecc3a6ff88650c58d88a1fea9"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-live.models.ts",
+      "sha256Lf": "e6bd2388e230ce1cdedf1ddf80d792b427c8d68f70e2242b70cf2cc7b5246ea7"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
-      "sha256Lf": "0431c9b7c070c5ca5ba50f425e53febed7aeed45fe0c32619491b179ddefe301"
+      "sha256Lf": "7588a11d83b99140fb9e97ebf5f801ebd9d2fea9b695432467d5ae5121d9194f"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
-      "sha256Lf": "0cf3678af262331534de0867b042fcac934d24bc91666829ad7407169e8d3a9a"
+      "sha256Lf": "48c7000dc95697c58cfe2f9da55125ba7f4d9860725cd6acf47199baac0b6022"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",
-      "sha256Lf": "6c4f1ad16ef95556a76b8015cb06882f8f64b59dd82ca2dbaafa229fb6c65504"
+      "sha256Lf": "5dfde38e11db4829ff9f1f70c21f42af54bd0718288f475d7ab4009e43ab4670"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-gradebook.service.ts",
-      "sha256Lf": "4ae3b375349e4f435d5401848a290b64f2531dd7a5633dbe43b134ef764cbd8a"
+      "sha256Lf": "89dedd70d861aa118b8b07636a2def4426c303711ff0849eaa16bd3e9cdd6f13"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork-study.service.ts",
-      "sha256Lf": "c94c18a63fa69365b6abae812e7dce455b2fc1ef0ae9713a5843f9d5a8ecf871"
+      "sha256Lf": "a68835b11f0dbdd370c7151fa3086d9946b75ce2e461731c39bdd40576686b43"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-curriculum.ts",
@@ -6417,15 +6507,15 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "bab018f4bc0f936890d6b6ba01a52051ce81ae7a904e74c5e44f38460577637a"
+      "sha256Lf": "395132ad91cc313abc1ab0f924bf201a569dca77c8744ae045471b47a25717c5"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
-      "sha256Lf": "391e5dc2e9c55bb32e2449e75a296227b564c8ac3dc4dd4cc40c5906776797fe"
+      "sha256Lf": "7387b3a5d66d79c4615ce8df5beaa5851e670a827328ce129fce5a5825040bb0"
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
-      "sha256Lf": "7f1d16805ec46851891c35a43ab44e67f9a898c47a038a641339ebc90d531540"
+      "sha256Lf": "6e186d1181421ea56e7976a1ad8524e3e16222b026d10455da21d0faf358c43d"
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",
@@ -6437,11 +6527,11 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.source.ts",
-      "sha256Lf": "09e3c42c5f0af9db756cb2155fbf1e457739b9562e9b334a916be9a6289c114c"
+      "sha256Lf": "519071fa925eaff4b9cc1ae5bb710be67312bae2083ccf7a4519b02f415e6ea1"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
-      "sha256Lf": "f1c210da74d220b8c73f93d8f9d3a10d50ba6a5065f5494c288485b2af6632fe"
+      "sha256Lf": "7064d1cd8977fb0ca03dacdc90dff22165c929a594a827bfa77c373fb9c80410"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.service.ts",
@@ -6497,15 +6587,19 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "5557a47754b1c82a42cd455616424124b051f5a8ab23e8dc6a46a21c8f4ed065"
+      "sha256Lf": "25cab6e3ee2011570e31cbbb0eaeb00ff590faf5ae54579d5c87871b2c36bcb5"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "52407148e68b3f2aa73794da82afd81192c3c502598ca2cd5da75a7c678b4d64"
+      "sha256Lf": "ff35d4d4d7431f706e3f53026710cbe0a85044de03e8ca48c6952a15735dadc2"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
-      "sha256Lf": "7fe7e8a572193ac49e34e319fed8930ec88b4e2a7d5211c657cf6ed762443c4a"
+      "sha256Lf": "4d68e5416e3b92640afbab599029dcaab6a5cd478db0f76d8d30b4d610472975"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-lesson-origin.ts",
+      "sha256Lf": "403d1d68b6b983b6626003e14f2df24f25eaf8274c8eda8903fb96e97b4989d8"
     },
     {
       "file": "backend/upstream/backend/src/file/file-store.sql.ts",
@@ -6541,7 +6635,7 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/overview-types.ts",
-      "sha256Lf": "1c12846bb86b7ebc27a6bf2295eb0af18cdd878767cc4636136eb4dfc60f2bda"
+      "sha256Lf": "f475223bdcb8e9ceea556c71ec9166324fb74a35d549742a65b24b231ae99b73"
     },
     {
       "file": "backend/upstream/backend/src/overview/product-overview.store.ts",
@@ -6549,11 +6643,11 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/postgres-overview.store.ts",
-      "sha256Lf": "6f90c171886f3ac02010ef43747b74d9d4019d080bd0953a14aaa9cd9fd32922"
+      "sha256Lf": "366f598db0005e2681397922ee71fc8b38755a8636372effafcf4faa5090c71a"
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.service.ts",
-      "sha256Lf": "2971f38d550dd8cf4b33e73a0936dbbf27b792c51ab12ddf50e5e0083631e331"
+      "sha256Lf": "61b7b78bd8a7dd5136722e023807153868931fbe2b293bcb15bd556b67950a26"
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation.service.ts",
@@ -6561,7 +6655,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation-store.ts",
-      "sha256Lf": "831fcd5f8604bbdfb5104fff769ee8f7d9ee16029e1506863367b4d2569eb4c6"
+      "sha256Lf": "7a3cf9c50bf6fb76a1852a7f0930e6d97a9ce6a5b6fe0ae375526fc0d11ac3c2"
     },
     {
       "file": "backend/upstream/backend/src/invitations/institution-approval.ts",
@@ -6569,11 +6663,11 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.contract.ts",
-      "sha256Lf": "f7e56dd0ac1a3df9ed8cbb8a7db008e0bd6b8ca18ed2878fe1a1ac90a2f1eebb"
+      "sha256Lf": "1a8bacf32f23e008e0103cd230a5b47e6478068308defeb91d0d2691f4274e7f"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.service.ts",
-      "sha256Lf": "e484b4233c2b9671332bf24c1a818976ebf84ec4734a600ea51ce50294a5dc94"
+      "sha256Lf": "75cec58b9f06a17f2c5430c719834cbb44ead8f049a9ddf906b7884139c6dba8"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.contract.ts",
@@ -6629,23 +6723,23 @@
     },
     {
       "file": "backend/upstream/backend/src/guardian/guardian.database.ts",
-      "sha256Lf": "d7e415b950bf55cb6615e0ad487b5500feb395d52fb022c4add786dc9fcb5b3d"
+      "sha256Lf": "4f5a52c987687f088ae7fe9fa5ccbd33e0e16b883f8d2fd8f1006c50a3be3bb9"
     },
     {
       "file": "backend/upstream/backend/src/guardian/guardian.service.ts",
-      "sha256Lf": "f55b6fbf120458b89a749927c0031e8e682ddf409f6db41a9b15f3a6c88a623c"
+      "sha256Lf": "9a394179cb3a26733fa1d2e2e1688adc93a8728743e466b4f5fd3d1cb11e0d19"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
-      "sha256Lf": "0aef84f1fadc4c697d478e2ed789a6f26862dde3403118a0f649777554cc90c8"
+      "sha256Lf": "ecd8aaa1d98e10a6a4d93900c9d4f4a88c0f1c013984b11c57620224bf0bfe12"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.store.ts",
-      "sha256Lf": "9cc966da99fad0bd3069bf69c594d733ceb4122a29cd5dc7b5fd87152520ebaf"
+      "sha256Lf": "07955e7014ea48becc189bcfc6e96bf223db9811a8fc5c339f4a6265774735a3"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-work-export.ts",
-      "sha256Lf": "e3613b0afd1b79d59b2c557caf8512ff92a8030f9b4d9f7d5489f4d686f3ff71"
+      "sha256Lf": "42fef5d6d688ac271d032d3518d08d63fe93aa07444e5409221d2a513baa7ccf"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-export.gcs.ts",
@@ -6677,7 +6771,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-store.ts",
-      "sha256Lf": "152c213bbf8138226c10dd18894273e62bc58e77ea9232e6ae0798243426893b"
+      "sha256Lf": "6924fabf76e8f87814104ee7b8bfe3b6ddd9536f62cd23d8b222d19df142b725"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/firestore-provision-links.ts",
@@ -6709,23 +6803,23 @@
     },
     {
       "file": "backend/upstream/backend/src/main-product.ts",
-      "sha256Lf": "e999ea82c4d34ba71b6d94b590a90ea2a85e7feea23c50ad70789bb49dc5a2a5"
+      "sha256Lf": "c65540abd7c721faa0f7a14c59e9b72814e67079740dd7684b976e30d63207e6"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "eac3c781a1ab8573bb2699d52bae4aafbae2114310671779846ed69bcaae555e"
+      "sha256Lf": "3fc724ca0990a1f94b6b2df52f5f2f7057f99edf1ba2df8dde622d64ac4c0515"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "dd08bf99cc6ba1d7216c0bcbbcc99ac93c95fc806909ee8d9f46e446b260921f"
+      "sha256Lf": "2db80cb04c03f0e42952a86d50dc3751646f2e3105be7dead67148dde55d4675"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "317d5368b457131b656ffd4fc0c807e4f4d5e10206b7a43fce856d002c81110a"
+      "sha256Lf": "87053e4cb8b45d86b5ba128dc479225e66455a6a902014cfb035c942ed9a30f2"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.access.ts",
-      "sha256Lf": "2b0eb89c9f3660aed1747dc94a629dafcd8e26bcdf0187ea7aea39920bc38b3e"
+      "sha256Lf": "e018252518790623ffc98638a43f7f9a3b4f8d328883fe359262a2c686a5e959"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.cleanup.ts",
@@ -6737,7 +6831,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.move.ts",
-      "sha256Lf": "6b9135c3f56d354014315d8d1a7d9da764654f7d6d5fea0796bba53c03ab6010"
+      "sha256Lf": "c410db8b5e2a68c9934af5e567390336487095105094c165a1cc38955816a058"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.retirement.ts",
@@ -6748,8 +6842,20 @@
       "sha256Lf": "c63bb5915f17e2ef2dc37aba1d6bd6f49424d6d82202fff028ad98d05895e7b1"
     },
     {
+      "file": "backend/upstream/backend/src/workspace-files/workspace-files.anchor.ts",
+      "sha256Lf": "eac50fccf5e2924433e2bb422a7a291c0cfd6d6d70fdef20abafd9e98a74f2ab"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspace-files/workspace-files.search.ts",
+      "sha256Lf": "20e1bfc7ab7d90fb5c608ec2b9c7d79509906d7ad794f581f1df6bd2d5d86861"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspace-files/workspace-files.history.ts",
+      "sha256Lf": "6c85398374613629d436674c3d69221fb69ea075324cc0ada59142eedbcc743d"
+    },
+    {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.contract.ts",
-      "sha256Lf": "121daf8c0b34f061129a9adbc8ad2e66aaf76208d9057a63005e7592d13aebdd"
+      "sha256Lf": "c785602cfe7aafe377c4c556cd96fe5fc4adb8496c50889e64f86c2b81b1fc53"
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.storage.ts",
@@ -6761,15 +6867,15 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-files/workspace-files.service.ts",
-      "sha256Lf": "79e44b978bbf0f955dac651b868fa4f3ede7fcb19c4660ae0486fb1b47945915"
+      "sha256Lf": "3f8503f32499cf5396018b0daaf89aa2d174b1d032ce6c3290ae50790e5b4505"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.contract.ts",
-      "sha256Lf": "da2d5fbfd72df3873ff572a2c724db583920e1a631eb705716fde31f026137b9"
+      "sha256Lf": "899386f379d96ed7589c93b541bc2d07d490e13193b584fd8d7de08003d25a67"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-apps.authority.ts",
-      "sha256Lf": "e122a976c643426544e92f62b04609291ce7e2885c4e1db52a13bc3f8b93b1c7"
+      "sha256Lf": "95ca39bd6f55ea641b3153e48c8b64c105053929d1743499e7adeb734a0af488"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-sheet-formula.ts",
@@ -6777,7 +6883,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-native.service.ts",
-      "sha256Lf": "d5830915abda6f57ccffc3fb0ddf0108ae36a7e62872c5e3581b3e38cc378aec"
+      "sha256Lf": "34598c988195ced73e608e32ce8c12cae33552f8018f0def877a84f725ca333e"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-calendar.service.ts",
@@ -6793,19 +6899,19 @@
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-meetings.service.ts",
-      "sha256Lf": "cfc6481e32f6d16a6ba15613fbd050341e036f03bab626c6161e203e1ce4ad05"
+      "sha256Lf": "28848df015b634f9a7ce9447849557eb276521eeecf0ea182fdf13d9ff57e621"
     },
     {
       "file": "backend/upstream/backend/src/workspace-apps/workspace-meetings.signaling.ts",
-      "sha256Lf": "9b004730161f62802608c01392c56df87d69eb6a91ae2e05a28b9a3fca1b298e"
+      "sha256Lf": "5f5a5fb9690c1c5bdac879fd6df639b03b1c35b6271c343cd8cbaffc2d441f96"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "3a705ce3f60bd8390789db815746f0c6a26fcba2ce56702d6e3f62415b89c33f"
+      "sha256Lf": "6afd871ba06ee1998272836b7e2be15e8725d922c7aabccfadbd43c7d94fdc0a"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "9f5af6a91cfadfd9b6936f146b9c117691ba5b9bda2ecb30982c4386f05d3caa"
+      "sha256Lf": "b72e57970664596f2d838e0948937b96a06dd2087eb5e2111bdc1cef69af71ff"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

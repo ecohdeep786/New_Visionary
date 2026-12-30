@@ -59,13 +59,14 @@ const overviews = {
   },
 };
 
-function RoleOverview({ role, locale }) {
+function RoleOverview({ role, locale, primaryRoute }) {
   const t = roleMentorCopy(locale);
   const overview = overviews[role];
+  const links = overview.links.filter(([, path]) => '/dashboard/' + path !== primaryRoute);
   return <details className="v-role-overview"><summary>{workspacePresentationCopy(locale)(role)}</summary>
     <div className="v-details-body">
       <p className="v-muted">{homeCopy(locale)(overview.scope)}</p>
-      <div className="v-home-actions">{overview.links.map(([label, path]) =>
+      <div className="v-home-actions">{links.map(([label, path]) =>
         <ProductAction key={path} to={'/dashboard/' + path}>{t(label)}</ProductAction>)}</div>
     </div>
   </details>;
@@ -103,7 +104,14 @@ export default function AccountRoleHome() {
     (role === 'organization' && recommendation.data?.kind === 'FIRST_STEP' && recommendation.data.route === '/dashboard/workspaces') ||
     (role === 'organization' && active.isPersonal && !recommendation.data) ||
     (role === 'parent' && !account.account_features?.guardian);
-  return <div className={'v-page v-home stage-' + presentation.tier} data-home={role === 'teacher' ? role : undefined} lang={locale}>
+  const primaryRoute = !recommendation.isError && !recommendation.isPaused && !recommendation.data?.targetWorkspaceId
+    ? recommendation.data?.route : null;
+  const ask = role !== 'organization' && role !== 'student' && role !== 'teacher' && <Link to="/dashboard/ask" className="v-home-ask-link">
+    <GuideMark size={28} />
+    <span>{guideContinuityCopy(locale)('Ask a question')}</span>
+    <ChevronRight size={18} aria-hidden="true" />
+  </Link>;
+  return <div className={'v-page v-home stage-' + presentation.tier} data-home={role} lang={locale}>
     <header className="v-home-header">
       {role === 'teacher'
         ? <HomeHeading locale={locale}><h1 className="v-title">{workspaceText(locale, 'home')}</h1></HomeHeading>
@@ -116,19 +124,17 @@ export default function AccountRoleHome() {
     {memberCohortsEnabled(account, active) && <ProductAction to={memberCohortLink()}>
       {cohortCopy(locale)('Open your cohorts')}
     </ProductAction>}
-    {role === 'teacher' ? <ConnectedTeacherHome work={work} scope={ctx} recommendation={recommendation} priority={priority} /> : <div className="v-home-agenda">
-      {setup ? <RoleSetupCard /> :
-        <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} deferralsOnly={false} setupContext={setupContext} />}
+    {role === 'teacher' ? <ConnectedTeacherHome work={work} scope={ctx} recommendation={recommendation} priority={priority} /> : <div className="v-role-focus">
+      <div className="v-home-agenda">
+        {setup ? <RoleSetupCard /> :
+          <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} deferralsOnly={false} setupContext={setupContext} />}
+      </div>
+      {role === 'professional' ? <div className="v-home-secondary-context">
+        <RoleOverview role={role} locale={locale} primaryRoute={primaryRoute} />
+        <StagePresentationSummary presentation={presentation} locale={locale} label={copy('Study time')} />
+        {ask}
+      </div> : ask}
     </div>}
     {role !== 'teacher' && <HomeUpdates key={work.scope} work={work} />}
-    {role === 'professional' && <div className="v-home-secondary-context">
-      <StagePresentationSummary presentation={presentation} locale={locale} label={copy('Study time')} />
-      <RoleOverview role={role} locale={locale} />
-    </div>}
-    {role !== 'organization' && role !== 'student' && role !== 'teacher' && <Link to="/dashboard/ask" className="v-home-ask-link">
-      <GuideMark size={28} />
-      <span>{guideContinuityCopy(locale)('Ask a question')}</span>
-      <ChevronRight size={18} aria-hidden="true" />
-    </Link>}
   </div>;
 }

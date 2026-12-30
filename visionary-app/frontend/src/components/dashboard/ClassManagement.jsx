@@ -73,7 +73,10 @@ export function ClassActions({ row, first, last, client, t, onChange }) {
           <label>{t('Subject (optional)')}<input maxLength={100} className="v-field" value={subject}
             disabled={locked} onChange={e => setSubject(e.target.value)} /></label>
         </>}
-        {phase === 'copy' && <p className="v-muted">{t('Assignments become drafts with no dates. The new class has its own code and no students or grades.')}</p>}
+        {phase === 'copy' && <>
+          <p className="v-muted">{t('Assignments become drafts with no dates. The new class has its own code and no students or grades.')}</p>
+          <p>{t('Live documents stay in the original class. Attach them again before publishing.')}</p>
+        </>}
         {phase === 'archive' && <p>{t('Access pauses for everyone. You can restore the class, its students and their work at any time.')}</p>}
         {phase === 'restore' && <p>{t('Students will regain access to their class and saved work.')}</p>}
         {(phase === 'first' || phase === 'last') && <p>{t('This changes the order on your Home and Classes pages.')}</p>}

@@ -1544,6 +1544,13 @@ body:has(.v-messages-page) .files-dialog.messages-confirm-dialog { width: min(38
   text-align: start;
 }
 #main .v-messages-page.chat-page .chat-nav-item > svg { width: 20px !important; height: 20px !important; flex: none; }
+#main .v-messages-page.chat-page .chat-nav-item.chat-meeting-item {
+  height: auto !important;
+  min-height: 48px !important;
+  gap: 10px !important;
+  padding-block: 4px !important;
+}
+#main .v-messages-page.chat-page .chat-meeting-copy { grid-template-columns: minmax(0, 1fr); line-height: 1.35; }
 #main .v-messages-page.chat-page .chat-mention-glyph { width: 20px !important; height: 20px !important; font-size: 1.125rem !important; }
 #main .v-messages-page.chat-page :is(.chat-nav-item, .chat-direct-row):hover {
   background: color-mix(in srgb, var(--msg-on-surface) 7%, transparent) !important;
@@ -1638,9 +1645,17 @@ body:has(.v-messages-page) .files-dialog.messages-confirm-dialog { width: min(38
   border-radius: 28px;
 }
 #main .v-messages-page.chat-page .chat-home-grid.no-split {
-  grid-template-columns: minmax(0, 1fr) 56px !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  background: var(--msg-chat-bg) !important;
 }
-#main .v-messages-page.chat-page .chat-home-grid.no-split .chat-list-card { margin-right: 0 !important; }
+#main .v-messages-page.chat-page .chat-home-grid.no-split .chat-list-card {
+  margin-right: 0 !important;
+  background: var(--msg-chat-bg) !important;
+}
+#main .v-messages-page.chat-page .chat-list-body:has(> .workspace-message:only-child) {
+  display: grid;
+  align-content: safe center;
+}
 #main .v-messages-page.chat-page .chat-list-card {
   min-width: 0;
   min-height: 0;

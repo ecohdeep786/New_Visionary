@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import ProductAction from '@/components/ui/ProductAction';
 import { useCareerAction } from '@/hooks/useCareerAction';
@@ -7,21 +7,36 @@ import { BuildPinPicker } from '@/components/dashboard/CareerSourcePicker';
 import PortfolioVersion from '@/components/dashboard/PortfolioVersion';
 import { portfolioURL } from '@/services/careerClient';
 
-function ShareConfirmation({ t, confirmation, onClose, onAccept, pending, readOnly, notice }) {
+function ShareDetails({ item, t, dates, id }) {
+  const time = dates.format(new Date(item.createdAt));
+  return <div id={id} className="grid min-w-0 gap-1 break-words">
+    <h3 className="font-semibold">{item.title}</h3>
+    {!item.revokedAt && <p>{item.recipientName
+      ? t('Shared with {name}', { name: item.recipientName })
+      : t('Recipient name unavailable')}</p>}
+    <p className="v-muted text-sm">{t('Revision {number}', { number: item.revision })} · {t(item.revokedAt ? 'Revoked' : 'Active')}</p>
+    <time className="v-muted text-sm" dateTime={item.createdAt}>{t('Shared {time} UTC', { time })}</time>
+    <p className="v-muted text-sm">{t('Link ID')} <bdi dir="ltr" className="break-all">{item.id}</bdi></p>
+  </div>;
+}
+
+function ShareConfirmation({ t, dates, confirmation, onClose, onAccept, pending, readOnly, notice }) {
   const dialog = useRef(null);
+  const description = useId();
   useEffect(() => {
     if (confirmation && !dialog.current.open) dialog.current.showModal();
     if (!confirmation && dialog.current.open) dialog.current.close();
   }, [confirmation]);
   const sharing = confirmation?.kind === 'share';
   const title = t(sharing ? 'Share this revision?' : 'Revoke access?');
-  return <dialog ref={dialog} className="v-card v-classroom-dialog" aria-label={title}
+  return <dialog ref={dialog} className="v-card v-classroom-dialog" aria-label={title} aria-describedby={description}
     onCancel={event => { event.preventDefault(); if (!pending) onClose(); }}>
     <h2 className="text-lg font-semibold">{title}</h2>
     <p>{sharing
       ? t('This account will be able to open the saved project description and source files in the preview.')
       : t('The recipient will lose access to this portfolio link.')}</p>
-    {sharing && <p className="font-medium break-words">{confirmation.recipient}</p>}
+    {sharing ? <p id={description} className="font-medium break-words">{confirmation.recipient}</p>
+      : confirmation && <ShareDetails id={description} item={confirmation.item} t={t} dates={dates} />}
     {readOnly && <p role="status">{t('Wait for your saved goals to be checked before changing access.')}</p>}
     {notice && <p role="alert">{t(notice)}</p>}
     <div className="v-classroom-actions">
@@ -49,8 +64,9 @@ function CopyPortfolioLink({ id, t }) {
   </div>;
 }
 
-export default function CareerPortfolio({ t, scope, id, client, draft, ready, panel, reload }) {
+export default function CareerPortfolio({ t, locale = 'en', scope, id, client, draft, ready, panel, reload }) {
   const { portfolio: pin, recipient } = draft.value;
+  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' });
   const writeStatus = useContext(WorkspaceWriteContext);
   const action = useCareerAction();
   const paging = useCareerAction();
@@ -75,11 +91,11 @@ export default function CareerPortfolio({ t, scope, id, client, draft, ready, pa
   async function apply() {
     const current = confirmation;
     if (!current || !workspaceWriteAllowed(writeStatus)) return;
-    const key = current.kind === 'share' ? 'share:' + current.digest + ':' + current.recipient : 'revoke:' + current.id;
+    const key = current.kind === 'share' ? 'share:' + current.digest + ':' + current.recipient : 'revoke:' + current.item.id;
     await action.run(key, async commandId => {
       if (current.kind === 'share') {
         await client.share({ goalId: id, commandId, pin: current.pin, digest: current.digest, recipient: current.recipient });
-      } else await client.revoke(current.id, { commandId });
+      } else await client.revoke(current.item.id, { commandId });
       await reload();
       setConfirmation(null);
     });
@@ -111,13 +127,12 @@ export default function CareerPortfolio({ t, scope, id, client, draft, ready, pa
     <section className="v-card grid gap-3" aria-label={t('Portfolio links')}>
       <h2 className="text-lg font-semibold">{t('Portfolio links')}</h2>
       {shares.items.length ? <ul className="grid gap-3">{shares.items.map(item => <li className="v-notice grid gap-2 min-w-0" key={item.id}>
-        <h3 className="font-semibold">{item.title}</h3>
-        <p className="v-muted text-sm">{t('Revision {number}', { number: item.revision })} · {t(item.revokedAt ? 'Revoked' : 'Active')}</p>
+        <ShareDetails id={'portfolio-share-' + item.id} item={item} t={t} dates={dates} />
         {!item.revokedAt && <>
           <div className="flex flex-wrap gap-2">
             <ProductAction to={portfolioURL(item.id)}>{t('Open shared view')}</ProductAction>
-            <ProductAction disabled={draft.readOnly}
-              onClick={() => setConfirmation({ kind: 'revoke', id: item.id })}>{t('Revoke access')}</ProductAction>
+            <ProductAction disabled={draft.readOnly} aria-describedby={'portfolio-share-' + item.id}
+              onClick={() => setConfirmation({ kind: 'revoke', item })}>{t('Revoke access')}</ProductAction>
           </div>
           <CopyPortfolioLink id={item.id} t={t} />
         </>}
@@ -125,7 +140,7 @@ export default function CareerPortfolio({ t, scope, id, client, draft, ready, pa
       {shares.next && <ProductAction className="justify-self-start" busy={paging.pending} onClick={older}>{t('Older links')}</ProductAction>}
       {paging.notice && <p role="alert">{t(paging.notice)}</p>}
     </section>
-    <ShareConfirmation t={t} confirmation={confirmation} onClose={cancel} onAccept={apply}
+    <ShareConfirmation t={t} dates={dates} confirmation={confirmation} onClose={cancel} onAccept={apply}
       pending={action.pending} readOnly={draft.readOnly} notice={action.notice} />
   </>;
 }

@@ -1,0 +1,79 @@
+/* A compact conversation sits beside the running project when space permits. */
+#main .student-builder.sb-conversation {
+  max-width: var(--workspace-content-width, 80rem);
+  & .sb-name { display: flex; max-width: 100%; gap: .375rem; align-items: center; }
+  & .sb-name h1 { min-width: 0; }
+  & .sb-name .sb-action { color: var(--v-muted); }
+  & .sb-name + .sb-source { max-width: min(46rem, 100%); }
+  & .sb-name + .sb-source span { overflow-wrap: anywhere; }
+  & .sb-actions .sb-action { text-decoration: none; }
+  & .sb-chat, & .sb-heading { min-width: 0; }
+  & .sb-chat { gap: .875rem; padding-top: 0; }
+  & .sb-chat > .v-muted { font-size: .875rem; }
+  & .sb-prompt { background: var(--v-surface); }
+  & .sb-prompt textarea {
+    field-sizing: content; resize: none; min-height: 4.75rem;
+    outline: none !important; border: 0 !important; box-shadow: none !important; background: transparent !important;
+  }
+  & .sb-subject {
+    max-width: 100%; min-height: 44px;
+    border: 1px solid var(--v-border); border-radius: .875rem;
+    background: var(--v-surface); padding: .5rem .875rem;
+    color: inherit; font-size: 1rem;
+  }
+  & .sb-guided { text-decoration: none; color: var(--sb-link); }
+  & .sb-thread {
+    max-height: min(44dvh, 31rem);
+    overflow-y: auto; overflow-wrap: anywhere;
+    display: grid; align-content: start; gap: .875rem;
+    padding: .375rem .25rem; min-width: 0;
+  }
+  & .sb-thread p { white-space: pre-wrap; line-height: 1.55; }
+  & .sb-thread > div { max-width: 100%; padding: .25rem; min-width: 0; }
+  & .sb-thread [data-author=user] {
+    justify-self: end; background: var(--v-soft, var(--sb-canvas));
+    max-width: 92%; padding: .625rem 1rem; border-radius: 1.125rem;
+  }
+  & .sb-origin { min-width: 0; }
+  & .sb-origin .sb-thread { max-height: 16rem; }
+  & .sb-progress, & .sb-origin, & .sb-task { font-size: .925rem; color: var(--v-muted); }
+  & .sb-progress > summary { display: list-item; min-height: 44px; }
+  & .sb-progress > ol { list-style: decimal; padding-inline-start: 1.5rem; }
+  & .sb-progress > ol li { line-height: 1.5; margin-block: .25rem; }
+  & .sb-interruption { display: grid; justify-items: start; gap: .5rem; }
+  & .sb-task, & .sb-interruption { padding: .75rem 1rem; border-radius: 1rem; background: var(--v-soft); }
+  & .sb-task p, & .sb-interruption p { white-space: pre-wrap; line-height: 1.5; }
+  & .sb-output { background: var(--v-surface); }
+  & .sb-output .sb-toolbar { border-bottom: 1px solid var(--v-border); padding: .375rem .625rem; gap: .125rem; }
+  & .sb-output .sb-toolbar button { gap: .375rem; color: var(--v-muted); padding-inline: .75rem; }
+  & .sb-output .sb-toolbar button[aria-pressed=true] { color: var(--v-text); background: var(--v-soft); }
+  & .sb-output .sb-toolbar .sb-zip { margin-inline-start: auto; color: var(--sb-link); }
+  & .sb-output .sb-test { border-top: 1px solid var(--v-border); padding: .25rem .75rem; }
+  & .sb-output .sb-test .sb-action { color: var(--sb-link); }
+  & .sb-output .sb-code { display: grid; gap: .875rem; padding: .875rem; min-width: 0; }
+  & .sb-code select { max-width: 100%; min-width: 0; width: fit-content; }
+  & .sb-code textarea {
+    width: 100%; min-width: 0; resize: vertical; height: clamp(15rem,43dvh,29rem);
+    border: 1px solid var(--v-border); border-radius: .75rem;
+    font: .9375rem/1.55 ui-monospace, monospace; background: var(--v-soft);
+    color: var(--v-text); tab-size: 2; padding: .875rem;
+  }
+  @container builder (width < 49rem) {
+    & .sb-chat { padding-block-end: 1rem; }
+    & .sb-thread { max-height: min(34dvh, 23rem); }
+    & .sb-output iframe { height: clamp(17rem, 43dvh, 31rem); }
+    & .sb-heading .sb-save { justify-content: start; width: auto; }
+    & .sb-heading .sb-save .sb-actions { margin-inline: 0; flex-wrap: wrap; justify-content: start; gap: .375rem; }
+    & .sb-actions .sb-action { padding-inline: .375rem; }
+    & .sb-output .sb-toolbar button { padding-inline: .5rem; }
+  }
+  @container builder (width < 26rem) {
+    & .sb-output .sb-toolbar .sb-zip span, & .sb-output .sb-jump svg { display: none; }
+    & .sb-output .sb-toolbar button { min-width: 44px; justify-content: center; padding-inline: .375rem; }
+    & .sb-output .sb-toolbar { padding-inline: .25rem; }
+    & .sb-heading { gap: .25rem 1rem; }
+    & .sb-name h1 { font-size: 1.5rem; }
+    & .sb-test { gap: .25rem; }
+    & .sb-save .sb-actions { gap: .25rem; }
+  }
+}

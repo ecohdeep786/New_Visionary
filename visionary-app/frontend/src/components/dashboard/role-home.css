@@ -1,18 +1,45 @@
+/* Long saved titles use the page scale of the surrounding workspace. */
+@layer product-typography {
+  .visionary-workspace #main .v-role-focus .v-home-priority h2 {
+    font-size: var(--v-type-page) !important;
+    line-height: var(--v-page-leading) !important;
+    letter-spacing: -.025em !important;
+  }
+}
+
 /* Non-classroom roles share a single focus, then the related destinations. */
 .visionary-workspace:is([data-role="parent"],[data-role="professional"],[data-role="organization"]) #main .v-home {
-  max-inline-size: 53rem;
-  margin-inline: auto;
+  & .v-home-header {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  & .v-home-header-tools:empty { display: none; }
+  & .v-role-focus {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  & .v-home-agenda { margin: 0; min-width: 0; }
+  @container (min-width: 57rem) {
+    &[data-home="professional"] .v-role-focus {
+      grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
+      gap: 2.5rem;
+    }
+  }
   & .v-home-priority {
     display: block;
-    background: transparent;
-    padding: clamp(.75rem, 3vw, 2.25rem) 0;
-    border: none;
-    border-radius: 0;
+    min-height: 0;
+    background: var(--v-soft);
+    padding: clamp(1.125rem, 3cqi, 2.25rem);
+    border: 0;
+    border-radius: var(--v-radius-panel, 20px);
   }
   & .v-home-priority-copy {
     padding: 0;
-    gap: 1rem;
-    max-inline-size: 39rem;
+    gap: .75rem;
+    max-inline-size: 44rem;
     overflow-wrap: anywhere;
   }
   & .v-home-role-symbol {
@@ -20,11 +47,8 @@
     margin-bottom: .375rem;
   }
   & .v-home-priority h2 {
-    font-size: clamp(1.6rem, 1.27rem + 1.28vw, 2.25rem);
-    line-height: 1.18;
-    font-weight: 600;
+    max-width: min(32ch, 100%);
     text-wrap: balance;
-    letter-spacing: -.025em;
   }
   & .v-home-priority .v-muted {
     font-size: 1.0625rem;
@@ -32,6 +56,13 @@
     max-inline-size: 48ch;
     text-wrap: pretty;
   }
+  & .v-home-priority-copy > .v-muted:has(time), & .v-home-reason p:has(time) {
+    margin-top: .25rem;
+    font-size: .9375rem;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  & .v-home-priority-copy time { white-space: nowrap; font-size: inherit; }
   & .v-home-actions {
     display: flex;
     flex-wrap: wrap;
@@ -71,6 +102,7 @@
   }
   & .v-home-secondary-context {
     padding-top: 0;
+    gap: 0;
     grid-template-columns: minmax(0,1fr);
   }
   & .v-home-secondary-context > details + details { border-top: 1px solid var(--v-border); }
@@ -100,6 +132,18 @@
     font-size: 1.0625rem;
   }
   & .v-home-ask-link span { flex: 1; }
+  & .v-role-focus > .v-home-ask-link {
+    justify-self: start;
+    border: none;
+    padding-block: .5rem;
+  }
+  & .v-home-secondary-context .v-home-ask-link { padding-block: .875rem; }
+  & .v-home-reason > summary:focus-visible, & .v-role-overview > summary:focus-visible {
+    outline: 2px solid var(--v-action);
+    outline-offset: 2px;
+    border-radius: .5rem;
+  }
+  & details[open] > summary { margin-bottom: .5rem; }
   & .v-home-ask-link svg { flex-shrink: 0; }
   & .v-home-module {
     border-top: 1px solid var(--v-border);
@@ -112,7 +156,25 @@
   }
   & .v-home-module li a span:first-child { flex-basis: 8rem; }
   & .v-home-module li a svg { flex-shrink: 0; }
-  @media (max-width: 38rem) {
+  @container (min-width: 48rem) {
+    &:is([data-home="parent"], [data-home="organization"]) .v-home-priority-copy:has(> .v-home-actions) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(14rem, 28%);
+      max-inline-size: none;
+      column-gap: 2rem;
+      align-items: center;
+      & > * { grid-column: 1; }
+      & > .v-home-actions {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        flex-direction: column;
+        justify-content: center;
+        margin: 0;
+        gap: .25rem;
+      }
+    }
+  }
+  @container (max-width: 38rem) {
     & .v-home-actions {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -122,39 +184,51 @@
   }
 }
 
-/* Teacher Today priority: attention above continuation and class browsing. */
-.v-page .teacher-today {
-  display: grid;
-  gap: .75rem;
-  margin-block: .5rem 1.5rem;
-  padding: 1.125rem 1.25rem;
-  border: 1px solid var(--v-border, #d2d2d7);
-  border-radius: 20px;
-  background: var(--v-surface, #fff);
-}
-.v-page .teacher-today-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem 1rem; }
-.v-page .teacher-today-head h2 { margin: 0; font-size: 1.25rem; font-weight: 650; letter-spacing: -.02em; }
-.v-page .teacher-today-head .v-home-eyebrow { margin: 0 0 .15rem; letter-spacing: .06em; text-transform: uppercase; font-size: .72rem; font-weight: 650; }
-.v-page .teacher-today-summary { margin: 0; font-size: .9rem; }
-.v-page .teacher-today-list { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
-.v-page .teacher-today-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+/* Class-level review links live with their class. Keep the overall queue compact. */
+.v-home[data-home="teacher"] .teacher-today {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: .75rem;
-  min-height: 48px;
-  padding: .5rem .25rem;
-  border-radius: 12px;
-  color: inherit;
-  text-decoration: none;
+  gap: 1rem 1.5rem;
+  padding: clamp(1.125rem, 2.5cqi, 1.75rem);
+  border-radius: var(--v-radius-panel, 20px);
+  background: var(--v-soft);
 }
-.v-page .teacher-today-row:hover { background: var(--v-soft, #f5f5f7); }
-.v-page .teacher-today-row:focus-visible { outline: 2px solid var(--v-action, #0071e3); outline-offset: 2px; }
-.v-page .teacher-today-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--v-action, #0071e3); background: color-mix(in srgb, var(--v-action, #0071e3) 10%, transparent); }
-.v-page .teacher-today-copy { display: grid; min-width: 0; gap: .1rem; }
-.v-page .teacher-today-copy strong { font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
-.v-page .teacher-today-copy span { color: var(--v-muted, #6e6e73); font-size: .82rem; }
-@media (forced-colors: active) { .v-page .teacher-today { border-color: CanvasText; } }
+.v-home[data-home="teacher"] .teacher-today-head {
+  display: flex;
+  flex: 1 1 19rem;
+  min-width: 0;
+  align-items: center;
+  gap: .875rem;
+}
+.v-home[data-home="teacher"] .teacher-today-head svg { flex: none; color: var(--v-action); }
+.v-home[data-home="teacher"] .teacher-today-head h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.4cqi, 1.5rem);
+  font-weight: 640;
+  line-height: 1.24;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.v-home[data-home="teacher"] .teacher-today-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1.5rem;
+}
+.v-home[data-home="teacher"] .teacher-today-actions .v-action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+@container (max-width: 35rem) {
+  .v-home[data-home="teacher"] .teacher-today-actions { width: 100%; }
+  .v-home[data-home="teacher"] .teacher-today-actions > * { width: 100%; }
+}
+@media (forced-colors: active) {
+  .v-home[data-home="teacher"] .teacher-today { border: 1px solid CanvasText; }
+}
 
 .v-page .teacher-focus-card { display: grid; gap: .5rem; margin-block: 1rem 1.25rem; padding: 1.125rem 1.25rem; border-radius: 20px; }
 .v-page .teacher-focus-card h2 { margin: 0; font-size: 1.2rem; font-weight: 650; letter-spacing: -.02em; }

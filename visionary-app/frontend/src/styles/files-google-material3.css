@@ -2286,31 +2286,39 @@ body:has(.visionary-workspace) .visionary-workspace .workspace-surface .v-page.v
   min-width: 0;
   min-height: 0;
 }
-.v-files-page .files-header-actions { align-items: center; gap: 8px; height: 32px; }
+.v-files-page .files-header-actions { align-items: center; gap: 8px; height: auto; }
 .v-files-page .files-view-toggle {
   height: 32px;
   min-height: 32px;
-  padding: 0;
+  padding: 2px;
   gap: 0;
   border: 1px solid var(--files-outline);
-  border-radius: 999px;
-  background: var(--files-surface);
-  overflow: hidden;
+  border-radius: 10px;
+  background: var(--v-soft, var(--files-surface));
+  overflow: visible;
 }
 .v-files-page .files-view-toggle button {
-  width: 52px;
-  height: 30px;
+  width: 44px;
+  height: 26px;
   min-width: 0;
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: 9px;
   background: transparent;
   color: var(--files-on-surface-variant);
 }
 .v-files-page .files-view-toggle button + button { border-inline-start: 0; }
 .v-files-page .files-view-toggle button:hover { background: color-mix(in srgb, var(--files-on-surface) 8%, transparent); }
-.v-files-page .files-view-toggle button[aria-pressed="true"] { background: var(--files-secondary-container); color: var(--files-on-secondary-container); }
+.v-files-page .files-view-toggle button[aria-pressed="true"] {
+  background: var(--v-surface, var(--files-surface));
+  color: var(--files-on-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .v-files-page .files-view-toggle { height: auto; padding: 3px; border: 0; border-radius: 12px; }
+  .v-files-page .files-view-toggle button { height: 44px; }
+}
 .v-files-page .files-info-button {
   width: 32px;
   height: 32px;
@@ -2341,13 +2349,13 @@ body:has(.visionary-workspace) .visionary-workspace .workspace-surface .v-page.v
 .v-files-page .files-filter-row .files-filter-chip,
 .v-files-page .files-toolbar .files-filter-chip,
 .v-files-page .files-filter-chip:not(.files-filter-toggle) {
-  height: 32px;
-  min-height: 32px;
+  height: auto;
+  min-height: 40px;
   min-width: 0;
   gap: 8px;
   padding: 0 10px 0 16px;
-  border: 1px solid var(--files-outline);
-  border-radius: 8px;
+  border: 1px solid var(--v-border, var(--files-outline));
+  border-radius: 10px;
   background: var(--files-surface);
   color: var(--files-on-surface);
   font-size: .875rem;
@@ -2491,6 +2499,53 @@ body:has(.visionary-workspace) .visionary-workspace .workspace-surface .v-page.v
 .v-files-page .files-list[data-display="grid"] .files-card-cover-text span { color: var(--files-on-surface-variant); font-size: .6875rem; line-height: 1.45; -webkit-line-clamp: 6; }
 .v-files-page .files-list[data-display="grid"] .files-card-cover .files-glyph { width: 64px; height: 64px; border-radius: 16px; }
 .v-files-page .files-list[data-display="grid"] .files-card-cover .files-glyph svg { width: 32px; height: 32px; }
+
+/* Give file names the full card width. The top corners belong to the
+   selection control and the action menu, even on two-column phones. */
+.v-files-page .files-list[data-display="grid"] .files-row:not([data-kind="folder"]) {
+  aspect-ratio: auto;
+  min-height: 158px;
+}
+.v-files-page .files-list[data-display="grid"] .files-row .files-card-head {
+  order: 1;
+  height: auto;
+  flex: 0 0 auto;
+  min-height: 54px;
+  padding: 8px 12px;
+}
+.v-files-page .files-list[data-display="grid"] .files-row .files-card-head .files-row-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.4;
+}
+.v-files-page .files-list[data-display="grid"] .files-row .files-card-cover {
+  margin: 8px 8px 0;
+  flex: 1 1 clamp(96px, 12vw, 156px);
+}
+.v-files-page .files-list[data-display="grid"] .files-row .files-card-cover-plain {
+  flex-basis: 96px;
+}
+.v-files-page .files-list[data-display="grid"] .files-row:has(.files-card-cover-image, .files-card-cover-text) .files-row-actions .files-icon-button {
+  background: var(--v-surface, var(--files-surface));
+  color: var(--v-text, var(--files-on-surface));
+}
+.v-files-page .files-list[data-display="grid"] .files-row .files-card-cover-text {
+  padding-inline: 36px;
+}
+@media (pointer: coarse) {
+  .v-files-page .files-list[data-display="grid"] .files-row .files-row-actions .files-icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+.v-files-page .files-list[data-display="grid"] .files-row .files-card-cover-plain .files-glyph {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
 .v-files-page .files-list[data-display="grid"] .files-row-actions { inset-block-start: 4px; inset-inline-end: 0; }
 .v-files-page .files-list[data-display="grid"] .files-row-actions .files-icon-button {
   width: 40px;

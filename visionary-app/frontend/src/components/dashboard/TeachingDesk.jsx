@@ -65,6 +65,10 @@ function ReviewList({ scope, client, rooms, reviewed, t }) {
     ...options,
     queryKey: ['account', scope.personId, 'class-reviews', scope.workspaceId, rooms.map(room => room.classId), reviewed],
     queryFn: ({ signal }) => collectReviews(client, rooms, reviewed, signal),
+    // Across classes one refresh reads each room. Scale the interval with that work.
+    refetchInterval: query => query.state.error || query.state.data?.some(row => row.failed)
+      ? false : Math.max(1, rooms.length) * 10_000,
+    refetchIntervalInBackground: false,
   });
   if (query.isError || query.isPaused) return <LoadError {...{ query, t }} />;
   if (!query.data) return <WorkspaceSkeleton label={t('Checking submissions…')} variant="compact" rows={3} />;

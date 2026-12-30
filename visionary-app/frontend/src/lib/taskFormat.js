@@ -224,7 +224,9 @@ export function taskAssignedToAccount(task, account) {
   if (!task) return false;
   const uid = typeof account?.id === 'string' ? account.id : '';
   const email = String(account?.email || '').trim().toLowerCase();
-  if (uid && task.assignedUid && task.assignedUid === uid) return true;
+  // A stored account ID takes precedence over an address that can change
+  // owners. Older assignments may carry only the email address.
+  if (task.assignedUid != null && task.assignedUid !== '') return Boolean(uid && task.assignedUid === uid);
   return Boolean(email && task.assignedEmail && String(task.assignedEmail).trim().toLowerCase() === email);
 }
 
@@ -309,12 +311,12 @@ export function taskAssigneeInfo(task, people = [], account = null) {
   const email = String(task?.assignedEmail || '').trim().toLowerCase();
   if (!uid && !email) return null;
   const list = Array.isArray(people) ? people : [];
-  const match = list.find(person => (uid && person?.uid === uid)
-    || (email && String(person?.email || '').toLowerCase() === email)) || null;
-  const isSelf = taskAssignedToAccount({ assignedUid: uid, assignedEmail: email }, account);
+  const match = list.find(person => uid ? person?.uid === uid
+    : email && String(person?.email || '').trim().toLowerCase() === email) || null;
+  const isSelf = taskAssignedToAccount(task, account);
   const fallbackName = isSelf ? String(account?.displayName || account?.full_name || account?.name || '').trim() : '';
   const displayName = String(match?.displayName || fallbackName || '').trim();
-  const resolvedEmail = email || String(match?.email || '').trim().toLowerCase();
+  const resolvedEmail = String(match?.email || (isSelf && account?.email) || email).trim().toLowerCase();
   const photoURL = match?.photoURL || (isSelf && typeof account?.photoURL === 'string' ? account.photoURL : '');
   return {
     uid, email: resolvedEmail, displayName, photoURL, isSelf,

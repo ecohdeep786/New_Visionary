@@ -72,13 +72,13 @@ export function createKnowledgeProjectionClient({ getAccountId, request = create
     },
     // The owner's estimate for one exact scope, or null when nothing is
     // projected yet (the contract's honest empty state — nothing is invented).
-    async projection(scopeInput) {
+    async projection(scopeInput, signal) {
       const scope = scopeOf(scopeInput);
       const { uid, check } = guard();
       const query = new URLSearchParams(scope);
       let value;
-      try { value = await request(`projections?${query}`, { accountId: uid, beforeSend: check }); }
-      catch (error) { if (error?.status === 404) return null; throw error; }
+      try { value = await request(`projections?${query}`, { accountId: uid, beforeSend: check, signal }); }
+      catch (error) { check(); if (error?.status === 404) return null; throw error; }
       check();
       return knowledgeReceipt(value, uid, scope);
     },
@@ -86,11 +86,11 @@ export function createKnowledgeProjectionClient({ getAccountId, request = create
     // identical command replays; the same command with different references
     // conflicts (409). The caller keeps the learning flow authoritative —
     // projection failures never invalidate the saved learning evidence.
-    async project({ commandId, sessionId, receiptId, workspaceId, conceptId, sourceVersion, criteriaVersion }) {
+    async project({ commandId, sessionId, receiptId, workspaceId, conceptId, sourceVersion, criteriaVersion }, signal) {
       const scope = scopeOf({ workspaceId, conceptId, sourceVersion, criteriaVersion });
       if (!id.test(commandId) || !id.test(sessionId) || !id.test(receiptId)) throw Object.assign(new Error('This knowledge command reference is not valid.'), { status: 400 });
       const { uid, check } = guard();
-      const value = await request('project', { method: 'POST', accountId: uid, beforeSend: check,
+      const value = await request('project', { method: 'POST', accountId: uid, beforeSend: check, signal,
         body: { version: 1, commandId, sessionId, receiptId } });
       check();
       return knowledgeReceipt(value, uid, scope);

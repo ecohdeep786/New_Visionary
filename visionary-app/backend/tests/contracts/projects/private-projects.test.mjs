@@ -21,6 +21,7 @@ import roleFixture from '../data-01/postgres-fixture.cjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import fixture from '../data-02/postgres-fixture.cjs';
+import { completedLesson } from '../../fixtures/connected-journey.mjs';
 
 const { PrivateProjectService } = fixture.req('./dist/src/projects/project-service.js');
 const { canonicalMigrations, registerMigration } = fixture.req('./dist/src/data/migration-registry.js');
@@ -59,10 +60,61 @@ async function makeService(t) {
   return { ...env, svc, project };
 }
 
+test('KAN-73 two product clients resume assessed work in a private SQL project after conflicts, failure and session expiry', async t => {
+  const { db, runtime } = await makeService(t);
+  const { first, device, reference, replaceEdition, withdraw } = await completedLesson(OWNER, async () => new PrivateProjectService(runtime));
+  const project = await first.projects.create('rows-build', 'Make equal rows', reference);
+  const id = project.projectId;
+  assert.equal(project.learningOrigin.brief.objective, 'Equal rows');
+  assert.equal(project.learningOrigin.brief.practiceCount, 1);
+  const command = (baseRevision, body) => ({ commandId: randomUUID(), baseRevision,
+    draft: { title: 'Make equal rows', body, milestones: [true, false, false], status: 'in-progress', reviewVersion: 1 } });
+  const initial = command(0, 'Two rows of five.');
+  assert.equal((await first.projects.save(id, initial)).outcome, 'committed');
+  const second = device();
+  const reopened = await second.projects.current(id);
+  assert.deepEqual(reopened.project.learningOrigin, project.learningOrigin);
+  assert.equal(reopened.head.payload.body, initial.draft.body);
+  const resumed = await second.lesson(reopened.project.learningOrigin.sessionId).read();
+  assert.equal(resumed.session.sourceVersion, reference.sourceRevision);
+  assert.equal(resumed.practice.question, null);
+  assert.equal((await second.projects.save(id, initial)).outcome, 'duplicate');
+
+  // Only this test's isolated schema is changed. Force an actual insert failure
+  // and verify the transaction rolled back before retrying the same command.
+  const edits = [command(1, 'Five per row.'), command(1, 'Ten in all.')];
+  await db.$executeRawUnsafe('ALTER TABLE build_revisions ADD CONSTRAINT test_interrupted_save CHECK (revision_no <> 2) NOT VALID');
+  try {
+    await assert.rejects(first.projects.save(id, edits[0]), { status: 503 });
+    assert.deepEqual(await second.projects.current(id), reopened);
+  } finally {
+    await db.$executeRawUnsafe('ALTER TABLE build_revisions DROP CONSTRAINT test_interrupted_save');
+  }
+  const clients = [first, second];
+  const race = await Promise.allSettled(clients.map((client, i) => client.projects.save(id, edits[i])));
+  const winner = race.findIndex(r => r.status === 'fulfilled');
+  assert.ok(winner >= 0);
+  assert.equal(race[1 - winner].reason?.status, 412);
+  assert.equal((await second.projects.current(id)).head.payload.body, edits[winner].draft.body);
+  const retry = command(2, edits[1 - winner].draft.body);
+  first.expire();
+  await assert.rejects(first.projects.save(id, retry), { status: 401 });
+  await assert.rejects(first.lesson(reference.sessionId).read(), { status: 401 });
+  assert.equal((await second.projects.current(id)).head.revisionNo, 2);
+  assert.equal((await second.projects.save(id, retry)).revisionNo, 3);
+  replaceEdition();
+  await assert.rejects(second.lesson(reference.sessionId).read(), { status: 409 });
+  await assert.rejects(second.projects.create('rows-after-change', 'Old edition', reference), { status: 409 });
+  withdraw();
+  await assert.rejects(second.lesson(reference.sessionId).read(), { status: 409 });
+  await assert.rejects(second.projects.create('rows-after-withdrawal', 'Unavailable', reference), { status: 409 });
+  assert.equal((await device().projects.current(id)).head.payload.body, retry.draft.body);
+});
+
 test('project creation pins a verified lesson and preserves its receipt across independent reads and retries', async (t) => {
   const { db, runtime, svc, project } = await makeService(t);
   const reference = { sessionId: '74e2fe24-696c-4751-bf48-f3ee710d6ea0', sourceRevision: 'a'.repeat(64) };
-  const lesson = { ...reference, resolveTitle: async () => 'Discovery of Cell' };
+  const lesson = { ...reference, resolveOrigin: async () => ({ title: 'Discovery of Cell' }) };
   const secondary = new PrivateProjectService(runtime);
   const [a, b] = await Promise.all([
     svc.createProject(OWNER, 'Microscope journal', 'study-project', lesson),
@@ -72,13 +124,13 @@ test('project creation pins a verified lesson and preserves its receipt across i
   const expected = { ...reference, title: 'Discovery of Cell' };
   assert.deepEqual(a.learningOrigin, expected);
   assert.equal(project.learningOrigin, undefined);
-  const lostSource = { ...lesson, resolveTitle: async () => assert.fail('A confirmed command must replay its original receipt') };
+  const lostSource = { ...lesson, resolveOrigin: async () => assert.fail('A confirmed command must replay its original receipt') };
   assert.deepEqual(await secondary.createProject(OWNER, 'Microscope journal', 'study-project', lostSource), a);
   await assert.rejects(svc.createProject(OWNER, 'Microscope journal', 'study-project'), { code: 'command_conflict' });
   await assert.rejects(svc.createProject(OWNER, 'Microscope journal', 'study-project',
     { ...lostSource, sourceRevision: 'b'.repeat(64) }), { code: 'command_conflict' });
   await assert.rejects(secondary.createProject(OWNER, 'Microscope journal', 'new-study-project',
-    { ...lesson, resolveTitle: async () => { throw Error('Source unavailable'); } }), /Source unavailable/);
+    { ...lesson, resolveOrigin: async () => { throw Error('Source unavailable'); } }), /Source unavailable/);
   assert.deepEqual((await secondary.current(a.projectId, OWNER)).project.learningOrigin, expected);
   await assert.rejects(secondary.current(a.projectId, OTHER), { code: 'unavailable' });
   const list = await secondary.list(OWNER);
@@ -86,6 +138,100 @@ test('project creation pins a verified lesson and preserves its receipt across i
   assert.deepEqual(list.items.find(item => item.projectId === a.projectId)?.learningOrigin, expected);
   await assert.rejects(runtime.$executeRaw`UPDATE build_projects SET learning_origin=NULL WHERE id=${a.projectId}`);
   await assert.rejects(db.$executeRaw`UPDATE build_projects SET learning_origin='{"title":"Unverified"}'::jsonb WHERE id=${a.projectId}`);
+  const brief = { objective: expected.title, criteriaVersion: 'published-study-v1', rubric: 'apply-review-v1',
+    practiceCount: 2, evidenceDigest: 'b'.repeat(64) };
+  const guided = await svc.createProject(OWNER, 'Guided journal', 'guided-project', {
+    ...lesson, resolveOrigin: async () => ({ title: expected.title, brief }),
+  });
+  assert.deepEqual(guided.learningOrigin, { ...expected, brief });
+  assert.deepEqual(await secondary.createProject(OWNER, 'Guided journal', 'guided-project', lostSource), guided);
+  assert.deepEqual((await secondary.current(guided.projectId, OWNER)).project.learningOrigin, guided.learningOrigin);
+  await assert.rejects(secondary.current(guided.projectId, OTHER), { code: 'unavailable' });
+  for (const change of [{ objective: 'Different topic' }, { rubric: 'old' }, { practiceCount: 0 },
+    { evidenceDigest: null }, { answerIndex: 2 }, { mastered: true }]) {
+    const value = JSON.stringify({ ...expected, brief: { ...brief, ...change } });
+    await assert.rejects(db.$executeRaw`UPDATE build_projects SET learning_origin=${value}::jsonb WHERE id=${guided.projectId}`);
+  }
+});
+
+test('Build reopens pending proposals and ordered run events under the project role after a restart', async t => {
+  const { db, runtime, schema, runtimeRole, project: { projectId } } = await makeService(t);
+  const { ProjectSources } = fixture.req('./dist/src/projects/project-sources.js');
+  const { ProjectRuns } = fixture.req('./dist/src/projects/project-runs.js');
+  const { ProjectCopilot } = fixture.req('./dist/src/projects/project-copilot.js');
+  const { buildProposal, proposalDigest } = fixture.req('./dist/src/projects/build-copilot.contract.js');
+  const { emptySourceManifest } = fixture.req('./dist/src/projects/project-source-contract.js');
+  for (const feature of ['project-source-editor', 'build-worker', 'build-copilot']) {
+    const sql = readFileSync(new URL('../../../../infrastructure/gcp/' + feature + '/grants.sql', import.meta.url), 'utf8');
+    const grants = (sql.match(/^GRANT [^;]+;/gm) ?? []).filter(statement => statement.endsWith(' TO PROJECT_ROLE;'));
+    assert.ok(grants.length);
+    for (const grant of grants) await db.$executeRawUnsafe(
+      grant.replaceAll('product.', '"' + schema + '".').replace('PROJECT_ROLE', '"' + runtimeRole + '"'));
+  }
+  const reopen = () => new PrivateProjectService(runtime, undefined, undefined, undefined, undefined,
+    new ProjectSources(), new ProjectRuns(), undefined, new ProjectCopilot());
+  const first = reopen();
+  // A deterministic worker result isolates the durable contract from model availability.
+  const proposal = buildProposal({ plan: { summary: 'Start', steps: [{ title: 'Create', detail: 'Create the first page' }] },
+    changes: [{ path: 'index.html', before: null, after: '<h1>Garden</h1>' }] });
+  const digest = proposalDigest(proposal);
+  async function ready(target = projectId) {
+    const id = randomUUID();
+    await db.$executeRaw`INSERT INTO build_copilot_runs
+      (run_id,project_id,head_revision,prompt_revision,prompt,source_digest,command_digest,request_digest,adapter_version,status,revision)
+      VALUES (${id}::uuid,${target},0,1,'Page',${emptySourceManifest.digest},${'c'.repeat(64)},${'d'.repeat(64)},'test','ready',3)`;
+    await db.$executeRaw`INSERT INTO build_patch_proposals(run_id,digest,proposal)
+      VALUES (${id}::uuid,${digest},${JSON.stringify(proposal)}::jsonb)`;
+    return id;
+  }
+  const [accept, dismiss, stale] = [await ready(), await ready(), await ready()];
+  const initial = await first.copilotState(projectId, OWNER, accept);
+  assert.equal(initial.run.status, 'ready');
+  assert.equal(initial.run.proposalDigest, digest);
+  const next = reopen();
+  assert.deepEqual((await next.readCopilot(projectId, OWNER, accept, 2)).run, initial.run);
+  assert.equal((await next.readCopilot(projectId, OWNER, accept, 3)).run, null);
+  await assert.rejects(next.readCopilot(projectId, OWNER, accept, 4), { status: 409 });
+  const decision = { commandId: randomUUID(), expectedDraftRevision: 0, proposalDigest: digest };
+  await assert.rejects(next.applyCopilot(projectId, OTHER, accept, decision), { code: 'unavailable' });
+  await assert.rejects(next.applyCopilot(projectId, { ...OWNER, workspaceId: 'ws_other' }, accept, decision), { code: 'unavailable' });
+  const reject = { proposalDigest: digest };
+  assert.equal((await first.rejectCopilot(projectId, OWNER, dismiss, reject)).replayed, false);
+  assert.equal((await next.rejectCopilot(projectId, OWNER, dismiss, reject)).replayed, true);
+  await assert.rejects(next.applyCopilot(projectId, OWNER, dismiss, decision), { status: 409 });
+  const applied = await first.applyCopilot(projectId, OWNER, accept, decision);
+  assert.equal(applied.revision, 1);
+  assert.deepEqual(await reopen().applyCopilot(projectId, OWNER, accept, decision), { ...applied, replayed: true });
+  await assert.rejects(next.applyCopilot(projectId, OWNER, stale, { ...decision, commandId: randomUUID(), expectedDraftRevision: 1 }), { status: 409 });
+  const saved = await next.saveDraft({ projectId, owner: OWNER, saveId: 'build-version', expectedBaseRevision: 0,
+    payload: { title: 'Garden', body: 'A page', milestones: [true, false, false], status: 'in-progress' },
+    sourcePin: { revision: 1, digest: applied.manifestDigest } });
+  assert.equal(saved.outcome, 'committed');
+  await assert.rejects(next.applyCopilot(projectId, OWNER, stale, { ...decision, commandId: randomUUID(), expectedDraftRevision: 2 }), { status: 409 });
+  await db.$executeRaw`INSERT INTO build_runner_health(profile,seen_at) VALUES ('isolated-v1',clock_timestamp())`;
+  const runId = randomUUID(), start = { runId, projectRevision: 1, sourceDigest: applied.manifestDigest };
+  const queued = await first.startRun(projectId, OWNER, start);
+  assert.equal(queued.run.status, 'queued');
+  assert.deepEqual(await next.startRun(projectId, OWNER, start), queued);
+  const before = await first.runEvents(projectId, OWNER, runId, 0);
+  assert.deepEqual(before.events.map(e => e.seq), [1]);
+  assert.equal((await next.cancelRun(projectId, OWNER, runId)).run.status, 'cancelled');
+  const recovered = await reopen().runEvents(projectId, OWNER, runId, before.nextAfter);
+  assert.deepEqual(recovered.events.map(e => e.seq), [2]);
+  assert.equal(recovered.hasMore, false);
+  assert.equal((await first.cancelRun(projectId, OWNER, runId)).run.eventCursor, 2);
+  assert.deepEqual((await next.runEvents(projectId, OWNER, runId, 2)).events, []);
+  await assert.rejects(next.runEvents(projectId, OWNER, runId, 3), { status: 409 });
+  await assert.rejects(next.runEvents(projectId, OTHER, runId, 0), { code: 'unavailable' });
+  await db.$executeRaw`DELETE FROM build_run_events WHERE project_id=${projectId} AND run_id=${runId}::uuid AND seq=1`;
+  await assert.rejects(reopen().runEvents(projectId, OWNER, runId, 0), { status: 503 });
+  const member = await first.createProject(OTHER, 'Member draft', 'member-proposal');
+  const pending = await ready(member.projectId);
+  assert.equal((await first.readCopilot(member.projectId, OTHER, pending, null)).run.status, 'ready');
+  await db.workspaceMembership.deleteMany({ where: { uid: OTHER.uid, workspaceId: OTHER.workspaceId } });
+  await assert.rejects(reopen().applyCopilot(member.projectId, OTHER, pending, decision), { code: 'unavailable' });
+  await assert.rejects(next.readCopilot(member.projectId, OTHER, pending, null), { code: 'unavailable' });
+  assert.equal((await db.projectDraft.count({ where: { projectId: member.projectId } })), 0);
 });
 
 test('migration 55 retains earlier project revisions and requires review on a populated database', async (t) => {
@@ -410,6 +556,29 @@ test('v18 preserves populated v17 data and refuses broad default project access'
   assert.ok(await env.db.person.findUnique({ where: { uid: 'already-present' } }));
 });
 
+test('KAN-73 the project capability read advertises supported criteria only to eligible accounts', async () => {
+  const { FirebaseProductController } = fixture.req('./dist/src/auth/firebase-product/firebase-product.controller.js');
+  let adult = true, enabled = true;
+  const accounts = {
+    authenticate: async () => ({ uid: OWNER.uid }),
+    me: async () => ({ id: OWNER.uid, onboarding_complete: true, age_band: adult ? 'adult' : 'minor' }),
+  };
+  const config = { get: name => ({ AUTH_PUBLIC_ORIGIN: 'https://fixture.visionary.example',
+    DATA_BUILD_PROJECTS_ENABLED: String(enabled) })[name] };
+  const auth = new FirebaseProductController(accounts, config);
+  const read = (uid = OWNER.uid) => auth.me({
+    get: name => name === 'X-Visionary-Account' ? uid : undefined,
+    cookies: { '__Host-visionary-session': 'session', '__Host-visionary-device': 'device' },
+  }, '1', undefined, '1');
+  assert.equal((await read()).workspace_features.private_project_review_version, 1);
+  await assert.rejects(read(OTHER.uid), error => error.status === 409);
+  adult = false;
+  assert.equal((await read()).workspace_features.private_project_review_version, undefined);
+  adult = true;
+  enabled = false;
+  assert.equal((await read()).workspace_features.private_project_review_version, undefined);
+});
+
 test('the registered controller derives ownership from the session and fences conflicting editor saves', async (t) => {
   const { svc } = await makeService(t);
   const { ProjectsController } = fixture.req('./dist/src/projects/projects.controller.js');
@@ -440,6 +609,35 @@ test('the registered controller derives ownership from the session and fences co
   const controller = new ProjectsController(accounts, config, { open: async () => svc });
   const ws = OWNER.workspaceId;
   const project = await controller.create(req, ws, { commandId: 'editor-create', title: 'My draft' });
+  assert.equal(project.learningOrigin, undefined);
+  const lesson = { sessionId: randomUUID(), sourceRevision: 'a'.repeat(64) };
+  const pin = { releaseId: 'edition', topicId: 'cells', title: 'Cells', digest: lesson.sourceRevision };
+  const source = { async readResume(uid, workspaceId, sessionId) {
+    assert.deepEqual({ uid, workspaceId }, OWNER);
+    assert.equal(sessionId, lesson.sessionId);
+    return { session: { uid, workspaceId, sessionId, title: pin.title, status: 'active', publishedTopic: pin, revision: 2,
+      phase: 'check_passed', concept: { conceptId: 'published-topic:' + pin.digest, sourceId: pin.releaseId,
+        sourceVersion: pin.digest, criteriaVersion: 'published-study-v1' } },
+      lastAssessment: { passed: true, id: randomUUID(), checkId: 'cells-1' },
+      publishedLesson: { pin, study: { practiceTotal: 1 } },
+      practice: { round: 1, total: 1, question: null },
+      practiceEvidence: [{ questionId: 'practice-1', passed: true, assessedAt: new Date().toISOString() }] };
+  } };
+  let permitted = true;
+  const access = { withOwner(uid, workspaceId, operation) {
+    if (!permitted) throw new (fixture.req('@nestjs/common').NotFoundException)();
+    return operation();
+  } };
+  const guidedController = new ProjectsController(accounts, config, { open: async () => svc }, source, access);
+  const creation = { title: 'Cell model', commandId: 'lesson-brief', lesson };
+  await assert.rejects(guidedController.create(req, ws, { ...creation, lesson: { ...lesson, brief: {} } }), { status: 400 });
+  await assert.rejects(guidedController.create(req, ws, { ...creation, lesson: { ...lesson, sourceRevision: 'f'.repeat(64) } }), { status: 409 });
+  const linked = await guidedController.create(req, ws, creation);
+  assert.equal(linked.learningOrigin.brief.objective, pin.title);
+  assert.deepEqual(await guidedController.create(req, ws, creation), linked);
+  assert.deepEqual((await controller.getProject(req, ws, linked.projectId)).project.learningOrigin, linked.learningOrigin);
+  permitted = false;
+  await assert.rejects(guidedController.create(req, ws, creation), { status: 404 });
   const draft = {
     title: 'Renamed draft',
     body: 'A private note',
@@ -447,6 +645,34 @@ test('the registered controller derives ownership from the session and fences co
     status: 'in-progress',
   };
   const cmd = { commandId: 'editor-save', baseRevision: 0, draft };
+  const reviewed = await controller.create(req, ws, { commandId: 'review-start', title: 'Exhibit' });
+  const reviewSave = { commandId: 'review-1', baseRevision: 0,
+    draft: { ...draft, title: 'Exhibit', status: 'completed', milestones: [true, true, true], reviewVersion: 1 } };
+  for (const change of [{ reviewVersion: 2 }, { mastered: true }, { review: { kind: 'assessed' } },
+      { milestones: [true, false, true] }]) {
+    await assert.rejects(controller.save(req, ws, reviewed.projectId, {
+      ...reviewSave, draft: { ...reviewSave.draft, ...change },
+    }), { status: 400 });
+  }
+  assert.equal((await controller.getProject(req, ws, reviewed.projectId)).head, null);
+  const done = await controller.save(req, ws, reviewed.projectId, reviewSave);
+  assert.equal((await controller.save(req, ws, reviewed.projectId, reviewSave)).outcome, 'duplicate');
+  const firstReview = (await controller.getProject(req, ws, reviewed.projectId)).head.payload;
+  assert.equal(firstReview.review.kind, 'self-review');
+  assert.equal(firstReview.review.version, 1);
+  assert.deepEqual(firstReview.review.criteria, ['Define the idea and success criteria',
+    'Create and check your artifact', 'Reflect on evidence and limitations']);
+  assert.equal(firstReview.mastered, undefined);
+  await controller.save(req, ws, reviewed.projectId, { commandId: 'review-2', baseRevision: 1,
+    draft: { ...reviewSave.draft, status: 'in-progress', milestones: [true, false, false] } });
+  const restored = await controller.restore(req, ws, reviewed.projectId, { commandId: 'review-3', baseRevision: 2, fromRevision: 1 });
+  assert.equal(restored.revisionNo, 3);
+  assert.equal(restored.manifest.contentDigest, done.manifest.contentDigest);
+  const versions = (await controller.history(req, ws, reviewed.projectId)).items;
+  assert.deepEqual(versions.map(item => item.revisionNo), [1, 2, 3]);
+  assert.deepEqual(versions[0].payload, firstReview);
+  assert.deepEqual(versions[2].payload, firstReview);
+  assert.equal(versions[1].payload.status, 'in-progress');
   await controller.save(req, ws, project.projectId, cmd);
   assert.equal((await controller.save(req, ws, project.projectId, cmd)).outcome, 'duplicate');
   assert.deepEqual((await controller.getProject(req, ws, project.projectId)).head.payload, draft);
@@ -787,12 +1013,16 @@ test('registered project upload routes enforce current identity, CSRF, binary bo
   assert.equal(created.status,201); assert.equal(created.headers.get('cache-control'),'no-store');
   const file = await created.json(), item='/'+file.uploadId;
   const savedDownload = root.replace('/assets/uploads', '/revisions/1/files/' + file.uploadId);
-  const head = await fetch(savedDownload, {method:'HEAD', headers});
-  assert.equal(head.status,405);
-  assert.equal(head.headers.get('allow'),'GET');
-  assert.equal((await fetch(savedDownload, {headers})).status,404); // New capability is off by default.
-  assert.equal((await fetch(savedDownload, {headers:{...headers,Cookie:''}})).status,401);
-  assert.equal((await fetch(savedDownload, {headers:{...headers,'X-Visionary-Account':OTHER.uid}})).status,409);
+  // Only an explicit POST can request private bytes. No read or metadata route is registered.
+  for (const method of ['HEAD','GET']) assert.equal((await fetch(savedDownload, {method, headers})).status,404);
+  const confirmDownload = (extra = {}) => fetch(savedDownload, {
+    method:'POST', headers:{...headers,'Content-Type':'application/json',...extra},
+    body:JSON.stringify({confirmed:true, confirmationId:randomUUID(), policy:'review-v1'}),
+  });
+  assert.equal((await confirmDownload()).status,404); // New capability is off by default.
+  assert.equal((await confirmDownload({'X-CSRF-Token':''})).status,403);
+  assert.equal((await confirmDownload({Cookie:'__Host-visionary-csrf='+token})).status,401);
+  assert.equal((await confirmDownload({'X-Visionary-Account':OTHER.uid})).status,409);
 
   const part = (body, extra={}, offset='0') => fetch(root+item+'/parts/'+offset,{method:'PUT',headers:{...headers,'Content-Type':'application/octet-stream',...extra},body});
   assert.equal((await part('hello',{Cookie:''})).status,403);
@@ -992,6 +1222,13 @@ test('saved versions retain the selected physical generation, survive restore an
     }
   };
   await applyReaderGrant();
+  await assert.rejects(verifyDownloadReader(runtime), /Download permission binding unavailable/);
+  const routine = readFileSync(new URL('../../../../infrastructure/gcp/project-api/saved-download-once.sql', import.meta.url), 'utf8')
+    .replaceAll('product.', '"' + env.schema + '".').replace('PROJECT_ROLE', '"' + env.runtimeRole + '"');
+  await db.$transaction(async tx => {
+    await tx.$executeRawUnsafe(routine.match(/CREATE OR REPLACE FUNCTION[\s\S]+?\$once\$;/)[0]);
+    for (const statement of routine.match(/^(?:REVOKE ALL|GRANT EXECUTE).+;$/gm)) await tx.$executeRawUnsafe(statement);
+  });
   await verifyDownloadReader(runtime);
   // Compare a routine reporting grant with the narrower saved-file reader.
   await db.$executeRawUnsafe('GRANT SELECT ON consent_grants TO "' + env.runtimeRole + '"');
@@ -1055,8 +1292,11 @@ test('saved versions retain the selected physical generation, survive restore an
     assert.equal((await editor.restore({...restore,saveId:'retained',expectedBaseRevision:4})).outcome,'committed');
     const allowed = async () => {};
     let downloadEditor = editor;
-    const fetchSaved = (version, actor = OWNER, confirm = allowed) => downloadEditor.downloadFile(id, actor, version, uploadId, confirm);
-    await assert.rejects(fetchSaved(1), {code:'download_permission'});
+    let edition = policy;
+    const decision = () => ({ confirmed: true, confirmationId: randomUUID(), policy: edition });
+    const fetchSaved = (version, actor = OWNER, confirm = allowed, body = decision()) =>
+      downloadEditor.downloadFile(id, actor, version, uploadId, confirm, undefined, body);
+    await assert.rejects(fetchSaved(1, OWNER, allowed, null), {code:'download_permission'});
     const grant = (key, resourceId, extra={}) => db.consentGrant.create({data:{id:key,uid:OWNER.uid,purpose:'downloads',
       resourceId, version:policy, consentVersion:policy, ...extra}});
     await grant('other-file','other');
@@ -1064,36 +1304,46 @@ test('saved versions retain the selected physical generation, survive restore an
     await grant('expired',null,{expiresAt:new Date(0)});
     await grant('another-purpose',uploadId,{purpose:'document_sharing'});
     await grant('other-person',uploadId,{uid:OTHER.uid});
-    await assert.rejects(fetchSaved(1), {code:'download_permission'});
+    await assert.rejects(fetchSaved(1, OWNER, allowed, { ...decision(), policy:'obsolete' }), {code:'download_permission'});
     await grant('specific',uploadId);
-    assert.equal(Buffer.from(await fetchSaved(1)).toString(), 'hello');
+    await assert.rejects(fetchSaved(1, OWNER, allowed, null), {code:'download_permission'});
+    const once = decision();
+    assert.equal(Buffer.from(await fetchSaved(1, OWNER, allowed, once)).toString(), 'hello');
+    await assert.rejects(fetchSaved(1, OWNER, allowed, once), {code:'download_permission'});
+    await assert.rejects(fetchSaved(5, OWNER, allowed, once), {code:'download_permission'});
     assert.equal(Buffer.from(await fetchSaved(5)).toString(), 'hello');
     await assert.rejects(fetchSaved(3), {code:'unavailable'});
     await assert.rejects(fetchSaved(1, OTHER), {code:'unavailable'});
     await assert.rejects(fetchSaved(1, {...OWNER, workspaceId:'ws_other'}), {code:'unavailable'});
-    await assert.rejects(editor.downloadFile(second.projectId,OWNER,1,uploadId,allowed), {code:'unavailable'});
+    await assert.rejects(editor.downloadFile(second.projectId,OWNER,1,uploadId,allowed,undefined,decision()), {code:'unavailable'});
     await assert.rejects(fetchSaved(1, OWNER, async () => { throw Error('Session revoked'); }), /Session revoked/);
     const {WorkspaceRepository} = fixture.req('./dist/src/workspaces/workspace.repository.js');
     const consent = new WorkspaceRepository(db);
     await db.consentGrant.delete({where:{id:'expired'}}); // Replace only the disposable account-level setup.
     await grant('account',null);
     // An account-level permission cannot substitute for a revoked file-scoped delivery.
-    await assert.rejects(fetchSaved(1, OWNER, () => consent.revokeConsent(OWNER.uid,'specific')), {code:'download_permission'});
-    await assert.rejects(fetchSaved(1), {code:'download_permission'});
+    const permissionId = body => 'once_' + createHash('sha256').update(JSON.stringify([OWNER.uid,body.confirmationId])).digest('hex');
+    const withdrawn = decision();
+    await assert.rejects(fetchSaved(1, OWNER, () => consent.revokeConsent(OWNER.uid,permissionId(withdrawn)), withdrawn), {code:'download_permission'});
+    await assert.rejects(fetchSaved(1, OWNER, allowed, withdrawn), {code:'download_permission'});
+    assert.equal(Buffer.from(await fetchSaved(1)).toString(), 'hello');
     const nextPolicy = 'qa-dl-v2';
+    edition = nextPolicy;
     downloadEditor = new PrivateProjectService(runtime,undefined,undefined,originals.originals,nextPolicy);
     await grant('new-edition',uploadId,{version:nextPolicy,consentVersion:nextPolicy});
+    const expiring = decision();
     await assert.rejects(fetchSaved(1, OWNER, async () => {
-      await db.consentGrant.update({where:{id:'new-edition'},data:{expiresAt:new Date(0)}});
-    }), {code:'download_permission'});
+      await db.consentGrant.update({where:{id:permissionId(expiring)},data:{expiresAt:new Date(0)}});
+    }, expiring), {code:'download_permission'});
     const objectTestPolicy = 'qa-dl-v3';
+    edition = objectTestPolicy;
     await grant('object-test',uploadId,{version:objectTestPolicy,consentVersion:objectTestPolicy});
     downloadEditor = new PrivateProjectService(runtime,undefined,undefined,originals.originals,objectTestPolicy);
     const invalidOriginal = new PrivateProjectService(runtime,undefined,undefined,{
       generation: async () => file.storageGeneration,
       read: async () => { const {ManifestError} = fixture.req('./dist/src/file/manifest-types.js'); throw new ManifestError('missing_original'); },
     }, objectTestPolicy);
-    await assert.rejects(invalidOriginal.downloadFile(id,OWNER,1,uploadId,allowed),{code:'unavailable'});
+    await assert.rejects(invalidOriginal.downloadFile(id,OWNER,1,uploadId,allowed,undefined,decision()),{code:'unavailable'});
 
     // Withdraw the project after storage returns but before delivery. A fresh SQL check must refuse the bytes.
     await assert.rejects(fetchSaved(1, OWNER, async () => {

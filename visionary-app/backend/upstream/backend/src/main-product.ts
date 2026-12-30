@@ -17,6 +17,7 @@ import { productionRuntimeSettings, boundProductionHttp, installProductionShutdo
 import { liveVoiceEnabled } from './voice/voice-intelligence';
 import { VoiceSocket } from './voice/voice-socket';
 import { DocumentCollabSocket } from './workspace-apps/document-collab.socket';
+import { classroomLivePath, ClassroomLiveSocket } from './classroom/classroom-live.socket';
 import { guideClipsEnabled } from './guide/guide-clip.contract';
 
 export async function bootstrapProduct() {
@@ -31,6 +32,7 @@ export async function bootstrapProduct() {
     publicRoot, origin, render: productPage(app, publicRoot, origin), trustedProxyHops: Number(config.get('AUTH_TRUST_PROXY_HOPS')), firebaseAuthDomain: config.get('FIREBASE_AUTH_DOMAIN'), releaseCommit: config.get('VISIONARY_RELEASE_COMMIT'), globalLogoutEnabled: globalLogoutEnabled(config.get('AUTH_GLOBAL_LOGOUT_ENABLED')),
     readiness: productionReadiness(config, app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService), app.get(ProductProjects)),
     microphone: liveVoiceEnabled(config),
+    classroomLive: config.get('DATA_CLASSROOM_ENABLED') === 'true',
     clipMicrophone: guideClipsEnabled(config),
     requestTelemetry: config.get('PRODUCT_REQUEST_TELEMETRY_ENABLED') === 'true'
       ? event => console.log(JSON.stringify(event))
@@ -39,15 +41,17 @@ export async function bootstrapProduct() {
   const server = app.getHttpServer();
   const voice = app.get(VoiceSocket);
   const collab = app.get(DocumentCollabSocket);
+  const classroom = app.get(ClassroomLiveSocket);
   voice.attach(server);
   collab.attach(server);
+  classroom.attach(server);
   const upgradePaths = /^\/api\/workspaces\/[^/?#]+\/(?:voice\/sessions\/[^/?#]+|apps\/items\/[^/?#]+\/collab)$/;
   server.on('upgrade', (request: IncomingMessage, socket: Duplex) => {
-    if (!upgradePaths.test(request.url ?? '')) socket.destroy();
+    if (!upgradePaths.test(request.url ?? '') && !classroomLivePath.test(request.url ?? '')) socket.destroy();
   });
   boundProductionHttp(server);
   await app.listen(runtime.port, '0.0.0.0');
-  installProductionShutdown(server, () => app.close(), () => { voice.stop(); collab.stop(); });
+  installProductionShutdown(server, () => app.close(), () => { voice.stop(); collab.stop(); classroom.stop(); });
   return app;
 }
 if (require.main === module) bootstrapProduct().catch(() => { console.error('Product server could not start. Verify reviewed production configuration.'); process.exitCode = 1; });

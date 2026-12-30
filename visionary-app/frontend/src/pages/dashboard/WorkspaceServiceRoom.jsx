@@ -30,12 +30,12 @@ function LearningEvidence({ accountId, workspaceId, locale, teacher }) {
     <header className="v-workspace-intro">
       <div className="v-workspace-intro-copy">
         <h1 className="v-title">{t('Progress')}</h1>
-        {teacher ? <>
+        {teacher && <>
           <p className="v-muted">{classroom('Your own reading and practice are saved here.')}</p>
           <ProductAction variant="quiet" className="progress-classes" to="/dashboard/insights">
             <ChartNoAxesCombined size={18} aria-hidden="true" />{classroom('View class progress')}<ChevronRight size={16} aria-hidden="true" />
           </ProductAction>
-        </> : <p className="v-muted">{t('Return to a chapter or review your practice results.')}</p>}
+        </>}
       </div>
     </header>
     <ProgressStory locale={locale} reading={reading} practice={practice} />
@@ -47,6 +47,8 @@ function LearningEvidence({ accountId, workspaceId, locale, teacher }) {
       <WorkspaceDetails className="v-evidence-source-notes" title={t('How to read your progress')}>
         <p className="v-muted">{t('Recent reading shows up to four places you opened in your curriculum. Opening a page doesn’t complete a lesson.')}</p>
         <p className="v-muted">{t('Lesson status comes from your saved sessions. Practice results show how many of your recent answers were correct.')}</p>
+        <p className="v-muted">{t('Explore checks are self-checks saved on this device. They are not grades.')}</p>
+        <p className="v-muted">{t('Only assessed checks count toward a familiarity estimate. Saved drafts and self-checks stay separate. An estimate is not a grade.')}</p>
       </WorkspaceDetails>
     </footer>
   </div>;

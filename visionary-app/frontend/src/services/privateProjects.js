@@ -1,4 +1,5 @@
 import { readSavedFile } from './readSavedFile.js';
+import { digest, fileId, projectId, uuid } from './projectChecks.js';
 import { privateProjectUploads } from './privateProjectUploads.js';
 import { projectPositionClient } from './projectPositionClient.js';
 import { projectSourceClient } from './projectSourceClient.js';
@@ -9,10 +10,24 @@ import { projectCopilotClient } from './projectCopilotClient.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
-const projectId = (id) =>
-  typeof id === 'string' && /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
-const lessonSession = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const lessonRevision = /^[a-f0-9]{64}$/;
+export const projectReviewCriteria = Object.freeze([
+  'Define the idea and success criteria', 'Create and check your artifact', 'Reflect on evidence and limitations',
+]);
+function confirmedReview({ review, milestones, status }) {
+  if (review === undefined) return true;
+  return review?.version === 1 && review.kind === 'self-review' && Object.keys(review).length === 3 &&
+    Array.isArray(review.criteria) && review.criteria.length === projectReviewCriteria.length &&
+    review.criteria.every((label, i) => label === projectReviewCriteria[i]) &&
+    (status !== 'completed' || milestones.every(Boolean));
+}
+function confirmedBrief(origin) {
+  const brief = origin.brief;
+  return brief === undefined || Boolean(brief && Object.keys(brief).length === 5 &&
+    brief.objective === origin.title && brief.criteriaVersion === 'published-study-v1' &&
+    brief.rubric === 'apply-review-v1' && Number.isInteger(brief.practiceCount) &&
+    brief.practiceCount >= 1 && brief.practiceCount <= 8 &&
+    digest(brief.evidenceDigest));
+}
 export function privateProjects(scope, currentAccount, active, request = transport, initialFeatures) {
   const { personId, workspaceId } = scope;
   function guard() {
@@ -21,15 +36,31 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   }
   let uploadsEnabled = false;
   let revisionFilesEnabled = false;
-  let downloadsEnabled = false;
+  let downloadPolicy = null;
+  let downloadEpoch = 0;
+  let featureRead = 0;
   let continuityEnabled = false;
+  let draftOnly = false;
   let sourceEditorEnabled = false;
   let runsEnabled = false;
   let deploymentsEnabled = false;
   let copilotEnabled = false;
+  function policyFor(features) {
+    const policy = features?.private_project_download_policy;
+    return features?.private_project_uploads === true && features.private_projects === true && features.private_project_downloads === true &&
+      typeof policy === 'string' && /^[A-Za-z0-9._:-]{1,64}$/.test(policy) ? policy : null;
+  }
+  function updatePolicy(nextPolicy) {
+    // Restoring a grant cannot revive an earlier download confirmation.
+    if (nextPolicy !== downloadPolicy) downloadEpoch++;
+    downloadPolicy = nextPolicy;
+  }
   function applyFeatures(features) {
+    // Choose the command shape from the signed-in account's capabilities,
+    // never by retrying a rejected write with fewer fields.
+    draftOnly = features?.private_projects === true && !Object.hasOwn(features, 'private_project_review_version');
     uploadsEnabled = features?.private_project_uploads === true;
-    downloadsEnabled = uploadsEnabled && features.private_project_downloads === true;
+    updatePolicy(policyFor(features));
     revisionFilesEnabled = uploadsEnabled && features.private_project_revision_files === true;
     continuityEnabled = features?.private_project_continuity === true;
     sourceEditorEnabled = features?.private_project_source_editor === true;
@@ -39,15 +70,23 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     return features?.private_projects === true;
   }
   applyFeatures(initialFeatures);
-  async function scopedRequest(path, options) {
-    guard();
+  async function scopedRequest(path, options, check = guard) {
+    check();
     const reply = await request(path, {
       ...options,
       accountId: personId,
-      beforeSend: guard,
+      beforeSend: check,
     });
-    guard();
+    check();
     return reply;
+  }
+  async function readFeatures(signal) {
+    const profile = await scopedRequest('/auth/me?passive=1&projectFeatures=1', { method: 'GET', signal });
+    if (profile?.id !== personId) throw Error('Unverified account.');
+    const features = profile.workspace_features;
+    if (features?.private_projects === true && Object.hasOwn(features, 'private_project_review_version')
+        && features.private_project_review_version !== 1) throw Error('Unsupported project review version.');
+    return features;
   }
   const send = (path, body) => scopedRequest(path, {method: body ? 'POST' : 'GET', body});
   const root = '/workspaces/' + encodeURIComponent(workspaceId) + '/projects';
@@ -73,9 +112,9 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     )
       throw Error('Unverified project.');
     const origin = p.learningOrigin;
-    if (origin !== undefined && (!origin || typeof origin.sessionId !== 'string' || !lessonSession.test(origin.sessionId) ||
-        typeof origin.sourceRevision !== 'string' || !lessonRevision.test(origin.sourceRevision) ||
-        typeof origin.title !== 'string' || !origin.title.trim() || origin.title.length > 240))
+    if (origin !== undefined && (!origin || !uuid(origin.sessionId) || !digest(origin.sourceRevision) ||
+        typeof origin.title !== 'string' || !origin.title.trim() || origin.title.length > 240 ||
+        Object.keys(origin).some(key => !['title', 'sourceRevision', 'sessionId', 'brief'].includes(key)) || !confirmedBrief(origin)))
       throw Error('Unverified project lesson.');
     return p;
   }
@@ -83,11 +122,11 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     const files = revision?.files;
     if (files === undefined) return revision?.manifest?.filesDigest === undefined;
     if (!Array.isArray(files) || !files.length || files.length > 100 ||
-      !/^[a-f0-9]{64}$/.test(revision.manifest?.filesDigest ?? '')) return false;
+      !digest(revision.manifest?.filesDigest)) return false;
     return new Set(files.map(f => f?.uploadId)).size === files.length && files.every(f =>
-      /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(f?.uploadId ?? '') &&
+      fileId(f?.uploadId) &&
       typeof f.name === 'string' && f.name.length > 0 && f.name.length <= 180 &&
-      /^[a-f0-9]{64}$/.test(f.digest ?? '') && typeof f.type === 'string' &&
+      digest(f.digest) && typeof f.type === 'string' &&
       Number.isSafeInteger(f.size) && f.size > 0 && f.size <= 25 * 1024 * 1024 &&
       typeof f.storageGeneration === 'string' && /^[1-9][0-9]{0,18}$/.test(f.storageGeneration) &&
       Number.isSafeInteger(f.generation) && f.generation > 0 && typeof f.objectId === 'string');
@@ -100,8 +139,8 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       r.savedBy?.workspaceId !== workspaceId ||
       !Number.isSafeInteger(r.revisionNo) ||
       r.revisionNo < 1 ||
-      !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '') ||
-      (r.manifest.sourceFilesDigest !== undefined && !/^[a-f0-9]{64}$/.test(r.manifest.sourceFilesDigest)) ||
+      !digest(r.manifest?.contentDigest) ||
+      (r.manifest.sourceFilesDigest !== undefined && !digest(r.manifest.sourceFilesDigest)) ||
       typeof r.payload?.body !== 'string'
     ) throw Error('Unverified project revision.');
     if (r.payload.deviceTextOnly === true) {
@@ -115,6 +154,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       !Array.isArray(r.payload?.milestones) ||
       r.payload.milestones.length !== 3 ||
       !r.payload.milestones.every((x) => typeof x === 'boolean') ||
+      !confirmedReview(r.payload) ||
       !['draft', 'in-progress', 'completed'].includes(r.payload.status)
     )
       throw Error('Unverified project revision.');
@@ -123,12 +163,15 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   async function write(id, suffix, command) {
     if (new TextEncoder().encode(JSON.stringify(command)).length > 24 * 1024)
       throw Object.assign(new Error('The document exceeds the request limit.'), { status: 413 });
+    const fromRevision = command.fromRevision;
     const r = await send(path(id) + suffix, command);
     if (
       r?.projectId !== id ||
       !['committed', 'duplicate'].includes(r.outcome) ||
       r.revisionNo !== command.baseRevision + 1 ||
-      !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '') ||
+      !digest(r.manifest?.contentDigest) ||
+      (suffix === '/restore' && (!Number.isSafeInteger(fromRevision) || fromRevision < 1 ||
+        r.manifest.restoredFrom !== fromRevision)) ||
       (command.sourceDraft && r.manifest.sourceFilesDigest !== command.sourceDraft.digest)
     )
       throw Error('Unverified save receipt.');
@@ -142,22 +185,48 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     apps,
     get copilot() { return copilotEnabled ? copilot : null; },
     files: privateProjectUploads(path, scopedRequest),
-    get downloadsEnabled() { return downloadsEnabled; },
-    async downloadFile(id, version, file, signal) {
+    get downloadsEnabled() { return downloadPolicy !== null; },
+    async downloadFile(id, version, file, signal, confirmDownload) {
       guard();
-      if (!downloadsEnabled || !Number.isSafeInteger(version) || version < 1 ||
-          !/^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(file?.uploadId ?? ''))
+      const policy = downloadPolicy;
+      const confirmationEpoch = downloadEpoch;
+      if (!policy || typeof confirmDownload !== 'function' || !Number.isSafeInteger(version) || version < 1 ||
+          !fileId(file?.uploadId))
         throw Error('File unavailable.');
-      return scopedRequest(path(id) + '/revisions/' + version + '/files/' + file.uploadId, {
+      const url = path(id) + '/revisions/' + version + '/files/' + file.uploadId;
+      signal?.throwIfAborted();
+      if (confirmDownload({ name: file.name, version }) !== true) return null;
+      function checkPermission() {
+        guard();
+        signal?.throwIfAborted();
+        if (confirmationEpoch !== downloadEpoch)
+          throw Object.assign(Error('Download permission changed.'), { code: 'download_permission', status: 403 });
+      }
+      const saved = await scopedRequest(url, {
+        method: 'POST', body: { confirmed: true, policy, confirmationId: crypto.randomUUID() },
         signal, readResponse: (response, activeSignal) => readSavedFile(response, file, activeSignal),
-      });
+      }, checkPermission);
+      // The gateway checks the file and consumes the one-time receipt. The
+      // transfer and digest check can outlast the server's download policy.
+      // Recheck passively before exposing bytes to the browser save action.
+      const latest = policyFor(await readFeatures(signal));
+      checkPermission();
+      if (latest !== policy) {
+        // A delayed feature refresh must not restore the previous policy.
+        featureRead++;
+        updatePolicy(latest);
+      }
+      checkPermission();
+      return saved;
     },
     get revisionFilesEnabled() { return revisionFilesEnabled; },
+    get draftOnly() { return draftOnly; },
     get filesEnabled() { return uploadsEnabled; },
     async available() {
-      const profile = await send('/auth/me?passive=1&projectFeatures=1');
-      if (profile?.id !== personId) throw Error('Unverified account.');
-      return applyFeatures(profile.workspace_features);
+      const read = ++featureRead;
+      const features = await readFeatures();
+      if (read !== featureRead) throw Object.assign(Error('Project access changed.'), { status: 409 });
+      return applyFeatures(features);
     },
     async list({ search = '', status = 'all', after = null } = {}) {
       const q = new URLSearchParams({ search, status });

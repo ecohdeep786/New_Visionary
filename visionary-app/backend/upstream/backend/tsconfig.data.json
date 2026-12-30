@@ -11,6 +11,7 @@
   "include": [
     "src/admission/**/*.ts",
     "src/concurrency/**/*.ts",
+    "src/usagereservation/**/*.ts",
     "src/data/**/*.ts",
     "src/learning/library-read.ts",
     "src/learning/library-reading-position.ts",
@@ -26,6 +27,7 @@
     "src/commands/**/*.ts",
     "src/overview/**/*.ts",
     "src/ingestion/*.ts",
+    "src/changefeed/**/*.ts",
     "src/outbox/**/*.ts"
   ]
 }

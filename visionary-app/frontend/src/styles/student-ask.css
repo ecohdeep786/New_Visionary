@@ -1,0 +1,247 @@
+/* One reading column, with the conversation independently scrollable. */
+.visionary-workspace.workspace-shell #main > .workspace-surface:has(> .student-ask) {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.student-ask {
+  --sa-gutter: clamp(16px, 3vw, 36px);
+  --sa-width: 46rem;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  color: var(--v-text);
+  background: var(--v-surface);
+  container: ask / inline-size;
+}
+.student-ask :is(h1,h2,p), .sa-history p { margin: 0; }
+.student-ask :is(button, a), .sa-history :is(button, a) { -webkit-tap-highlight-color: transparent; }
+.student-ask button, .sa-history button { cursor: pointer; font: inherit; color: inherit; }
+.student-ask button:disabled, .sa-history button:disabled { opacity: .55; cursor: default; }
+.student-ask :is(button,a,pre,.sa-table):focus-visible, .sa-history :is(button,a):focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+}
+.student-ask .sa-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: min(100%,var(--page-standard,82.5rem));
+  padding: 12px var(--sa-gutter) 8px;
+  margin-inline: auto;
+}
+.student-ask .sa-head h1 {
+  min-width: 0;
+  margin-inline-end: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+.student-ask .sa-head button, .student-ask .sa-quiet, .student-ask .sa-actions button, .student-ask .sa-code-tools button,
+.student-ask .sa-prompts button, .student-ask .sa-lesson a, .sa-history-footer a, .sa-confirm button, .sa-history-items button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  font-size: .9rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--v-muted);
+  text-decoration: none;
+}
+.student-ask .sa-head button { flex: none; }
+.student-ask .sa-head button:last-child { color: var(--v-action); }
+.student-ask :is(.sa-head, .sa-actions, .sa-code-tools, .sa-prompts, .sa-lesson) :is(button:enabled,a):hover,
+.sa-history :is(.sa-history-footer a, .sa-history-items button, .sa-history-items li>a):hover { background: var(--v-soft); color: var(--v-text); }
+.student-ask .sa-lesson { display:flex; align-items:center; flex-wrap:wrap; margin-inline:auto; padding:0 var(--sa-gutter); gap:4px; max-width:100%; }
+.student-ask .sa-lesson a { background:var(--v-soft); min-width:0; }
+.student-ask .sa-lesson a span { text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+.student-ask .sa-lesson svg { flex:none; }
+.student-ask .sa-pane {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding-inline: var(--sa-gutter);
+}
+.student-ask .sa-pane:focus-visible { outline: 1px solid var(--v-border); outline-offset: -1px; }
+.student-ask .sa-start, .student-ask .sa-turns, .student-ask .sa-compose-area {
+  width: min(100%,var(--sa-width));
+  min-width: 0;
+  margin-inline: auto;
+}
+.student-ask .sa-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: auto;
+  padding-block: clamp(20px,6vh,72px) clamp(28px,13vh,140px);
+  gap: 18px;
+}
+.student-ask .sa-start .guide-mark { color: var(--v-action); flex: none; }
+.student-ask .sa-start h2 {
+  text-align: center;
+  font-size: clamp(1.6rem, 4cqi, 2.1rem);
+  font-weight: 600;
+  letter-spacing: -.035em;
+  line-height: 1.28;
+  text-wrap: balance;
+  margin-block-end: 8px;
+}
+.student-ask :is(:lang(hi),:lang(bn)) { letter-spacing: normal; }
+.student-ask .sa-bottom { padding: 10px var(--sa-gutter) max(16px,env(safe-area-inset-bottom)); }
+.student-ask .sa-compose-area { position: relative; }
+.student-ask .sa-compose {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 10px 10px 20px;
+  border: 1px solid var(--v-border);
+  background: var(--v-surface);
+  border-radius: 26px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 4%), 0 8px 24px rgb(0 0 0 / 4%);
+}
+.student-ask .sa-start .sa-compose { padding-block: 14px; padding-right: 14px; }
+.student-ask .sa-compose:focus-within {
+  border-color: var(--v-action);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--v-action) 12%,transparent);
+}
+.student-ask .sa-compose textarea {
+  resize: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 176px;
+  padding: 10px 0;
+  margin: 0;
+  background: transparent;
+  color: var(--v-text);
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 24px;
+  overflow-y: auto;
+}
+.student-ask .sa-compose textarea::placeholder { color: var(--v-muted); }
+.workspace-shell #main .student-ask .sa-compose textarea:focus-visible { outline:none; box-shadow:none; }
+.workspace-shell #main .student-ask .sa-compose:has(textarea:focus-visible) {
+  outline: 2px solid var(--v-action);
+  outline-offset: 1px;
+}
+@layer product-typography {
+  .workspace-shell #main > .workspace-surface .student-ask .sa-head h1 {
+    font-size: 1.15rem !important;
+    line-height: 1.4 !important;
+  }
+  .workspace-shell #main > .workspace-surface .student-ask .sa-start h2 {
+    font-size: clamp(1.55rem, 4cqi, 2rem) !important;
+    line-height: 1.35 !important;
+  }
+  .workspace-shell #main > .workspace-surface .student-ask .sa-markdown :is(h1,h2,h3) {
+    font-size: 1.14em !important;
+    line-height: 1.45 !important;
+  }
+}
+.student-ask .sa-submit, .student-ask .sa-jump {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--v-action);
+  color: #fff;
+  border: none;
+  flex: none;
+}
+.student-ask .sa-submit:disabled { color: var(--v-muted); background: var(--v-soft); opacity: 1; }
+.student-ask .sa-submit:hover:enabled { filter: brightness(.92); }
+.student-ask .sa-prompts { display:flex; justify-content:center; flex-wrap:wrap; gap:4px 8px; }
+.student-ask .sa-prompts button { font-weight: 400; }
+.student-ask .sa-prompts button:disabled { visibility:hidden; }
+.student-ask .sa-count { display:block; text-align:end; padding:6px; color:var(--v-muted); }
+.student-ask .sa-jump {
+  position: absolute;
+  top: -62px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--v-border);
+  background: var(--v-surface);
+  color: var(--v-text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+}
+.student-ask .sa-turns { display: grid; grid-template-columns: minmax(0,1fr); padding-block: 26px 12px; gap: 16px; }
+.student-ask .sa-message { min-width: 0; font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
+.student-ask .sa-user { justify-self:end; max-width:88%; padding: 10px 16px; background:var(--v-soft); border-radius: 19px; }
+.student-ask .sa-user p { white-space:pre-wrap; }
+.student-ask .sa-actions, .student-ask .sa-thinking { display:flex; align-items:center; gap: 6px; flex-wrap:wrap; color:var(--v-muted); }
+.student-ask .sa-actions { margin: 6px 0 0 -10px; }
+.student-ask .sa-actions button, .student-ask .sa-code-tools button { font-size:.84rem; padding-inline:10px; }
+.student-ask .sa-copy span:empty { display:none; }
+.student-ask .sa-thinking .guide-mark { color: var(--v-action); }
+.student-ask .sa-warning, .student-ask .sa-muted { margin-top:8px; font-size:.89rem; line-height:1.5; color:var(--v-muted); }
+.student-ask .sa-warning { color:var(--v-error,#b3261e); }
+.student-ask .sa-warning button { text-decoration: underline; }
+.student-ask .sa-markdown > * + * { margin-block-start: .9em; }
+.student-ask .sa-markdown :is(h1,h2,h3,h4,h5,h6) { font-size: 1.14em; font-weight: 600; line-height: 1.35; margin-block: 1.3em .45em; }
+.student-ask .sa-markdown > :first-child { margin-block-start: 0; }
+.student-ask .sa-markdown ul { list-style: disc; }
+.student-ask .sa-markdown ol { list-style: decimal; }
+.student-ask .sa-markdown :is(ul,ol) { padding-inline-start: 1.45em; }
+.student-ask .sa-markdown li + li { margin-block-start: .28em; }
+.student-ask .sa-markdown a { color: var(--v-action); text-decoration: underline; }
+.student-ask .sa-markdown blockquote { padding-inline-start: 12px; border-inline-start: 3px solid var(--v-border); color: var(--v-muted); }
+.student-ask .sa-markdown code { font-family: ui-monospace,Consolas,monospace; font-size: .9em; }
+.student-ask .sa-markdown :not(pre)>code { background:var(--v-soft); border-radius:6px; padding: 2px 5px; }
+.student-ask .sa-code, .student-ask .sa-table { max-width:100%; overflow:auto; background: var(--v-soft); border-radius:14px; }
+.student-ask .sa-code-tools { display:flex; align-items:center; justify-content:space-between; padding-inline:16px 4px; color:var(--v-muted); font-size:.82em; }
+.student-ask .sa-code pre { margin:0; overflow:auto; padding: 6px 16px 16px; white-space:pre; line-height:1.55; }
+.student-ask .sa-table { border:1px solid var(--v-border); }
+.student-ask .sa-table table { width:100%; border-collapse:collapse; font-size:.92rem; }
+.student-ask .sa-table :is(td,th) { padding:9px 14px; text-align:start; max-width:36ch; min-width:10ch; }
+.student-ask .sa-table td { border-top:1px solid var(--v-border); background:var(--v-surface); }
+.student-ask .sa-markdown .katex-display { overflow-x:auto; overflow-y:hidden; padding-block:.4em; }
+.student-ask .katex { font-size:1.1em; }
+.sa-history.v-dialog-content, [role="dialog"].sa-history {
+  width:min(32rem,calc(100vw - 28px)); max-height:min(80dvh,680px); padding:24px; gap:16px;
+  overflow:auto; border-radius:22px; color:var(--v-text); background:var(--v-surface);
+}
+.sa-history .workspace-search { width:100%; }
+.sa-history .sa-history-items { padding:0; margin:0; list-style:none; overflow:auto; max-height:42dvh; }
+.sa-history .sa-history-items > li { display:flex; align-items:center; gap:4px; padding:2px; border-radius:12px; }
+.sa-history .sa-history-items > li[data-current] { background:var(--v-soft); }
+.sa-history-items li>a { display:flex; align-items:center; gap:12px; padding:10px; min-width:0; border-radius:12px; flex:1; }
+.sa-history-items li>a svg { flex:none; color:var(--v-muted); }
+.sa-history-items li>a span { min-width:0; display:grid; gap:3px; }
+.sa-history-items li>a strong { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sa-history-items li>a small, .sa-history .sa-history-empty { color:var(--v-muted); }
+.sa-history .sa-history-footer { display:flex; flex-wrap:wrap; gap:4px; justify-content:space-between; border-top:1px solid var(--v-border); padding-top:8px; }
+.sa-history .sa-confirm { display:flex; flex-wrap:wrap; align-items:center; gap:4px; padding:8px; }
+.sa-history .sa-confirm strong { width:100%; font-weight:500; }
+.sa-history .sa-confirm button:last-child { color:var(--v-error,#b3261e); }
+@container ask (max-width: 540px) {
+  .student-ask .sa-head { padding-block:6px; gap:0; }
+  .student-ask .sa-head button { padding:8px; }
+  .student-ask[data-empty="false"] .sa-head button span { display:none; }
+  .student-ask .sa-start { gap:12px; padding-block:24px 52px; }
+  .student-ask .sa-prompts { gap:0; }
+  .student-ask .sa-prompts button { padding-inline:8px; }
+  .student-ask .sa-lesson a { max-width:100%; }
+  .student-ask .sa-user { max-width:92%; }
+  .student-ask .sa-turns { gap:14px; padding-block:16px 8px; }
+}

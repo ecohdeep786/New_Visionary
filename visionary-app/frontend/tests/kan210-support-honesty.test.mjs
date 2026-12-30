@@ -3,8 +3,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { supportCopy } from "../src/lib/supportCopy.js";
 
 const support = readFileSync(new URL("../src/lib/supportCopy.js", import.meta.url), "utf8");
+
+test("Stored records help qualifies export availability in each locale", () => {
+  for (const [locale, qualification] of [['en', 'when available'], ['hi', 'उपलब्ध होने पर'], ['bn', 'উপলব্ধ থাকলে']]) {
+    const [, description] = supportCopy(locale).common[4];
+    assert.ok(description.includes(qualification), locale);
+  }
+});
 
 test("Help does not describe the connected account as a browser preview", () => {
   assert.doesNotMatch(support, /preview are saved in this browser/i);

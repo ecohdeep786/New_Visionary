@@ -2,12 +2,14 @@ import { useMemo } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
-import { hostedFileQuery } from '@/lib/fileStorageScope';
+import { nativeFileQuery } from '@/lib/fileStorageScope';
+import { computerWorkspace } from '@/lib/workspaceProvider';
 import { scopedFileSearch } from '@/lib/fileSearch';
 import { navigationFor, secondaryNavigation } from '@/lib/dashboardNavigation';
 import { activitySources, editorReturnKey, checkedWork, checkedUsage, collectActivityPages, isLearningTool, nextActivityPage, homeScope, homeStorageKey, loadActivity } from '@/lib/homeActivity';
 
 export function useHomeActivity({ personId, workspaceId, role, locale }) {
+  const computerMode = computerWorkspace();
   const scope = homeScope(personId, workspaceId, role);
   const queryClient = useQueryClient();
   const fileSearch = scopedFileSearch(queryClient, scope);
@@ -33,12 +35,15 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
       const usage = checkedUsage(result.usage);
       if (!usage) throw Error('Storage usage unavailable');
       if (result.storageLocation && !['hosted', 'computer'].includes(result.storageLocation)) throw Error('Unknown storage location');
-      return result.storageLocation === 'computer' ? { ...usage, computer: true } : usage;
+      if (computerMode && !nativeFileQuery({ data: result, isSuccess: true }, true)) throw Error('Unknown storage location');
+      return result.storageLocation === 'computer'
+        ? { ...usage, computer: true, storageLocation: 'computer', workspaceApps: computerMode && result.workspaceApps === true }
+        : usage;
     },
   });
   // A machine-local File instance has a separate history. Keep hosted editor
   // activity visible without sending local titles or queries to that service.
-  const computer = Boolean(enabled && storage.isSuccess && !storage.isPaused && storage.data?.computer);
+  const computer = Boolean(enabled && !computerMode && storage.isSuccess && !storage.isPaused && storage.data?.computer);
   const localHistory = useInfiniteQuery({
     ...shared, enabled: computer, queryKey: [...queryKey, 'computer'], initialPageParam: undefined,
     getNextPageParam: nextActivityPage, select: collectActivityPages, refetchInterval: 15000,
@@ -51,9 +56,9 @@ export function useHomeActivity({ personId, workspaceId, role, locale }) {
     ['file_unavailable', 'workspace_unavailable'].includes(query.error?.code));
   return {
     scope, role, locale, queryKey, fileSearch, tools, client: clients.apps, enabled: enabled && !blocked,
-    hostedFiles: enabled && !blocked && hostedFileQuery(storage),
+    hostedFiles: enabled && !blocked && nativeFileQuery(storage, computerMode),
     history, storage, localHistory: computer && !blocked ? localHistory : null,
-    rows: activitySources({ history, storage, localHistory, blocked, editor }),
+    rows: activitySources({ history, storage, localHistory, blocked, editor, computerMode }),
     usage: storage.isError || storage.isPaused || blocked ? null : storage.data,
     state: { connect: { scope, pathname: '/dashboard/home', search: '' } },
   };

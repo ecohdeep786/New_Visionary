@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager, useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { exampleContent, exampleSettings } from '@/lib/chapterExamples';
+import { takeQuestion } from '@/lib/lessonQuestion';
 import { Archive, ArrowLeft, Blocks, BookOpen, ChevronDown, ClipboardCheck, History, Info, LibraryBig, MessageSquareText, Search, SquarePen, Target, VolumeX } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { dateLocale } from '@/lib/datetime';
-import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
+import { guideContinuityCopy, privateDraftNotice } from '@/lib/guideContinuityCopy';
 import { aiTransparencyCopy } from '@/lib/aiTransparencyCopy';
 import { guideAccessLost, guideClient, guideConversationKey, guideHistoryFilters, guideHistoryKey, guidePath, guideSearch,
   guideSelection, resolvedGuideSelection } from '@/services/guideClient';
 import { useGuideReadingPosition, useSaveGuideView } from '@/hooks/useGuideView';
 import GuideDraftComposer from '@/components/dashboard/GuideDraftComposer';
 import { firstQuestion, questionAttempt } from '@/lib/firstQuestion';
+import { lessonNotebook } from '@/lib/privateLessonNotes';
 import GuideLanding from '@/components/dashboard/GuideLanding';
 import LiveVoiceControls from '@/components/dashboard/LiveVoiceControls';
 import GuideClipComposer from '@/components/dashboard/GuideClipComposer';
@@ -26,8 +29,9 @@ import { workspaceText } from '@/lib/workspaceStrings';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import RequestReference from '@/components/ui/RequestReference';
 import './ask-room.css';
-
+import { privateRead } from '@/lib/privateRead';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
+const PrivateLessonAsk = import.meta.env.DEV ? lazy(() => import('./PrivateLessonAsk')) : null;
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
@@ -127,22 +131,48 @@ function GuideHistoryFilters({ scope, ready, t, apply }) {
   </details>;
 }
 
-export default function GuideConversations({ uid, workspaceId, locale, attachmentLabel, example, contextCandidate, contextBlocked, renderContext, unavailableCopy }) {
+export default function GuideConversations({ uid, workspaceId, locale, privateRole, linkedExample, attachmentLabel, example, contextCandidate, contextBlocked, renderContext, unavailableCopy, returnState }) {
   const [params] = useSearchParams();
   const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
   const requested = guideSelection(params);
-  const client = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
+  const source = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
   const historyKey = guideHistoryKey(uid, workspaceId, requested);
-  const history = useQuery({ ...readPolicy, queryKey: historyKey, queryFn: ({ signal }) => client.list(requested, signal),
-    refetchInterval: 30000 });
+  const history = useQuery({ ...readPolicy, queryKey: historyKey, refetchInterval: 30000,
+    queryFn: privateRead(guideAccessLost, ({ signal }) => source.list(requested, signal), ['account', uid, 'guide-conversation', workspaceId]) });
   const scope = resolvedGuideSelection(requested, guideAccessLost(history.error) ? null : history.data);
   const { id } = scope;
   const key = useMemo(() => guideConversationKey(uid, workspaceId, id, scope.before), [uid, workspaceId, id, scope.before]);
-  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: ({ signal }) => client.detail(id, signal, scope.before),
+  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: privateRead(guideAccessLost, ({ signal }) => source.detail(id, signal, scope.before)),
     enabled: Boolean(id), refetchInterval: query =>
       ['pending', 'running'].includes(query.state.data?.run?.status) ||
       ['queued', 'running'].includes(query.state.data?.voiceClips?.clip?.status) ? 2500 : 30000 });
   const cache = useQueryClient();
+  const copyToGuide = useCallback(title => {
+    const save = lessonNotebook(title);
+    return async (exchange, authorized, signal) => {
+      const savedId = await save(source, exchange, authorized, signal);
+      void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
+      void cache.invalidateQueries({ queryKey: ['account', uid, 'continuity-next', workspaceId] });
+      return savedId;
+    };
+  }, [cache, source, uid, workspaceId]);
+  // Action confirmations read outside React Query. A denial invalidates every page of this thread.
+  const confirmations = useMemo(() => new WeakMap(), []);
+  const client = useMemo(() => ({
+    ...source,
+    async detail(threadId, signal, before) {
+      const thread = guideConversationKey(uid, workspaceId, threadId);
+      const queryKey = guideConversationKey(uid, workspaceId, threadId, before);
+      const start = cache.getQueryState(queryKey);
+      // Actions share a page but may overlap. Only the last one started can
+      // confirm this snapshot, regardless of which response arrives first.
+      const action = {};
+      if (start) confirmations.set(start, action);
+      const read = privateRead(guideAccessLost, () => source.detail(threadId, signal, before), thread);
+      action.latest = await read({ client: cache, queryKey, signal });
+      return action.latest;
+    },
+  }), [cache, confirmations, source, uid, workspaceId]);
   const nav = useNavigate();
   const t = guideContinuityCopy(locale);
   const aiT = aiTransparencyCopy(locale);
@@ -160,23 +190,29 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const ready = history.isSuccess && !history.isPaused && online;
   const disabled = history.error?.code === 'guide_disabled';
   const liveList = guideAccessLost(history.error) ? null : history.data;
-  const detail = guideAccessLost(conversation.error) || guideAccessLost(history.error) ? null : conversation.data;
+  const conversationDenied = guideAccessLost(conversation.error) || (conversation.isSuccess && conversation.data === null);
+  const detail = history.data === null || conversationDenied || guideAccessLost(history.error) ? null : conversation.data;
   const [draftPending, setDraftPending] = useState(false);
   const [searchView, setSearchView] = useState(null);
   const reading = useGuideReadingPosition(scope, liveList?.view?.position, Boolean(liveList), Boolean(detail));
   const view = useSaveGuideView(client, liveList?.view, searchView ?? reading.position, ready && !scope.resume &&
-    (Boolean(searchView) || !history.isFetching && !scope.learning && !params.has('curriculum') &&
+    !params.has('rehearsal') && (Boolean(searchView) || !history.isFetching && !scope.learning && !params.has('curriculum') &&
       (!id || Boolean(detail) && conversation.isSuccess && !conversation.isPaused)));
   const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   useEffect(() => () => createAbort.current?.abort(), []);
   const resolvedPath = guidePath(scope);
+  // Pin the initial empty composer before a private save can refresh the
+  // list. Auto-resuming the new first item would hide an unsaved question.
+  const pinComposer = import.meta.env.DEV && privateRole && locale === 'en' && ready && !params.size &&
+    liveList?.items.length === 0 && liveList.capabilities.some(entry =>
+      entry.capability === 'ask' && ['awaiting_model_runtime', 'degraded'].includes(entry.state));
   useEffect(() => {
     // Opening history on a new account must enable filters even before its first saved view.
-    if (!requested.resume || !liveList || (!browsing && !id && !liveList.view?.revision)) return;
+    if (!requested.resume || !liveList || (!pinComposer && !browsing && !id && !liveList.view?.revision)) return;
     const next = guideSelection(new URLSearchParams(resolvedPath.split('?')[1]));
     cache.setQueryData(guideHistoryKey(uid, workspaceId, next), liveList);
     nav(resolvedPath, { replace: true });
-  }, [browsing, cache, id, liveList, nav, requested.resume, resolvedPath, uid, workspaceId]);
+  }, [browsing, cache, id, liveList, nav, pinComposer, requested.resume, resolvedPath, uid, workspaceId]);
   useEffect(() => {
     if (!view.settled || !searchView) return;
     const { q, filter, archived } = searchView;
@@ -185,17 +221,21 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     setSearchView(null);
   }, [cache, nav, searchView, uid, view.settled, workspaceId]);
   const onRead = useCallback(async latest => {
-    await cache.cancelQueries({ queryKey: key, exact: true });
-    const denied = cache.getQueryState(key)?.error;
-    if (guideAccessLost(denied)) throw denied;
-    const present = cache.getQueryData(key);
+    const state = cache.getQueryState(key);
+    if (guideAccessLost(state?.error)) throw state.error;
+    // Transcript access can change without a draft or title revision. Never
+    // cancel a newer refresh or replace a page that changed during this read.
+    if (!state?.data || state.fetchStatus !== 'idle' || !latest || confirmations.get(state)?.latest !== latest)
+      throw new Error('Conversation unavailable.');
+    confirmations.delete(state);
+    const present = state.data;
     if ((!present?.conversation.archivedAt || latest.conversation.archivedAt) &&
         (present?.conversation.titleRevision ?? 0) <= (latest.conversation.titleRevision ?? 0) &&
         (present?.draft?.revision ?? 0) <= (latest.draft?.revision ?? 0)) cache.setQueryData(key, latest);
     void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
     void cache.invalidateQueries({ queryKey: ['account', uid, 'continuity-next', workspaceId] });
-    return cache.getQueryData(key) ?? latest;
-  }, [cache, key, uid, workspaceId]);
+    return cache.getQueryData(key);
+  }, [cache, confirmations, key, uid, workspaceId]);
 
   // Opening a saved thread should preserve its reading position. Only a
   // deliberate new question moves focus into the editor.
@@ -209,6 +249,21 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   }, [id, detail]);
 
   const canStart = ready && !draftPending && !(contextBlocked && (scope.learning || !id));
+  const lessonKey = useLocation().state?.lessonKey;
+  useEffect(() => {
+    const node = contextCandidate?.kind === 'curriculum' ? contextCandidate.id : example?.localSubject;
+    if (!canStart || id || hasDraft || !includeLesson || !node) return;
+    const draft = takeQuestion(lessonKey, uid, workspaceId, node);
+    if (!draft) return;
+    setQuestion(draft.text);
+    if (draft.attach && example) {
+      const { model, language = locale } = example;
+      const content = exampleContent(model, language);
+      const setting = exampleSettings(model, example.setting);
+      setAttachedExample({ model, setting, language, suggestion: null,
+        line: content.name + ' · ' + content.input + ' ' + content.settings[setting] + ' → ' + content.results[setting] });
+    }
+  }, [canStart, id, hasDraft, includeLesson, contextCandidate, lessonKey, uid, workspaceId, example, locale]);
   async function start(initialText = '', send = false) {
     if (!canStart || createAbort.current) return;
     const controller = new AbortController();
@@ -220,21 +275,21 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
     setStartFailed(null);
     setStarting(true);
     try {
-      await client.create({ commandId: attempt.commandId, conversationId: attempt.conversationId, context: attempt.context }, controller.signal);
-      let created = await client.detail(attempt.conversationId, controller.signal);
-      if (attempt.text) {
-        const draft = created.draft;
-        if (!created.run && (!draft || draft.text !== attempt.text)) {
-          if (draft?.text) throw Object.assign(new Error('The draft changed.'), { status: 409 });
-          attempt.draftCommandId ??= crypto.randomUUID();
-          await client.save(attempt.conversationId, {
-            commandId: attempt.draftCommandId, expectedRevision: draft?.revision ?? 0, text: attempt.text,
-            selectionStart: attempt.text.length, selectionEnd: attempt.text.length, scrollTop: 0,
-          }, controller.signal);
-        }
-        created = await client.detail(attempt.conversationId, controller.signal);
+      if (!attempt.created) {
+        await client.create({ commandId: attempt.commandId, conversationId: attempt.conversationId, context: attempt.context }, controller.signal);
+        attempt.created = true;
       }
-      created = await firstQuestion(client, attempt, created, controller.signal);
+      // A new conversation starts empty. Never rebase a retry onto a later edit or deletion.
+      if (attempt.text && !attempt.revision) {
+        attempt.draftCommandId ??= crypto.randomUUID();
+        const receipt = await client.save(attempt.conversationId, {
+          commandId: attempt.draftCommandId, expectedRevision: 0, text: attempt.text,
+          selectionStart: attempt.text.length, selectionEnd: attempt.text.length, scrollTop: 0,
+        }, controller.signal);
+        attempt.revision = receipt.revision;
+      }
+      const latest = await client.detail(attempt.conversationId, controller.signal);
+      const created = await firstQuestion(client, attempt, latest, controller.signal);
       await cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
       controller.signal.throwIfAborted();
       cache.setQueryData(guideConversationKey(uid, workspaceId, attempt.conversationId), created);
@@ -243,10 +298,12 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
       setAttachedExample(null);
       setBrowsing(false);
       focusDraft.current = send ? null : attempt.conversationId;
-      nav(guidePath({ id: attempt.conversationId }));
+      nav(guidePath({ id: attempt.conversationId }), {
+        state: returnState?.(attempt.conversationId, created.context),
+      });
     } catch (error) {
       if (controller.signal.aborted) return;
-      if ([400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;
+      if (!attempt.created && [400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;
       setStartFailed({ requestId: error?.requestId, send, text: prompt });
     } finally {
       if (createAbort.current === controller) createAbort.current = null;
@@ -261,13 +318,15 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const historical = detail?.context?.historical || detail?.context?.kind === 'career' && detail.context.state === 'unavailable';
   const clipProps = detail?.voiceClips ? { detail, client, locale, ready: viewReady, onRead, draftPending } : null;
   const readOnly = detail?.conversation.archivedAt || historical || scope.before;
-  const showVoice = !voiceUnavailable || detail?.voiceClips?.state === 'ready' || detail?.voiceClips?.clip;
-  const availability = liveList && ready && !readOnly && (repliesUnavailable || voiceUnavailable) &&
+  // A saved clip does not imply a live speech adapter or a running Ask worker.
+  const liveVoice = !repliesUnavailable && !voiceUnavailable;
+  const draftNotice = liveList && ready && repliesUnavailable && privateDraftNotice(t, !liveVoice);
+  const availability = liveList && ready && !readOnly && !liveVoice &&
     <div className="guide-account-summary v-ask-availability" data-voice-only={!repliesUnavailable || undefined}>
       {repliesUnavailable ? <p role="status">
         <Info size={17} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
-        {t('AI replies are not enabled yet. You can save a private draft.')}
-      </p> : voiceUnavailable && !showVoice && <p>
+        {draftNotice}
+      </p> : <p>
         <VolumeX size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
         {t('Text mode · Live voice unavailable')}
       </p>}
@@ -295,6 +354,19 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const showHistory = Boolean(liveList && browsing);
   const historyAction = t(showHistory ? 'Back to drafts' : 'Drafts');
   const askView = !id ? 'start' : detail?.turns?.length ? 'thread' : 'compose';
+  // A verified link can select an example. Draft text and history stay separate.
+  const privateLesson = import.meta.env.DEV && privateRole && locale === 'en' && canStart &&
+    liveList && ['awaiting_model_runtime', 'degraded'].includes(ask?.state) &&
+    !readOnly && !browsing && !starting && !startFailed && !attachedExample &&
+    !scope.archived && !scope.search && !scope.after && scope.filter === 'all';
+  const offerLesson = privateLesson && !id &&
+    (linkedExample ? includeLesson && !hasDraft && !lessonKey && example?.model === linkedExample :
+      (!params.size || (params.size === 1 && params.get('history') === '1')) && !(contextCandidate && includeLesson));
+  // contextCandidate describes the latest Learn position, which may belong
+  // to an unrelated lesson. Only the opened thread's own context applies.
+  const reopenLesson = privateLesson && id && viewReady && detail?.draft?.text && !detail.run &&
+    !detail.turns.length && !detail.context && !contextBlocked && !scope.learning &&
+    params.size === 1 && params.get('conversation') === id;
   return <>
     <header className="v-ask-header" data-list={hasHistory || undefined}>
       <div className="v-ask-heading">
@@ -370,29 +442,42 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
               }} />
             <span className="sr-only" id="guide-choice-label">{attachmentLabel || t('Use this lesson')}</span>
           </span>, includeLesson)}
+        {offerLesson && <Suspense fallback={null}>
+          <PrivateLessonAsk key={linkedExample || 'fresh'} uid={uid} role={privateRole} linkedExample={linkedExample}
+            copyToGuide={copyToGuide} allowOpen={!hasDraft} />
+        </Suspense>}
         {!id && <GuideLanding example={includeLesson && canStart ? example : null}
           reading={attachedExample} setReading={value => { setStartFailed(null); setAttachedExample(value); }}
-          text={question} setText={value => { setStartFailed(null); setQuestion(value); }} availability={canStart && !repliesUnavailable && availability} ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
+          text={question} setText={value => { setStartFailed(null); setQuestion(value); }}
+          draftNotice={offerLesson ? 'Saved drafts stay private and do not receive replies.' : canStart && draftNotice}
+          availability={canStart && !repliesUnavailable && availability}
+          ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
+          canStartVoice={canStart && !readOnly && liveVoice}
           canSend={!repliesUnavailable && !readOnly} onStart={(text, send) => { void start(text, send); }} locale={locale} t={t} />}
         {id && !detail && ready && <ProductPanel className="guide-thread-unavailable" role="status">
-          {conversation.isError || conversation.isPaused
-            ? <p>{t(guideAccessLost(conversation.error) ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.')}</p>
+          {conversationDenied || conversation.isError || conversation.isPaused
+            ? <p>{t(conversationDenied ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.')}</p>
             : <WorkspaceSkeleton label={t('Opening this conversation…')} />}
-          {guideAccessLost(conversation.error) && <ProductAction to={guidePath()}>{t('Open recent conversations')}</ProductAction>}
-          {conversation.isError && !guideAccessLost(conversation.error) && <RequestReference id={conversation.error?.requestId} locale={locale} />}
-          {conversation.isError && !guideAccessLost(conversation.error) && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
+          {conversationDenied && <ProductAction to={guidePath()}>{t('Open recent conversations')}</ProductAction>}
+          {conversation.isError && !conversationDenied && <RequestReference id={conversation.error?.requestId} locale={locale} />}
+          {conversation.isError && !conversationDenied && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
         </ProductPanel>}
         {detail && <>
           {detail.conversation.title && detail.conversation.title !== detail.context?.title &&
             <h2 className="v-ask-topic guide-thread-title">{detail.conversation.title}</h2>}
           {renderContext(detail.context)}
+          {reopenLesson && <Suspense fallback={null}>
+            <PrivateLessonAsk key={id + '-' + detail.draft.revision} uid={uid} role={privateRole}
+              savedTitle={detail.conversation.title} savedText={detail.draft.text} copyToGuide={copyToGuide} allowOpen />
+          </Suspense>}
           {conversation.isError && online && <div className="v-ask-warning" role="alert">
             <p>{t('The conversation could not be opened. Try again to confirm it.')}</p>
             <RequestReference id={conversation.error?.requestId} locale={locale} />
             <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>
           </div>}
-          {!readOnly && showVoice &&
+          {!readOnly &&
             <LiveVoiceControls key={'guide-' + id} uid={uid} workspaceId={workspaceId} sessionId={'guide-' + id}
+              available={liveVoice}
               locale={locale} enabled={viewReady} clipProps={clipProps} onTurn={() => { void conversation.refetch(); }} />}
           {!scope.before && clipProps && (detail.conversation.archivedAt || historical) && detail.voiceClips.clip &&
             <GuideClipComposer key={'archived-clip-' + id} {...clipProps} readOnly />}
@@ -422,7 +507,8 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
             {scope.before && <ProductAction variant="quiet" to={guidePath({ ...scope, id, before: null })}>{t('Latest messages')}</ProductAction>}
           </nav>}
           {scope.before ? <div className="guide-before-actions">{titleControl}</div> : <div className="guide-composer-dock">
-            <GuideDraftComposer locale={locale} titleControl={titleControl} availability={availability} key={id} detail={detail} client={client} ready={viewReady} onRead={onRead}
+            <GuideDraftComposer locale={locale} titleControl={titleControl} availability={reopenLesson ?
+              <p className="v-muted">Editing this private draft won’t send a question.</p> : availability} key={id} detail={detail} client={client} ready={viewReady} onRead={onRead}
               askVersion={repliesUnavailable ? null : ask.adapterVersion} onPending={setDraftPending} t={t} />
           </div>}
         </>}

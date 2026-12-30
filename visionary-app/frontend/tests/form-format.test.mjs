@@ -491,6 +491,47 @@ test('publish readiness, response overview, summaries, charts, sheets workbook a
   assert.equal(isValidEmail('bad'), false);
 });
 
+test('Forms does not embed or link video URLs containing sign-in details', () => {
+  for (const url of [
+    'https://sample@video.example.test/clip.mp4',
+    'https://:example@video.example.test/clip.webm',
+    'https://sample:example@youtu.be/abcdefghijk',
+    'https://sample@vimeo.com/123456789',
+    'https://sample@video.example.test/watch',
+  ]) {
+    assert.equal(videoEmbedInfo(url), null);
+    assert.equal(safeExternalVideoUrl(url), '');
+  }
+
+  const plain = 'https://video.example.test/@lesson/clip.mp4?view=demo@school#start';
+  assert.deepEqual(videoEmbedInfo(plain), { kind: 'video', src: plain, provider: 'file' });
+  assert.equal(safeExternalVideoUrl(plain), plain);
+});
+
+test('Forms embeds only complete YouTube and Vimeo ID segments', () => {
+  for (const route of ['embed', 'shorts', 'live']) {
+    const base = 'https://www.youtube.com/' + route + '/';
+    for (const id of ['ab_-19', 'x'.repeat(20)]) {
+      assert.deepEqual(videoEmbedInfo(base + id + '/?t=30'), {
+        kind: 'iframe', src: 'https://www.youtube.com/embed/' + id, provider: 'youtube',
+      });
+    }
+    for (const id of ['abcde', 'x'.repeat(21), 'abc123.bad']) {
+      assert.equal(videoEmbedInfo(base + id), null, route + '/' + id);
+    }
+  }
+  for (const base of ['https://vimeo.com/', 'https://player.vimeo.com/video/']) {
+    for (const id of ['12345', '123456789012']) {
+      assert.deepEqual(videoEmbedInfo(base + id + '?h=abc'), {
+        kind: 'iframe', src: 'https://player.vimeo.com/video/' + id, provider: 'vimeo',
+      });
+    }
+    for (const id of ['1234', '1234567890123', '123456x']) {
+      assert.equal(videoEmbedInfo(base + id), null, base + id);
+    }
+  }
+});
+
 test('theme, settings, closing state, video embeds, shuffling and legacy helpers stay deterministic', () => {
   const theme = normalizeFormTheme({
     accent: '#AF52DE', style: 'plain', fontHeader: 'Georgia', fontQuestion: 'Bad', fontBody: 'Verdana',

@@ -1,27 +1,32 @@
-// The ordinary local product uses the same development project on both ports.
-// Dedicated test commands run their own fenced Vite servers.
+// Serve the UI only. Both roles use the same private development revision.
 import { createServer, loadEnv } from 'vite';
-import { productPorts, stagingEnvironment } from './worktree-rendering.mjs';
+import styleConfig from '../postcss.config.js';
+import { pairedPostcss } from './worktree-styles.mjs';
+import { beginPairedStartup, watchPairedRequests } from './worktree-startup.mjs';
+import { productPorts, roleServerOptions, stagingEnvironment, startRoleServers, startupFailure } from './worktree-rendering.mjs';
 
 const servers = [];
+const detach = [];
+let finishStartup;
 async function close() {
+  for (const remove of detach.splice(0)) remove();
+  finishStartup?.();
   await Promise.allSettled(servers.splice(0).map(server => server.close()));
 }
 
-let problem = 'Cannot reach Visionary development. Check the network and run gcloud auth login with the development account.';
 try {
   const settings = loadEnv('development', process.cwd(), 'VITE_FIREBASE_');
+  const started = performance.now();
   const environment = await stagingEnvironment(settings);
+  const verified = performance.now();
   Object.assign(process.env, environment);
-  for (const [port, host] of productPorts) {
-    problem = 'Cannot start ' + host + '. Check the worktree configuration and whether the port is already in use.';
-    const server = await createServer({
-      cacheDir: 'node_modules/.vite-' + port,
-      server: { host: '127.0.0.1', port, strictPort: true, open: false },
-    });
-    servers.push(server);
-    await server.listen();
-  }
+  finishStartup = beginPairedStartup();
+  const postcss = pairedPostcss(process.cwd(), styleConfig);
+  const pair = await startRoleServers(port => createServer({ ...roleServerOptions(port), css: { postcss } }));
+  servers.push(...pair);
+  const watch = watchPairedRequests();
+  for (const server of servers) detach.push(watch(server.httpServer, productPorts.get(server.config.server.port)));
+  console.log(`Development checks ${Math.round(verified - started)} ms, role servers ${Math.round(performance.now() - verified)} ms`);
   for (const host of productPorts.values()) console.log('http://' + host + '/dashboard/home');
   for (const signal of ['SIGINT', 'SIGTERM']) {
     process.once(signal, async () => {
@@ -31,6 +36,6 @@ try {
   }
 } catch (error) {
   await close();
-  console.error(error?.name === 'WorktreeConfigError' ? error.message : problem);
+  console.error(startupFailure(error));
   process.exitCode = 1;
 }

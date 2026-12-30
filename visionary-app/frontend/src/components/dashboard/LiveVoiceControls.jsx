@@ -59,14 +59,17 @@ function status(voice) {
   return 'Text mode';
 }
 
-export default function LiveVoiceControls({ uid, workspaceId, sessionId, locale, enabled, onTurn, clipProps }) {
+export default function LiveVoiceControls({ uid, workspaceId, sessionId, locale, enabled, available = true, onTurn, clipProps }) {
   const [capturingClip, setCapturingClip] = useState(false);
-  const voice = useLiveVoice({ uid, workspaceId, sessionId, enabled: enabled && !capturingClip, onTurn });
+  const voice = useLiveVoice({ uid, workspaceId, sessionId, enabled: enabled && !capturingClip, available, onTurn });
   const t = key => voiceCopy[key]?.[locale === 'hi' ? 0 : locale === 'bn' ? 1 : -1] ?? key;
   const active = voice.phase === 'listening' || voice.phase === 'requesting_permission';
   const ready = voice.runtime === 'ready' && enabled;
   const Icon = active ? Mic : MicOff;
   const pending = voice.saving || voice.phase === 'connecting';
+  // Keep the clip composer mounted across Ask/voice health changes. Its
+  // capture, staged recording and retry are independent of live calls.
+  if (!available && !clipProps && !voice.turn?.input && (!voice.loaded || voice.mode === 'text')) return null;
   return <section className="v-product-notice my-3 flex flex-wrap items-start gap-3" aria-label={t('Live voice')}>
     <Icon size={18} strokeWidth={1.75} aria-hidden="true" className="mt-1 shrink-0" />
     <div className="min-w-0 flex-1">
@@ -98,7 +101,7 @@ export default function LiveVoiceControls({ uid, workspaceId, sessionId, locale,
         {(active || voice.phase === 'connecting') && <ProductAction onClick={() => voice.setMode('paused')}>{t('Pause voice')}</ProductAction>}
         {voice.mode !== 'text' && <ProductAction disabled={voice.saving} variant="quiet" onClick={() => voice.setMode('text')}>{t('Use text only')}</ProductAction>}
       </div>}
-      {!capturingClip && !ready && voice.failure && enabled && <ProductAction className="mt-2" onClick={voice.reconnect}>{t('Try voice again')}</ProductAction>}
+      {!capturingClip && available && !ready && voice.failure && enabled && <ProductAction className="mt-2" onClick={voice.reconnect}>{t('Try voice again')}</ProductAction>}
       {clipProps && <GuideClipComposer {...clipProps} onCaptureChange={setCapturingClip}
         voiceBusy={pending || active || ready && (voice.mode === 'hands_free' || voice.mode === 'push_to_talk')} />}
     </div>

@@ -79,3 +79,6 @@ ml/upstream/services/**/*.exe
 
 # Main workflow migration image receipt is a retained Actions artifact.
 /published-data-job.json
+
+# Private training output from KAN-176
+ml/vmm/evidence/checkpoints/

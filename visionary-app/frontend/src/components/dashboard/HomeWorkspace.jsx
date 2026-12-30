@@ -1,11 +1,11 @@
-import botAvif from '@/assets/brand/visionary-bot.avif';
-import botWebp from '@/assets/brand/visionary-bot.webp';
+import { StudentHomeLive } from '@/components/student/StudentLive';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { HomeSearchHost } from './homeSearchHost';
 import { Link, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ChevronRight, FileSearch, Search, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, FileSearch, FolderClock, Search, X } from 'lucide-react';
+import HomeCollection from './HomeCollection';
 import { homeFileDestination } from '@/lib/fileSearch';
 import { workspaceFilesCopy } from '@/lib/workspaceFilesCopy';
 import { homeActivityCopy } from '@/lib/homeActivityCopy';
@@ -92,23 +92,18 @@ function Entry({ row }) {
 
 export function HomeSearch(props) {
   const host = useContext(HomeSearchHost);
-  const { role, locale } = props.work;
+  const { role } = props.work;
   if (role !== 'student' && role !== 'teacher') return <WorkspaceSearch {...props} />;
   return <>
-    <Link className="home-ask" to="/dashboard/ask">
-      <picture aria-hidden="true">
-        <source type="image/avif" srcSet={botAvif} />
-        <img src={botWebp} alt="" width={1400} height={1774} />
-      </picture>
-      <span>{homeActivityCopy(locale)('askVisionary')}</span>
-    </Link>
-    {host ? createPortal(<WorkspaceSearch {...props} />, host) : <WorkspaceSearch {...props} />}
+    {role === 'student' && <StudentHomeLive />}
+    <WorkspaceSearch {...props} host={host} />
   </>;
 }
 
-function WorkspaceSearch({ work, ...learning }) {
+function WorkspaceSearch({ work, host, ...learning }) {
   const id = useId();
   const input = useRef(null);
+  const trigger = useRef(null);
   const navigate = useNavigate();
   const [value, setValue] = useState('');
   const [ready, setReady] = useState('');
@@ -170,14 +165,23 @@ function WorkspaceSearch({ work, ...learning }) {
   useEffect(() => {
     if (open && selected >= 0) document.getElementById(id + '-' + selected)?.scrollIntoView({ block: 'nearest' });
   }, [open, id, selected]);
+  function focusSearch() {
+    // The narrow layout hides the field until expanded. Focus within the
+    // original gesture so the software keyboard can open on the first tap.
+    flushSync(() => setOpen(true));
+    input.current?.focus();
+  }
+  function dismiss() {
+    close();
+    if (trigger.current?.getClientRects().length) trigger.current.focus();
+  }
   useEffect(() => {
     function focus(event) {
       if (event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented ||
         event.target.closest('input,textarea,select,[contenteditable],[role="dialog"],[role="menu"]') ||
         document.querySelector('[aria-modal="true"]')) return;
       event.preventDefault();
-      input.current?.focus();
-      setOpen(true);
+      focusSearch();
     }
     document.addEventListener('keydown', focus);
     return () => document.removeEventListener('keydown', focus);
@@ -194,7 +198,7 @@ function WorkspaceSearch({ work, ...learning }) {
     if (event.nativeEvent.isComposing) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      if (open) close();
+      if (open) dismiss();
       else setValue('');
     } else if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
       event.preventDefault();
@@ -209,10 +213,13 @@ function WorkspaceSearch({ work, ...learning }) {
       else if (q && (!busy || !rows[0]?.inFile)) choose(rows[0]);
     }
   }
-  return <div role="search" className="hw-search" onBlur={event => {
+  const field = <div role="search" className="hw-search" data-open={open || undefined} onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget)) close();
   }}>
     <div className="hw-field">
+      {host && <button type="button" className="hw-back" aria-label={t('closeSearch')} onClick={dismiss}>
+        <ArrowLeft size={21} aria-hidden="true" />
+      </button>}
       <Search size={19} aria-hidden="true" />
       <input type="text" role="combobox" aria-label={t('search')} placeholder={t('prompt')} ref={input}
         maxLength={120} value={value} autoComplete="off" spellCheck="false" enterKeyHint="search"
@@ -238,6 +245,14 @@ function WorkspaceSearch({ work, ...learning }) {
       </div>
     </div>}
   </div>;
+  if (!host) return field;
+  return <>
+    <button ref={trigger} className="hw-launch" type="button" aria-expanded={open} aria-controls="workspace-home-search"
+      aria-label={t('search')} title={t('search')} onClick={focusSearch}>
+      <Search size={20} strokeWidth={1.9} aria-hidden="true" />
+    </button>
+    {createPortal(field, host)}
+  </>;
 }
 
 function when(iso, locale, text) {
@@ -280,8 +295,7 @@ export function HomeUpdates({ work }) {
     ? history : localHistory?.isError || localHistory?.isPaused ? localHistory : null;
   // An empty account already has a next step. Keep Home free of empty shelves.
   if (!cards.length && !issue) return null;
-  return <section className="hw-updates" aria-labelledby="hw-updates-title">
-    <h2 className="v-home-plan-title" id="hw-updates-title">{t('updates')}</h2>
+  const content = <>
     {cards.length > 0 && <div className="hw-columns">
       {cards.map(item => <UpdateCard key={item.to} item={item} work={work} t={t} appText={appText} />)}
     </div>}
@@ -289,5 +303,12 @@ export function HomeUpdates({ work }) {
       {t(issue === localHistory ? 'localMissing' : history.data?.partial ? 'partial' : 'unavailable')}
       <button type="button" className="hw-action" onClick={() => issue.refetch()} disabled={issue.isFetching}>{t('retry')}</button>
     </div>}
+  </>;
+  if (work.role === 'student') return <HomeCollection title={t('updates')} icon={FolderClock} reveal={Boolean(issue)}>
+    <div className="hw-updates">{content}</div>
+  </HomeCollection>;
+  return <section className="hw-updates" aria-labelledby="hw-updates-title">
+    <h2 className="v-home-plan-title" id="hw-updates-title">{t('updates')}</h2>
+    {content}
   </section>;
 }

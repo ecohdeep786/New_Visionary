@@ -59,7 +59,7 @@ test('only folders and supported reading or worksheet previews qualify', () => {
 test('File Home presents localized role-specific actions without exposing private parent locations', async t => {
   const server = await createServer({
     configFile: false, root: fileURLToPath(new URL('../', import.meta.url)), appType: 'custom',
-    server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
     esbuild: { jsx: 'automatic' },
     ssr: { external: ['lucide-react'], resolve: { externalConditions: ['node', 'module-sync'] } },

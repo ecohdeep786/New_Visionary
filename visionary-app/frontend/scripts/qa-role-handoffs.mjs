@@ -195,7 +195,7 @@ async function joinClass(teacher, learner, classId) {
   const pending = await read(teacher, path + '/join-requests');
   assert.equal(pending.items.length, 1);
   await read(learner, path, 404);
-  await command(teacher, path + '/join-requests', {});
+  await command(teacher, path + '/join-requests', { enrollmentIds: [pending.items[0].enrollmentId] });
   assert.equal((await read(teacher, path + '/join-requests')).items.length, 0);
   assert.equal((await read(teacher, path + '/roster')).items[0].enrollmentId, pending.items[0].enrollmentId);
 }

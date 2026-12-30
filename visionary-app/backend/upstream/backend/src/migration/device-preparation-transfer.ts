@@ -14,12 +14,12 @@ async function confirmPreparation(tx: ClassroomTx, scope: ClassroomScope, entry:
 }
 
 export async function verifyDevicePreparation(tx: ClassroomTx, scope: ClassroomScope, entry: Entry, completed: boolean) {
-  await lockClassroomScopes(tx, [scope]);
+  await lockClassroomScopes(tx, [{ ...scope, role: 'teacher' }]);
   await confirmPreparation(tx, scope, entry, completed);
 }
 
 export async function importDevicePreparation(tx: ClassroomTx, scope: ClassroomScope, entry: Entry, source: LegacyPreparationDraft) {
-  await lockClassroomScopes(tx, [scope]);
+  await lockClassroomScopes(tx, [{ ...scope, role: 'teacher' }]);
   const prior = await tx.localMigrationItem.findFirst({
     where: { kind: 'preparationDrafts', sourceId: entry.sourceId, migration: { uid: scope.uid, role: 'teacher' } },
     select: { objectId: true, fingerprint: true, migration: { select: { workspaceId: true } } },

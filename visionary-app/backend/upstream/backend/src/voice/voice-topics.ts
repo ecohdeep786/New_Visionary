@@ -10,6 +10,7 @@ import { PublishedSourceChanged } from '../learning/published-lesson.source';
 import { TutorService } from '../learning/tutor.service';
 import { voiceReplySegments, type VoiceActor, type VoiceTarget } from './voice.contract';
 import type { VoiceLease, VoiceTurn } from './voice-state';
+import type { VoiceIntelligence } from './voice-intelligence';
 
 const unavailable = () => new NotFoundException('Live voice is unavailable in this conversation or lesson.');
 
@@ -38,6 +39,24 @@ export class VoiceTopics {
   async runtime(target: VoiceTarget) {
     if (target.kind === 'guide') return guideAskEnabled(this.config) ? this.gateway.askStatus() : null;
     return lessonTutorEnabled(this.config) ? this.gateway.tutorStatus() : null;
+  }
+
+  // Polling can use cached speech health. Both admission boundaries need a
+  // fresh result, since a worker can disappear while a ticket is in flight.
+  async readiness(target: VoiceTarget, voice: VoiceIntelligence, refresh = false) {
+    try {
+      const speech = await voice.status(refresh);
+      if (speech.state !== 'ready') return speech.state;
+      const worker = await this.runtime(target);
+      return worker?.state ?? 'awaiting_model_runtime';
+    } catch {
+      return 'degraded' as const;
+    }
+  }
+
+  async requireReady(target: VoiceTarget, voice: VoiceIntelligence) {
+    const status = await this.readiness(target, voice, true);
+    if (status !== 'ready') this.gateway.unavailable('voice', status);
   }
 
   async send(lease: VoiceLease, turn: VoiceTurn) {

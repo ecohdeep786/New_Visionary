@@ -1,6 +1,8 @@
 /* Every connected workspace uses the same navigation. Keep role permissions,
    route selection and the number of visible tabs in the React shell. */
 .visionary-workspace.workspace-shell {
+  /* Container breakpoints in rem follow the user's text size as well as the available width. */
+  container: workspace-frame / inline-size;
   --navigation-shadow: 0 4px 20px #141e3014, 0 1px 4px #141e300d;
 }
 .visionary-workspace.workspace-shell .workspace-topbar {
@@ -274,15 +276,13 @@
 @media (prefers-reduced-motion: reduce) {
   .visionary-workspace.workspace-shell :is(.workspace-nav-link, .workspace-nav-more, .workspace-bottom-icon) { transition: none; }
 }
-/* Six controls can share a compact phone bar when notifications are on.
-   Keep the localized join/invite name in the accessibility tree. */
-@media (max-width: 23rem) {
+/* Keep the localized join/invite name accessible even when only the icon fits. */
+@container workspace-frame (max-width: 23rem) {
   .visionary-workspace.workspace-shell:is([data-role="student"],[data-role="teacher"]) .workspace-topbar {
     gap: 2px;
     padding-inline: 6px !important;
   }
-  .visionary-workspace.workspace-shell .workspace-topbar:has(.workspace-notification-bell) .workspace-invite-trigger,
-  .visionary-workspace.workspace-shell .workspace-topbar:is(:lang(hi), :lang(bn)) .workspace-invite-trigger {
+  .visionary-workspace.workspace-shell .workspace-topbar .workspace-invite-trigger {
     position: relative;
     width: 44px;
     padding-inline: 0;

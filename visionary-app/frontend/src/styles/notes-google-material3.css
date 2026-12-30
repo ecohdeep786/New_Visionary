@@ -284,8 +284,6 @@ body:has(.v-notes-page) #main .v-apps-page.v-notes-page .notes-topbar .notes-sea
 }
 .v-apps-page.v-notes-page .notes-bin-banner .v-product-action { min-height: 36px; border-radius: 4px; }
 .v-apps-page.v-notes-page .notes-bin-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.v-apps-page.v-notes-page .notes-empty-plain { display: grid; gap: 4px; padding: 48px 4px; color: var(--notes-text); font-size: .875rem; }
-.v-apps-page.v-notes-page .notes-empty-plain p { margin: 0; }
 .v-apps-page.v-notes-page .notes-editor-pane { display: none; }
 
 /* Centered "Take a note..." pill: 600x46, white, 1px #e0e0e0, 48px icon targets. */
@@ -299,9 +297,9 @@ body:has(.v-notes-page) #main .v-apps-page.v-notes-page .notes-topbar .notes-sea
   margin: 0 auto 16px;
   padding: 0 11px 0 16px;
   border: 1px solid var(--notes-border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--notes-elevated);
-  box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 2px 6px 2px rgba(60, 64, 67, .15);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
 }
 .v-apps-page.v-notes-page .notes-quick-open {
   display: flex;
@@ -1147,8 +1145,8 @@ body:has(.v-notes-page) .notes-collaborator-suggestion-email { color: var(--note
   .v-apps-page.v-notes-page .notes-layout,
   .visionary-workspace #main .v-notes-page .notes-layout { grid-template-columns: minmax(0, 1fr); min-height: 0; background: var(--notes-bg); }
   .v-apps-page.v-notes-page .notes-nav { position: static; min-height: 0; padding: 4px 8px; border-bottom: 1px solid var(--notes-divider); }
-  .v-apps-page.v-notes-page .notes-nav-list { display: flex; gap: 4px; overflow-x: auto; }
-  .v-apps-page.v-notes-page .notes-nav-item { width: auto; height: 40px; padding: 0 14px; gap: 8px; border-radius: 20px; flex: none; }
+  .v-apps-page.v-notes-page .notes-nav-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .v-apps-page.v-notes-page .notes-nav-item { width: auto; min-height: 44px; padding: 0 10px; gap: 6px; border-radius: 16px; flex: none; }
   .v-apps-page.v-notes-page .notes-board-pane { min-height: 0; padding: 16px 12px 32px; }
   .v-apps-page.v-notes-page .notes-view-head { margin: 0 4px 12px; padding-inline: 0; }
   .v-apps-page.v-notes-page .notes-section { margin-top: 16px; }

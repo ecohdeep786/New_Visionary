@@ -7,10 +7,28 @@ const curriculumReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
 const editionReference = /^[a-f0-9]{64}$/;
 const displayText = value => typeof value === 'string' && value.length <= 240 && value.trim().length > 0;
 
+const accountGuard = (uid, currentAccount) => () => {
+  if (!uid || currentAccount() !== uid) throw Object.assign(new Error('Account changed.'), { status: 401 });
+};
+
+// Only the server can mark a review due. Wake the current view for a new
+// read, leaving hidden tabs to their normal refetch on return.
+export function watchPracticeReview(pages, refresh) {
+  let next = Infinity;
+  for (const page of pages) for (const track of page.tracks) {
+    if (track.state === 'completed') next = Math.min(next, Date.parse(track.dueAt));
+  }
+  if (!Number.isFinite(next)) return;
+  const delay = next - Date.now();
+  // A fast client clock must not create a loop, or overflow a browser timer.
+  const timer = setTimeout(() => {
+    if (document.visibilityState === 'visible') refresh();
+  }, delay > 0 ? Math.min(delay, 2147483647) : 30000);
+  return () => clearTimeout(timer);
+}
+
 export async function listPracticeQueue(uid, { workspaceId, after, signal, currentAccount, request = requestLearning }) {
-  const guard = () => {
-    if (!uid || currentAccount() !== uid) throw Object.assign(new Error('Account changed.'), { status: 401 });
-  };
+  const guard = accountGuard(uid, currentAccount);
   guard();
   const params = new URLSearchParams({ workspaceId });
   if (after) params.set('after', after);
@@ -63,9 +81,7 @@ export async function listPracticeQueue(uid, { workspaceId, after, signal, curre
 }
 
 export async function listPracticeTracks(uid, { workspaceId, after, signal, currentAccount, request = requestLearning }) {
-  const guard = () => {
-    if (!uid || currentAccount() !== uid) throw Object.assign(new Error('Account changed.'), { status: 401 });
-  };
+  const guard = accountGuard(uid, currentAccount);
   guard();
   const params = new URLSearchParams({ workspaceId });
   if (after) params.set('after', after);
@@ -97,9 +113,7 @@ export async function listPracticeTracks(uid, { workspaceId, after, signal, curr
 }
 
 export async function listRecentLearning(uid, { workspaceId, after, signal, currentAccount, request = requestLearning }) {
-  const guard = () => {
-    if (!uid || currentAccount() !== uid) throw Object.assign(new Error('Account changed.'), { status: 401 });
-  };
+  const guard = accountGuard(uid, currentAccount);
   guard();
   if (!/^[A-Za-z0-9:._-]{1,128}$/.test(workspaceId || '') || (after != null && (typeof after !== 'string' ||
       after.length !== 61 || after[24] !== '~' || !validTime(after.slice(0, 24)) || !uuid.test(after.slice(25))))) {

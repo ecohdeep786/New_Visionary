@@ -10,6 +10,8 @@ import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import ConnectedLearningHistory from '@/components/dashboard/ConnectedLearningHistory';
 import ConnectedLessonResume from '@/components/dashboard/ConnectedLessonResume';
 import ConnectedPracticeQueue from '@/components/dashboard/ConnectedPracticeQueue';
+import TopicPractice from '@/components/dashboard/TopicPractice';
+import { exampleParams, requestedCurriculum } from '@/lib/curriculumLinks';
 import PersonalCurriculum from '@/components/dashboard/PersonalCurriculum';
 import PublishedStudyEntry from '@/components/dashboard/PublishedStudyEntry';
 import PersonalLearningWorkspace from '@/components/dashboard/PersonalLearningWorkspace';
@@ -56,13 +58,22 @@ export default function AccountLearning({ practice = false }) {
     </div>;
   }
 
+  if (student && practice && params.get('explore') === '1' && params.has('curriculum')) {
+    const nodeId = requestedCurriculum(params);
+    const options = exampleParams(params);
+    return <div className="v-page v-learn-page v-practice-page" lang={options.teach || locale}>
+      <TopicPractice key={JSON.stringify([account.id, workspaceId, nodeId, options.lab, options.teach])}
+        accountId={account.id} workspaceId={workspaceId} nodeId={nodeId} options={options} locale={options.teach || locale} />
+    </div>;
+  }
+
   let content;
   if (practice) content = <ConnectedPracticeQueue locale={locale} />;
   else if (resumeSession) {
     content = <ConnectedLessonResume locale={locale} sessionId={resumeSession} openPractice={params.get('step') === 'practice'} />;
   } else if (history) content = <ConnectedLearningHistory accountId={account.id} embedded />;
   else if (personalCurriculum) content = <>
-    <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale}>
+    <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale} lab={student ? exampleParams(params).lab : undefined}>
       {selectedTopic && <PublishedStudyEntry key={`${account.id}:${workspaceId}:${selectedTopic}`}
         accountId={account.id} workspaceId={workspaceId} topicId={selectedTopic} locale={locale} />}
     </PersonalCurriculum>

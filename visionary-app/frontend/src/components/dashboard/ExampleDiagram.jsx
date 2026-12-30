@@ -1,5 +1,6 @@
 import { exampleModels, exampleSettings } from '@/lib/chapterExamples';
 import LabDiagram from './LabDiagram';
+import LessonCanvas from './LessonCanvas';
 import { useId } from 'react';
 
 function Arrow({ from, to, y, color = 'var(--demo-blue)' }) {
@@ -95,6 +96,6 @@ export default function ExampleDiagram({ model, value }) {
 
 export function ExamplePrint({ model, setting = exampleSettings(model) }) {
   return <span className="example-print" data-tone={exampleModels.indexOf(model) % 4} aria-hidden="true">
-    <ExampleDiagram model={model} value={setting}/>
+    <LessonCanvas model={model} setting={setting} preview/>
   </span>;
 }

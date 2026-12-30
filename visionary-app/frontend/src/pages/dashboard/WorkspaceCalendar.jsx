@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlignLeft, Bell, BellRing, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleCheck, Clock, HelpCircle,
-  ListFilter, MapPin, Menu, MoreVertical, Palette, Pencil, Plus, Printer, Repeat, RotateCcw, Search, Settings, Trash2,
+  ListFilter, MapPin, PanelLeft, MoreVertical, Palette, Pencil, Plus, Printer, Repeat, RotateCcw, Search, Settings, Trash2,
   Users, Video, X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -26,7 +26,7 @@ import { downloadBlob } from '@/components/dashboard/WorkspaceAppsShared';
 import {
   CALENDAR_COLORS, CALENDAR_TIMEZONES as TIMEZONES, CALENDAR_VIEWS, COLOR_SET_OPTIONS, CUSTOM_VIEW, CUSTOM_VIEW_DAY_OPTIONS,
   DEFAULT_CALENDAR_VIEW, DEFAULT_DURATIONS, DENSITY_OPTIONS, EVENT_COLORS, REMINDER_OPTIONS, WEEK_START_OPTIONS, activeReminderItems, addDaysToKey, addMinutesToTime,
-  addMonthsToKey, addWorldZone, availableWorldZones, calendarShortcut, canEditEvent, computeMeetingCollaborators, computeTimeBreakdown,
+  addMonthsToKey, addWorldZone, availableWorldZones, calendarShortcut, calendarTarget, matchesCalendarTarget, canEditEvent, computeMeetingCollaborators, computeTimeBreakdown,
   computeTimeInsights, dateKeyOf, duplicatePayload, eventCreatePayload, eventEnd, eventMatchesFilters,
   eventOccurrenceKey, eventSpansMultipleDays, eventStart, eventUpdateSnapshot, formatDateKey as formatDay, formatDayFirst,
   formatHourLabel, formatHoursText, formatInsightsDate, formatRangeDayFirst, formatTimeInZone as formatTime, groupEventsByDay, guestOptionsFromEvents,
@@ -97,19 +97,46 @@ export default function WorkspaceCalendar() {
   const t = useMemo(() => workspaceAppsCopy(locale), [locale]);
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
-  const eventTime = params.get('date');
-  const target = /^[\da-f-]{36}$/i.test(params.get('event') || '') && /^\d{4}-/.test(eventTime) && Number.isFinite(Date.parse(eventTime))
-    ? params.get('event') : null;
   const deviceTimezone = useMemo(() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } }, []);
   const [settings, setSettings] = useState(() => normalizeCalendarSettings({ timezone: deviceTimezone }, deviceTimezone));
+  const [tempZone, setTempZone] = useState(null);
+  const displayZone = tempZone || settings.timezone;
+  const target = useMemo(() => calendarTarget(params, displayZone), [params, displayZone]);
   const [view, setView] = useState(() => (target ? 'day' : DEFAULT_CALENDAR_VIEW));
-  const [anchor, setAnchor] = useState(() => localDateKeyInZone(target ? new Date(eventTime) : new Date(), settings.timezone));
+  const [anchor, setAnchor] = useState(() => target?.day || localDateKeyInZone(new Date(), settings.timezone));
   const [selectedDay, setSelectedDay] = useState(anchor);
   const [miniAnchor, setMiniAnchor] = useState(anchor);
-  const [tempZone, setTempZone] = useState(null);
-  const [railOpen, setRailOpen] = useState(true);
+  const pageRef = useRef(null);
+  const railId = useId();
+  const railToggle = useRef(null);
+  const [desktopRail, setDesktopRail] = useState(true);
+  const [drawer, setDrawer] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [smallMonth, setSmallMonth] = useState(false);
+  const railOpen = compact ? drawer : desktopRail;
+  // The workspace sidebar and text size both affect the available width.
+  // Keep a student's desktop choice when the calendar becomes a single pane.
+  useEffect(() => {
+    const page = pageRef.current;
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const width = page.clientWidth;
+      setCompact(width <= 56 * rem);
+      setSmallMonth(width <= 40 * rem);
+      if (width > 56 * rem) setDrawer(false);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(page);
+    return () => observer.disconnect();
+  }, []);
+  function closeDrawer() {
+    if (!drawer) return;
+    setDrawer(false);
+    railToggle.current?.focus({ preventScroll: true });
+  }
   const [myCalendarsOpen, setMyCalendarsOpen] = useState(true);
-  const [timeInsightsOpen, setTimeInsightsOpen] = useState(true);
+  const [timeInsightsOpen, setTimeInsightsOpen] = useState(false);
   const [colorMenuOpen, setColorMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -196,7 +223,6 @@ export default function WorkspaceCalendar() {
   }, [toast]);
 
   const now = clockNow || new Date();
-  const displayZone = tempZone || settings.timezone;
   const todayKey = localDateKeyInZone(now, displayZone);
   const nowMinute = localMinutesInZone(now, displayZone);
   const customDays = Math.min(7, Math.max(2, settings.customDays || 5));
@@ -282,6 +308,8 @@ export default function WorkspaceCalendar() {
   // stay visible so a scheduled Visionary Meet can be joined from the calendar;
   // the sidebar and Filter and view dialogs can hide them independently.
   const visibleEvents = useMemo(() => rawEvents.filter(event => {
+    // Reveal only the directly requested event without changing saved filters.
+    if (view === 'day' && anchor === target?.day && matchesCalendarTarget(event, target, displayZone)) return true;
     if (event.sourceKind === 'meeting') {
       if (visibleCalendars.meetings === false) return false;
       return visibleCalendars.workspace !== false;
@@ -293,7 +321,7 @@ export default function WorkspaceCalendar() {
     }
     if (!settings.showDeclinedEvents && (event.attendees || []).some(person => person.uid === account?.id && person.status === 'declined')) return false;
     return visibleCalendars.workspace !== false;
-  }), [rawEvents, visibleCalendars, settings.showCompletedTasks, settings.showDeclinedEvents, account?.id]);
+  }), [rawEvents, anchor, displayZone, target, view, visibleCalendars, settings.showCompletedTasks, settings.showDeclinedEvents, account?.id]);
   const events = useMemo(() => visibleEvents.filter(event => eventMatchesFilters(event, { search, guest: guestFilter })), [visibleEvents, search, guestFilter]);
   const guestOptions = useMemo(() => guestOptionsFromEvents(rawEvents.filter(event => !event.sourceKind)), [rawEvents]);
   // Guest suggestions merge workspace directory people with guests seen on this
@@ -396,23 +424,25 @@ export default function WorkspaceCalendar() {
   })) : []), [settings.showWorldClock, settings.worldClock, clockNow, locale]);
   const availableZones = useMemo(() => availableWorldZones(settings.timezone, settings.worldClock), [settings.timezone, settings.worldClock]);
 
-  // A Home link may only focus an occurrence returned to the active account. The
-  // deep link carries a YYYY-MM-DD date, so match the calendar day in the display
-  // zone rather than one exact instant; linked Meetings projections focus too.
-  const linkedOccurrence = target && view === 'day' && eventsQuery.isSuccess &&
-    eventsQuery.data.events.find(event => {
-      if (event.sourceKind === 'task') return false;
-      if (!(event.id === target || event.seriesId === target || event.meetingId === target)) return false;
-      const eventKey = localDateKeyInZone(new Date(eventStart(event)), displayZone);
-      const targetKey = localDateKeyInZone(new Date(eventTime), displayZone);
-      return Boolean(eventKey) && eventKey === targetKey;
-    });
+  // Saved time zones hydrate after mount. Re-anchor when the same screen
+  // receives a different occurrence, including another day of the same series.
   useEffect(() => {
-    if (linkedOccurrence && focused.current !== target && !eventsQuery.isFetching) {
-      focused.current = target;
-      document.getElementById('calendar-linked-event')?.focus();
-    }
-  }, [target, linkedOccurrence, eventsQuery.isFetching]);
+    focused.current = null;
+    if (!target) return;
+    setView('day');
+    setSelectedDay(target.day);
+    setAnchor(target.day);
+    setMiniAnchor(target.day);
+    setSelectedEvent(null);
+    setDetail(null);
+  }, [target]);
+  const linkedOccurrence = target && view === 'day' && anchor === target.day && eventsQuery.isSuccess &&
+    rawEvents.find(event => matchesCalendarTarget(event, target, displayZone));
+  useEffect(() => {
+    if (!linkedOccurrence || focused.current === target || eventsQuery.isFetching) return;
+    const button = document.getElementById('calendar-linked-event');
+    if (button) { focused.current = target; button.focus(); }
+  }, [target, linkedOccurrence, eventsQuery.isFetching, events]);
   useEffect(() => {
     if (!pendingFocus.current) return;
     const button = pendingFocus.current === 'mini' ? miniDayButton.current : mainDayButton.current;
@@ -577,17 +607,22 @@ export default function WorkspaceCalendar() {
   function moveFocus(event, key, targetGrid = 'main', { rowLength = 7, weekStart = 0 } = {}) {
     const dow = new Date(Date.UTC(parseDateKey(key).y, parseDateKey(key).m - 1, parseDateKey(key).d)).getUTCDay();
     const column = ((dow - weekStart + 7) % 7);
+    const weekdays = rowLength === 5;
     const offset = {
-      ArrowUp: -rowLength, ArrowDown: rowLength, ArrowLeft: -1, ArrowRight: 1,
+      ArrowUp: -7, ArrowDown: 7, ArrowLeft: weekdays && dow === 1 ? -3 : -1, ArrowRight: weekdays && dow === 5 ? 3 : 1,
       Home: -column, End: rowLength - 1 - column,
     }[event.key];
     const months = { PageUp: -1, PageDown: 1 }[event.key];
     if (event.altKey || event.metaKey || event.ctrlKey || (offset == null && !months)) return;
     event.preventDefault();
-    const next = months ? addMonthsToKey(key, months) : addDaysToKey(key, offset);
+    let next = months ? addMonthsToKey(key, months) : addDaysToKey(key, offset);
+    if (weekdays && months) {
+      while (isWeekendKey(next)) next = addDaysToKey(next, months);
+    }
     if (next !== selectedDay) { pendingFocus.current = targetGrid; pickDay(next); }
   }
   function chooseView(next) {
+    closeDrawer();
     setDetail(null); setQuickCreate(null); setTaskCreate(null); setError('');
     setAnchor(selectedDay); setMiniAnchor(selectedDay);
     setView(next === CUSTOM_VIEW.id || CALENDAR_VIEWS.some(item => item.id === next) ? next : 'month');
@@ -596,6 +631,7 @@ export default function WorkspaceCalendar() {
     pickDay(key); setDetail(null); setQuickCreate(null); setTaskCreate(null); setView('day');
   }
   function movePeriod(direction) {
+    closeDrawer();
     const next = view === 'month' ? addMonthsToKey(anchor, direction)
       : view === 'week' ? addDaysToKey(anchor, 7 * direction)
         : view === 'day' ? addDaysToKey(anchor, direction)
@@ -604,7 +640,7 @@ export default function WorkspaceCalendar() {
               : addDaysToKey(anchor, 30 * direction);
     pickDay(next);
   }
-  function goToday() { pickDay(todayKey); }
+  function goToday() { closeDrawer(); pickDay(todayKey); }
   function toggleCalendar(id) { setVisibleCalendars(current => ({ ...current, [id]: current[id] === false })); }
   function openSettings(section = 'general') {
     setDetail(null); setQuickCreate(null); setTaskCreate(null); setSettingsSection(section); setDialog('settings');
@@ -616,6 +652,7 @@ export default function WorkspaceCalendar() {
     setDetail(null); setQuickCreate(null); setTaskCreate(null); setGotoDate(selectedDay); setDialog('goto');
   }
   function openSearch() {
+    closeDrawer();
     setDetail(null); setQuickCreate(null); setTaskCreate(null); setSearchOpen(true);
   }
   function closeSearch() { setSearchOpen(false); setSearch(''); }
@@ -934,7 +971,7 @@ export default function WorkspaceCalendar() {
     const title = String(event.title || '').slice(0, 180);
     const query = new URLSearchParams({
       new: '1', title, linkedEventId: eventId, eventTitle: title,
-      startsAt: eventStart(event), sourceKind: 'calendar', sourceId: eventId,
+      startsAt: eventStart(event), date: localDateKeyInZone(new Date(eventStart(event)), displayZone), sourceKind: 'calendar', sourceId: eventId,
     });
     navigate('/dashboard/notes?' + query.toString());
   }
@@ -1173,7 +1210,8 @@ export default function WorkspaceCalendar() {
 
   const miniProps = {
     days: miniGrid, title: miniMonthTitle, anchor: miniAnchor, selected: selectedDay, today: todayKey, locale,
-    dayButton: miniDayButton, onMove: (event, key) => moveFocus(event, key, 'mini', { rowLength: 7, weekStart: 0 }), onPick: key => pickDay(key), t, compact: true,
+    dayButton: miniDayButton, onMove: (event, key) => moveFocus(event, key, 'mini', { rowLength: 7, weekStart: settings.weekStart }),
+    onPick: key => { pickDay(key); closeDrawer(); }, t, compact: true,
   };
   const monthNav = view === 'month' && !settings.showWeekends ? { rowLength: 5, weekStart: 1 } : { rowLength: 7, weekStart: settings.weekStart };
   const mainNav = view === 'month' ? monthNav : { rowLength: 7, weekStart: settings.weekStart };
@@ -1235,20 +1273,34 @@ export default function WorkspaceCalendar() {
     </div>;
   }, [view, yearGrid, eventsByDay, todayKey, anchor, locale, t]);
 
-  return <div className="v-page v-apps-page v-calendar-page gcal-page" lang={locale}
+  const selectedEvents = eventsByDay.get(selectedDay) || EMPTY_EVENTS;
+  function selectMonthDate(key, event) {
+    setSelectedDay(key);
+    if (!smallMonth) openQuick(key, null, event.currentTarget);
+  }
+
+  return <div ref={pageRef} className="v-page v-apps-page v-calendar-page gcal-page" lang={locale}
+    data-compact={compact || undefined} data-search={searchOpen || undefined}
+    onKeyDown={event => {
+      if (drawer && event.key === 'Escape' && !event.defaultPrevented && !dialog && !colorMenuOpen) {
+        event.stopPropagation(); closeDrawer();
+      }
+    }}
     data-color-set={settings.colorSet} data-density={settings.density}
     style={{ '--gcal-calendar-color': settings.calendarColor }}>
     <header className="gcal-topbar">
+      <h1 className="sr-only">{t('Calendar')}</h1>
       <div className="gcal-topbar-left">
-        <button type="button" className="gcal-icon-btn" onClick={() => setRailOpen(open => !open)} aria-label={t('Main menu')} aria-expanded={railOpen} title={t('Main menu')}>
-          <Menu size={24} aria-hidden="true" />
+        <button ref={railToggle} type="button" className="gcal-icon-btn" onClick={() => compact ? setDrawer(!drawer) : setDesktopRail(!desktopRail)}
+          aria-controls={railId} aria-label={t('Calendar navigation')} aria-expanded={railOpen} title={t('Calendar navigation')}>
+          <PanelLeft size={20} aria-hidden="true" />
         </button>
-        <button type="button" className="gcal-today" onClick={goToday}>{t('Today')}</button>
+        <h2 className="gcal-range" title={title} aria-live="polite" aria-atomic="true">{title}</h2>
         <div className="gcal-nav-arrows">
           <button type="button" className="gcal-icon-btn" onClick={() => movePeriod(-1)} aria-label={t('Previous')} title={t('Previous')}><ChevronLeft size={20} aria-hidden="true" /></button>
+          <button type="button" className="gcal-today" onClick={goToday}>{t('Today')}</button>
           <button type="button" className="gcal-icon-btn" onClick={() => movePeriod(1)} aria-label={t('Next')} title={t('Next')}><ChevronRight size={20} aria-hidden="true" /></button>
         </div>
-        <h2 className="gcal-range" aria-live="polite" aria-atomic="true">{title}</h2>
       </div>
       <div className="gcal-topbar-right">
         {searchOpen ? (
@@ -1259,18 +1311,9 @@ export default function WorkspaceCalendar() {
             <button type="button" className="gcal-icon-btn gcal-icon-sm" onClick={closeSearch} aria-label={t('Close search')} title={t('Close')}><X size={18} aria-hidden="true" /></button>
           </div>
         ) : <>
-          <div className="gcal-mode-pill" role="group" aria-label={t('Calendars')}>
-            <button type="button" className="gcal-mode-btn" aria-pressed={visibleCalendars.workspace !== false} aria-label={t('Calendar')} title={t('Calendar')} onClick={() => toggleCalendar('workspace')}>
-              <CalendarDays size={20} aria-hidden="true" />
-            </button>
-            <button type="button" className="gcal-mode-btn" aria-pressed={visibleCalendars.tasks !== false} aria-label={t('Tasks')} title={t('Tasks')} onClick={() => toggleCalendar('tasks')}>
-              <CircleCheck size={20} aria-hidden="true" />
-            </button>
-          </div>
           <button type="button" className="gcal-icon-btn" onClick={openSearch} aria-label={t('Search')} title={t('Search')}><Search size={20} aria-hidden="true" /></button>
           <button type="button" className="gcal-icon-btn gcal-filter-btn" data-active={filterActive || undefined} onClick={openFilter}
             aria-label={t('Filter and view')} aria-pressed={filterActive} title={t('Filter and view')}><ListFilter size={20} aria-hidden="true" /></button>
-          <button type="button" className="gcal-icon-btn" onClick={openShortcuts} aria-label={t('Help')} title={t('Help')}><HelpCircle size={20} aria-hidden="true" /></button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" className="gcal-icon-btn" aria-label={t('Settings')} title={t('Settings')}><Settings size={20} aria-hidden="true" /></button>
@@ -1278,6 +1321,9 @@ export default function WorkspaceCalendar() {
             <DropdownMenuContent align="end" className="gcal-menu">
               <DropdownMenuItem className="gcal-menu-item" onSelect={() => openSettings('general')}><Settings size={16} aria-hidden="true" /><span>{t('Settings')}</span></DropdownMenuItem>
               <DropdownMenuItem className="gcal-menu-item" onSelect={() => openSettings('appearance')}><Palette size={16} aria-hidden="true" /><span>{t('Appearance')}</span></DropdownMenuItem>
+              {smallMonth && <DropdownMenuItem className="gcal-menu-item" onSelect={openFilter}><ListFilter size={16} aria-hidden="true" /><span>{t('Filter and view')}</span></DropdownMenuItem>}
+              <DropdownMenuItem className="gcal-menu-item" onSelect={openShortcuts}><HelpCircle size={16} aria-hidden="true" /><span>{t('Help')}</span></DropdownMenuItem>
+              <DropdownMenuItem className="gcal-menu-item" onSelect={() => navigate('/dashboard/tasks')}><CircleCheck size={16} aria-hidden="true" /><span>{t('Tasks')}</span></DropdownMenuItem>
               <DropdownMenuItem className="gcal-menu-item" onSelect={() => { if (typeof window !== 'undefined') window.print(); }}><Printer size={16} aria-hidden="true" /><span>{t('Print')}</span></DropdownMenuItem>
               {binSupported && <>
                 <DropdownMenuSeparator className="gcal-menu-sep" />
@@ -1287,8 +1333,8 @@ export default function WorkspaceCalendar() {
           </DropdownMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button type="button" className="gcal-view-btn" aria-label={t('View switcher')} title={t('View switcher')}>
-                <span>{viewLabel(view, t)}</span><ChevronDown size={18} aria-hidden="true" />
+              <button type="button" className="gcal-view-btn" aria-label={t('View switcher')} aria-description={viewLabel(view, t)} title={t('View switcher')}>
+                <span>{viewLabel(view, t)}</span><ChevronDown size={16} aria-hidden="true" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="gcal-menu gcal-view-menu">
@@ -1317,20 +1363,13 @@ export default function WorkspaceCalendar() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </>}
-      </div>
-    </header>
-
-    <div className="gcal-layout" data-rail={railOpen ? 'open' : 'closed'}>
-      <aside className="gcal-sidebar" aria-label={t('Calendar navigation')} hidden={!railOpen}>
-        <div className="gcal-create-wrap">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button ref={createButtonRef} type="button" className="gcal-create-btn">
-                <Plus size={20} aria-hidden="true" /><span>{t('Create')}</span><ChevronDown size={14} aria-hidden="true" />
+              <button ref={createButtonRef} type="button" className="gcal-create-btn" aria-label={t('Create')} title={t('Create')}>
+                <Plus size={19} aria-hidden="true" /><span>{t('Create')}</span>
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="gcal-menu gcal-create-menu">
+            <DropdownMenuContent align="end" className="gcal-menu gcal-create-menu">
               <DropdownMenuItem className="gcal-menu-item" onSelect={() => openQuick(selectedDay, null, createButtonRef.current)}>
                 <span className="gcal-menu-check"><CalendarDays size={16} aria-hidden="true" /></span><span>{t('Event')}</span>
               </DropdownMenuItem>
@@ -1339,8 +1378,12 @@ export default function WorkspaceCalendar() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </>}
+      </div>
+    </header>
 
+    <div className="gcal-layout" data-rail={railOpen ? 'open' : 'closed'}>
+      <aside className="gcal-sidebar" id={railId} aria-label={t('Calendar navigation')} hidden={!railOpen}>
         <section className="cal-mini gcal-mini" aria-label={t('Mini calendar')}>
           <header className="gcal-mini-head">
             <strong aria-live="polite">{miniMonthTitle}</strong>
@@ -1410,7 +1453,7 @@ export default function WorkspaceCalendar() {
         </section>
       </aside>
 
-      <section className="cal-main gcal-main" aria-label={t('Calendar')} aria-busy={eventsQuery.isPending || undefined}>
+      <section className="cal-main gcal-main" hidden={compact && drawer} aria-label={t('Calendar')} aria-busy={eventsQuery.isPending || undefined}>
         {eventsQuery.isPending && <div className="gcal-state"><WorkspaceSkeleton label={t('Loading…')} rows={6} /></div>}
         {eventsQuery.isError && <div className="gcal-state">
           <StateMessage title={t('Calendar could not be loaded.')} tone="error" icon={CalendarDays}>
@@ -1432,12 +1475,11 @@ export default function WorkspaceCalendar() {
             events.length
               ? <ScheduleList events={events} timezone={displayZone} locale={locale} t={t} todayKey={todayKey} onOpenEvent={openEvent} />
               : <p className="gcal-empty-note" role="status">{t('No matching events')}</p>
-          ) : view === 'month' ? (
+          ) : view === 'month' ? (<>
             <DateTable
               days={monthGrid} weeks={monthDisplayWeeks} title={title} anchor={anchor} selected={selectedDay} today={todayKey} locale={locale}
               dayButton={mainDayButton} onMove={(event, key) => moveFocus(event, key, 'main', mainNav)}
-              onPick={(key, clickEvent) => { setSelectedDay(key); openQuick(key, null, clickEvent?.currentTarget); }}
-              onCellPick={(key, clickEvent) => { setSelectedDay(key); openQuick(key, null, clickEvent?.currentTarget); }}
+              onPick={selectMonthDate} onCellPick={selectMonthDate} eventsByDay={eventsByDay} smallMonth={smallMonth}
               t={t} weekLayouts={monthWeekLayouts}
               dayProps={key => ({
                 'data-drag-over': dragOverDay === key || undefined,
@@ -1449,7 +1491,7 @@ export default function WorkspaceCalendar() {
                 const onDay = eventsByDay.get(key) || [];
                 const bars = context.bars || [];
                 const lanes = context.lanes || 0;
-                if (!onDay.length && !bars.length) return null;
+                if (smallMonth || (!onDay.length && !bars.length)) return null;
                 const count = onDay.length;
                 const barKeys = new Set(bars.map(bar => bar.key));
                 const singleDay = onDay.filter(event => !barKeys.has(eventOccurrenceKey(event)));
@@ -1467,11 +1509,23 @@ export default function WorkspaceCalendar() {
                 </>;
               }}
             />
-          ) : view === 'week' ? (
+            {smallMonth && <section className="gcal-day-summary" aria-label={formatDayFirst(selectedDay, locale)}>
+              <button type="button" className="gcal-summary-heading" onClick={() => showDay(selectedDay)}>
+                <span aria-live="polite">{formatDayFirst(selectedDay, locale, { weekday:'long', year:false })}</span>
+                <ChevronRight size={16} aria-hidden="true"/>
+              </button>
+              {selectedEvents.length
+                ? <ScheduleList events={selectedEvents} timezone={displayZone} locale={locale} t={t} todayKey={todayKey} onOpenEvent={openEvent} selectedDay={selectedDay}/>
+                : <button type="button" className="gcal-add-on-date" onClick={event => openQuick(selectedDay, null, event.currentTarget)}
+                  aria-label={t('Add event on {date}', { date: formatDayFirst(selectedDay, locale, { weekday: 'long' }) })}>
+                  <Plus aria-hidden="true" size={17}/>{t('Add event')}
+                </button>}
+            </section>}
+          </>) : view === 'week' ? (
             <div className="cal-week-view gcal-week-view"><TimeGrid days={weekDays} {...timeGridProps} /></div>
           ) : view === 'day' ? (
             <div className="cal-day-view gcal-day-view">
-              {target && !search && !eventsQuery.isFetching && !linkedOccurrence && localDateKeyInZone(new Date(eventTime), displayZone) === anchor &&
+              {target && !search && eventsQuery.isSuccess && !eventsQuery.isFetching && !linkedOccurrence && target.day === anchor &&
                 <p role="status" className="gcal-empty-note">{t('This event is no longer available.')}</p>}
               <TimeGrid days={[anchor]} {...timeGridProps} />
             </div>
@@ -1969,7 +2023,7 @@ function EventDetailsPopover({ detail, timezone, locale, t, account, busy, canEd
       {!event.completed && <button type="button" className="gcal-btn gcal-btn-primary" disabled={busy} onClick={() => onCompleteTask(event)}>{t('Mark completed')}</button>}
       <button type="button" className="gcal-btn" onClick={() => onOpenTask(event)}>{t('Open in Tasks')}</button>
     </footer>}
-    {isMeeting && <footer className="gcal-detail-footer">
+    {isMeeting && !event.meetingUrl && <footer className="gcal-detail-footer">
       <button type="button" className="gcal-btn gcal-btn-primary" disabled={busy || !event.meetingId} onClick={() => onOpenMeeting(event)}>{t('Join')}</button>
     </footer>}
   </section>;
@@ -2098,19 +2152,19 @@ function TaskQuickPopover({ task, lists, loadingLists, canAllDay, t, busy, error
   </section>;
 }
 
-function ScheduleList({ events, timezone, locale, t, todayKey, onOpenEvent }) {
+function ScheduleList({ events, timezone, locale, t, todayKey, onOpenEvent, selectedDay }) {
   const groups = useMemo(() => {
     const sorted = [...events].sort((a, b) => new Date(eventStart(a)) - new Date(eventStart(b)) || String(a.title || '').localeCompare(String(b.title || '')));
     const map = new Map();
     for (const event of sorted) {
-      const key = localDateKeyInZone(new Date(eventStart(event)), timezone);
+      const key = selectedDay || localDateKeyInZone(new Date(eventStart(event)), timezone);
       const list = map.get(key) || [];
       list.push(event);
       map.set(key, list);
     }
     return [...map.entries()];
-  }, [events, timezone]);
-  if (!groups.length) return <div className="gcal-schedule" />;
+  }, [events, timezone, selectedDay]);
+  if (!groups.length) return <p className="gcal-empty-note" role="status">{t('{count} events', { count: 0 })}</p>;
   return <div className="gcal-schedule">
     {groups.map(([key, list]) => {
       const parts = parseDateKey(key);
@@ -2126,9 +2180,9 @@ function ScheduleList({ events, timezone, locale, t, todayKey, onOpenEvent }) {
             ? t('All day')
             : `${formatTime(eventStart(event), timezone, locale)} – ${formatTime(eventEnd(event), timezone, locale)}`;
           return <li key={eventOccurrenceKey(event)} data-kind={isTask ? 'task' : isMeeting ? 'meeting' : 'event'} data-completed={event.completed || undefined}>
-            <div className="gcal-schedule-date">{index === 0 && <>
+            {!selectedDay && <div className="gcal-schedule-date">{index === 0 && <>
               <strong>{parts.d.toLocaleString(locale)}</strong><span>{dateLabel}</span>
-            </>}</div>
+            </>}</div>}
             <span className="gcal-schedule-time">{timeText}</span>
             <button type="button" className="gcal-schedule-row" style={event.color ? { '--cal-event-color': event.color } : undefined}
               data-color={event.color || undefined} onClick={clickEvent => onOpenEvent(event, clickEvent.currentTarget)}>
@@ -2353,6 +2407,23 @@ function TimeGrid({ days, events, timezone, zoneLabels, worldClocks, now, locale
   const dragRef = useRef(null);
   const suppressClickRef = useRef(false);
   const [dragPreview, setDragPreview] = useState(null);
+  const timeline = useRef(null);
+  const firstDay = days[0];
+  useEffect(() => {
+    const grid = timeline.current;
+    const scroll = grid?.closest('.gcal-main');
+    const hour = grid?.querySelector('.cal-time-hour');
+    if (!hour || !scroll) return;
+    // Start at a useful hour. Leave earlier events reachable and preserve
+    // manual scrolling through background refreshes and time updates.
+    const first = [...grid.querySelectorAll('.cal-time-event-wrap')].reduce((top, item) => Math.min(top, item.offsetTop), 8 * hour.offsetHeight);
+    scroll.scrollTop = Math.max(0, first - hour.offsetHeight);
+    const today = grid.querySelector('.cal-time-col[data-today]');
+    if (today && scroll.scrollWidth > scroll.clientWidth) {
+      const left = today.getBoundingClientRect().left - scroll.getBoundingClientRect().left;
+      scroll.scrollLeft += left + (today.offsetWidth - scroll.clientWidth) / 2;
+    }
+  }, [firstDay]);
 
   useEffect(() => {
     if (activePointer == null) return undefined;
@@ -2482,8 +2553,9 @@ function TimeGrid({ days, events, timezone, zoneLabels, worldClocks, now, locale
     });
   }
 
-  return <div className="cal-time-grid gcal-time-grid" data-days={days.length} data-resizing={resize ? 'true' : undefined} data-dragging={dragPreview ? 'true' : undefined}>
+  return <div ref={timeline} className="cal-time-grid gcal-time-grid" data-days={days.length} data-resizing={resize ? 'true' : undefined} data-dragging={dragPreview ? 'true' : undefined}>
     <div className="cal-time-inner gcal-time-inner" style={{ '--cal-day-count': days.length }}>
+      <div className="gcal-day-headings">
       <div className="cal-time-head gcal-time-head">
         <div className="cal-time-gutter gcal-tz-cell">
           {worldClocks.length > 0 && <div className="gcal-world-clocks">
@@ -2520,6 +2592,7 @@ function TimeGrid({ days, events, timezone, zoneLabels, worldClocks, now, locale
             </div>}
           </div>;
         })}
+      </div>
       </div>
       <div className="cal-time-scroll gcal-time-scroll">
         <div className="cal-time-body gcal-time-body">
@@ -2590,9 +2663,10 @@ function TimeGrid({ days, events, timezone, zoneLabels, worldClocks, now, locale
 
 // Native rows and headings give screen readers date context. Only the selected
 // day enters the tab sequence. Event buttons keep their own keyboard stops.
-function DateTable({ days, weeks = null, title, anchor, selected, today, locale, dayButton, onMove, onPick, t, dayProps, renderEvents, weekLayouts, compact = false, onCellPick }) {
+function DateTable({ days, weeks = null, title, anchor, selected, today, locale, dayButton, onMove, onPick, t, dayProps, renderEvents, weekLayouts, compact = false, onCellPick, smallMonth, eventsByDay }) {
   const helpId = useId();
-  const current = days.includes(selected) ? selected : anchor;
+  const visible = weeks ? weeks.flat() : days;
+  const current = visible.includes(selected) ? selected : visible.includes(anchor) ? anchor : visible[0];
   return <>
     <span id={helpId} className="sr-only">{t('Use the arrow keys to move between dates.')}</span>
     <table className={compact ? 'cal-mini-grid gcal-mini-grid' : 'cal-month gcal-month'} aria-label={title} aria-describedby={compact ? undefined : helpId}
@@ -2604,7 +2678,10 @@ function DateTable({ days, weeks = null, title, anchor, selected, today, locale,
           const layout = weekLayouts?.[week] || null;
           return <tr key={weekDays[0]}>
             {weekDays.map((key, dayIndex) => {
-              const label = formatDayFirst(key, locale, { weekday: 'long' });
+              const dayEvents = eventsByDay?.get(key) || EMPTY_EVENTS;
+              const count = dayEvents.length;
+              const label = formatDayFirst(key, locale, { weekday: 'long' }) +
+                (count ? ', ' + t(count === 1 ? '{count} event' : '{count} events', { count }) : '');
               const bars = layout ? spanningBarsForDay(layout.bars, dayIndex) : [];
               const context = { week, dayIndex, layout, bars, lanes: layout?.lanes || 0 };
               return <td key={key} className={compact ? 'cal-mini-day gcal-mini-day' : 'cal-day gcal-day-cell'} data-date={key}
@@ -2617,9 +2694,13 @@ function DateTable({ days, weeks = null, title, anchor, selected, today, locale,
                   aria-current={key === today ? 'date' : undefined}
                   aria-label={label}
                   aria-describedby={!compact && key === current ? helpId : undefined}
-                  aria-haspopup={!compact ? 'dialog' : undefined}
+                  aria-pressed={compact || smallMonth ? key === selected : undefined}
+                  aria-haspopup={!compact && !smallMonth ? 'dialog' : undefined}
                   onKeyDown={event => onMove(event, key)} onClick={clickEvent => { clickEvent.stopPropagation(); onPick(key, clickEvent); }}>
                   <span>{parseDateKey(key).d.toLocaleString(locale)}</span>
+                  {smallMonth && <span className="gcal-date-marks" aria-hidden="true">
+                    {dayEvents.slice(0,3).map((event,index)=><i key={index} style={{backgroundColor:event.color || 'var(--gcal-calendar-color)'}}/>)}
+                  </span>}
                 </button>
                 {renderEvents?.(key, context)}
               </td>;

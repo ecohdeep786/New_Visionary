@@ -148,7 +148,9 @@ try {
     assert.equal((await request(teacher, itemPath)).item.name, name);
     const room = '/classes/' + (await request(teacher, '/classes', { name: 'Class 9 Mathematics', subject: 'Mathematics' })).id;
     await request(student, '/classes/join', { code: (await request(teacher, room)).classroom.joinCode });
-    assert.equal((await request(teacher, room + '/join-requests', {})).approved, 1);
+    const pending = await request(teacher, room + '/join-requests');
+    assert.equal(pending.items.length, 1);
+    assert.equal((await request(teacher, room + '/join-requests', { enrollmentIds: [pending.items[0].enrollmentId] })).approved, 1);
     const assignment = '/assignments/' + (await request(teacher, room + '/assignments', {
       title: 'Linear Equations', instructions: 'Explain each step.', maxPoints: 10,
       materials: [{ kind: 'file', title: 'Practice worksheet', content: id }],

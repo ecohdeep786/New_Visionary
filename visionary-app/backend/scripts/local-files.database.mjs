@@ -13,6 +13,16 @@ const { PostgresMigrationStore } = requireBackend('./dist/src/data/migration-sto
 const { canonicalMigrations } = requireBackend('./dist/src/data/migration-registry.js');
 const { MigrationRunner } = requireBackend('./dist/src/data/migration-runner.js');
 
+// The Computer File marker and grants cover the workspace schema through form-depth.
+// Hosted classroom and career changes must not extend the private installation.
+export function localFileMigrations() {
+  const migrations = canonicalMigrations(backend).filter(row => row.version <= 106);
+  if (migrations.filter(row => row.version > 102).map(row => row.version).join(',') !== '103,104,105,106') {
+    throw Error('Unexpected Computer File migration plan.');
+  }
+  return migrations;
+}
+
 const markerFile = '.visionary-file-instance';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const privateName = /^filedev_[a-f0-9]{32}$/;
@@ -136,7 +146,7 @@ export async function initializeLocalFiles({ databaseUrl, storageRoot }) {
     store = new PostgresMigrationStore({ migrationUrl, runtimeUrl, migrationRole, runtimeRole, schema });
     // Keep the registry's dependency and drift checks for every batch while
     // staying inside the standard transaction budget on busy developer PCs.
-    const migrations = canonicalMigrations(backend);
+    const migrations = localFileMigrations();
     for (let index = 0; index < migrations.length; index += 25) {
       await new MigrationRunner(store, migrations.slice(0, index + 25)).applyAll();
     }

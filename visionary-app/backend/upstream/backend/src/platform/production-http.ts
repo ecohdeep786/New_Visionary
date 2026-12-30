@@ -20,6 +20,26 @@ type RequestTelemetry = RequestObservation & {
 };
 
 const immutableAsset = 'public, max-age=31536000, immutable';
+const cacheHeader = /^(?:cache-control|cdn-cache-control|surrogate-control)$/i;
+
+// A controller can replace middleware headers at writeHead, even on a streamed
+// response. Keep all API results, including denials and parser errors, private.
+function preventApiCaching(res: Response) {
+  const writeHead = res.writeHead.bind(res);
+  res.writeHead = ((statusCode: number, ...rest: any[]) => {
+    const index = typeof rest[0] === 'string' ? 1 : 0;
+    const headers = rest[index];
+    if (Array.isArray(headers)) {
+      rest[index] = headers.filter((_, i) => !cacheHeader.test(headers[i - i % 2]));
+    } else if (headers) {
+      rest[index] = Object.fromEntries(Object.entries(headers).filter(([key]) => !cacheHeader.test(key)));
+    }
+    if (res.getHeader('Cache-Control') !== 'private, no-store') res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('CDN-Cache-Control', 'no-store');
+    res.setHeader('Surrogate-Control', 'no-store');
+    return writeHead(statusCode, ...rest);
+  }) as typeof res.writeHead;
+}
 const compiledAssetName = /^\/assets\/([\w.-]+-[\w-]{8}\.(?:js|css))$/;
 const assetEncodings = [
   { name: 'br', suffix: '.br' },
@@ -70,6 +90,7 @@ export function configureProductionHttp(app: any, options: {
   render?: (request: Request) => Promise<RenderedPage>;
   globalLogoutEnabled?: boolean;
   microphone?: boolean;
+  classroomLive?: boolean;
   clipMicrophone?: boolean;
   requestTelemetry?: (event: RequestTelemetry) => void;
 }) {
@@ -96,6 +117,7 @@ export function configureProductionHttp(app: any, options: {
     });
   }
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    preventApiCaching(res);
     const reference = beginProductRequest(res);
     observe(res, reference, () => {
       // Express assigns the route template independently of the URL values.
@@ -108,14 +130,17 @@ export function configureProductionHttp(app: any, options: {
   // Sign-in and workspace navigation can keep the original document policy.
   const workspaceFrames = options.origin + '/api/workspaces/';
   const csp = ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'none'", "form-action 'self'", "manifest-src 'self'", "img-src 'self' data: blob: https://storage.googleapis.com", "media-src 'self' blob:", "font-src 'self'", "style-src 'self' 'unsafe-inline'", "script-src 'self' https://apis.google.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/", `frame-src ${workspaceFrames} https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/`, `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`].join('; ');
-  const voiceCsp = options.microphone ? csp.replace("connect-src 'self'", "connect-src 'self' " + options.origin.replace(/^https:/, 'wss:')) : csp;
+  const socketOrigin = options.origin.replace(/^https:/, 'wss:');
+  const voiceCsp = options.microphone ? csp.replace("connect-src 'self'", "connect-src 'self' " + socketOrigin) : csp;
+  const classroomCsp = csp.replace("connect-src 'self'", "connect-src 'self' " + socketOrigin + '/api/workspaces/');
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Visionary-Revision', options.releaseCommit);
     const workspace = /^\/dashboard(?:\/|$)/.test(req.path);
     // A sign-in document can become the Ask workspace through client navigation.
     const document = !/^\/(?:api|assets)(?:\/|$)/.test(req.path) && !extname(req.path);
     const microphone = (options.microphone && workspace || options.clipMicrophone && document) ? '(self)' : '()';
-    const documentCsp = microphone === '(self)' ? voiceCsp : csp;
+    const documentCsp = options.microphone && microphone === '(self)' ? voiceCsp
+      : options.classroomLive && workspace && document ? classroomCsp : csp;
     // Workspace documents host local Meetings capture. Keep other pages on the
     // original conservative policy; live voice and Guide clips retain their flags.
     const permissions = workspace && document

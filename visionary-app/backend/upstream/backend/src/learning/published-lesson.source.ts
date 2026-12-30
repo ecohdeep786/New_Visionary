@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { DocumentData } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import { learningId } from './learning.contract';
 import { resumeWorkspaceId } from './learning-resume.contract';
@@ -72,6 +73,22 @@ export function isPublishedLessonPin(value: unknown): value is PublishedLessonPi
   const { topicId, releaseId: source, title, digest } = value as Record<string, unknown>;
   return typeof topicId === 'string' && outlineId.test(topicId) && typeof source === 'string' && releaseId.test(source) &&
     text(title, 240) && typeof digest === 'string' && sha256.test(digest);
+}
+
+export function matchesPublishedConcept(pin: unknown, concept: DocumentData | undefined): pin is PublishedLessonPin {
+  return isPublishedLessonPin(pin) && concept?.sourceVersion === pin.digest && concept.sourceId === pin.releaseId &&
+    concept.conceptId === 'published-topic:' + pin.digest && concept.criteriaVersion === publishedStudyCriteria;
+}
+
+// Only the catalogue can pin a lesson. A private check can supply its own
+// provider and answer key, so neither establishes reviewed progress.
+export function isReviewedStudySession(row: DocumentData, uid: string, workspaceId: string, sessionId: string): boolean {
+  const { publishedTopic, concept, loop } = row;
+  return matchesPublishedConcept(publishedTopic, concept) && learningId.test(sessionId) &&
+    row.uid === uid && row.workspaceId === workspaceId && row.sessionId === sessionId &&
+    loop?.uid === uid && loop.workspaceId === workspaceId && loop.sessionId === sessionId &&
+    loop.conceptId === concept.conceptId && loop.sourceVersion === concept.sourceVersion &&
+    loop.criteriaVersion === concept.criteriaVersion;
 }
 
 @Injectable()

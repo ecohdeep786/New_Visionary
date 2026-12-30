@@ -2,7 +2,9 @@ import datetime
 import importlib.util
 import io
 import pathlib
+import subprocess
 import sys
+import time
 import unittest
 import zipfile
 from unittest.mock import patch
@@ -26,6 +28,24 @@ def version(number):
 
 
 class Inspection(unittest.TestCase):
+    def test_parser_receives_only_the_document_and_isolated_environment(self):
+        parent = {"ACCOUNT_FIXTURE": "account", "PAYMENT_FIXTURE": "payment"}
+        allowed = {"PATH": "/usr/local/bin:/usr/bin:/bin", "TZ": "UTC", "LANG": "C", "HOME": "/nonexistent"}
+        for kind in ("application/pdf", "application/zip"):
+            with self.subTest(kind=kind), patch.object(inspection.os, "environ", parent), patch.object(subprocess, "Popen") as launch:
+                child = launch.return_value.__enter__.return_value
+                child.returncode = 0
+                child.communicate.return_value = (b'["clean", 1, 5]', None)
+                self.assertEqual(inspection.expansion(b"notes", kind, time.monotonic() + 25), ("clean", 1, 5))
+                launch.assert_called_once_with(
+                    [sys.executable, "-I", "/opt/inspection/parse.py", kind],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    start_new_session=True, env=allowed,
+                )
+                self.assertEqual(child.communicate.call_args.args, (b"notes",))
+                self.assertGreater(child.communicate.call_args.kwargs["timeout"], 0)
+                self.assertLessEqual(child.communicate.call_args.kwargs["timeout"], 9)
+
     def test_old_definitions_and_incomplete_scan_are_unavailable(self):
         with self.assertRaises(RuntimeError):
             inspection.signatures("ClamAV 1.5.5/1/Mon Jan 01 00:00:00 2024")

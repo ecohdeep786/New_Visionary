@@ -77,6 +77,20 @@ test('the checked inventory includes every current declaration without granting 
   assert.deepEqual(surface.review.interfaceLocales, ['en', 'hi', 'bn']);
   assert.ok(surface.review.operations.some(o => o.id === 'ask-guide-model-turn' && o.state === 'missing'));
   assert.ok(surface.review.operations.some(o => o.id === 'account-records-ui-binding' && o.state === 'missing'));
+  for (const [panel, routes] of Object.entries({
+    ApprovedPrivacyPolicy: ['GET /api/account/privacy/policy'],
+    ConnectedConsents: ['GET /api/account/privacy/consents', 'POST /api/account/privacy/consents/revoke'],
+    FileVersionHistory: ['GET /api/workspaces/:workspaceId/files/items/:itemId/versions',
+      'POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/manage',
+      'POST /api/workspaces/:workspaceId/files/items/:itemId/versions/:revision/restore'],
+  })) {
+    const controls = surface.controls.filter(control => control.file.endsWith('/' + panel + '.jsx'));
+    assert.ok(controls.length, panel);
+    for (const control of controls) {
+      assert.equal(control.state, 'connected', panel);
+      for (const route of routes) assert.ok(control.endpointEvidence.includes(route), route);
+    }
+  }
   const projectRoot = '/api/workspaces/:workspaceId/projects';
   const projectRoutes = surface.endpoints.filter(e => e.path === projectRoot || e.path.startsWith(projectRoot + '/'));
   const build = surface.review.operations.find(o => o.id === 'learn-to-build-private-project');
@@ -89,7 +103,7 @@ test('the checked inventory includes every current declaration without granting 
   const apps = surface.review.operations.find(o => o.id === 'private-project-apps');
   const copilot = surface.review.operations.find(o => o.id === 'private-project-copilot');
   const deployments = surface.review.operations.find(o => o.id === 'private-project-deployments');
-  assert.deepEqual(downloads.endpoints, ['GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId']);
+  assert.deepEqual(downloads.endpoints, ['POST /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId']);
   assert.equal(sources.state, 'connected');
   assert.deepEqual(projectRoutes.map(e => e.method + ' ' + e.path).sort(),
     [...new Set([...build.endpoints, ...files.endpoints, ...downloads.endpoints, ...sources.endpoints, ...runs.endpoints,

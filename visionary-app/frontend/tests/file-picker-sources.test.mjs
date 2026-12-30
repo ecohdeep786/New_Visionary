@@ -79,3 +79,18 @@ test('computer storage and copy consent use the active workspace language', () =
     assert.match(workspaceAppsCopy('bn')(key), /\p{Script=Bengali}/u);
   }
 });
+
+test('same-database pickers keep authorized workspace rows, never combine computer and online cursors', async () => {
+  const { pickerPageResults } = await import('../src/lib/filePickerSources.js');
+  const unified = { ...local, workspaceApps: true, items: [text, pdf, { ...text, workspaceId: 'other' },
+    { ...text, trashedAt: '2026-01-01' }, { ...pdf, shared: true }] };
+  const result = await sources(unified, { computerMode: true, acceptsNative: true });
+  assert.deepEqual(result, { mode: 'workspace', items: [text, pdf] });
+  assert.equal(pickerPageResults([result, await sources(cloud)]), null);
+  assert.deepEqual(assignmentSources([unified], scope), { mode: 'copy', files: [text] });
+  await assert.rejects(sources(unified));
+  for (const page of [cloud, local, { ...local, workspaceApps: false }, { ...cloud, storageLocation: 'unknown' }]) {
+    await assert.rejects(sources(page, { computerMode: true }));
+  }
+  await assert.rejects(sources({ ...cloud, storageLocation: 'unknown' }));
+});

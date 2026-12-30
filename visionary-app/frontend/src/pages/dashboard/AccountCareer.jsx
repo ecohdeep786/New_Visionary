@@ -1,7 +1,10 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Plus, MessagesSquare, NotebookPen, ChevronRight } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { holdQuestion } from '@/lib/lessonQuestion';
+import { readExample, rememberExample } from '@/lib/lessonVisits';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import '@/components/dashboard/role-detail.css';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
 import { useCareerAction } from '@/hooks/useCareerAction';
@@ -9,6 +12,7 @@ import { useQueryReconnect } from '@/hooks/useQueryReconnect';
 import { WorkspaceWriteContext, workspaceWriteAllowed } from '@/lib/workspaceWrites';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { careerCopy } from '@/lib/careerCopy';
+import { dateLocale } from '@/lib/datetime';
 import { careerAccessLost, careerClient, careerDirectionURL, careerKey, careerScope, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
 import { guidePath } from '@/services/guideClient';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
@@ -22,7 +26,8 @@ import CareerEvidence from '@/components/dashboard/CareerEvidence';
 import CareerPortfolio from '@/components/dashboard/CareerPortfolio';
 import CareerTracks from '@/components/dashboard/CareerTracks';
 import WorkspaceRecordIndex from '@/components/dashboard/WorkspaceRecordIndex';
-
+import { privateRead } from '@/lib/privateRead';
+const TeacherPractice = lazy(() => import('@/components/dashboard/TeacherPractice'));
 const labels = { direction: 'Goal', evidence: 'Evidence', review: 'Self-review', portfolio: 'Portfolio' };
 const normalize = value => ({ ...value, title: value.title.trim(), category: value.category.trim(), skill: value.skill.trim() });
 const bytes = value => new TextEncoder().encode(value).length;
@@ -31,7 +36,8 @@ const validGoal = value => [value.title, value.category, value.skill].every(fiel
   bytes(value.outcome) <= 6000 && bytes(value.recipient) <= 254;
 const emptyGoal = { title: '', outcome: '', category: '', skill: '', step: 'direction',
   evidence: { source: null, note: '' }, portfolio: null, recipient: '' };
-const DraftStatus = ({ draft, t }) => <ClassroomDraftStatus draft={draft} copy={t} leaveLabel="Leave career editor?" />;
+const DraftStatus = ({ draft, t, autoSaveOnly = false }) =>
+  <ClassroomDraftStatus draft={draft} copy={t} autoSaveOnly={autoSaveOnly} leaveLabel="Leave career editor?" />;
 
 export default function AccountCareer({ growth = false }) {
   const { ctx, active } = useWorkspace();
@@ -49,9 +55,18 @@ export default function AccountCareer({ growth = false }) {
     context={ctx} active={active} growth={growth} teaching={teaching} />;
 }
 
-function CareerPage({ context: { personId, workspaceId, locale }, active, growth, teaching }) {
+function CareerPage({ context: { personId, workspaceId, locale, role }, active, growth, teaching }) {
   const t = careerCopy(locale, teaching);
   const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const { rehearsalKey: returnKey, returnConversation = null } = useLocation().state ?? {};
+  const visit = teaching && active.id === workspaceId &&
+    readExample(returnKey, personId, workspaceId, role, returnConversation);
+  function ask(source, options, text, attach) {
+    const visitKey = rememberExample(personId, workspaceId, role, null, source, options);
+    const lessonKey = text && holdQuestion(personId, workspaceId, 'rehearsal:' + source.model, text, attach);
+    navigate('/dashboard/ask?history=1&rehearsal=1', { state: { lessonKey, visitKey } });
+  }
   const selection = careerSelection(search);
   const { goal: id, page, direction, directionAfter } = selection;
   const step = selection.step ?? (growth && !teaching ? 'review' : null);
@@ -63,8 +78,8 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
   const key = careerKey(personId, workspaceId, id, step, page, teaching, direction, directionAfter);
   const requested = useMemo(() => ({ goal: id, step, page, direction, directionAfter }), [id, step, page, direction, directionAfter]);
   const opened = useRef(null);
-  const current = useQuery({ queryKey: key, queryFn: ({ signal }) => loadCareerPage(client,
-    opened.current?.requested === requested ? opened.current.selection : requested, signal),
+  const current = useQuery({ queryKey: key, queryFn: privateRead(careerAccessLost, ({ signal }) => loadCareerPage(client,
+    opened.current?.requested === requested ? opened.current.selection : requested, signal)),
     retry: false, retryOnMount: false, refetchOnReconnect: false,
     refetchOnWindowFocus: query => !query.state.error });
   const { offline, rechecking, refresh } = useQueryReconnect(current.refetch, true, JSON.stringify(key));
@@ -76,6 +91,10 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
   const visible = current.error && careerAccessLost(current.error) ? null : current.data;
   const goal = visible?.goals.selected;
   const directions = visible?.goals.directions;
+  // A first goal already has its own form. Show the index when there is
+  // something to return to, including drafts and earlier pages.
+  const hasIndex = Boolean(visible && (goal || visible.goals.items.length || visible.goals.next || page ||
+    directions?.items.length || directions?.next || direction || directionAfter));
   const catalogue = visible?.catalogue;
   const openedStep = visible?.step;
   const openedGoal = goal?.id;
@@ -106,21 +125,24 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
       <h1 className="v-title">{t(growth ? 'Professional growth' : 'Career')}</h1>
       <p className="v-muted">{t('Personal goals and projects stay private when you join or leave a company.')}</p>
     </header>
+    {teaching && visible && !readOnly && active.id === workspaceId && <Suspense fallback={null}>
+      <TeacherPractice locale={locale} initial={visit?.kind === 'rehearsal' ? visit : null}
+        returnKey={returnKey} onQuestion={ask} />
+    </Suspense>}
     {!visible ? (current.error || offline
       ? <ReadRecovery error={current.error} offline={offline} item={Boolean(id || direction)}
         title={teaching || id || direction ? t('Your career work could not be checked.') : recoveryText(locale, 'career')}
         busy={current.isFetching} onRetry={refresh}
         alternative={id || direction || page || directionAfter ? { to: path, label: t('Career goals') }
           : !teaching ? { to: '/dashboard/learn', label: workspaceText(locale, 'learn') } : undefined} />
-      : <WorkspaceSkeleton label={t('Opening your career workspace…')} />) : <div className="v-record-workspace">
+      : <WorkspaceSkeleton label={t('Opening your career workspace…')} />) : <div className="v-record-workspace" data-first-goal={!hasIndex || undefined}>
       {readOnly && <div className="v-notice grid gap-2 lg:col-span-2">
         <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to save changes to your goals.'
           : writeStatus === 'retry' ? 'Your saved goals could not be checked. Try again before editing.'
           : 'Checking your saved goals…')}</p>
         {writeStatus === 'retry' && <RetryRead className="justify-self-start" locale={locale} error={current.error} onRetry={refresh} label={t('Try again')} />}
       </div>}
-      {(!teaching || visible.goals.items.length > 0 || visible.goals.next || page || directions?.items.length > 0 ||
-        directions?.next || direction || directionAfter) && <WorkspaceRecordIndex title={t('Career goals')} selected={creating ? 'new' : direction || goal?.id}>
+      {hasIndex && <WorkspaceRecordIndex title={t('Career goals')} selected={creating ? 'new' : direction || goal?.id}>
         <ProductAction className="justify-self-start v-record-new" variant="quiet" disabled={readOnly} to={path + '?new=1'}>
           <Plus size={16} strokeWidth={1.75} aria-hidden="true" />{t('New goal')}
         </ProductAction>
@@ -152,7 +174,8 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
               ? <NewGoal teaching={teaching} key={page ?? 'latest'} client={client} t={t} scope={scope} catalogue={catalogue}
                 path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
               : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
-              client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload}
+              personalReview={!teaching && role === 'professional' && active.isPersonal === true && active.role === 'OWNER' && visible.goals.personal === true}
+              client={client} scope={scope} panel={visible.panel} t={t} locale={locale} path={path} showGoal={showGoal} reload={reload}
               catalogue={catalogue} mentoring={visible.goals.mentoring === true} />}
         </WorkspaceWriteContext.Provider>
       </section>
@@ -292,7 +315,7 @@ function NewGoal({ client, t, scope, catalogue, path, cancel, teaching }) {
   </form>;
 }
 
-function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reload, mentoring, catalogue }) {
+function CareerGoal({ goal, step, client, scope, panel, t, locale, path, showGoal, reload, mentoring, catalogue, personalReview }) {
   const [confirmed, setConfirmed] = useState(goal);
   const record = goal.data.step === step && goal.revision > confirmed.revision ? goal : confirmed;
   const writeStatus = useContext(WorkspaceWriteContext);
@@ -336,13 +359,14 @@ function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reloa
         {failed && <ProductAction className="justify-self-start" disabled={readOnly}
           onClick={() => { setFailed(false); setRetry(value => value + 1); }}>{t('Try again')}</ProductAction>}
       </div>
-      : step === 'review' ? <SelfReview id={goal.id} client={client} saved={panel.draft} t={t} />
-      : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t}
+      : step === 'review' ? <SelfReview id={goal.id} client={client} saved={panel.draft} t={t} locale={locale} scope={scope}
+        versions={personalReview && panel.draft.canSaveVersions === true} />
+      : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t} locale={locale}
         showGoal={showGoal} reload={reload} mentoring={mentoring} catalogue={catalogue} />}
   </>;
 }
 
-function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, mentoring, catalogue }) {
+function GoalDraft({ record, client, step, scope, panel, t, locale, showGoal, reload, mentoring, catalogue }) {
   const seed = { revision: record.revision, value: record.data };
   const draft = useServerDraft(seed, {
     write: (value, commandId, expectedRevision) => client.saveGoal({ id: record.id, commandId, expectedRevision, data: value }),
@@ -362,7 +386,7 @@ function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, me
       {mentoring && <MentoringAction client={client} id={record.id} revision={draft.saved.revision} ready={ready} t={t} />}
     </section>}
     {step === 'evidence' && <CareerEvidence {...props} />}
-    {step === 'portfolio' && <CareerPortfolio {...props} />}
+    {step === 'portfolio' && <CareerPortfolio {...props} locale={locale} />}
     <DraftStatus draft={draft} t={t} />
   </>;
 }
@@ -390,21 +414,146 @@ function MentoringAction({ client, id, revision, ready, t }) {
   </div>;
 }
 
-function SelfReview({ id, client, saved, t }) {
+function SelfReview({ id, client, saved, t, locale, scope, versions }) {
+  const cache = useQueryClient();
+  const controller = useRef(null);
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(null);
+  const [open, setOpen] = useState(false);
+  const historyId = useId();
+  useEffect(() => {
+    const active = new AbortController();
+    controller.current = active;
+    return () => active.abort();
+  }, []);
+
+  // Career and Growth can both open this goal. Keep their confirmed draft
+  // current without remounting the editor or discarding a newer local edit.
+  function updateReview(change) {
+    cache.setQueriesData({ queryKey: scope }, page => {
+      if (page?.step !== 'review' || page.goals?.selected?.id !== id) return;
+      const next = change(page.panel.draft);
+      if (next) return { ...page, panel: { draft: next } };
+    });
+  }
+  // Account changes also return 409. Only a confirmed draft revision conflict
+  // permits reading a newer revision in the current editor.
+  const revisionConflict = failure => failure?.status === 409 && failure.code === 'revision_conflict';
+  async function trackDraftAccess(request, write = false) {
+    try { return await request; }
+    catch (failure) {
+      // A revoked draft also invalidates its private copies. Preserve the local
+      // edit and let the normal draft hook handle retries and edit conflicts.
+      if (versions && !controller.current?.signal.aborted && careerAccessLost(failure) && !(write && revisionConflict(failure))) {
+        setProblem('denied');
+      }
+      throw failure;
+    }
+  }
+  async function read() {
+    const checked = await trackDraftAccess(client.review(id, controller.current?.signal));
+    if (versions) updateReview(previous => {
+      if (previous.revision > checked.revision) return;
+      if (checked.canSaveVersions && previous.latestVersionRevision > (checked.latestVersionRevision ?? 0)) {
+        return { ...checked, latestVersionRevision: previous.latestVersionRevision };
+      }
+      return checked;
+    });
+    return { revision: checked.revision, value: checked.body };
+  }
   const draft = useServerDraft({ revision: saved.revision, value: saved.body }, {
-    write: (body, commandId, expectedRevision) => client.saveReview({ commandId, goalId: id, expectedRevision, body }),
-    read: async () => {
-      const checked = await client.review(id);
-      return { revision: checked.revision, value: checked.body };
-    }, followSaved: true,
+    write: (body, commandId, expectedRevision) => trackDraftAccess(client.saveReview({ commandId, goalId: id, expectedRevision, body }), true),
+    read, followSaved: true,
   });
+  const history = useInfiniteQuery({
+    queryKey: [...scope, 'review-versions', id, saved.latestVersionRevision],
+    initialPageParam: null,
+    queryFn: async ({ pageParam, signal }) => {
+      const page = await client.reviewVersions(id, pageParam, signal);
+      if (pageParam === null && (page.items[0]?.revision ?? 0) < (saved.latestVersionRevision ?? 0)) {
+        throw Error('The saved versions could not be confirmed.');
+      }
+      return page;
+    },
+    getNextPageParam: page => page.next ?? undefined,
+    enabled: versions && open && !draft.readOnly && problem !== 'denied',
+    gcTime: 0, retry: false,
+  });
+  // A failed retry can replace an access error while keeping its cached pages.
+  // Show them again only after a successful read.
+  const unavailable = draft.readOnly || problem === 'denied' || history.isError;
+  const entries = unavailable ? [] : history.data?.pages.flatMap(page => page.items) ?? [];
+  const latest = Math.max(saved.latestVersionRevision ?? 0, entries[0]?.revision ?? 0);
+  const current = !draft.unsettled && draft.phase !== 'conflict' && draft.phase !== 'rejected' && draft.saved.revision > 0;
+  const canSave = versions && current && !draft.readOnly && !unavailable && draft.saved.revision > latest && !!draft.value.trim();
+
+  async function saveVersion() {
+    if (!canSave || saving.current) return;
+    const expectedRevision = draft.saved.revision;
+    const signal = controller.current.signal;
+    saving.current = true;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const receipt = await client.saveReviewVersion(id, expectedRevision, signal);
+      updateReview(previous => previous.canSaveVersions && previous.revision >= receipt.revision &&
+        receipt.revision > (previous.latestVersionRevision ?? 0) && { ...previous, latestVersionRevision: receipt.revision });
+    } catch (failure) {
+      if (signal.aborted) return;
+      let result = careerAccessLost(failure) ? 'denied' : 'retry';
+      if (revisionConflict(failure)) {
+        // followSaved adopts this only while the editor is still clean.
+        try { await read(); result = 'conflict'; }
+        catch (error) { result = careerAccessLost(error) ? 'denied' : 'retry'; }
+      }
+      if (!signal.aborted) {
+        setProblem(previous => previous === 'denied' ? previous : result);
+      }
+    } finally {
+      saving.current = false;
+      if (!signal.aborted) setBusy(false);
+    }
+  }
+  const when = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   return <section className="v-card grid gap-4" aria-label={t('Private self-review')}>
     <h2 className="text-lg font-semibold">{t('Private self-review')}</h2>
-    <p className="v-muted">{t('Use this private reflection to record what you learned and what to improve.')}</p>
+    <p className="v-muted">{t(versions ? 'Your reflection saves automatically. Choose Save version to keep a private copy.'
+      : 'Use this private reflection to record what you learned and what to improve.')}</p>
     <label className="grid gap-1 text-sm font-medium">{t('Your reflection')}
       <textarea className="v-field" rows={7} maxLength={3000} value={draft.value} readOnly={draft.readOnly}
         onChange={event => draft.setValue(event.target.value)} />
     </label>
-    <DraftStatus draft={draft} t={t} />
+    <DraftStatus draft={draft} t={t} autoSaveOnly={versions} />
+    {versions && <>
+      <div className="flex flex-wrap items-center gap-2">
+        <ProductAction variant="quiet" disabled={!canSave} busy={busy} onClick={saveVersion}>{t('Save version')}</ProductAction>
+        <ProductAction variant="quiet" aria-expanded={open} aria-controls={historyId} disabled={!open && (draft.readOnly || problem === 'denied')}
+          onClick={() => setOpen(value => !value)}>{t('Saved versions')}</ProductAction>
+        {current && !unavailable && latest === draft.saved.revision && !problem && <p role="status" className="v-muted text-sm">{t('Version saved.')}</p>}
+      </div>
+      {problem && <p role="alert">{t(problem === 'conflict' ? 'Your reflection changed on another device. Check it before saving a version.'
+        : problem === 'denied' ? 'Saved versions are unavailable.' : 'The version could not be confirmed. Choose Save version to try again.')}</p>}
+      <section id={historyId} hidden={!open} aria-label={t('Saved versions')}>
+        {open && <div className="grid gap-3">
+          {history.isPending && !unavailable && <p role="status">{t('Loading saved versions…')}</p>}
+          {entries.length > 0 && <ol className="grid gap-3">{entries.map(item => <li key={item.revision}>
+            <details className="v-card">
+              <summary className="cursor-pointer font-medium">{t('Revision {number}', { number: item.revision })} ·{' '}
+                <time dateTime={item.savedAt}>{when.format(new Date(item.savedAt))}</time>
+              </summary>
+              <p className="mt-3 whitespace-pre-wrap break-words" dir="auto">{item.body}</p>
+            </details>
+          </li>)}</ol>}
+          {history.isSuccess && !entries.length && !unavailable && <p className="v-muted">{t('No versions saved yet.')}</p>}
+          {history.isError && <p role="alert">{t('Saved versions are unavailable.')}</p>}
+          {(history.hasNextPage || history.isError) && <ProductAction className="justify-self-start" variant="quiet"
+            disabled={draft.readOnly || problem === 'denied'} busy={history.isFetching}
+            onClick={() => history.hasNextPage && !unavailable ? history.fetchNextPage({ cancelRefetch: false }) : history.refetch()}>
+            {t(history.isError ? 'Try again' : 'Older versions')}
+          </ProductAction>}
+        </div>}
+      </section>
+    </>}
   </section>;
 }

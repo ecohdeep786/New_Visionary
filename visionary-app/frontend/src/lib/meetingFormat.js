@@ -50,8 +50,9 @@ export const DEFAULT_MEETING_SETTINGS = Object.freeze({
   microphoneId: '',
   cameraId: '',
   speakerId: '',
-  microphoneOn: true,
-  cameraOn: true,
+  // Opening a meeting link must not start recording classroom participants.
+  microphoneOn: false,
+  cameraOn: false,
   mirrorSelf: true,
   pushToTalk: false,
   sendResolution: 'auto',
@@ -67,6 +68,46 @@ export const MEETING_SETTINGS_STORAGE_KEY = 'visionary:meetings-settings';
 
 export function meetingSelf(meeting, uid) {
   return (meeting?.participants || []).find(person => person?.uid === uid) || null;
+}
+
+// The host's workspace is not the guest's request scope. The service checks
+// current membership, personal ownership and recipient eligibility on each write.
+export function meetingParticipationAllowed(meeting, uid, workspace) {
+  if (!uid || !workspace?.id || !meeting?.workspaceId || meeting.status === 'ended') return false;
+  const participant = meetingSelf(meeting, uid);
+  if (participant?.state !== 'joined') return false;
+  if (meeting.workspaceId === workspace.id) return true;
+  return workspace.isPersonal === true && workspace.role === 'OWNER'
+    && participant.role === 'participant' && meeting.host === false && Boolean(meeting.hostUid && meeting.hostUid !== uid);
+}
+
+// Computer-mode requests each revalidate membership against the same
+// 30/minute overview allowance. Leave space for the long poll and user actions.
+export function meetingPollInterval(query, { list = false, active = false, computer = false } = {}) {
+  if (query?.state?.error || query?.state?.data?.status === 'ended') return false;
+  if (list) return active ? false : 15000;
+  return computer ? 8000 : 2500;
+}
+
+export function meetingRetryAt(error, failedAt = Date.now()) {
+  if (error?.status !== 429) return 0;
+  if (Number.isSafeInteger(error.retryAt)) return error.retryAt;
+  // The local proxy does not forward Retry-After. Its overview bucket is
+  // aligned with calendar minutes. Leave a short margin for clock skew.
+  return error.code === 'computer_files_429'
+    ? (Math.floor(failedAt / 60000) + 1) * 60000 + 1500
+    : failedAt + 60000;
+}
+
+// A scoped last-good read can supply an exit target during a network outage.
+// Never use it for media, participant data, chat or other room permissions.
+export function meetingExitTarget(detail, activeId, uid, error) {
+  if (!uid || !activeId || detail?.id !== activeId || detail.status === 'ended') return null;
+  if ([400, 401, 403, 404, 409, 410].includes(error?.status)) return null;
+  const self = meetingSelf(detail, uid);
+  if (self?.state !== 'joined' && self?.state !== 'waiting') return null;
+  const host = detail.host === true && detail.hostUid === uid && self.role === 'host';
+  return { id: activeId, host };
 }
 
 export function meetingPresence(participants) {

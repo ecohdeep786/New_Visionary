@@ -112,11 +112,11 @@ export function buildDocumentCommands(ctx) {
   add('file.emailDraft', 'Email draft', 'Mail', '', { keywords: 'email message draft', disabled: requireEdit, reason: editReason, execute: () => ctx.insertPreset('emailDraft') });
   add('file.rename', 'Rename', 'Pencil', 'F2', { disabled: requireEdit, reason: editReason, execute: ctx.renameDocument });
   add('file.move', 'Move', 'FolderInput', '', { disabled: () => Boolean(ctx.saving), execute: ctx.moveDocument });
-  add('file.shortcut', 'Add a shortcut to Drive', 'CornerUpRight', '', { keywords: 'shortcut folder', disabled: () => Boolean(ctx.saving), execute: ctx.addShortcut });
+  add('file.shortcut', 'Add shortcut', 'CornerUpRight', '', { keywords: 'shortcut folder', disabled: () => Boolean(ctx.saving), execute: ctx.addShortcut });
   add('file.trash', 'Move to bin', 'Trash2', '', { keywords: 'trash delete bin', disabled: () => !ctx.canEdit || ctx.mode !== 'editing', reason: editReason, execute: ctx.trashDocument });
   add('file.history', 'See version history', 'History', 'Mod+Alt+Shift+H', { keywords: 'version history revisions', available: () => ctx.canHistory, execute: () => ctx.openHistory(false) });
   add('file.nameVersion', 'Name current version', 'Tag', '', { available: () => ctx.canHistory && canEdit(), disabled: () => !canEdit(), execute: () => ctx.openHistory(true) });
-  add('file.offline', 'Make available offline', 'CloudOff', '', { keywords: 'offline cache local', active: () => Boolean(ctx.offlineAvailable), execute: ctx.toggleOffline });
+  add('file.offline', 'Make available offline', 'CloudOff', '', { keywords: 'offline cache local', available: () => ctx.canOffline !== false, active: () => Boolean(ctx.offlineAvailable), execute: ctx.toggleOffline });
   add('file.details', 'Details', 'Info', 'Mod+Alt+Shift+B', { keywords: 'document information properties', execute: ctx.openDetails });
   add('file.pageSetup', 'Page setup', 'Settings', '', { disabled: requireEdit, reason: editReason, execute: ctx.openPageSetup });
   add('file.printPreview', 'Print preview', 'Eye', '', { execute: ctx.openPrintPreview });
@@ -342,6 +342,15 @@ export function buildDocumentCommands(ctx) {
   add('tools.acceptAll', 'Accept all suggestions', 'CheckCheck', '', { disabled: () => !ctx.hasOpenSuggestions || requireEdit(), reason: () => !ctx.hasOpenSuggestions ? ctx.t('There are no open suggestions') : editReason(), execute: ctx.acceptAllSuggestions });
   add('tools.rejectAll', 'Reject all suggestions', 'XCircle', '', { disabled: () => !ctx.hasOpenSuggestions || requireEdit(), reason: () => !ctx.hasOpenSuggestions ? ctx.t('There are no open suggestions') : editReason(), execute: ctx.rejectAllSuggestions });
   add('tools.compare', 'Compare documents', 'GitCompare', '', { disabled: () => !canEdit() || ctx.mode !== 'editing', reason: editReason, execute: ctx.openCompare });
+  for (const [tool, label, icon, keywords] of [
+    ['citations', 'Citations', 'BookOpen', 'research sources references bibliography APA MLA Chicago'],
+    ['variables', 'Variables', 'Braces', 'reusable values template fields'],
+    ['linked', 'Linked objects', 'Link', 'charts sheets update sources'],
+  ]) {
+    add('tools.' + tool, label, icon, '', {
+      keywords, active: () => ctx.panel === tool, execute: () => ctx.openToolPanel(tool),
+    });
+  }
   add('tools.addToTasks', 'Add to Tasks', 'CheckSquare', '', { keywords: 'task create follow up checklist', disabled: requireEdit, reason: editReason, execute: ctx.addToTasks });
   const lineNumbersDisabled = () => requireEdit() || Boolean(ctx.pageless && !ctx.lineNumbersEnabled);
   const lineNumbersReason = () => ctx.pageless && !ctx.lineNumbersEnabled ? ctx.t('Line numbers are available in Pages mode.') : editReason();
@@ -495,7 +504,8 @@ export function buildDocumentMenus(ctx, commands) {
         sub('tools.spelling', 'Spelling and grammar', 'SpellCheck', [cmd('tools.spellcheck')]),
         cmd('tools.wordCount'),
         sub('tools.suggestionsMenu', 'Review suggested edits', 'ListChecks', suggestionItems),
-        cmd('tools.compare'), cmd('tools.addToTasks'), sep(),
+        cmd('tools.compare'), cmd('tools.citations'), cmd('tools.addToTasks'), cmd('tools.variables'), sep(),
+        cmd('tools.linked'),
         sub('tools.lineNumbersMenu', 'Line numbers', 'Hash', lineNumberItems), sep(),
         cmd('tools.voiceTyping'), cmd('tools.preferences'),
       ],
