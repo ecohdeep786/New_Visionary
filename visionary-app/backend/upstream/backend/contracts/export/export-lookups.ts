@@ -4,25 +4,18 @@
 // implementation is contract-true and fails closed.
 import type {
   ExportArtifact,
-  ExportOwner,
   SavedRevision,
 } from './export-types';
 
 export interface ExportStore {
   /** SAVED revisions only (BUILD-01 owning store) — previews never appear. */
   savedRevision(revisionId: string): Promise<SavedRevision | undefined>;
-  saveArtifact(artifact: ExportArtifact): Promise<void>;
   artifact(exportId: string): Promise<ExportArtifact | undefined>;
   revokeArtifact(exportId: string): Promise<void>;
-  commandPayload(commandKey: string): Promise<string | undefined>;
-  recordCommand(commandKey: string, payloadHash: string, resultRef: string): Promise<void>;
-  commandResultRef(commandKey: string): Promise<string | undefined>;
-
-  /** ATOMIC command claim: unseen key is claimed and 'new'; a seen key with the
-   * SAME payload hash returns its result ref ('existing'); a seen key with a
-   * DIFFERENT payload is 'changed'. (SQL adapter: INSERT ... ON CONFLICT DO
-   * NOTHING then read, in one statement.) */
-  claimCommand(commandKey: string, payloadHash: string): Promise<{ state: 'new' } | { state: 'existing'; resultRef: string | undefined } | { state: 'changed' }>;}
+  /** Commit command and artifact together. A replay returns the first ID,
+   * never a pending claim or a second artifact. A changed payload refuses. */
+  commitExport(commandKey: string, payloadHash: string, artifact: ExportArtifact): Promise<string | null>;
+}
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -43,9 +36,6 @@ export class InMemoryExportStore implements ExportStore {
     const found = this.revisions.get(revisionId);
     return found ? clone(found) : undefined;
   }
-  async saveArtifact(artifact: ExportArtifact): Promise<void> {
-    this.artifacts.set(artifact.exportId, clone(artifact));
-  }
   async artifact(exportId: string): Promise<ExportArtifact | undefined> {
     const found = this.artifacts.get(exportId);
     return found ? clone(found) : undefined;
@@ -57,22 +47,12 @@ export class InMemoryExportStore implements ExportStore {
       this.artifacts.set(exportId, clone(found));
     }
   }
-  async commandPayload(commandKey: string): Promise<string | undefined> {
-    return this.commands.get(commandKey)?.hash;
-  }
-  async claimCommand(commandKey: string, payloadHash: string): Promise<{ state: 'new' } | { state: 'existing'; resultRef: string | undefined } | { state: 'changed' }> {
+  async commitExport(commandKey: string, payloadHash: string, artifact: ExportArtifact): Promise<string | null> {
     const prior = this.commands.get(commandKey);
-    if (prior && prior.hash !== payloadHash) return { state: 'changed' };
-    if (prior) return { state: 'existing', resultRef: prior.resultRef || undefined };
-    this.commands.set(commandKey, { hash: payloadHash, resultRef: '' });
-    return { state: 'new' };
-  }
-  async recordCommand(commandKey: string, payloadHash: string, resultRef: string): Promise<void> {
-    const prior = this.commands.get(commandKey);
-    this.commands.set(commandKey, { hash: payloadHash, resultRef: resultRef || prior?.resultRef || '' });
-  }
-  async commandResultRef(commandKey: string): Promise<string | undefined> {
-    const ref = this.commands.get(commandKey)?.resultRef;
-    return ref || undefined;
+    if (prior) return prior.hash === payloadHash ? prior.resultRef : null;
+    // No await between the uniqueness check and either write.
+    this.artifacts.set(artifact.exportId, clone(artifact));
+    this.commands.set(commandKey, { hash: payloadHash, resultRef: artifact.exportId });
+    return artifact.exportId;
   }
 }

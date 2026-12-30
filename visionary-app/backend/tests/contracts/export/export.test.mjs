@@ -110,6 +110,34 @@ test('COMMAND DEDUP: a replayed export converges to the SAME export; changed pay
   );
 });
 
+test('concurrent requests with the same key commit exactly one private export', async () => {
+  const { store, service } = await makeService();
+  const otherWorker = new ExportService(store);
+  const results = await Promise.all([service, otherWorker, service].map(worker =>
+    worker.exportRevision(OWNER, 'concurrent', REVISION.revisionId, 'markdown')));
+  assert.equal(new Set(results.map(result => result.exportId)).size, 1);
+  await service.revokeExport(OWNER, results[0].exportId);
+  for (const result of results) {
+    await assert.rejects(otherWorker.readExport(OWNER, result.exportId), { code: 'export_revoked' });
+  }
+});
+
+test('a revoked export cannot be read by replaying its creation command', async () => {
+  const { service } = await makeService();
+  const create = () => service.exportRevision(OWNER, 'revoked', REVISION.revisionId, 'markdown');
+  const result = await create();
+  await service.revokeExport(OWNER, result.exportId);
+  await assert.rejects(create(), { code: 'export_revoked' });
+});
+
+test('an owner change cannot expose an earlier owner’s export on replay', async () => {
+  const { store, service } = await makeService();
+  await service.exportRevision(OWNER, 'same', REVISION.revisionId, 'markdown');
+  store.seedSavedRevision({ ...REVISION, owner: OTHER, contentMd: 'Separate document' });
+  await assert.rejects(service.exportRevision(OTHER, 'same', REVISION.revisionId, 'markdown'),
+    { code: 'command_changed' });
+});
+
 test('PRIVATE LIFECYCLE: revocation refuses reads; owner/workspace boundary holds (no leak)', async () => {
   const { service } = await makeService();
   const a = await service.exportRevision(OWNER, 'cmd-6', REVISION.revisionId, 'plaintext');
