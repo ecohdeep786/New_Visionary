@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { act, createElement } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { guideConversationKey, guideHistoryKey, guideSelection } from '../src/services/guideClient.js';
 import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
@@ -138,6 +138,39 @@ test('temporary Ask requires successful history, unavailable replies and a fresh
     assert.ok(!await render(query));
   }
   assert.deepEqual(writes, []);
+});
+
+test('first private copy refresh leaves the live session and a separate unsaved draft in place', async t => {
+  const root = setup(t);
+  const cache = new QueryClient();
+  t.after(() => cache.clear());
+  t.mock.method(globalThis, 'fetch', () => new Promise(() => {}));
+  const list = { items: [], nextCursor: null, capabilities: [{ capability: 'ask', state: 'degraded' }],
+    view: { revision: 0, position: { q: '', filter: 'all', archived: false, after: null, conversationId: null,
+      before: null, anchor: null, offset: 0, listScroll: 0 } } };
+  cache.setQueryData(guideHistoryKey('reader', 'personal', guideSelection(new URLSearchParams())), list);
+  let tree, search;
+  function Harness() {
+    search = useLocation().search;
+    tree = GuideConversations({ uid: 'reader', workspaceId: 'personal', locale: 'en',
+      privateRole: 'student', renderContext: () => null });
+    return null;
+  }
+  const landing = () => findElement(tree, node => node.props?.onStart)?.props;
+  const offer = () => findElement(tree, node => node.props?.copyToGuide)?.props;
+  await act(async () => root.render(createElement(QueryClientProvider, { client: cache },
+    createElement(MemoryRouter, { initialEntries: ['/dashboard/ask'] }, createElement(Harness)))));
+  await act(async () => landing().setText('My separate draft'));
+  assert.equal(offer().allowOpen, false);
+  await act(async () => {
+    cache.setQueriesData({ queryKey: ['account', 'reader', 'guide-history', 'personal'] }, {
+      ...list, items: [{ id: crypto.randomUUID(), title: 'Learn copy', createdAt: '2026-01-01',
+        updatedAt: '2026-01-01', hasContext: false, archivedAt: null }] });
+    await new Promise(resolve => setTimeout(resolve, 20));
+  });
+  assert.equal(search, '?history=1');
+  assert.equal(landing().text, 'My separate draft');
+  assert.equal(offer().allowOpen, false);
 });
 
 test('linked entry uses a verified public example without copying curriculum, rehearsal or draft data', async t => {

@@ -201,13 +201,18 @@ export default function GuideConversations({ uid, workspaceId, locale, privateRo
   const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   useEffect(() => () => createAbort.current?.abort(), []);
   const resolvedPath = guidePath(scope);
+  // Pin the initial empty composer before a private save can refresh the
+  // list. Auto-resuming the new first item would hide an unsaved question.
+  const pinComposer = import.meta.env.DEV && privateRole && locale === 'en' && ready && !params.size &&
+    liveList?.items.length === 0 && liveList.capabilities.some(entry =>
+      entry.capability === 'ask' && ['awaiting_model_runtime', 'degraded'].includes(entry.state));
   useEffect(() => {
     // Opening history on a new account must enable filters even before its first saved view.
-    if (!requested.resume || !liveList || (!browsing && !id && !liveList.view?.revision)) return;
+    if (!requested.resume || !liveList || (!pinComposer && !browsing && !id && !liveList.view?.revision)) return;
     const next = guideSelection(new URLSearchParams(resolvedPath.split('?')[1]));
     cache.setQueryData(guideHistoryKey(uid, workspaceId, next), liveList);
     nav(resolvedPath, { replace: true });
-  }, [browsing, cache, id, liveList, nav, requested.resume, resolvedPath, uid, workspaceId]);
+  }, [browsing, cache, id, liveList, nav, pinComposer, requested.resume, resolvedPath, uid, workspaceId]);
   useEffect(() => {
     if (!view.settled || !searchView) return;
     const { q, filter, archived } = searchView;
