@@ -30,7 +30,8 @@ export function archiveVersionOf(job: PrivacyJob): ArchiveVersion {
 }
 
 export function privacyJobView(job: PrivacyJob, now = Date.now()) {
-  const ready = job.state === 'ready' && Boolean(job.downloadUntil && job.downloadUntil > now);
+  const ready = job.state === 'ready' && Number.isSafeInteger(job.downloadUntil) &&
+    job.downloadUntil! > now && job.downloadUntil! <= 8640000000000000;
   return {
     id: job.id, kind: job.kind, state: job.state === 'ready' && !ready ? 'expired' : job.state,
     requestedAt: new Date(job.requestedAt).toISOString(), updatedAt: new Date(job.updatedAt).toISOString(),
@@ -76,7 +77,8 @@ export class PrivacyJobsStore {
 
   request(uid: string, kind: Kind, commandId: string, policy: PolicyReference, workspaceId?: string, version: ArchiveVersion = 1) {
     const pointer = kind === 'export' ? exportPointer(version) : 'deletion';
-    const matches = (job: PrivacyJob) => archiveVersionOf(job) === version && job.workspaceId === workspaceId;
+    const matches = (job: PrivacyJob) => archiveVersionOf(job) === version && job.workspaceId === workspaceId &&
+      (kind !== 'export' || job.policyDigest === policy.policyDigest && job.policyVersion === policy.policyVersion);
     const id = createHash('sha256').update(JSON.stringify([uid, kind, commandId])).digest('hex');
     return this.db.runTransaction(async tx => {
       const now = this.now();
@@ -170,11 +172,17 @@ export class PrivacyJobsStore {
     });
   }
 
-  confirmDownload(uid: string, id: string, artifact: ExportArtifact) {
+  confirmDownload(uid: string, id: string, expected: PrivacyJob) {
     return this.db.runTransaction(async tx => {
       const job = await this.read(tx, uid, id, 'export');
       const now = this.now();
-      if (!job || job.state !== 'ready' || (job.downloadUntil ?? 0) <= now ||
+      const artifact = expected.artifact;
+      // A session check and pinned object read can outlive the authorization they started with.
+      if (!job || !artifact || expected.uid !== uid || expected.id !== id || expected.kind !== 'export' ||
+          expected.state !== 'ready' || job.state !== 'ready' || !job.workspaceId ||
+          job.workspaceId !== expected.workspaceId || job.archiveVersion !== expected.archiveVersion ||
+          job.policyDigest !== expected.policyDigest || job.policyVersion !== expected.policyVersion ||
+          !Number.isSafeInteger(job.downloadUntil) || job.downloadUntil !== expected.downloadUntil || job.downloadUntil! <= now ||
           job.artifact?.generation !== artifact.generation || job.artifact.digest !== artifact.digest ||
           job.artifact.size !== artifact.size) return false;
       this.audit(tx, job, 'download_authorized', now);
