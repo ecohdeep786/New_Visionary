@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
 
-async function conversation(t, teacher) {
+async function conversation(t, teacher, step = 2) {
   const server = await screenServer({
     'lib/lessonTalkAudio.js': `export function lessonTalkAudio({ onQuestion }) {
       window.heard = onQuestion;
@@ -24,9 +24,10 @@ async function conversation(t, teacher) {
   const content = lessonContent('current', 'en');
   const frames = lessonFrames('current', content, 'en');
   let tree, practice = 0;
+  const moves = [];
   function Screen() {
-    tree = LessonTalk({ locale: 'en', content, frames, model: 'current', step: 2, teacher,
-      practice: () => practice++, move: assert.fail, close: assert.fail });
+    tree = LessonTalk({ locale: 'en', content, frames, model: 'current', step: moves.at(-1) ?? step, teacher,
+      practice: () => practice++, move: value => moves.push(value), close: assert.fail });
     return null;
   }
   await act(async () => root.render(h(Screen)));
@@ -39,6 +40,7 @@ async function conversation(t, teacher) {
     say: text => act(async () => window.heard(text)),
     html: () => renderToStaticMarkup(tree),
     practice: () => practice,
+    moves,
     content,
   };
 }
@@ -56,6 +58,15 @@ test('teacher can wait, discuss, give a hint and control exactly when a solution
   await screen.click('Explain why');
   assert.match(window.spoken[0], /your own words/);
   assert.equal(screen.practice(), 0);
+});
+
+test('an explicit classroom hint points to the 6 V reading while leaving the solution hidden', async t => {
+  const screen = await conversation(t, true, 3);
+  await screen.click('A heated seat');
+  assert.deepEqual(screen.moves, []);
+  await screen.click('Give a hint');
+  assert.deepEqual(screen.moves, [2]);
+  assert.doesNotMatch(screen.html(), /gives 4 A|Type a question/);
 });
 
 test('student can interrupt to compare, then answer the same question and enter practice', async t => {

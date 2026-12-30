@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp, AudioLines, ChevronRight, Keyboard, Mic, RotateCcw, Square, X } from 'lucide-react';
 import { lessonCopy, lessonQuestions } from '@/lib/visualLesson';
-import { lessonReply } from '@/lib/lessonReply';
+import { hintReadings, lessonReply } from '@/lib/lessonReply';
 import { lessonApplication } from '@/lib/lessonApplications';
 import { lessonTalkAudio } from '@/lib/lessonTalkAudio';
 import { lessonClips } from '@/lib/lessonClips';
@@ -37,7 +37,8 @@ export default function LessonTalk({ model, content, frames, step, locale, teach
   function answer(value) {
     audio.current.stop();
     if (value?.kind === 'practice') { practice(); return; }
-    const at = value?.step ?? step;
+    const anchor = ['hint', 'retry'].includes(value?.kind) && hintReadings(model, content.settings, value.lines[0])[0];
+    const at = value?.step ?? (anchor || step);
     if (at !== step) move(at);
     const result = value ?? { kind: 'unknown', lines: [t('I can only explain this example. Try comparing two steps.')] };
     if (result.kind === 'predict' || (result.kind === 'example' && task && result.lines[0] === task.question)) {

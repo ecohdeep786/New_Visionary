@@ -66,6 +66,15 @@ function choiceKey(value) {
     .replace(/\s*\/\s*/gu, '/').replace(/\s+/gu, ' ');
 }
 
+// Map only unambiguous measurements from an authored hint into the
+// current model. Charge signs, labels and free-form user text cannot steer it.
+export function hintReadings(model, settings, hint) {
+  if (!['plates', 'current'].includes(model)) return [];
+  const terms = words(hint);
+  const labels = settings.map(label => words(label).join(' '));
+  return [...new Set(terms)].filter(term => labels.includes(term)).map(term => labels.indexOf(term) + 1);
+}
+
 export function lessonReply({ text, content, frames, step, locale, previous, model, pending }) {
   if (typeof text !== 'string' || text.length > 500 || !['en', 'hi', 'bn'].includes(locale) ||
       !Number.isInteger(step) || !frames?.[step] || !content?.question || !content.hint ||
@@ -92,11 +101,8 @@ export function lessonReply({ text, content, frames, step, locale, previous, mod
   if (stuck) {
     // If an authored hint names a pair, keep the scene and the explanation
     // on that pair. Ignore ambiguous labels such as opposite charge signs.
-    const terms = vocabulary(target?.hint ?? content.hint);
-    const names = content.settings.map(label => words(label));
-    const matching = names.flatMap((tokens, index) =>
-      tokens.length === 1 && terms.has(tokens[0]) ? [index + 1] : []);
-    if (matching.length === 2 && names[matching[0] - 1][0] !== names[matching[1] - 1][0]) {
+    const matching = hintReadings(model, content.settings, target?.hint ?? content.hint);
+    if (matching.length === 2) {
       return { kind: 'compare', step: matching[1], lines: matching.map(index => frames[index].text) };
     }
     const i = frames[step].setting;
