@@ -28827,9 +28827,9 @@
         "frontend/src/components/dashboard/ClassJoinApproval.jsx:105:9",
         "frontend/src/components/dashboard/ClassJoinApproval.jsx:108:11",
         "frontend/src/components/dashboard/ClassJoinApproval.jsx:109:11",
-        "frontend/src/components/dashboard/ClassNotifications.jsx:42:9",
-        "frontend/src/components/dashboard/ClassNotifications.jsx:47:7",
-        "frontend/src/components/dashboard/ClassNotifications.jsx:50:7",
+        "frontend/src/components/dashboard/ClassNotifications.jsx:46:9",
+        "frontend/src/components/dashboard/ClassNotifications.jsx:51:7",
+        "frontend/src/components/dashboard/ClassNotifications.jsx:54:7",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:60:40",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:65:11",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:78:18",
@@ -51251,9 +51251,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:42:9",
+      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:46:9",
       "file": "frontend/src/components/dashboard/ClassNotifications.jsx",
-      "line": 42,
+      "line": 46,
       "column": 9,
       "tag": "input",
       "events": [
@@ -51286,9 +51286,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:47:7",
+      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:51:7",
       "file": "frontend/src/components/dashboard/ClassNotifications.jsx",
-      "line": 47,
+      "line": 51,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -51321,15 +51321,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:50:7",
+      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:54:7",
       "file": "frontend/src/components/dashboard/ClassNotifications.jsx",
-      "line": 50,
+      "line": 54,
       "column": 7,
-      "tag": "ProductAction",
+      "tag": "RetryRead",
       "events": [
         {
-          "event": "onClick",
-          "expression": "{() => { command.clearNotice(); setStatus(''); void list.refetch(); }}"
+          "event": "onRetry",
+          "expression": "{() => { command.clearNotice(); setStatus(''); void list.refetch({ cancelRefetch: false }); }}"
         }
       ],
       "calls": [
@@ -51337,8 +51337,8 @@
         "list.refetch",
         "setStatus"
       ],
-      "disabled": "disabled={list.isFetching}",
-      "declarationSha256": "6da4294acf24e1b19c3adaaa9174e327e7dc39da367f4456a94771579ad19b96",
+      "disabled": null,
+      "declarationSha256": "3e69efe053909b1af47bf926033f5ca39a3e67798ab4aa1da8c811d5d826251d",
       "routeIds": [
         "/dashboard/personalization"
       ],
@@ -262288,7 +262288,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassNotifications.jsx",
-      "sourceSha256": "344e84ba96f0ee386c675f84cce0e065018a86e2bd96fc1b8c9c61afbca27c45"
+      "sourceSha256": "a4120ea76b9477eb87f1c6b0302b818822d401246e7983b69d97efbaf69e8615"
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomAssessment.jsx",

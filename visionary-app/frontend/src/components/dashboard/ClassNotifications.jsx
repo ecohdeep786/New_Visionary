@@ -4,6 +4,9 @@ import ProductAction from '@/components/ui/ProductAction';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { classroomCopy } from '@/lib/classroomCopy';
+import { RetryRead } from './ReadRecovery';
+
+const mayRefresh = query => !(query.state.error?.retryAt > Date.now());
 
 export default function ClassNotifications({ ctx }) {
   const client = useClassroomClient(ctx);
@@ -14,7 +17,8 @@ export default function ClassNotifications({ ctx }) {
     queryKey: ['account', ctx.personId, 'class-alerts', ctx.workspaceId],
     queryFn: ({ signal, pageParam }) => client.list(pageParam, signal),
     initialPageParam: null, getNextPageParam: result => result.nextAfter ?? undefined,
-    retry: false, gcTime: 0,
+    retry: false, retryOnMount: false, gcTime: 0,
+    refetchOnWindowFocus: mayRefresh, refetchOnReconnect: mayRefresh,
   });
   const rows = list.data?.pages.flatMap(page => page.items) ?? [];
   const disabled = list.isFetching || command.readOnly || command.busy;
@@ -47,7 +51,8 @@ export default function ClassNotifications({ ctx }) {
       <ProductAction disabled={disabled} onClick={() => list.fetchNextPage()}>{t('Load more classes')}</ProductAction>}
     {(list.isError || command.notice) ? <div role="alert">
       <p>{t(command.notice || 'Could not load the class list.')}</p>
-      <ProductAction disabled={list.isFetching} onClick={() => { command.clearNotice(); setStatus(''); void list.refetch(); }}>{t('Refresh classroom')}</ProductAction>
+      <RetryRead error={list.error} locale={ctx.locale} busy={list.isFetching} label={t('Refresh classroom')}
+        onRetry={() => { command.clearNotice(); setStatus(''); void list.refetch({ cancelRefetch: false }); }} />
     </div> : (command.busy || status) && <p className="v-muted" role="status">{command.busy ? t('Saving…') : status}</p>}
   </section>;
 }

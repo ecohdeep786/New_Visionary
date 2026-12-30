@@ -4,7 +4,8 @@ import { accountUpdatesClient, inboxKey, updatesAccessLost } from '../src/servic
 import { act, createElement as h } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { screenRoot, screenServer } from './helpers/reactScreen.mjs';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
 const uid = 'student';
 const through = crypto.randomUUID();
@@ -96,4 +97,44 @@ test('KAN-113 returning to All after Unread reads a fresh position under the das
   await act(async () => cache.refetchQueries({ queryKey: inboxKey(uid, all) }));
   await settle();
   assert.equal(rendered.at(-1), 4, 'a later transient outage preserves the current confirmed page');
+});
+
+test('KAN-113 class notification reads respect Retry-After on refresh, focus and reconnect', async t => {
+  const server = await screenServer({
+    'hooks/useClassroomClient.js': 'export const useClassroomClient=()=>({list:window.readClasses});',
+    'hooks/useClassroomCommand.js': 'export const useClassroomCommand=()=>({clearNotice(){}});',
+    'lib/AuthContext.jsx': 'export const useAuth=()=>({});',
+    'hooks/useWorkspace.js': 'export const useWorkspace=()=>({});',
+  });
+  t.after(() => server.close());
+  const { default: Alerts } = await server.ssrLoadModule('/src/components/dashboard/ClassNotifications.jsx');
+  const cache = new QueryClient();
+  const root = screenRoot(t);
+  t.after(() => cache.clear());
+  let tree, reads = 0;
+  const retryAt = Date.now() + 30000;
+  window.readClasses = async () => {
+    if (++reads === 1) throw Object.assign(Error(), { status: 429, retryAt });
+    return { classManagement: true, items: [{ classId: 'one', name: 'Class', submissionAlerts: true }] };
+  };
+  const ctx = { personId: 'teacher', workspaceId: 'school', locale: 'en' };
+  function Capture() {
+    tree = Alerts({ ctx });
+    return null;
+  }
+  const settle = () => act(async () => new Promise(resolve => setTimeout(resolve, 15)));
+  await act(async () => root.render(h(QueryClientProvider, { client: cache }, h(Capture))));
+  await settle();
+  const control = findElement(tree, child => child.props?.onRetry || child.props?.onClick);
+  assert.match(renderToStaticMarkup(control), /disabled/);
+  assert.equal(control.props.error.retryAt, retryAt);
+  const query = cache.getQueryCache().getAll()[0];
+  await act(async () => { query.onFocus(); query.onOnline(); });
+  await settle();
+  assert.equal(reads, 1);
+  t.mock.method(Date, 'now', () => retryAt + 1);
+  await act(async () => control.props.onRetry());
+  await settle();
+  assert.equal(reads, 2);
+  assert.equal(findElement(tree, child => child.props?.role === 'switch').props.checked, true);
 });
