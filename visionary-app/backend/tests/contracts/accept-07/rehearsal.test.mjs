@@ -12,6 +12,7 @@
 // real staging cutover remains the operator's action per the report checklist.
 
 import test from 'node:test';
+import { canonicalUid, checkCopies, withRollbackProbe } from './rehearsal-checks.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -32,7 +33,7 @@ const productRoot = resolve(fileURLToPath(new URL('../../../..', import.meta.url
 // The reviewed UID-linkage rule: a legacy learner's canonical identity is
 // derived deterministically from the legacy identity; the migration never
 // invents owners or merges identities.
-const canonicalUid = (email) => 'v' + createHash('sha256').update('visionary-legacy-identity:' + email).digest('hex').slice(0, 40);
+
 const REVIEWED_MAPPING_DEFINITION = createHash('sha256')
   .update(JSON.stringify({ source: 'legacy_learners', targets: ['persons', 'workspaces', 'workspace_memberships'], uidRule: 'v+sha256(visionary-legacy-identity:email).slice(0,40)', originalsRetained: true }))
   .digest('hex');
@@ -51,6 +52,7 @@ test('ACCEPT-07: the complete migration cutover rehearsal with originals retaine
   const step = (name, ok, detail) => { stages.push({ name, ok, detail }); if (!ok) throw Error(`REHEARSAL_STAGE_FAILED: ${name} — ${detail}`); };
 
   const db = await rehearsalDatabase();
+  let reader;
   try {
     // ---- Phase 0: bootstrap — the operator's separate identities -------- //
     step('bootstrap: distinct migration/runtime roles own or read the schema', true, `${db.migrationRole} / ${db.runtimeRole}`);
@@ -111,13 +113,11 @@ test('ACCEPT-07: the complete migration cutover rehearsal with originals retaine
       productionConfig, plan.registryDigest, receiptBytes, plan.versions), 'A valid verified staging receipt must admit the production cutover.');
 
     // ---- Phase 3: canary cutover of the local-data migration ------------ //
-    const canonicalTables = {
-      persons: db.migrationClient(), workspaces: db.migrationClient(), memberships: db.migrationClient(),
-    };
+    reader = db.migrationClient();
     const canonicalState = async () => ({
-      persons: (await canonicalTables.persons.$queryRawUnsafe(`SELECT "uid" FROM "${db.schema}"."persons" ORDER BY "uid"`)).map(r => r.uid),
-      workspaces: (await canonicalTables.workspaces.$queryRawUnsafe(`SELECT id,"uid",name,slug,"isPersonal" FROM "${db.schema}"."workspaces" ORDER BY id`)),
-      memberships: (await canonicalTables.memberships.$queryRawUnsafe(`SELECT id,"uid","workspaceId",role,source FROM "${db.schema}"."workspace_memberships" ORDER BY id`)),
+      persons: (await reader.$queryRawUnsafe(`SELECT "uid" FROM "${db.schema}"."persons" ORDER BY "uid"`)).map(r => r.uid),
+      workspaces: await reader.$queryRawUnsafe(`SELECT id,"uid",name,slug,"isPersonal" FROM "${db.schema}"."workspaces" ORDER BY id`),
+      memberships: await reader.$queryRawUnsafe(`SELECT id,"uid","workspaceId",role,source FROM "${db.schema}"."workspace_memberships" ORDER BY id`),
     });
 
     // The reviewed write: one legacy row becomes the canonical UID-linked
@@ -146,7 +146,7 @@ test('ACCEPT-07: the complete migration cutover rehearsal with originals retaine
     assert.equal(canary.processed, 5);
     assert.equal(canary.done, false);
     const canaryState = await canonicalState();
-    assert.equal(canaryState.persons.length, 5, 'The canary must migrate exactly the bounded subset.');
+    const canaryDigest = checkCopies(canaryState, learners.slice(0, canary.processed));
     const afterCanary = await ledgerOriginals(db.admin, db.legacySchema);
     assert.equal(afterCanary.digest, originals.digest, 'The canary cutover must not touch the retained originals.');
     step('canary cutover: bounded subset migrated, originals untouched', true, `5/${N} rows; original digest unchanged`);
@@ -158,18 +158,7 @@ test('ACCEPT-07: the complete migration cutover rehearsal with originals retaine
     assert.equal(full.processed, N, 'The resumed run reports the cumulative checkpoint: all N rows complete, none written twice.');
 
     const finalState = await canonicalState();
-    assert.equal(finalState.persons.length, N);
-    assert.equal(finalState.workspaces.length, N);
-    assert.equal(finalState.memberships.length, N);
-    for (const workspace of finalState.workspaces) {
-      assert.equal(workspace.isPersonal, true);
-      assert.ok(workspace.uid === canonicalUid(learners.find(l => 'ws_' + l.id === workspace.id).email), `Workspace ${workspace.id} must be owner-faithful to the reviewed UID rule.`);
-    }
-    for (const membership of finalState.memberships) {
-      assert.equal(membership.role, 'OWNER');
-      assert.equal(membership.source, 'legacy-migration');
-      assert.equal(membership.uid, finalState.workspaces.find(w => w.id === membership.workspaceId).uid, 'Membership, workspace and person must share the canonical UID.');
-    }
+    const cutoverDigest = checkCopies(finalState, learners);
     const afterFull = await ledgerOriginals(db.admin, db.legacySchema);
     assert.equal(afterFull.digest, originals.digest, 'The full cutover must leave the originals byte-identical.');
     step('full cutover: counts, digests and ownership verified; originals retained', true, `${N} persons/workspaces/memberships; original digest unchanged`);
@@ -192,11 +181,7 @@ test('ACCEPT-07: the complete migration cutover rehearsal with originals retaine
       await assert.rejects(() => scratchRunner.rollbackLast(), /NOTHING_TO_ROLLBACK/, 'An empty domain has no receipts to roll back.');
       // The runner's rollback PATH is real: a reversible synthetic probe
       // migration rolls back cleanly; the reviewed ones never do.
-      const probeRegistry = [...canonicalMigrations(backend), registerMigration({
-        version: 100, name: 'accept07-reversible-probe', requires: [5], reversible: true,
-        statements: [`CREATE TABLE "${scratch.schema}"."accept07_probe" (id TEXT)`],
-        down: [`DROP TABLE "${scratch.schema}"."accept07_probe"`],
-      })];
+      const probeRegistry = withRollbackProbe(canonicalMigrations(backend), scratch.schema, registerMigration);
       const probeRunner = new MigrationRunner(scratch.store(), probeRegistry);
       const applied = await probeRunner.applyAll();
       assert.ok(applied.applied >= 1);
@@ -254,7 +239,6 @@ test('ACCEPT-07: the complete migration cutover rehearsal with originals retaine
       step('exactly one executor: concurrent applies serialize; concurrent backfills fence on the checkpoint', true,
         `${canonicalMigrations(backend).length} applied once; probe ${fulfilled.length} fulfilled / ${rejected.length} fenced (${rejected.map(o => String(o.reason.message || o.reason).split('\n')[0]).join('; ') || 'none'}); ${N} persons exactly once`);
     } finally { await concurrent.close(); }
-    [canonicalTables.persons, canonicalTables.workspaces, canonicalTables.memberships].forEach(c => c.$disconnect());
 
     // ---- Phase 7: the operator's staging checklist ----------------------- //
     const report = {
@@ -262,8 +246,8 @@ test('ACCEPT-07: the complete migration cutover rehearsal with originals retaine
       database: 'disposable synthetic PostgreSQL (local)', identitySeparation: { migrationRole: db.migrationRole.slice(0, 20) + '…', runtimeRole: db.runtimeRole.slice(0, 20) + '…' },
       registryDigest: plan.registryDigest, versions: plan.versions,
       originals: { table: originals.table, count: originals.count, digest: originals.digest, retainedAfterEveryStage: true },
-      canary: { processed: 5, definition: REVIEWED_MAPPING_DEFINITION },
-      cutover: { processed: N, persons: N, workspaces: N, memberships: N, ownerFaithful: true },
+      canary: { processed: canary.processed, digest: canaryDigest, ownerFaithful: true, definition: REVIEWED_MAPPING_DEFINITION },
+      cutover: { processed: full.processed, digest: cutoverDigest, persons: N, workspaces: N, memberships: N, ownerFaithful: true },
       rollback: { reviewedRegistry: 'FORWARD-ONLY BY DESIGN — ROLLBACK_DENIED on every canonical migration', probe: 'reversible synthetic migration: applied → rolled_back → verified → re-applied', recovery: 'snapshot-based, never downgrade' },
       singleExecutor: { concurrentApplies: 'exactly one side-effecting', concurrentBackfills: 'checkpoint serialization, zero duplicates' },
       operatorChecklist: [
@@ -283,5 +267,7 @@ test('ACCEPT-07: the complete migration cutover rehearsal with originals retaine
     mkdirSync(dir, { recursive: true });
     writeFileSync(resolve(dir, 'rehearsal-report.json'), JSON.stringify(report, null, 2));
     console.log(`ACCEPT-07 rehearsal PASSED — ${stages.length} stages, report: artifacts/qa/accept-07-rehearsal/`);
-  } finally { await db.close(); }
+  } finally {
+    try { await reader?.$disconnect(); } finally { await db.close(); }
+  }
 });
