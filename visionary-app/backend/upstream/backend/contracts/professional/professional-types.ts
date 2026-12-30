@@ -32,6 +32,7 @@ export interface Sponsorship {
 export interface ShareGrant {
   shareId: string;
   ownerUid: string;
+  workspaceId: string;
   companyId: string;
   itemType: 'portfolio' | 'project';
   itemRef: string;
