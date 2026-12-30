@@ -28827,9 +28827,9 @@
         "frontend/src/components/dashboard/ClassJoinApproval.jsx:105:9",
         "frontend/src/components/dashboard/ClassJoinApproval.jsx:108:11",
         "frontend/src/components/dashboard/ClassJoinApproval.jsx:109:11",
-        "frontend/src/components/dashboard/ClassNotifications.jsx:46:9",
-        "frontend/src/components/dashboard/ClassNotifications.jsx:51:7",
-        "frontend/src/components/dashboard/ClassNotifications.jsx:54:7",
+        "frontend/src/components/dashboard/ClassNotifications.jsx:68:9",
+        "frontend/src/components/dashboard/ClassNotifications.jsx:73:7",
+        "frontend/src/components/dashboard/ClassNotifications.jsx:76:7",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:60:40",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:65:11",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:78:18",
@@ -51251,9 +51251,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:46:9",
+      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:68:9",
       "file": "frontend/src/components/dashboard/ClassNotifications.jsx",
-      "line": 46,
+      "line": 68,
       "column": 9,
       "tag": "input",
       "events": [
@@ -51286,9 +51286,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:51:7",
+      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:73:7",
       "file": "frontend/src/components/dashboard/ClassNotifications.jsx",
-      "line": 51,
+      "line": 73,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -51321,9 +51321,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:54:7",
+      "id": "frontend/src/components/dashboard/ClassNotifications.jsx:76:7",
       "file": "frontend/src/components/dashboard/ClassNotifications.jsx",
-      "line": 54,
+      "line": 76,
       "column": 7,
       "tag": "RetryRead",
       "events": [
@@ -262288,7 +262288,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassNotifications.jsx",
-      "sourceSha256": "a4120ea76b9477eb87f1c6b0302b818822d401246e7983b69d97efbaf69e8615"
+      "sourceSha256": "91ae96d967860516de663c508fc287ea0944fb60f24b6661583df95c6068f77d"
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomAssessment.jsx",

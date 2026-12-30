@@ -8,6 +8,28 @@ import { RetryRead } from './ReadRecovery';
 
 const mayRefresh = query => !(query.state.error?.retryAt > Date.now());
 
+// Keep only the server's deadline across visits. The private class list is
+// discarded immediately when Settings unmounts.
+const cooldowns = new WeakMap();
+async function readClasses(client, { client: cache, queryKey, signal, pageParam }) {
+  const key = JSON.stringify(queryKey);
+  const deadlines = cooldowns.get(cache);
+  const retryAt = deadlines?.get(key);
+  if (retryAt > Date.now()) throw Object.assign(Error(), { status: 429, retryAt });
+  deadlines?.delete(key);
+  try {
+    return await client.list(pageParam, signal);
+  } catch (error) {
+    if (error?.status === 429 && error.retryAt > Date.now()) {
+      const pending = cooldowns.get(cache) ?? new Map();
+      for (const [scope, until] of pending) if (until <= Date.now()) pending.delete(scope);
+      pending.set(key, Math.max(error.retryAt, pending.get(key) ?? 0));
+      cooldowns.set(cache, pending);
+    }
+    throw error;
+  }
+}
+
 export default function ClassNotifications({ ctx }) {
   const client = useClassroomClient(ctx);
   const command = useClassroomCommand();
@@ -15,7 +37,7 @@ export default function ClassNotifications({ ctx }) {
   const t = classroomCopy(ctx.locale);
   const list = useInfiniteQuery({
     queryKey: ['account', ctx.personId, 'class-alerts', ctx.workspaceId],
-    queryFn: ({ signal, pageParam }) => client.list(pageParam, signal),
+    queryFn: request => readClasses(client, request),
     initialPageParam: null, getNextPageParam: result => result.nextAfter ?? undefined,
     retry: false, retryOnMount: false, gcTime: 0,
     refetchOnWindowFocus: mayRefresh, refetchOnReconnect: mayRefresh,

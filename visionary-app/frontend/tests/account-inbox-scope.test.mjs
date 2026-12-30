@@ -118,12 +118,14 @@ test('KAN-113 class notification reads respect Retry-After on refresh, focus and
     return { classManagement: true, items: [{ classId: 'one', name: 'Class', submissionAlerts: true }] };
   };
   const ctx = { personId: 'teacher', workspaceId: 'school', locale: 'en' };
-  function Capture() {
-    tree = Alerts({ ctx });
+  function Capture({ scope }) {
+    tree = Alerts({ ctx: scope });
     return null;
   }
   const settle = () => act(async () => new Promise(resolve => setTimeout(resolve, 15)));
-  await act(async () => root.render(h(QueryClientProvider, { client: cache }, h(Capture))));
+  const show = scope => act(async () => root.render(h(QueryClientProvider, { client: cache },
+    scope ? h(Capture, { scope }) : null)));
+  await show(ctx);
   await settle();
   const control = findElement(tree, child => child.props?.onRetry || child.props?.onClick);
   assert.match(renderToStaticMarkup(control), /disabled/);
@@ -132,9 +134,24 @@ test('KAN-113 class notification reads respect Retry-After on refresh, focus and
   await act(async () => { query.onFocus(); query.onOnline(); });
   await settle();
   assert.equal(reads, 1);
-  t.mock.method(Date, 'now', () => retryAt + 1);
-  await act(async () => control.props.onRetry());
+  await show(null);
   await settle();
-  assert.equal(reads, 2);
+  assert.equal(cache.getQueryData(query.queryKey), undefined);
+  await show(ctx);
+  await settle();
+  assert.equal(reads, 1, 'reopening Settings must not send another read during the wait');
+  assert.equal(findElement(tree, child => child.props?.onRetry).props.error.retryAt, retryAt);
+  await show({ ...ctx, workspaceId: 'another-school' });
+  await settle();
+  await show({ ...ctx, personId: 'another-person' });
+  await settle();
+  assert.equal(reads, 3, 'different workspace and account can each read their own classes');
+  await show(ctx);
+  await settle();
+  assert.equal(reads, 3);
+  t.mock.method(Date, 'now', () => retryAt + 1);
+  await act(async () => findElement(tree, child => child.props?.onRetry).props.onRetry());
+  await settle();
+  assert.equal(reads, 4);
   assert.equal(findElement(tree, child => child.props?.role === 'switch').props.checked, true);
 });
