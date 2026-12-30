@@ -23,8 +23,9 @@ import { fileURLToPath } from 'node:url';
 const backendRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../upstream/backend');
 const req = createRequire(resolve(backendRoot, 'package.json'));
 
-const { MlOutputGate } = req('./dist/contracts/mlgate/ml-gate.js');
-const { InMemoryMlStore } = req('./dist/contracts/mlgate/ml-gate-lookups.js');
+req('ts-node').register({ project: resolve(backendRoot, 'tsconfig.json'), transpileOnly: true });
+const { MlOutputGate } = req('./contracts/mlgate/ml-gate.ts');
+const { InMemoryMlStore } = req('./contracts/mlgate/ml-gate-lookups.ts');
 
 const CALLER = { uid: 'uid_learner_1', workspaceId: 'ws_personal' };
 const PINNED = { contextVersion: 'ctx-v4', promptVersion: 'prompt-v7', toolVersion: 'tool-v2' };
@@ -43,6 +44,7 @@ function makeGate(forbidden = []) {
 const REQUEST = {
   pinned: PINNED,
   locale: 'en',
+  requiredFields: ['explanation', 'summary'],
   allowedActions: ['show_hint', 'show_example'],
 };
 
@@ -57,6 +59,43 @@ function output(overrides = {}) {
     ...overrides,
   };
 }
+
+test('KAN-88 only the server defines required fields and pins the workspace used for retrieval', async () => {
+  const gate = makeGate();
+  const retrieval = await gate.filterRetrieval(CALLER, 'en', PINNED);
+  const check = (changes, caller = CALLER, request = REQUEST) => gate.validateOutput({
+    caller, request: { ...request, retrieval }, output: output(changes),
+  });
+  for (const body of [{}, { explanation: 'single' }, { explanation: null, summary: 'summary' }, []]) {
+    await assert.rejects(check({ body, requiredFields: [] }), { code: 'schema_invalid' });
+  }
+  await assert.rejects(check({}, { ...CALLER, workspaceId: 'other' }), { code: 'citation_not_permitted' });
+  await assert.rejects(check({}, { ...CALLER, uid: 'other' }), { code: 'citation_not_permitted' });
+  await assert.rejects(check({ citations: ['src_ok_1', 'src_ok_1'] }), { code: 'citation_not_permitted' });
+  await assert.rejects(check({ citations: [] }), { code: 'citation_not_permitted' });
+  const pinned = { ...PINNED, promptVersion: 'changed' };
+  await assert.rejects(check({ pinned }, CALLER, { ...REQUEST, pinned }), { code: 'version_mismatch' });
+  await assert.rejects(check({ locale: 'hi' }, CALLER, { ...REQUEST, locale: 'hi' }), { code: 'locale_mismatch' });
+  assert.equal((await check({ requiredFields: [] })).accepted, true);
+  retrieval.sourceIds.pop();
+  await assert.rejects(check({}), { code: 'citation_not_permitted' });
+});
+
+test('KAN-88 rechecks permission and version for every source in context, including uncited material', async () => {
+  const row = { sourceId: 'extra', sourceVersion: 'v1', locale: 'en', eligible: true };
+  const blocked = new Set();
+  const gate = new MlOutputGate(new InMemoryMlStore([{ ...row, sourceId: 'src_ok_1' }, row], blocked));
+  const retrieval = await gate.filterRetrieval(CALLER, 'en', PINNED);
+  const check = () => gate.validateOutput({ caller: CALLER, request: { ...REQUEST, retrieval }, output: output() });
+  assert.ok((await check()).accepted);
+  blocked.add('extra');
+  await assert.rejects(check(), { code: 'citation_not_permitted' });
+  blocked.clear();
+  row.sourceVersion = 'v2';
+  await assert.rejects(check(), { code: 'version_mismatch' });
+  row.eligible = false;
+  await assert.rejects(check(), { code: 'citation_not_permitted' });
+});
 
 // ---------------------------------------------------------------------------
 

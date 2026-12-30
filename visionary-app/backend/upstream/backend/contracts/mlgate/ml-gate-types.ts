@@ -44,6 +44,9 @@ export interface PinnedVersions {
 
 /** The retrieval set after server-side permission filtering. */
 export interface FilteredRetrieval {
+  /** Server-only scope and source versions. Never pass this receipt to the model. */
+  caller: MlCaller;
+  versions: Readonly<Record<string, string>>;
   sourceIds: readonly string[];
   pinned: PinnedVersions;
   locale: string;
@@ -56,7 +59,8 @@ export interface ModelOutput {
   pinned: PinnedVersions;
   locale: string;
   body: unknown;
-  requiredFields: readonly string[];
+  /** Legacy model metadata. The request defines the required fields. */
+  requiredFields?: readonly string[];
   citations: readonly string[];
   actions: readonly string[];
 }

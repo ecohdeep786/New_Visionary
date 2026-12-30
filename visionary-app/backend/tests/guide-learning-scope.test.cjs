@@ -23,6 +23,7 @@ function fixture(row, scope) {
       if (sql.includes('FROM guide_drafts')) return [{ revision: row.draftRevision, text: row.request.question }];
       if (sql.includes('FROM guide_ask_jobs')) return [row];
       if (sql.includes('FROM guide_transcriptions')) return [{ ...row }];
+      if (sql.includes('v.curriculum_link')) return [{ assignmentVersion: 1, activeVersion: 1, curriculumReference: null }];
       assert.match(sql, /workspace_memberships/);
       return [scope];
     },
@@ -169,6 +170,76 @@ for (const kind of ['lesson','curriculum']) {
       }
     });
   }
+}
+
+const studySource = { id: 'digest', title: 'Study guide', url: 'https://example.test/study' };
+const otherSource = { id: 'second', title: 'More', url: 'https://example.test/second' };
+
+async function claimedStudy(sources, kind = 'curriculum') {
+  const row = queued({ ...askInput, context: { kind, id: 'session', title: 'Study' }, sources,
+    sourceRevision: kind === 'lesson' ? studySource.id : 'release' });
+  const { db, writes } = fixture(row, { allowed: true, owner: true, personal: true });
+  const worker = new AskRunWorker(db, target, {}, false);
+  const claim = await worker.claim('1');
+  assert.ok(claim);
+  writes.length = 0;
+  return { row, worker, claim, writes };
+}
+
+for (const change of ['malformed request', 'changed source', 'replaced request and digest']) {
+  test('Ask cancels before delivery or retry after a queued change (' + change + ')', async () => {
+    for (const answered of [true, false]) {
+      const { row, worker, claim, writes } = await claimedStudy([studySource]);
+      row.request = change === 'malformed request' ? null : { ...row.request, sources: [otherSource] };
+      if (change === 'replaced request and digest') row.requestDigest = queued(row.request).requestDigest;
+      const reply = { outcome: 'answered', answer: 'Checked', sources: [studySource], cards: [] };
+      assert.equal(await worker.finish(claim, answered ? reply : null), false);
+      assert.ok(writes.some(w => w.values.includes('cancelled')));
+      assert.ok(!writes.some(w => /guide_drafts|guide_turns|requested_at/.test(w.sql)));
+    }
+  });
+}
+
+test('Ask preserves the voice digest and source-free classwork reply or retry', async () => {
+  for (const answered of [true, false]) {
+    const row = queued({ ...askInput, context: { kind: 'classwork', id: askInput.runId, title: 'Study' }, sourceRevision: '1' });
+    row.draftRevision = null;
+    row.requestDigest = createHash('sha256').update(JSON.stringify([row.request, 'voice'])).digest('hex');
+    const { db, writes } = fixture(row, { allowed: true });
+    const worker = new AskRunWorker(db, target, {}, true);
+    const claim = await worker.claim('1');
+    assert.ok(claim);
+    writes.length = 0;
+    const reply = { outcome: 'answered', answer: 'Checked', sources: [], cards: [] };
+    assert.equal(await worker.finish(claim, answered ? reply : null), answered);
+    assert.equal(writes.some(w => w.sql.includes('INSERT INTO guide_turns')), answered);
+    assert.equal(writes.some(w => w.sql.includes('requested_at')), !answered);
+    assert.ok(!writes.some(w => w.sql.includes('guide_drafts')));
+  }
+});
+
+for (const [reason, sources] of [
+  ['missing', []], ['malformed', [null]], ['duplicate', [studySource, studySource]],
+  ['unknown', [{ ...studySource, id: 'different' }]], ['retitled', [{ ...studySource, title: 'Different' }]],
+  ['redirected', [{ ...studySource, url: 'https://example.test/changed' }]],
+]) {
+  test('Ask rejects ' + reason + ' citations before touching a draft or saving turns', async () => {
+    const { worker, claim, writes } = await claimedStudy([studySource, otherSource]);
+    assert.equal(await worker.finish(claim, { outcome: 'answered', answer: 'Checked', sources, cards: [] }), false);
+    assert.ok(writes.some(w => w.values.includes('failed')));
+    assert.ok(!writes.some(w => /guide_drafts|guide_turns|requested_at/.test(w.sql)));
+  });
+}
+
+for (const kind of ['lesson', 'curriculum']) {
+  test(kind + ' accepts verified citations after JSON key reordering', async () => {
+    const { row, worker, claim, writes } = await claimedStudy([studySource], kind);
+    row.request = Object.fromEntries(Object.entries(row.request).reverse());
+    const { url, title, id } = studySource;
+    const response = { outcome: 'answered', answer: 'Checked', sources: [{ url, title, id }], cards: [] };
+    assert.equal(await worker.finish(claim, response), true);
+    assert.ok(writes.find(w => w.sql.includes('INSERT INTO guide_turns')).values.includes(JSON.stringify([studySource])));
+  });
 }
 
 async function interrupted(status, delay, { allowed = true, attempt = 1, fits = true } = {}) {

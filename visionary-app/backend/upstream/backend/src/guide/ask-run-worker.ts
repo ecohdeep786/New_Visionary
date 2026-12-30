@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { currentCareerMentoringGoal } from '../career/career-mentoring';
 import { fileScope } from '../file/file-store.sql';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
@@ -32,12 +33,29 @@ type Claim = Pick<RunRow, 'id' | 'adapterVersion' | 'conversationId' | 'draftRev
   token: string; input: AskInput; deadline: number;
 };
 
-function matchesRequest(row: RunRow, input: AskInput) {
-  return input.runId === row.id && input.uid === row.uid && input.workspaceId === row.workspaceId &&
-    input.sourceRevision === row.sourceRevision && (input.context?.kind ?? null) === row.contextKind &&
-    (input.context?.id ?? null) === row.contextId &&
-    createHash('sha256').update(JSON.stringify(row.draftRevision === null ? [input, 'voice'] : [input])).digest('hex') === row.requestDigest;
+function verifiedRequest(row: RunRow): AskInput | null {
+  let input: AskInput;
+  try { input = askInput(row.request); } catch { return null; }
+  if (input.runId !== row.id || input.uid !== row.uid || input.workspaceId !== row.workspaceId ||
+      input.sourceRevision !== row.sourceRevision || (input.context?.kind ?? null) !== row.contextKind ||
+      (input.context?.id ?? null) !== row.contextId) return null;
+  const digest = createHash('sha256').update(JSON.stringify(row.draftRevision === null ? [input, 'voice'] : [input])).digest('hex');
+  return digest === row.requestDigest ? input : null;
 }
+
+function verifiedCitations(input: AskInput, sources: Reply['sources']) {
+  if (!Array.isArray(sources) || sources.length > input.sources.length || (input.sources.length && !sources.length)) return null;
+  const available = new Map(input.sources.map(source => [source.id, source]));
+  const citations: AskInput['sources'] = [];
+  for (const source of sources) {
+    const original = available.get(source?.id);
+    if (!original || !isDeepStrictEqual(source, original)) return null;
+    available.delete(original.id);
+    citations.push(original);
+  }
+  return citations;
+}
+
 type Adapter = { capability(signal?: AbortSignal): Promise<string | null>;
   reply(input: AskInput, adapterVersion: string, signal?: AbortSignal): Promise<Reply> };
 const maximumAttempts = 3;
@@ -131,11 +149,8 @@ export class AskRunWorker {
         await this.terminal(tx, row.id, 'failed');
         return null;
       }
-      let input: AskInput;
-      try {
-        input = askInput(row.request);
-        if (!matchesRequest(row, input)) throw Error();
-      } catch {
+      const input = verifiedRequest(row);
+      if (!input) {
         await this.terminal(tx, row.id, 'failed');
         return null;
       }
@@ -164,10 +179,11 @@ export class AskRunWorker {
         WHERE r.id=${claim.id} AND r.status='running' AND j.lease_token=${claim.token}::uuid
           AND j.lease_until > clock_timestamp() FOR UPDATE OF j, r`;
       if (!row) return false;
-      // A lease protects the job, but both delivery and retry also depend on the original conversation.
+      // Recheck the stored request and its digest before either retrying or committing the claimed work.
+      const input = verifiedRequest(row);
       if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled, this.careerEnabled) ||
           row.conversationId !== claim.conversationId || row.draftRevision !== claim.draftRevision ||
-          row.adapterVersion !== claim.adapterVersion || !matchesRequest(row, claim.input)) {
+          row.adapterVersion !== claim.adapterVersion || !input || !isDeepStrictEqual(input, claim.input)) {
         await this.terminal(tx, row.id, 'cancelled');
         return false;
       }
@@ -183,14 +199,15 @@ export class AskRunWorker {
           return false;
         }
       }
-      if (!response || response.outcome !== 'answered' || row.expired) {
+      const citations = response && verifiedCitations(input, response.sources);
+      if (!response || response.outcome !== 'answered' || row.expired || !citations) {
         await this.terminal(tx, row.id, 'failed');
         return false;
       }
       if (row.draftRevision !== null) {
         const updated = await tx.$executeRaw`UPDATE guide_drafts SET "text"='', revision=revision+1, "selectionStart"=0,
           "selectionEnd"=0, "scrollTop"=0, "updatedAt"=clock_timestamp()
-          WHERE "conversationId"=${row.conversationId} AND revision=${row.draftRevision} AND "text"=${claim.input.question}`;
+          WHERE "conversationId"=${row.conversationId} AND revision=${row.draftRevision} AND "text"=${input.question}`;
         if (updated !== 1) {
           await this.terminal(tx, row.id, 'failed');
           return false;
@@ -199,9 +216,9 @@ export class AskRunWorker {
       const [turn] = await tx.$queryRaw<{ sequence: number }[]>`SELECT COALESCE(max(sequence),0)+1 AS sequence
         FROM guide_turns WHERE "conversationId"=${row.conversationId}`;
       await tx.$executeRaw`INSERT INTO guide_turns ("conversationId",sequence,role,"text",sources,cards,"runId")
-        VALUES (${row.conversationId},${turn.sequence},'user',${claim.input.question},'[]'::jsonb,NULL,${row.id}),
+        VALUES (${row.conversationId},${turn.sequence},'user',${input.question},'[]'::jsonb,NULL,${row.id}),
           (${row.conversationId},${turn.sequence + 1},'guide',${response.answer},
-            ${JSON.stringify(response.sources)}::jsonb,${JSON.stringify(response.cards)}::jsonb,${row.id})`;
+            ${JSON.stringify(citations)}::jsonb,${JSON.stringify(response.cards)}::jsonb,${row.id})`;
       await tx.$executeRaw`UPDATE guide_conversations SET "updatedAt"=clock_timestamp() WHERE id=${row.conversationId}`;
       const [fence] = await tx.$queryRaw<{ active: boolean }[]>`SELECT lease_until > clock_timestamp()
         AND enqueued_at > clock_timestamp() - interval '10 minutes' AS active

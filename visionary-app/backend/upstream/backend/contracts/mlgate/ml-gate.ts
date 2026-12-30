@@ -24,6 +24,12 @@ import type {
 import { MlGateError } from './ml-gate-types';
 import type { MlSourceLookup } from './ml-gate-lookups';
 
+const nonempty = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+const validPins = (pins: PinnedVersions) =>
+  nonempty(pins?.contextVersion) && nonempty(pins?.promptVersion) && nonempty(pins?.toolVersion);
+const sameVersions = (a: PinnedVersions, b: PinnedVersions) => validPins(a) &&
+  a.contextVersion === b?.contextVersion && a.promptVersion === b.promptVersion && a.toolVersion === b.toolVersion;
+
 export class MlOutputGate {
   constructor(
     private readonly store: MlSourceLookup,
@@ -32,17 +38,28 @@ export class MlOutputGate {
 
   /** Permission-filter retrieval server-side; only permitted sources go out. */
   async filterRetrieval(caller: MlCaller, locale: string, pinned: PinnedVersions): Promise<FilteredRetrieval> {
+    if (!nonempty(caller?.uid) || !nonempty(caller?.workspaceId)) throw new MlGateError('citation_not_permitted');
+    if (!nonempty(locale)) throw new MlGateError('locale_mismatch');
+    if (!validPins(pinned)) throw new MlGateError('version_mismatch');
+    const scope = { uid: caller.uid, workspaceId: caller.workspaceId };
+    const pins = { ...pinned };
     const candidates = await this.store.candidateSources(locale);
-    const permitted: string[] = [];
+    const versions = new Map<string, string>();
+    const seen = new Set<string>();
     const filteredOut: string[] = [];
     for (const source of candidates) {
-      if (source.eligible && (await this.store.mayRetrieve(caller, source.sourceId))) {
-        permitted.push(source.sourceId);
+      const { sourceId, sourceVersion } = source;
+      if (!nonempty(sourceId) || seen.has(sourceId)) throw new MlGateError('citation_not_permitted');
+      seen.add(sourceId);
+      if (source.locale === locale && source.eligible === true && nonempty(sourceVersion) &&
+          await this.store.mayRetrieve(scope, sourceId) === true) {
+        versions.set(sourceId, sourceVersion);
       } else {
-        filteredOut.push(source.sourceId);
+        filteredOut.push(sourceId);
       }
     }
-    return { sourceIds: permitted.sort(), pinned: { ...pinned }, locale, filteredOut: filteredOut.sort() };
+    return { caller: scope, versions: Object.fromEntries(versions), sourceIds: [...versions.keys()].sort(),
+      pinned: pins, locale, filteredOut: filteredOut.sort() };
   }
 
   /**
@@ -51,32 +68,46 @@ export class MlOutputGate {
    */
   async validateOutput(input: {
     caller: MlCaller;
-    request: { pinned: PinnedVersions; locale: string; retrieval: FilteredRetrieval; allowedActions: readonly string[] };
+    request: { pinned: PinnedVersions; locale: string; retrieval: FilteredRetrieval;
+      requiredFields: readonly string[]; allowedActions: readonly string[] };
     output: ModelOutput;
   }): Promise<ValidatedOutput> {
-    const { request, output } = input;
-    // 1. Pinned versions must match exactly (no version drift).
-    if (
-      output.pinned.contextVersion !== request.pinned.contextVersion ||
-      output.pinned.promptVersion !== request.pinned.promptVersion ||
-      output.pinned.toolVersion !== request.pinned.toolVersion
-    ) {
+    // Capture all inputs before awaiting current publication and permission.
+    const { caller, request, output } = structuredClone(input);
+    const { retrieval, requiredFields } = request;
+    if (!sameVersions(request.pinned, output.pinned) || !sameVersions(request.pinned, retrieval.pinned)) {
       throw new MlGateError('version_mismatch');
     }
-    // 2. Schema: all required fields present on the body.
+    if (!caller || retrieval.caller?.uid !== caller.uid || retrieval.caller?.workspaceId !== caller.workspaceId ||
+        !Array.isArray(retrieval.sourceIds) || !retrieval.versions ||
+        Object.keys(retrieval.versions).length !== retrieval.sourceIds.length ||
+        new Set(retrieval.sourceIds).size !== retrieval.sourceIds.length) {
+      throw new MlGateError('citation_not_permitted');
+    }
+    // The model cannot weaken the request's schema by declaring fewer fields.
     const body = output.body as Record<string, unknown> | null;
-    if (!body || typeof body !== 'object' || output.requiredFields.some((f) => !(f in body))) {
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !Array.isArray(requiredFields) ||
+        !requiredFields.length || requiredFields.some(f => !nonempty(f) || !Object.hasOwn(body, f) || body[f] == null) ||
+        !Array.isArray(output.citations) || !Array.isArray(output.actions) || !Array.isArray(request.allowedActions)) {
       throw new MlGateError('schema_invalid');
     }
-    // 3. Citations must resolve to the PERMITTED (filtered) set only.
+    if (new Set(output.citations).size !== output.citations.length ||
+        (retrieval.sourceIds.length && !output.citations.length)) throw new MlGateError('citation_not_permitted');
     for (const citation of output.citations) {
       if (!request.retrieval.sourceIds.includes(citation)) throw new MlGateError('citation_not_permitted');
     }
     // 4. Locale must match the requested interface locale.
-    if (output.locale !== request.locale) throw new MlGateError('locale_mismatch');
+    if (output.locale !== request.locale || retrieval.locale !== request.locale) throw new MlGateError('locale_mismatch');
     // 5. Every action must be on the allowed-action list.
     for (const action of output.actions) {
-      if (!request.allowedActions.includes(action)) throw new MlGateError('action_not_allowed');
+      if (!nonempty(action) || !request.allowedActions.includes(action)) throw new MlGateError('action_not_allowed');
+    }
+    // Even an uncited source may have influenced the answer. Newly released
+    // sources cannot retroactively authorize a citation in this response.
+    const current = await this.filterRetrieval(caller, request.locale, request.pinned);
+    for (const id of retrieval.sourceIds) {
+      if (!Object.hasOwn(current.versions, id) || !Object.hasOwn(retrieval.versions, id)) throw new MlGateError('citation_not_permitted');
+      if (current.versions[id] !== retrieval.versions[id]) throw new MlGateError('version_mismatch');
     }
     return {
       accepted: true,
