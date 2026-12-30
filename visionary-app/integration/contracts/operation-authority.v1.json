@@ -5855,7 +5855,7 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice.controller.ts",
-      "sha256Lf": "c017ea7acd2bcfcf8c45f842f0c4282758e943470e97e1000d0927f667ede9a3"
+      "sha256Lf": "6afb344a58474cdf7f8327634c139156a88db2453383cb648f2c4411972f6813"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
@@ -6251,19 +6251,19 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-socket.ts",
-      "sha256Lf": "e79ab0ed528ddace5d675bf2f98725e73d075955ad832e2a18de8519f5f59689"
+      "sha256Lf": "15b2fb9c24e058706cba3ea2e77b22d32c74d9e792577e7e1197646962bae0f9"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-topics.ts",
-      "sha256Lf": "06432470f3b50e4b8b90da06e78ac0e6f2131675b6123e2e8244f87f5b04a3d6"
+      "sha256Lf": "333595e2eec05158369caecd5f64b5bbcc01792e2aab28e3c5238bf8436f58da"
     },
     {
       "file": "backend/upstream/backend/src/voice/live-voice.ts",
-      "sha256Lf": "57c4d0d924b8745793fc97fdd79ca9c093845370c2d88f033a0cc8e6c9e8baf6"
+      "sha256Lf": "5a6fd8a7e3d3dacc4a66b9a64d098e15e7161e87f42deaef43948c49c97f1900"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-intelligence.ts",
-      "sha256Lf": "a1c48269ac757079476c04cca221aae1bfb9fcf0e2cd5ce10b3077c93c5e0b43"
+      "sha256Lf": "9db4ad66a313188f5773c692cc32baf072fbf1c309238700aba1b016a90a1077"
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
