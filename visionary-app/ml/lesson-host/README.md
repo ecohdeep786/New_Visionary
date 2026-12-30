@@ -2,6 +2,25 @@
 
 Student Learn and Teacher Teach can use two private Cloud Run services for authored English examples on the paired dev hosts. Speech recognition, question matching and playback stay on the device. Microphone access requires a user action.
 
+## Temporary Ask and Guide
+
+On either paired English portal, open a lesson and select **Open private Ask**. Leave the classroom presentation first. **Ask about this example** opens a separate in-memory session when saved conversations have no reply worker. An empty, unlinked composer can also offer an example selector. The personal workspace, signed-in role and current history read must agree. An authorized lesson link supplies only the public example key. Closing or hiding the panel clears the temporary exchange. Private drafts use their original save path.
+
+## Optional Kimi teaching cues
+
+The paired server reads the latest version of `visionary-dev-kimi-api-key` from Secret Manager in `visionary-product-dev-174851` using the existing developer identity. Store a fresh [Kimi API key](https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart) directly in Secret Manager. Keep it out of frontend variables, scripts and logs. Disable that version to stop new calls. An unavailable key suppresses further lookups for one minute. There is no other external provider fallback.
+
+After a matching, non-sample question, `/__visionary/lesson/coach` asks `kimi-k3.2-flash` to pair **all** the authored passages for that role with alternative explanations. Only the dev relay contacts the provider. The browser chooses the matching alternative locally. Kimi receives no raw or embedded question, specific scene selection, microphone recording, draft, account or history. The initial answer and speech do not wait for Kimi. Any extra passage is captioned and available on replay. The relay validates the account again before returning a result. A new question, interruption, access denial or disposal invalidates late results.
+
+| Per account | Per UTC day | Per UTC minute | Provider completion tokens | Extra passage character ceiling |
+|---|---:|---:|---:|---:|
+| Free or unverified plan | 10 | 2 | 512 | 600 |
+| Verified live Personal or Family | 100 | 6 | 1024 | 1600 |
+
+These are development ceilings. The authored catalog can impose shorter lengths. Each admitted provider request consumes one slot, including timeouts. Both portals share a local SQLite ledger under the OS user's private data directory. It stores hashed account and request identifiers and minute buckets through the following UTC day. It cannot enforce a global quota across independent servers. The limits cover Kimi calls. On-device practice, playback and the separate lesson preparation services remain available.
+
+The provider contract returns only role-bound indices into the verified lesson. Keep that contract and the independent evaluation suite when changing models. The integration creates no training dataset or persistent Ask replies. Learner data use requires a separate permitted purpose, consent, retention and deletion controls. Review the [provider policy](https://platform.kimi.ai/docs/agreement/userprivacy) before considering any change to the public-only boundary.
+
 ## Request and privacy boundaries
 
 The browser posts only version, example key and role in the body. The paired relay checks origin, device, session and role against the private product revision. For dialogue it rechecks the same account before returning the plan. Model services receive no cookies, account IDs, learner questions, audio, transcripts, grades or classroom state.

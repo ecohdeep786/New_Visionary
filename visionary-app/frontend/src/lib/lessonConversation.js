@@ -10,7 +10,8 @@ import { openLessonMic } from './lessonMicrophone.js';
 export function lessonConversation({ lesson, update, move, environment = window,
   createEngine = lessonEngine, createMic = openLessonMic, createAudio = lessonTalkAudio, sample = lessonAudioSample }) {
   let model, modelTicket, request = 0, closed = false, busy = false, ready = false, mic, expiry;
-  let step = lesson.step, previous, previousIndex, confirmation, sampleSignal, recognizing;
+  let step = lesson.step, previous, previousIndex, confirmation, sampleSignal, recognizing, coaching;
+  const privateDisplay = !lesson.teacher || lesson.privateAsk === true;
   const followUpLine = 'Can you explain it another way?';
   let recording, followUpRecording, preload;
   function clearRecording() {
@@ -56,8 +57,13 @@ export function lessonConversation({ lesson, update, move, environment = window,
     clearTimeout(advanceTimer);
     narrating = false;
   }
+  function cancelCoach() {
+    coaching?.abort();
+    coaching = undefined;
+  }
   function interrupt(keepSpeech = false) {
     if (closed) return;
+    cancelCoach();
     if (!keepSpeech) mic?.control?.discard?.();
     pause();
     audio.stop();
@@ -72,6 +78,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
   }
   function stop() {
     request++;
+    cancelCoach();
     pause();
     next = null;
     question = previous = previousIndex = undefined;
@@ -89,7 +96,8 @@ export function lessonConversation({ lesson, update, move, environment = window,
       ready = false;
     }
     busy = false;
-    show({ status: ready ? 'ready' : 'paused', heard: '', sampleTime: null, canCorrect: false, error: '', method: '', lines: [] });
+    show({ status: ready ? 'ready' : 'paused', heard: '', sampleTime: null, canCorrect: false, error: '', method: '',
+      lines: [], hosted: false, limit: undefined });
   }
   async function start() {
     if (busy || closed || ready) return;
@@ -182,17 +190,47 @@ export function lessonConversation({ lesson, update, move, environment = window,
     show({ heard: '', canCorrect: false, sampleTime: null });
     finish(feedback, 'guided');
   }
+  // The first answer never waits on a remote token. Add at most one more
+  // reviewed passage. An update can be read or replayed, never autoplayed
+  // over a new question, a microphone or an interruption.
+  async function supplement(ticket, answer, index, last) {
+    if (!model?.coach || question || !['idea', 'explain', 'reason', 'hint'].includes(answer.kind)) return;
+    const controller = coaching = new AbortController();
+    try {
+      const result = await model.coach(controller.signal);
+      if (!result || closed || ticket !== request || controller.signal.aborted || answer !== previous) return;
+      if (result.denied) {
+        ready = false;
+        stop();
+        show({ error: 'access' });
+        return;
+      }
+      if (result.limit) { show({ limit: result.limit }); return; }
+      const choice = result.selections?.[index];
+      if (choice === index || choice === last) return;
+      const extra = groundedTurn(lesson, { index: choice });
+      if (!extra || !['idea', 'explain', 'hint'].includes(extra.kind) ||
+          extra.lines.some(line => answer.lines.includes(line))) return;
+      show({ lines: [...answer.lines, ...extra.lines], method: 'provider', hosted: true });
+    } catch {
+      // The verified first answer and original source stay visible.
+    } finally {
+      if (controller === coaching) coaching = undefined;
+    }
+  }
   async function turn({ text, samples, example = false, followUp = false, checked = false }, candidate) {
     if (!ready || busy || closed || (confirmation && !checked)) return;
     if (followUp && (!example || !state.sampleTime || state.sampleTime.followUp || previousIndex === undefined)) return;
     timing = example ? { start: now(), followUp } : null;
+    cancelCoach();
     const ticket = ++request;
     busy = true;
     confirmation = null;
     mic?.control?.setMuted(true);
     pause();
     audio.stop();
-    show({ status: 'thinking', heard: '', canCorrect: false, sampleTime: null, error: '', lines: [], method: '' });
+    show({ status: 'thinking', heard: '', canCorrect: false, sampleTime: null, error: '', lines: [], method: '',
+      limit: undefined, hosted: false });
     try {
       // The engine accepts one request. After speech resumes or a typed
       // interruption, drain the obsolete reading without using its result.
@@ -249,7 +287,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
         if (!example && needsReadback(text)) {
           busy = false;
           endMic();
-          if (lesson.teacher) {
+          if (!privateDisplay) {
             show({ status: 'ready', error: 'reading' });
             return;
           }
@@ -278,19 +316,21 @@ export function lessonConversation({ lesson, update, move, environment = window,
         advance();
         return;
       }
-      show({ heard: example || !lesson.teacher ? text : '', status: 'thinking',
-        canCorrect: Boolean(samples && !example && !lesson.teacher) });
+      show({ heard: example || privateDisplay ? text : '', status: 'thinking',
+        canCorrect: Boolean(samples && !example && privateDisplay) });
       const directed = directedTurn({ ...lesson, step }, text, previous, question);
       if (directed && !['idea', 'explain'].includes(directed.kind)) {
         previousIndex = undefined;
         finish(directed, 'guided');
         return;
       }
-      const selection = await model.ask(text, step, previousIndex, Boolean(samples || checked));
+      const last = previousIndex;
+      const selection = await model.ask(text, step, last, Boolean(samples || checked));
       if (ticket !== request) return;
       const answer = groundedTurn(lesson, selection, text);
       previousIndex = answer ? selection.index : undefined;
       finish(answer ?? directed, answer ? selection.method : 'guided', Boolean(answer && selection.hosted));
+      if (answer && !example && ticket === request) void supplement(ticket, answer, previousIndex, last);
     } catch {
       if (ticket !== request) return;
       stop();

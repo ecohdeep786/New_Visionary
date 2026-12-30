@@ -87,6 +87,14 @@ export function lessonEngine(lesson, onProgress, factory = startWorker) {
     hear: samples => run('hear', { samples, captions: !lesson.teacher }, [samples.buffer]),
     ask: (text, step, previous, spoken = false) =>
       run('ask', { text, step, previous, teacher: lesson.teacher, ...(spoken && { spoken: true }) }),
+    async coach(signal) {
+      if (!import.meta.env?.DEV || closed || !preparation) return null;
+      const request = AbortSignal.any([signal, preparation.signal, AbortSignal.timeout(12500)]);
+      const { prepareCoach } = await import('./lessonPreparation.js');
+      const result = await prepareCoach(lesson.model, lesson.teacher,
+        { title: lesson.content.name, rows: lessonEvidence(lesson) }, request);
+      return closed || request.aborted ? null : result;
+    },
     dispose,
   };
 }

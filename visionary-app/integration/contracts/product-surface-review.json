@@ -2069,8 +2069,15 @@
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "reason": "English development mode runs local lesson models, explicitly started microphone input and interruptible speech. It never submits work or records assessment state.",
+      "reason": "English development lessons use local speech, hosted public lesson plans and optional quota-limited teaching cues. No work is submitted and no assessment state is recorded.",
       "followUp": ["LEARN-05", "AI-17", "AI-18"]
+    },
+    "frontend/src/components/dashboard/PrivateLessonAsk.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "followUp": ["LEARN-05", "AI-17", "AI-01", "AI-03"]
     },
     "frontend/src/components/dashboard/LessonTalk.jsx": {
       "profile": "local-domain-workflow",

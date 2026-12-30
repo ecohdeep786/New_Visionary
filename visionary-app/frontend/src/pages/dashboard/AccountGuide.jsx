@@ -29,13 +29,17 @@ import { careerURL } from '@/services/careerClient';
 import { careerCopy } from '@/lib/careerCopy';
 
 export default function AccountGuide() {
-  const { ctx: { locale, role, workspaceId }, active } = useWorkspace();
+  const { ctx: { locale, role, workspaceId, personId }, active, status, stale, selectionLost } = useWorkspace();
   const copy = guideCopy(locale);
   const classCopy = classroomCopy(locale);
   const messages = roomCopy(locale);
   const [params] = useSearchParams();
-  const { account } = useAuth();
+  const { account, isAuthenticated, authChecked, authError } = useAuth();
   const owner = active?.isPersonal && active.role === 'OWNER';
+  const privateRole = import.meta.env.DEV && owner && status === 'ready' && !stale && !selectionLost &&
+    workspaceId && active.id === workspaceId && isAuthenticated && authChecked && !authError &&
+    account.id && personId === account.id && account.onboarding_complete === true &&
+    account.identity === role && (role === 'student' || role === 'teacher') ? role : null;
   const visitKey = useLocation().state?.visitKey;
   const conversation = params.get('conversation');
   const rehearsal = params.has('rehearsal');
@@ -73,6 +77,13 @@ export default function AccountGuide() {
   const denied = missingNode || contextReads.some(query => lessonAccessLost(query.error));
   const contextOffline = contextReads.some(query => query.isPaused);
   const contextFailed = !requestedAccessLost && !denied && contextReads.some(query => query.isError || query.isPaused);
+  // Only the authored example key may cross into temporary Ask. Curriculum
+  // links require the live outline, and a rehearsal requires its owned visit.
+  const linkedExample = import.meta.env.DEV && privateRole && !conversation && !checking && !contextFailed && !denied && (
+    returningTeacher && privateRole === 'teacher' && params.get('rehearsal') === '1' && params.size === 2
+      ? visit.model
+      : privateRole === 'student' && !isolated && selectedNode && example.explore && params.size === 1 + Object.keys(example).length
+        ? model : null);
   const unavailable = contextOffline
     ? { title: t('Learning state could not be checked.'), detail: t('Reconnect to check your saved learning.'), to: '', label: '' }
     : { title: t('Learning state could not be checked.'), detail: t('Your saved place and sessions are unavailable right now. Try again without losing your saved work.'), to: '', label: '' };
@@ -226,6 +237,7 @@ export default function AccountGuide() {
   }
   return <section lang={locale} className="v-page v-ask" aria-label={copy('Ask conversation')}>
     <GuideConversations key={JSON.stringify([account.id, workspaceId, role, owner])} uid={account.id} workspaceId={workspaceId}
+      privateRole={privateRole} linkedExample={linkedExample}
       contextBlocked={owner && (checking || contextFailed || denied || requestedLearning && !requested)}
       attachmentLabel={selectedNode?.kind === 'chapter' ? curriculumCopy('Use this chapter') : undefined}
       returnState={returnState}

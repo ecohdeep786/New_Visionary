@@ -94,6 +94,38 @@ for (const teacher of [false, true]) test((teacher ? 'teacher' : 'student') +
   }
 });
 
+test('a verified account denial during a coaching turn clears the transcript and closes the microphone', async t => {
+  const c = classroom(t);
+  const mic = await c.startVoice();
+  c.engines[0].coach = async () => ({ denied: true });
+  await c.say('How does resistance affect current?');
+  assert.equal(mic.closed, true);
+  assert.equal(c.engines[0].disposed, true);
+  assert.equal(c.state().error, 'access');
+  assert.equal(c.state().heard, '');
+  assert.deepEqual(c.state().lines, []);
+  assert.equal(c.state().ready, false);
+});
+
+test('an interrupted or stopped turn never receives a late coaching answer', async t => {
+  for (const action of ['interrupt', 'stop', 'dispose']) {
+    const c = classroom(t);
+    await c.session.start();
+    const pending = Promise.withResolvers();
+    let signal;
+    c.engines[0].coach = async request => { signal = request; return pending.promise; };
+    await c.session.turn({ text: 'How does resistance affect current?' });
+    assert.deepEqual(c.spoken, [[c.frames[2].text]]);
+    c.session[action]();
+    assert.ok(signal.aborted);
+    const count = c.updates.length;
+    pending.resolve({ selections: [1,2,1,0,1,0,null] });
+    await settle();
+    assert.equal(c.updates.length, count);
+    assert.equal(c.spoken.length, 1);
+  }
+});
+
 test('a spoken walkthrough waits for each scene, stops for a question and resumes in the same example', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const c = classroom(t);

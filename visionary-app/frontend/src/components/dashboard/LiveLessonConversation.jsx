@@ -8,6 +8,7 @@ const states = {
   transcribing: 'Recognizing speech…', paused: 'Session stopped', confirm: 'Check the reading', ready: 'Ready',
 };
 const errors = {
+  access: 'Your access changed. Reopen the lesson to continue.',
   model: 'The lesson could not start.', sample: 'The recorded question could not be processed.',
   speech: 'Speech recognition stopped. Try again.', outside: 'I couldn’t match that to this example. Try a question about the model.',
   unclear: 'I missed that. Try again.', unavailable: 'Device audio unavailable. Try a recorded question.',
@@ -80,9 +81,12 @@ export default function LiveLessonConversation({ model, content, frames, step, m
         <p>{teacher ? 'Lead a demo or ask for a cue. The mic stops after one question.' :
           'Say “Teach me” or ask a question. Interrupt anytime.'}</p>}
       {state.method && state.method !== 'guided' && <small>
-        {state.method === 'dialogue' && state.hosted ? 'Cloud tutor' :
+        {state.method === 'provider' && state.hosted ? 'AI explanation' :
+          state.method === 'dialogue' && state.hosted ? 'Cloud tutor' :
           state.hosted ? 'Lesson prepared in the cloud' : 'Lesson prepared on this device'}
       </small>}
+      {state.limit && <small>{state.limit === 'daily' ? 'Daily AI limit reached.' : 'AI limit reached for this minute.'}
+        {' '}You can continue with this lesson.</small>}
     </div>
     {!teacher && state.choices && <div className="lesson-talk-choices" role="group" aria-label="Ungraded · Nothing is saved">
       {state.choices.map((choice, index) => <button key={choice} type="button"
@@ -91,7 +95,8 @@ export default function LiveLessonConversation({ model, content, frames, step, m
     <div className="lesson-talk-controls">
       <Control icon={ChevronLeft} label="End live session" onClick={close}/>
       {state.busy && <button type="button" onClick={() => current.current.stop()}>Stop</button>}
-      {!state.busy && !state.ready && <button type="button" onClick={() => current.current.start()}>Restart</button>}
+      {!state.busy && !state.ready && state.error !== 'access' &&
+        <button type="button" onClick={() => current.current.start()}>Restart</button>}
       {state.confirming && <>
         <button type="button" onClick={() => current.current.confirm()}>Use this reading</button>
         <button type="button" onClick={correct}>Correct</button>

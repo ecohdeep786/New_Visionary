@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager, useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { exampleContent, exampleSettings } from '@/lib/chapterExamples';
@@ -30,6 +30,7 @@ import RequestReference from '@/components/ui/RequestReference';
 import './ask-room.css';
 import { privateRead } from '@/lib/privateRead';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
+const PrivateLessonAsk = import.meta.env.DEV ? lazy(() => import('./PrivateLessonAsk')) : null;
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
@@ -129,7 +130,7 @@ function GuideHistoryFilters({ scope, ready, t, apply }) {
   </details>;
 }
 
-export default function GuideConversations({ uid, workspaceId, locale, attachmentLabel, example, contextCandidate, contextBlocked, renderContext, unavailableCopy, returnState }) {
+export default function GuideConversations({ uid, workspaceId, locale, privateRole, linkedExample, attachmentLabel, example, contextCandidate, contextBlocked, renderContext, unavailableCopy, returnState }) {
   const [params] = useSearchParams();
   const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
   const requested = guideSelection(params);
@@ -338,6 +339,13 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const showHistory = Boolean(liveList && browsing);
   const historyAction = t(showHistory ? 'Back to drafts' : 'Drafts');
   const askView = !id ? 'start' : detail?.turns?.length ? 'thread' : 'compose';
+  // A verified link can select an example. Draft text and history stay separate.
+  const offerLesson = import.meta.env.DEV && privateRole && locale === 'en' && canStart &&
+    liveList && ['awaiting_model_runtime', 'degraded'].includes(ask?.state) &&
+    !id && !readOnly && !browsing && !starting && !startFailed && !attachedExample &&
+    !scope.archived && !scope.search && !scope.after && scope.filter === 'all' &&
+    (linkedExample ? includeLesson && !hasDraft && !lessonKey && example?.model === linkedExample :
+      (!params.size || (params.size === 1 && params.get('history') === '1')) && !(contextCandidate && includeLesson));
   return <>
     <header className="v-ask-header" data-list={hasHistory || undefined}>
       <div className="v-ask-heading">
@@ -413,10 +421,14 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
               }} />
             <span className="sr-only" id="guide-choice-label">{attachmentLabel || t('Use this lesson')}</span>
           </span>, includeLesson)}
+        {offerLesson && <Suspense fallback={null}>
+          <PrivateLessonAsk key={linkedExample || 'fresh'} uid={uid} role={privateRole} linkedExample={linkedExample} />
+        </Suspense>}
         {!id && <GuideLanding example={includeLesson && canStart ? example : null}
           reading={attachedExample} setReading={value => { setStartFailed(null); setAttachedExample(value); }}
           text={question} setText={value => { setStartFailed(null); setQuestion(value); }}
-          draftNotice={canStart && draftNotice} availability={canStart && !repliesUnavailable && availability}
+          draftNotice={offerLesson ? 'Saved drafts stay private and do not receive replies.' : canStart && draftNotice}
+          availability={canStart && !repliesUnavailable && availability}
           ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
           canStartVoice={canStart && !readOnly && liveVoice}
           canSend={!repliesUnavailable && !readOnly} onStart={(text, send) => { void start(text, send); }} locale={locale} t={t} />}

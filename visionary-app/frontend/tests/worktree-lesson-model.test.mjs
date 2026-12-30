@@ -21,13 +21,14 @@ const profile = { id: 'fixture', identity: 'student', onboarding_complete: true,
 const json = (value, status = 200) => Response.json(value, { status });
 const auth = { 'x-serverless-authorization': 'Bearer dev-fixture' };
 
-function setup({ host = student, verify = () => json(profile), infer = () => json(output), ...overrides } = {}) {
+function setup({ host = student, verify = () => json(profile), infer = () => json(output), billing, ...overrides } = {}) {
   const calls = [];
   const handler = worktreeLessonModel({
     host, revision, productHeaders, invoker: async () => auth['x-serverless-authorization'],
     fetch: async (url, options) => {
       calls.push({ url: String(url), ...options });
       if (String(url) === revision + '/api/auth/me?passive=1') return verify(options);
+      if (String(url) === revision + '/api/billing/account' && billing) return billing(options);
       if (String(url) === endpoint || String(url) === dialogueEndpoint) return infer(options);
       throw Error('Unexpected destination.');
     }, ...overrides,
@@ -48,6 +49,195 @@ function setup({ host = student, verify = () => json(profile), infer = () => jso
   }
   return { calls, send };
 }
+
+const coachPath = '/__visionary/lesson/coach';
+const syntheticCredential = 'server-only-fixture';
+const coachOutput = { digest: 'a'.repeat(64), selections: [1, null, 0, 1] };
+const subscription = { uid: profile.id, mode: 'live', plan: 'personal', entitlement: {
+  state: 'active', plan: 'personal', source: 'subscription', revision: 3, validUntil: '2099-01-01T00:00:00.000Z',
+} };
+const allowance = tier => ({ allowed: true, remaining: tier === 'paid' ? 99 : 9, retryAfter: 0,
+  maxTokens: tier === 'paid' ? 1024 : 512, maxChars: tier === 'paid' ? 1600 : 600 });
+
+// Only synthetic account reads and server dependencies. The real key reader,
+// durable budget and model transports are never called in these tests.
+function coach({ host = student, check, bill = () => json(subscription), key = syntheticCredential,
+  admit = allowance, at = () => {} } = {}) {
+  const trace = [], reservations = [], plans = [];
+  const role = host === teacher ? 'teacher' : 'student';
+  const step = async name => { trace.push(name); await at(name); };
+  const { calls, send } = setup({
+    host,
+    async verify() {
+      const phase = trace.length ? 'after' : 'before';
+      await step(phase);
+      return check ? check(phase) : json({ ...profile, identity: role });
+    },
+    async keyForCoach() { await step('key'); return key; },
+    async billing() { await step('billing'); return bill(); },
+    async reserve(...args) {
+      reservations.push(args);
+      await step('reserve');
+      return admit(args[1]);
+    },
+    async plan(...args) {
+      plans.push(args);
+      await step('plan');
+      return { ...args[0], ...coachOutput };
+    },
+  });
+  return { trace, calls, reservations, plans, send: input => send({ url: coachPath, value: { ...body, role }, ...input }) };
+}
+
+test('coach binds a server-verified paid plan between matching account checks for both portals', async () => {
+  for (const [host, role] of [[student, 'student'], [teacher, 'teacher']]) {
+    const relay = coach({ host });
+    const res = await relay.send({ headers: { 'x-visionary-account': 'browser-claim', authorization: 'untrusted' } });
+    assert.equal(res.status, 200);
+    assert.match(res.fields['cache-control'], /no-store/);
+    assert.deepEqual(res.data, { ...body, role, ...coachOutput });
+    assert.deepEqual(relay.trace, ['before', 'key', 'billing', 'reserve', 'plan', 'after']);
+    assert.deepEqual(relay.calls.map(c => c.url), [revision + '/api/auth/me?passive=1',
+      revision + '/api/billing/account', revision + '/api/auth/me?passive=1']);
+    for (const call of relay.calls) {
+      assert.equal(call.method, 'GET');
+      assert.equal(call.headers.cookie, session);
+      assert.equal(call.headers['x-serverless-authorization'], auth['x-serverless-authorization']);
+      assert.equal(call.credentials, 'omit');
+      assert.equal(call.redirect, 'error');
+      assert.equal(call.cache, 'no-store');
+      assert.equal(call.body, undefined);
+    }
+    assert.equal(relay.calls[1].headers['x-visionary-account'], profile.id);
+    const [[owner, tier, runId]] = relay.reservations;
+    assert.equal(owner, profile.id);
+    assert.equal(tier, 'paid');
+    assert.match(runId, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+    assert.deepEqual(relay.plans, [[{ ...body, role }, allowance('paid'), syntheticCredential, relay.calls[1].signal]]);
+    assert.doesNotMatch(JSON.stringify([relay.calls, relay.reservations, res.data, res.fields]),
+      /server-only-fixture|browser-claim|untrusted/);
+  }
+});
+
+test('coach requires a same-origin role and refuses free text, client keys, plans or limits before any read', async () => {
+  const relay = coach();
+  for (const input of [
+    { method: 'GET' }, { url: coachPath + '?key=private' }, { headers: { cookie: '' } },
+    { headers: { origin: 'http://' + teacher } }, { headers: { host: teacher } },
+    ...[{ role: 'teacher' }, { question: 'private' }, { transcript: 'private' }, { model: 'private' },
+      { accountId: 'other' }, { tier: 'paid' }, { key: 'private' }, { maxTokens: 8192 }]
+      .map(fields => ({ value: { ...body, ...fields } })),
+  ]) {
+    const result = await relay.send(input);
+    assert.ok(result.status >= 400 && result.status < 500);
+  }
+  assert.deepEqual(relay.trace, []);
+  assert.deepEqual(relay.calls, []);
+  const rehearsal = coach({ host: teacher });
+  assert.equal((await rehearsal.send({ value: body })).status, 403);
+  assert.deepEqual(rehearsal.trace, []);
+});
+
+test('coach without a configured key never reads billing, charges a slot or calls inference', async () => {
+  const relay = coach({ key: null });
+  const res = await relay.send({ headers: { 'x-api-key': 'client-key', authorization: 'client-key' } });
+  assert.equal(res.status, 503);
+  assert.deepEqual(relay.trace, ['before', 'key']);
+  assert.doesNotMatch(JSON.stringify([relay.calls, res.data]), /client-key/);
+});
+
+test('coach never upgrades free, pending, expired, test or unavailable account plans', async () => {
+  for (const bill of [
+    () => json({ uid: profile.id, plan: 'start', entitlement: { state: 'free', plan: 'start' } }),
+    () => json({ ...subscription, mode: 'test' }), () => json({}, 503),
+    () => json({ ...subscription, entitlement: { ...subscription.entitlement, state: 'pending' } }),
+    () => json({ ...subscription, entitlement: { ...subscription.entitlement, validUntil: '2001-01-01T00:00:00.000Z' } }),
+  ]) {
+    const relay = coach({ bill });
+    assert.equal((await relay.send()).status, 200);
+    assert.equal(relay.reservations[0][1], 'free');
+    assert.deepEqual(relay.plans[0][1], allowance('free'));
+  }
+});
+
+test('coach denies mismatched, revoked and conflicted billing identities before reserving a reply', async () => {
+  for (const [bill, status] of [[() => json({ ...subscription, uid: 'other' }), 403],
+    [() => json({}, 401), 401], [() => json({}, 403), 403], [() => json({}, 409), 409]]) {
+    const relay = coach({ bill });
+    const result = await relay.send();
+    assert.equal(result.status, status);
+    assert.deepEqual(relay.trace, ['before', 'key', 'billing']);
+  }
+});
+
+test('coach rechecks account, onboarding and role after generation and withholds results on change', async () => {
+  for (const [failure, status] of [[() => json({}, 401), 401], [() => json({}, 403), 403],
+    [() => json({ ...profile, identity: 'teacher' }), 403], [() => json({ ...profile, onboarding_complete: false }), 403],
+    [() => json({}, 503), 503]]) {
+    for (const phase of ['before', 'after']) {
+      const relay = coach({ check: when => when === phase ? failure() : json(profile) });
+      const res = await relay.send();
+      assert.equal(res.status, status);
+      assert.doesNotMatch(JSON.stringify(res.data), /selections|digest|server-only-fixture/);
+      assert.equal(relay.plans.length, phase === 'after' ? 1 : 0);
+      assert.equal(relay.trace.at(-1), phase);
+    }
+  }
+  const relay = coach({ check: phase => json(phase === 'before' ? profile : { ...profile, id: 'second-account' }) });
+  assert.equal((await relay.send()).status, 403);
+  assert.equal(relay.plans.length, 1);
+});
+
+test('coach minute and daily denials return a limited 429 without spending on the provider', async () => {
+  for (const [remaining, period] of [[0, 'daily'], [3, 'minute']]) {
+    const relay = coach({ admit: () => ({ allowed: false, remaining, maxTokens: 0, maxChars: 0, retryAfter: 60 }) });
+    const res = await relay.send();
+    assert.equal(res.status, 429);
+    assert.deepEqual(res.data, { code: 'coach_limit', period });
+    assert.deepEqual(relay.trace, ['before', 'key', 'billing', 'reserve']);
+    assert.deepEqual(relay.plans, []);
+  }
+});
+
+test('coach disconnect during each boundary stops later work and suppresses all late results', async () => {
+  for (const stopAt of ['before', 'key', 'billing', 'reserve', 'plan', 'after']) {
+    const response = new EventEmitter();
+    const reached = Promise.withResolvers(), resume = Promise.withResolvers();
+    const relay = coach({ at: phase => {
+      if (phase === stopAt) { reached.resolve(); return resume.promise; }
+    } });
+    const pending = relay.send({ response });
+    await Promise.race([reached.promise, pending.then(() => assert.fail('Did not reach ' + stopAt))]);
+    response.emit('close');
+    const result = await pending;
+    assert.equal(relay.calls[0].signal.aborted, true);
+    resume.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(relay.trace.at(-1), stopAt);
+    assert.doesNotMatch(JSON.stringify(result.data), /selections|digest|server-only-fixture/);
+  }
+});
+
+test('coach observes the full deadline before spending and before returning a delayed result', async t => {
+  let now = Date.UTC(2026, 0, 1);
+  t.mock.method(Date, 'now', () => now);
+  for (const expiredAt of ['key', 'billing', 'reserve', 'after']) {
+    const relay = coach({ at: phase => { if (phase === expiredAt) now += 12001; } });
+    const result = await relay.send();
+    assert.equal(result.status, 503);
+    assert.equal(relay.trace.at(-1), expiredAt);
+    assert.equal(relay.plans.length, expiredAt === 'after' ? 1 : 0);
+    assert.deepEqual(result.data, { code: 'lesson_model_unavailable' });
+  }
+});
+
+test('coach provider errors never reflect the provider key, account information or raw diagnostics', async () => {
+  const relay = coach({ at: phase => { if (phase === 'plan') throw Error(syntheticCredential + ' private'); } });
+  const result = await relay.send();
+  assert.equal(result.status, 503);
+  assert.deepEqual(result.data, { code: 'lesson_model_unavailable' });
+  assert.equal(relay.plans.length, 1);
+});
 
 function dialogue(overrides = {}) {
   const { calls, send } = setup({ infer: options => json({ ...JSON.parse(options.body), ...plan }), ...overrides });
