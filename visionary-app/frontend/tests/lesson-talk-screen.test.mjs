@@ -78,6 +78,54 @@ test('private Ask stops local speech without copying a turn, and stays off a cla
   assert.equal(open(), undefined);
 });
 
+test('a hosted label belongs only to a matched answer, while voice stays on the device', async t => {
+  const server = await screenServer({
+    'lib/lessonEngine.js': `export function lessonEngine() {
+      return { open() {}, ask: () => ({ index: 2, method: 'semantic', hosted: window.hosted }), dispose() {} };
+    }
+    export function lessonAudioSample() { throw Error('unexpected sample'); }`,
+    'lib/lessonTalkAudio.js': 'export const lessonTalkAudio = () => ({ stop() {}, speak() {}, dispose() {} });',
+    'lib/lessonMicrophone.js': `export async function openLessonMic({ onStatus }) {
+      onStatus('listening');
+      return { close() {} };
+    }`,
+  });
+  t.after(() => server.close());
+  globalThis.document = new EventTarget();
+  const root = screenRoot(t);
+  t.after(() => { delete globalThis.document; });
+  const { default: Live } = await server.ssrLoadModule('/src/components/dashboard/LiveLessonConversation.jsx');
+  const content = lessonContent('current', 'en');
+  const frames = lessonFrames('current', content, 'en');
+  let tree;
+  function Harness() {
+    tree = Live({ content, frames, model: 'current', teacher: false, move() {}, step: 2 });
+    return null;
+  }
+  await act(async () => root.render(h(Harness)));
+  const html = () => renderToStaticMarkup(tree);
+  const submit = async text => {
+    const input = () => findElement(tree, node => node.type === 'input');
+    await act(async () => input().props.onChange({ target: { value: text } }));
+    await act(async () => findElement(tree, node => node.type === 'form').props.onSubmit({ preventDefault() {} }));
+  };
+  assert.match(html(), /Voice stays on this device/);
+  assert.doesNotMatch(html(), /Lesson prepared/);
+  await act(async () => findElement(tree, node => node.props?.className === 'talk-active').props.onClick());
+  assert.match(html(), /Mic on · Voice stays on this device/);
+  assert.match(html(), /Mic off/);
+  await act(async () => findElement(tree, node => node.props?.label === 'Type instead').props.onClick());
+  await submit('How does resistance affect current?');
+  assert.match(html(), /Lesson prepared on this device/);
+  window.hosted = true;
+  await submit('How does resistance affect current?');
+  assert.match(html(), /Lesson prepared in the cloud/);
+  assert.doesNotMatch(html(), /Semantic match|Language model|lesson index/);
+  await submit('Give me a hint');
+  assert.ok(html().includes(content.hint));
+  assert.doesNotMatch(html(), /Lesson prepared|Lesson control/);
+});
+
 test('class handoff keeps the suggested application visible and its answer hidden until reveal', async t => {
   const screen = await conversation(t, true);
   const application = lessonApplication('current', 'en');

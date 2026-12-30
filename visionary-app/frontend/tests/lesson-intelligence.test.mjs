@@ -39,6 +39,26 @@ test('precise details outweigh a nearby generic reading on the same object', () 
   assert.match(groundedTurn(lesson, best[0]).lines[0], /charge at the same voltage/);
 });
 
+test('spoken and typed electrical readings cannot select a different value or unit in either role', () => {
+  const content = lessonContent('current', 'en');
+  const frames = lessonFrames('current', content, 'en');
+  for (const teacher of [false, true]) {
+    const circuit = lessonEvidence({ content, frames, model: 'current', teacher });
+    const scores = circuit.map((_, i) => i === 2 ? .95 : .48);
+    const rank = text => rankEvidence(scores, 2, 2, circuit, text).map(r => circuit[r.index].step);
+    for (const reading of ['nine volt', '9V', 'nine-volt', '9 volts', '9.0 V']) {
+      assert.deepEqual(rank('How many amperes flow with a ' + reading + ' supply?'), [3]);
+    }
+    assert.deepEqual(rank('What happens at three volts?'), [1]);
+    assert.deepEqual(rank('What happens at 9 V with three ohms of resistance?'), [3]);
+    for (const reading of ['9 amps', '900 V', '9.5 V', '-9V', 'minus nine volts', 'twenty-nine volts',
+      'point nine volts', '9 volts and 2 amperes', '6 V or 9 V']) {
+      assert.deepEqual(rank('What happens at ' + reading + '?'), [], reading);
+    }
+    assert.deepEqual(rankEvidence(scores.map(() => .1), 2, 2, circuit, 'at 9V'), []);
+  }
+});
+
 test('a follow-up anchors to the last reviewed reading and avoids repeating it', () => {
   const follow = followUpQuery('Why is that?', 2, rows, 1);
   assert.deepEqual(follow, { text: frames[2].text, index: 2 });

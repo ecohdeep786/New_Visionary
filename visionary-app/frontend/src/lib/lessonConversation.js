@@ -95,7 +95,9 @@ export function lessonConversation({ lesson, update, move, environment = window,
       modelTicket = ticket;
       model = createEngine(lesson, (status, partial) => {
         if (closed || modelTicket !== ticket) return;
-        if (status === 'unavailable') {
+        if (status.startsWith('voice-')) {
+          show({ preparingVoice: status === 'voice-preparing' });
+        } else if (status === 'unavailable') {
           ready = false;
           stop();
           show({ error: 'model' });
@@ -127,7 +129,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
     step = next;
     stop();
   }
-  function finish(answer, method) {
+  function finish(answer, method, hosted = false) {
     busy = false;
     mic?.control?.setMuted(false);
     if (!answer) {
@@ -142,7 +144,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
       step = at;
       move(step);
     }
-    show({ status: 'ready', lines: answer.lines, method });
+    show({ status: 'ready', lines: answer.lines, method, hosted });
     if (timing) timing.answer = now();
     audio.speak(answer.lines);
   }
@@ -249,7 +251,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
       if (ticket !== request) return;
       const answer = groundedTurn(lesson, selection);
       previousIndex = answer ? selection.index : undefined;
-      finish(answer ?? directed, answer ? selection.method : 'guided');
+      finish(answer ?? directed, answer ? selection.method : 'guided', Boolean(answer && selection.hosted));
     } catch {
       if (ticket !== request) return;
       stop();

@@ -3,12 +3,12 @@ import { AudioLines, ArrowUp, ChevronLeft, Keyboard, MessageCircle, Mic, MicOff,
 import { lessonConversation } from '@/lib/lessonConversation';
 
 const states = {
-  model: 'Loading the lesson model…', 'speech-model': 'Loading speech recognition…',
-  'language-model': 'Loading the language model…', thinking: 'Thinking…', sample: 'Opening a recorded question…',
+  model: 'Preparing your lesson…', 'speech-model': 'Getting ready to listen…',
+  'language-model': 'Preparing an answer…', thinking: 'Thinking…', sample: 'Opening a recorded question…',
   transcribing: 'Recognizing speech…', paused: 'Session stopped', confirm: 'Check the reading', ready: 'Ready',
 };
 const errors = {
-  model: 'The local lesson model could not start.', sample: 'The recorded question could not be processed.',
+  model: 'The lesson could not start.', sample: 'The recorded question could not be processed.',
   speech: 'Speech recognition stopped. Try again.', outside: 'I couldn’t match that to this example. Try a question about the model.',
   unclear: 'I missed that. Try again.', unavailable: 'Device audio unavailable. Try a recorded question.',
   denied: 'Microphone permission is off.', missing: 'No microphone detected. Try a recorded question.',
@@ -51,7 +51,7 @@ export default function LiveLessonConversation({ model, content, frames, step, m
     : playing ? state.audio === 'loading' ? 'Loading audio…' : 'Speaking'
     : state.narrating ? 'Next step…'
     : state.mic === 'starting' ? 'Waiting for microphone…' : state.mic === 'hearing' ? 'Hearing you…'
-    : micOn ? 'Listening' : 'Ready';
+    : micOn ? 'Listening' : state.preparingVoice ? 'Preparing voice…' : 'Ready';
   function send(event) {
     event.preventDefault();
     if (!value.trim() || inactive) return;
@@ -78,8 +78,9 @@ export default function LiveLessonConversation({ model, content, frames, step, m
       {!state.busy && !state.error && !state.lines.length && !state.heard && state.ready &&
         <p>{teacher ? 'Lead a demo or ask for a cue. The mic stops after one question.' :
           'Say “Teach me” or ask a question. Interrupt anytime.'}</p>}
-      {state.method && <small>{state.method === 'guided' ? 'Lesson control'
-        : state.method === 'language' ? 'Language model · Lesson sources' : 'Semantic match · Lesson sources'}</small>}
+      {state.method && state.method !== 'guided' && <small>
+        {state.hosted ? 'Lesson prepared in the cloud' : 'Lesson prepared on this device'}
+      </small>}
     </div>
     {!teacher && state.choices && <div className="lesson-talk-choices" role="group" aria-label="Ungraded · Nothing is saved">
       {state.choices.map((choice, index) => <button key={choice} type="button"
@@ -96,8 +97,8 @@ export default function LiveLessonConversation({ model, content, frames, step, m
       {!inactive && <>
         {typing && !teacher && <form onSubmit={send}>
           <input ref={input} value={value} maxLength={400} onChange={e => setValue(e.target.value)}
-            aria-label="Ask the lesson model" placeholder="Ask about this step"/>
-          <Control icon={ArrowUp} label="Ask the lesson model" type="submit" disabled={!value.trim()}/>
+            aria-label="Ask about this step" placeholder="Ask about this step"/>
+          <Control icon={ArrowUp} label="Ask question" type="submit" disabled={!value.trim()}/>
         </form>}
         {!state.narrating && !state.choices && (!typing || state.canResume) &&
           <button type="button" onClick={() => current.current.turn({ text: state.canResume ? 'Continue' : 'Teach me' })}>
@@ -124,8 +125,7 @@ export default function LiveLessonConversation({ model, content, frames, step, m
         <button type="button" onClick={() => practice(state.lines.at(-1))}>{teacher ? 'Ask the class' : 'Practice'}</button>
       </>}
     </div>
-    <small className="lesson-live-note">{micOn ? 'Microphone on · End the session to disconnect' :
-      'English · On this device · Nothing saved'}
+    <small className="lesson-live-note">{micOn && state.mic !== 'starting' ? 'Mic on' : 'English'} · Voice stays on this device
       {timing && <span title={`Sample ${timing.capture} ms · Recognition ${timing.speech} ms · Answer ${timing.response} ms · Audio ${timing.playback} ms`}>
         {' · '}{(timing.total / 1000).toFixed(2)} s to playback</span>}
     </small>

@@ -337,6 +337,14 @@ async function learningPage(url, account, workspace, read, preference) {
   return Promise.all(queries);
 }
 
+// Cold Vite imports for Prepare can outlast React's render deadline. On the
+// paired teacher server, let the client load its workspace and classroom once.
+function clientPrepare(url, account) {
+  return import.meta.env?.DEV && url.origin === 'http://teacher.localhost:5198'
+    && url.pathname === '/dashboard/prepare' && account?.identity === 'teacher'
+    && account.onboarding_complete === true && account.id.length > 0;
+}
+
 async function pageSession(url, read) {
   let account;
   try {
@@ -349,7 +357,7 @@ async function pageSession(url, read) {
   if (url.pathname === '/onboarding/verification' && account.account_features?.admission) {
     session.admissionConnections = await read('/auth/admission/connections', { accountId: account.id }).catch(() => null);
   }
-  if (!account.onboarding_complete || !url.pathname.startsWith('/dashboard')) return session;
+  if (!account.onboarding_complete || !url.pathname.startsWith('/dashboard') || clientPrepare(url, account)) return session;
   session.path = url.pathname + url.search;
   const uid = account.id;
   try {
@@ -533,6 +541,10 @@ export async function renderPage(template, url, read, manifest = {}) {
   }
   const context = await handler.query(new Request(url));
   if (context instanceof Response) return { status: context.status, location: context.headers.get('Location') };
+  // Preserve route redirects and errors. Without server markup or embedded
+  // state, main.jsx mounts normally and rechecks access before loading data.
+  if (clientPrepare(url, session.account) && context.statusCode === 200 && !context.errors
+      && context.matches.at(-1)?.route.path !== '*') return { status: 200, html: template };
   const router = createStaticRouter(handler.dataRoutes, context);
   const content = await markup(<WorkspaceHostContext.Provider value={url.host}>
     <App initialSession={session}>

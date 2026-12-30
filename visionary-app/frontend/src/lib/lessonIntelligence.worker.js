@@ -1,10 +1,11 @@
 import { followUpQuery, rankEvidence, verifySpokenText } from './lessonIntelligence.js';
 
-// Private dev inference lives entirely in a dedicated browser worker. The
-// worker is terminated when the lesson ends. No remote model fallback.
+// Only public lesson embeddings can be supplied by the dev service.
+// Speech, question embeddings and follow-ups stay in this browser worker.
 const base = self.location.origin + '/lesson-ai.local/';
 const settings = { device: 'wasm', dtype: 'q8', local_files_only: true };
-let runtime, TextStreamer, embedder, listener, generator, evidence, vectors, topic;
+let runtime, TextStreamer, embedder, listener, generator, evidence, indexSource, topic;
+let listeningReady = false;
 let chain = Promise.resolve();
 const progress = (id, state) => self.postMessage({ id, state });
 
@@ -33,12 +34,20 @@ async function embed(texts) {
 }
 
 async function open({ title, rows, id }) {
+  indexSource = { id, hosted: false };
   progress(id, 'model');
   runtime ??= await library();
-  embedder ??= await runtime('feature-extraction', 'Xenova/all-MiniLM-L6-v2', settings);
+  // Fetch both local models on explicit entry to live mode. Starting ASR
+  // after indexing the lesson serializes two large reads on the first turn.
+  const loading = embedder ?? runtime('feature-extraction', 'Xenova/all-MiniLM-L6-v2', settings);
+  void speechModel().catch(() => {});
+  embedder = await loading;
   topic = title;
   evidence = rows;
-  vectors = await embed(rows.map(row => [topic, row.match, row.text].filter(Boolean).join('. ')));
+  if (!indexSource.vectors) {
+    const local = await embed(rows.map(row => [topic, row.match, row.text].filter(Boolean).join('. ')));
+    indexSource.vectors ??= local;
+  }
   return { ready: true };
 }
 
@@ -46,13 +55,20 @@ async function speechModel() {
   // Share the load across warmup and the first utterance. This encoder
   // scales with the length of a question instead of padding it to 30 s.
   listener ??= runtime('automatic-speech-recognition', 'onnx-community/moonshine-tiny-ONNX', settings);
-  try { return await listener; }
-  catch (error) { listener = null; throw error; }
+  const pending = listener;
+  try {
+    const recognize = await pending;
+    listeningReady = true;
+    return recognize;
+  } catch (error) {
+    if (pending === listener) listener = null;
+    throw error;
+  }
 }
 
 async function hear({ id, samples, captions }) {
   if (!(samples instanceof Float32Array) || samples.length < 1600 || samples.length > 16000 * 15) throw Error('Audio length');
-  if (!listener) progress(id, 'speech-model');
+  if (!listeningReady) progress(id, 'speech-model');
   const recognize = await speechModel();
   progress(id, 'transcribing');
   // Keep a little space before the first consonant, even when the speaker
@@ -93,10 +109,13 @@ async function plan(id, text, candidates, teacher) {
 
 async function ask({ id, text, step, previous, teacher }) {
   const question = verifySpokenText(text);
-  if (!question || !vectors) return { index: null };
+  if (!question || !indexSource?.vectors) return { index: null };
   progress(id, 'thinking');
   const follow = followUpQuery(question, previous, evidence, step);
   const [input] = await embed([follow ? follow.text : question]);
+  // Pin the origin at scoring time, even if preparation finishes while
+  // the on-device language model is choosing between close matches.
+  const { vectors, hosted } = indexSource;
   const scores = vectors.map(v => v.reduce((sum, item, j) => sum + item * input[j], 0));
   const candidates = rankEvidence(scores, step, previous, evidence, question, follow);
   if (!candidates.length) return { index: null };
@@ -104,13 +123,13 @@ async function ask({ id, text, step, previous, teacher }) {
     try {
       const prompt = follow ? follow.text + '\nFollow up: ' + question : question;
       const index = await plan(id, prompt, candidates, teacher);
-      if (index != null) return { index, method: 'language' };
+      if (index != null) return { index, method: 'language', hosted };
     } catch {
       // A verified local semantic match is usable without the second model.
       generator = null;
     }
   }
-  return { index: candidates[0].index, method: 'semantic' };
+  return { index: candidates[0].index, method: 'semantic', hosted };
 }
 
 async function run(request) {
@@ -118,9 +137,10 @@ async function run(request) {
   try {
     let result;
     if (action === 'warm') {
-      // Optional preflight, never listen or emit a result. A failed load is
-      // retried and reported through the regular speech request.
-      void speechModel().catch(() => {});
+      // Preflight never opens the microphone or produces a transcript.
+      if (!listeningReady) self.postMessage({ voice: 'preparing' });
+      void speechModel().then(() => self.postMessage({ voice: 'ready' }),
+        () => self.postMessage({ voice: 'unavailable' }));
       return;
     }
     if (action === 'open') result = await open(request);
@@ -133,4 +153,10 @@ async function run(request) {
   }
 }
 
-self.onmessage = event => { chain = chain.then(() => run(event.data)); };
+self.onmessage = ({ data }) => {
+  if (data.action === 'prepared') {
+    if (indexSource?.id === data.id) indexSource = { id: data.id, vectors: data.vectors, hosted: true };
+    return;
+  }
+  chain = chain.then(() => run(data));
+};

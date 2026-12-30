@@ -106,14 +106,42 @@ function terms(text) {
   return new Set((text.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter(word => !common.has(word)));
 }
 
+// Semantic similarity alone cannot distinguish nearby numeric settings.
+// Keep each value attached to its unit. Never use a suffix of a signed,
+// compound or fractional reading as a positive whole number.
+const digits = 'zero one two three four five six seven eight nine'.split(' ');
+function electricalReadings(text) {
+  const readings = [];
+  const pattern = /\b(\d+(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine)[ -]*(volts?|v|amps?|amperes?|a|ohms?|ω)(?![\p{L}\p{N}])/gu;
+  for (const match of text.toLowerCase().matchAll(pattern)) {
+    const before = match.input.slice(0, match.index);
+    if (/[−+/.-]\s*$|\d,\s*$|\b(?:negative|minus|plus|point|hundred|thousand|[a-z]+ty)\s*$/.test(before)) {
+      readings.push(null);
+      continue;
+    }
+    const digit = digits.indexOf(match[1]);
+    const unit = match[2].startsWith('ohm') ? 'ω' : match[2][0];
+    readings.push((digit >= 0 ? digit : Number(match[1])) + unit);
+  }
+  return readings;
+}
+
 export function rankEvidence(scores, step, previous, lecture, question = '', follow = null) {
   if (!Array.isArray(scores) || scores.length !== lecture.length || scores.some(x => !Number.isFinite(x))) return [];
+  const readings = electricalReadings(question);
+  if (readings.includes(null)) return [];
   const rows = scores.map((score, index) => {
     const row = lecture[index];
     const bias = follow ? (['reason', 'idea'].includes(row.kind) ? .14 : 0) :
       (row.step === step ? .035 : 0) + (index === previous ? .015 : 0);
     return { index, score, adjusted: score + bias, terms: terms(row.text) };
-  }).filter(row => row.index !== follow?.index && row.score >= .25);
+  }).filter(row => {
+    if (row.index === follow?.index || row.score < .25) return false;
+    if (!readings.length) return true;
+    const evidence = lecture[row.index];
+    const values = electricalReadings(evidence.text);
+    return evidence.kind === 'explain' && readings.every(value => values.includes(value));
+  });
   if (!rows.some(row => row.score >= .3)) return [];
   // When multiple scenes concern the same object, a distinctive detail
   // (e.g. stored charge) is more useful than a repeated title or the active scene.

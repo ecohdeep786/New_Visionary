@@ -8,6 +8,7 @@ import { requestReference } from '../src/lib/requestReference.js';
 import { authLink, linkForDestination } from '../src/lib/authReturnTo.js';
 import { workspaceOpeningTitle, workspaceText } from '../src/lib/workspaceStrings.js';
 import { attachWorktreeVoice } from './worktree-voice.mjs';
+import { worktreeLessonModel } from './worktree-lesson-model.mjs';
 
 const require = createRequire(import.meta.url);
 // A cold Windows Cloud SDK invocation can take longer than a network request.
@@ -484,6 +485,7 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
       const voice = !compiled && server.httpServer
         ? attachWorktreeVoice(server.httpServer, host, productHeaders, openVoice) : null;
       server.middlewares.use(productCloud(host, voice));
+      if (!compiled) server.middlewares.use(worktreeLessonModel({ host, productHeaders, revision, invoker }));
     }
     const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
     const root = server.config.root;

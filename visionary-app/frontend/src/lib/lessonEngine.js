@@ -10,8 +10,12 @@ function startWorker() {
 
 export function lessonEngine(lesson, onProgress, factory = startWorker) {
   const worker = factory();
-  let current, sequence = 0, closed = false;
+  let current, sequence = 0, closed = false, preparation;
   function finish(message) {
+    if (!closed && ['preparing', 'ready', 'unavailable'].includes(message.voice)) {
+      onProgress('voice-' + message.voice);
+      return;
+    }
     if (!current || message.id !== current.id) return;
     if (Object.hasOwn(message, 'partial')) {
       if (current.action === 'hear' && !lesson.teacher && Number.isSafeInteger(message.revision)
@@ -31,6 +35,7 @@ export function lessonEngine(lesson, onProgress, factory = startWorker) {
   function dispose() {
     if (closed) return;
     closed = true;
+    preparation?.abort();
     worker.terminate();
     if (current) finish({ id: current.id, error: 'closed' });
   }
@@ -44,12 +49,24 @@ export function lessonEngine(lesson, onProgress, factory = startWorker) {
   worker.onmessage = event => finish(event.data);
   worker.onerror = unavailable;
   worker.onmessageerror = unavailable;
+  async function prepare(id, params) {
+    preparation?.abort();
+    preparation = new AbortController();
+    const signal = AbortSignal.any([preparation.signal, AbortSignal.timeout(15000)]);
+    const { prepareLesson } = await import('./lessonPreparation.js');
+    const vectors = await prepareLesson(lesson.model, lesson.teacher, params, signal);
+    if (vectors && !signal.aborted) worker.postMessage({ action: 'prepared', id, vectors });
+  }
   function run(action, params, transfer = []) {
     if (closed || current) return Promise.reject(Error('busy'));
     return new Promise((resolve, reject) => {
       const id = ++sequence;
       current = { id, action, revision: 0, resolve, reject, timeout: setTimeout(unavailable, 60000) };
-      try { worker.postMessage({ id, action, ...params }, transfer); }
+      try {
+        worker.postMessage({ id, action, ...params }, transfer);
+        // Optional preparation never waits in the worker's request queue.
+        if (import.meta.env?.DEV && action === 'open') void prepare(id, params).catch(() => {});
+      }
       catch { unavailable(); }
     });
   }
