@@ -8,6 +8,22 @@ export function lessonRetryAt({ classes, insights, rows }, lessons, links, data)
   return Math.max(data?.retryAt || 0, ...[classes, insights, lessons, links, ...rows].map(q => q?.error?.retryAt || 0));
 }
 
+export function lessonRecovery(home, lessons, links, data) {
+  const retryAt = lessonRetryAt(home, lessons, links, data);
+  const failed = [];
+  if (home.failed || home.insights.isError) failed.push(home);
+  if (lessons.isError || data?.failed) failed.push(lessons);
+  if (links && (links.isError || data?.failed)) failed.push(links);
+  // A partial result is still query data. Keep it visible but do not restart
+  // its reads while recovering, even on two activations before React renders.
+  const retrying = failed.some(query => query.isFetching || query.refreshing);
+  const retry = async () => {
+    if (retrying || retryAt > Date.now()) return;
+    await Promise.all(failed.map(query => query.refetch({ cancelRefetch: false })));
+  };
+  return { retryAt, retrying, retry };
+}
+
 // Use the verified classroom list for labels. Class counts come from a
 // complete detail page or the per-class insight, never a truncated page.
 export function teachingClasses(classes, rows, insights) {

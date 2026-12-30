@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lessonRetryAt, readTeachingLinks, teachingClasses, teachingSubjects } from '../src/lib/teachingSubjects.js';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
+import { lessonRecovery, lessonRetryAt, readTeachingLinks, teachingClasses, teachingSubjects } from '../src/lib/teachingSubjects.js';
 
 const room = { classId: 'c', name: 'Class 9', subject: 'Maths' };
 const published = { assignmentId: 'a', version: 2 };
@@ -43,6 +44,54 @@ test('KAN-64 a temporarily unavailable preparation can be retried without invent
   assert.equal(teachingSubjects(classes, [], fresh).drafts.get('["board-1","t"]'), draft.id);
 });
 const run = (api = client, input = inputs) => readTeachingLinks(api, input, new AbortController().signal);
+
+test('KAN-64 failed classroom reads respect cooldowns and share a pending refresh', async () => {
+  const calls = [];
+  const home = { classes: {}, insights: { isError: true }, rows: [],
+    refetch: options => calls.push(options) };
+  const lessons = { isFetching: true };
+  assert.equal(lessonRecovery(home, lessons).retrying, false);
+  await lessonRecovery({ ...home, refreshing: true }, lessons).retry();
+  await lessonRecovery(home, { error: { retryAt: Date.now() + 60_000 } }).retry();
+  assert.deepEqual(calls, []);
+  await lessonRecovery(home, lessons).retry();
+  assert.deepEqual(calls, [{ cancelRefetch: false }]);
+});
+
+test('KAN-64 two activations share the same lesson list and detail retry without cancelling either', async t => {
+  const cache = new QueryClient();
+  t.after(() => cache.clear());
+  const gate = Promise.withResolvers();
+  const reads = [];
+  function observe(name, initialData, fresh) {
+    return new QueryObserver(cache, { queryKey: [name], initialData, retry: false,
+      queryFn: async ({ signal }) => {
+        reads.push({ name, signal });
+        await gate.promise;
+        signal.throwIfAborted();
+        return fresh;
+      } });
+  }
+  const list = observe('list', inputs.preparations, inputs.preparations);
+  const details = observe('details', { failed: true, links: [] }, await run());
+  const home = { classes: {}, rows: [], insights: {} };
+  const state = () => lessonRecovery(home, list.getCurrentResult(), details.getCurrentResult(), details.getCurrentResult().data);
+  const view = state();
+  assert.equal(view.retrying, false);
+  const first = view.retry();
+  const second = view.retry();
+  list.updateResult();
+  details.updateResult();
+  assert.equal(state().retrying, true);
+  await state().retry();
+  assert.deepEqual(reads.map(r => r.name), ['list', 'details']);
+  assert.ok(reads.every(r => !r.signal.aborted));
+  gate.resolve();
+  await Promise.all([first, second]);
+  assert.equal(state().retrying, false);
+  const recovered = teachingSubjects(classes, [], details.getCurrentResult().data);
+  assert.equal(recovered.drafts.get('["board-1","t"]'), draft.id);
+});
 
 test('Assignments take precedence over draft links without inflating per-release topic counts', async () => {
   const result = await run();

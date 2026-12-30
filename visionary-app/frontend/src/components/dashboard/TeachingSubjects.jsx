@@ -48,7 +48,7 @@ function subtitle(subject, t) {
 
 export default function TeachingSubjects({ scope, home, lessons }) {
   const { locale } = scope;
-  const { subjects, pending, partial, failed, retry, retryAt } = useTeachingSubjects(scope, home, lessons);
+  const { subjects, pending, partial, failed, retry, retryAt, retrying } = useTeachingSubjects(scope, home, lessons);
   const { waiting } = useRetryDelay(retryAt);
   const text = subjectCopy(locale);
   const t = classroomCopy(locale);
@@ -85,7 +85,7 @@ export default function TeachingSubjects({ scope, home, lessons }) {
       <LibraryBig size={24} aria-hidden="true" /><span><strong>{text('choose')}</strong>{text('plan')}</span>
       <ChevronRight size={18} aria-hidden="true" />
     </Link>}
-    {failed ? <p role="status">{text('failed')} {retry && <button type="button" className="v-action-link" disabled={waiting || pending} onClick={retry}>{text('retry')}</button>}</p>
+    {failed ? <p role="status">{text('failed')} {retry && <button type="button" className="v-action-link" disabled={waiting || pending || retrying} onClick={retry}>{text('retry')}</button>}</p>
       : pending && !subjects.length ? <p role="status">{text('loading')}</p>
         : partial && !pending && <p>{text('partial')}</p>}
   </section>;

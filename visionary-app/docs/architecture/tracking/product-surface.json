@@ -52299,7 +52299,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "5421edc18e46ceaa4ca625e42f60c4be2519ff31491103132e6eed30e28b3d33",
+      "declarationSha256": "7d8989435b859c3d58a92de05c3874d0d7a24c85d71b0854eca4e2f1957d9ffa",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -98540,8 +98540,8 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={waiting || pending}",
-      "declarationSha256": "0ec7b4a4211a2f807454ee4ceef38668dd6f4095e2766602aefb5e0e4032b0f4",
+      "disabled": "disabled={waiting || pending || retrying}",
+      "declarationSha256": "f13d2b30ca6d99b9cd145f14800a7a4ef5799e4121d5e01a611dcf127364a8eb",
       "routeIds": [
         "/dashboard#index",
         "/dashboard/home",
@@ -262300,7 +262300,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
-      "sourceSha256": "f4800562c1da4dfec783bbbfe91f997dbc0238b0fc7796219f60d3139bfebe8b"
+      "sourceSha256": "3714938a6621f68d690b2206b9a3971878f534400ba86990d9fc76fe3e377810"
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomDocumentImport.jsx",
@@ -262848,7 +262848,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/TeachingSubjects.jsx",
-      "sourceSha256": "731ed9a2e64140f9dce82a06b57fe9f9e2ebfb9baf08be437607458905ff4b23"
+      "sourceSha256": "3f044481f305b3edf967494bd6826e3403de49ee2552811f033467978245857b"
     },
     {
       "file": "frontend/src/components/dashboard/TutorScene.jsx",
@@ -263404,7 +263404,7 @@
     },
     {
       "file": "frontend/src/hooks/useClassroomHome.js",
-      "sourceSha256": "c559868dbfa34eeb38fbd67e2089483e6ffc00e32da53a28d5853e6029549695"
+      "sourceSha256": "9ec400fcc34289cf3821013a12940becde4f23a1557c53410eb93d56469e54c6"
     },
     {
       "file": "frontend/src/hooks/useClassroomLive3d.js",
@@ -263508,7 +263508,7 @@
     },
     {
       "file": "frontend/src/hooks/useTeachingSubjects.js",
-      "sourceSha256": "e2f05506f57e70631cafc783c80359805f62b3ea0872c008687ce0733c06d08e"
+      "sourceSha256": "a011dbd9dd0bf53eeff9dc735a0831aad14b7fb2ddcab17280ad3a40eba9afa8"
     },
     {
       "file": "frontend/src/hooks/useThemeColor.jsx",
@@ -264288,7 +264288,7 @@
     },
     {
       "file": "frontend/src/lib/teachingSubjects.js",
-      "sourceSha256": "dd79150ffd23cc84a5900cdac1e6ea52a2ada7636b51b7da51b90a59fc5129f0"
+      "sourceSha256": "96c744a48081b20cd4106e0ea02c22bb398dc920881ea0f916429930dab47913"
     },
     {
       "file": "frontend/src/lib/tutorGeometry.js",

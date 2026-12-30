@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { onlineManager, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/AuthContext';
-import { denied as blocked, lessonRetryAt, readTeachingLinks, teachingClasses, teachingSubjects } from '@/lib/teachingSubjects';
+import { denied as blocked, lessonRecovery, readTeachingLinks, teachingClasses, teachingSubjects } from '@/lib/teachingSubjects';
 import { preparationListKey } from '@/services/classroomClient';
 import { useClassroomHome } from './useClassroomHome';
 import { useClassroomClient } from './useClassroomClient';
@@ -74,14 +74,6 @@ export function useTeachingSubjects(scope, existingHome, existingLessons) {
     ...teachingSubjects(access ? rooms : [], preferences, access ? data : undefined),
     pending: Boolean(access && (pending || (enabled && (links.isPending || links.isFetching && !data)))),
     partial, failed,
-    retryAt: lessonRetryAt(home, lessons, enabled && links, data),
-    retry: !access ? null : async () => {
-      if (data?.retryAt > Date.now()) return;
-      const reads = [];
-      if (home.failed || insights.isError) reads.push(home.refetch());
-      if (canRetry(lessons) && (lessons.isError || data?.failed)) reads.push(lessons.refetch());
-      if (enabled && canRetry(links) && (links.isError || data?.failed)) reads.push(links.refetch());
-      await Promise.all(reads);
-    },
+    ...(access ? lessonRecovery(home, lessons, enabled && links, data) : { retry: null }),
   };
 }

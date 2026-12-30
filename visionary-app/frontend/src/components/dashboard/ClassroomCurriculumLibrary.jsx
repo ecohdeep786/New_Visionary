@@ -228,7 +228,7 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
   const text = teaching && subjectCopy(teaching.locale);
   const lookup = teaching?.pending ? 'loading' : teaching?.failed ? 'failed' : teaching?.partial ? 'limited' : null;
   const lookupStatus = lookup && <p className="v-muted" role="status">{text(lookup)} {lookup === 'failed' && teaching.retry &&
-    <RetryRead locale={teaching.locale} error={teaching} onRetry={teaching.retry} label={text('retry')} />}</p>;
+    <RetryRead locale={teaching.locale} error={teaching} busy={teaching.retrying} onRetry={teaching.retry} label={text('retry')} />}</p>;
   const root = [releaseId, topicId, after].every(value => !value);
 
   function go(next) {

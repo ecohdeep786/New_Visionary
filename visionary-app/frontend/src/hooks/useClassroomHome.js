@@ -88,9 +88,9 @@ export function useClassroomHome(scope) {
   const failed = classes.isError || details.some(query => query.isError);
   const pending = classes.isPending || details.some(query => query.isPending);
   const paused = classes.isPaused || details.some(query => query.isPaused);
-  const refetch = () => Promise.all([classes, ...details, ...(role === 'teacher' ? [insights] : [])]
+  const refetch = ({ cancelRefetch = true } = {}) => Promise.all([classes, ...details, ...(role === 'teacher' ? [insights] : [])]
     .filter(query => !restricted(query.error) && !(query.error?.retryAt > Date.now()))
-    .map(query => query.refetch()));
+    .map(query => query.refetch({ cancelRefetch })));
   return {
     classes, rows: loaded, assignments, insights,
     totals: restricted(insights.error) ? null : insights.data?.totals ?? null,
