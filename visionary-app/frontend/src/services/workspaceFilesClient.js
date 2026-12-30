@@ -41,7 +41,8 @@ const probeFields = new Map([
   ['owner', ['me']],
 ]);
 const checkedItem = item => {
-  if (!item || !uuid.test(item.id) || !['file', 'folder', 'shortcut', ...nativeKinds].includes(item.kind) || typeof item.name !== 'string') throw Error('Invalid file response.');
+  checkedId(item?.id);
+  if (!['file', 'folder', 'shortcut', ...nativeKinds].includes(item.kind) || typeof item.name !== 'string') throw Error('Invalid file response.');
   return item;
 };
 
@@ -153,15 +154,15 @@ export function createWorkspaceFilesClient({ getAccountId, workspaceId, request 
     },
     async detail(id, signal) {
       const result = await call(itemPath(id), { signal });
-      if (!result?.item) throw Error('Invalid file response.');
-      checkedItem(result.item);
+      if (checkedItem(result?.item).id.toLowerCase() !== id.toLowerCase()) throw Error('Invalid file response.');
       return result;
     },
     async children(id, params = {}, signal) {
       const query = new URLSearchParams();
       for (const [key, value] of Object.entries(params)) if (value) query.set(key, String(value));
       const result = await call(itemPath(id) + '/children' + (query.size ? '?' + query : ''), { signal });
-      if (!result?.folder || !Array.isArray(result.items)) throw Error('Invalid folder response.');
+      if (result?.folder?.kind !== 'folder' || checkedItem(result.folder).id.toLowerCase() !== id.toLowerCase() ||
+        !Array.isArray(result.items)) throw Error('Invalid folder response.');
       result.items.forEach(checkedItem);
       return result;
     },

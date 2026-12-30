@@ -264940,7 +264940,7 @@
     },
     {
       "file": "frontend/src/services/workspaceFilesClient.js",
-      "sourceSha256": "78736fac1e69219f6725f8b093729bc8e6606153858e867878f008f6f544cf00"
+      "sourceSha256": "3d20f91e8998a1e11ffdf805d0a8184258a6c7f78e2013468bfb9a2404dd3e15"
     }
   ],
   "backendSources": [
