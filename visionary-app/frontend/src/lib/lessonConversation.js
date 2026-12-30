@@ -286,7 +286,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
         finish(directed, 'guided');
         return;
       }
-      const selection = await model.ask(text, step, previousIndex);
+      const selection = await model.ask(text, step, previousIndex, Boolean(samples || checked));
       if (ticket !== request) return;
       const answer = groundedTurn(lesson, selection, text);
       previousIndex = answer ? selection.index : undefined;

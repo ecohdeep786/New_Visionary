@@ -3,13 +3,30 @@ import assert from 'node:assert/strict';
 import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
 import { lessonEngine, lessonAudioSample } from '../src/lib/lessonEngine.js';
 import { lessonEvidence, groundedTurn, rankEvidence, followUpQuery, directedTurn, verifySpokenText,
-  needsReadback, checkChoice, teachingStep } from '../src/lib/lessonIntelligence.js';
+  needsReadback, checkChoice, teachingStep, relatedMove } from '../src/lib/lessonIntelligence.js';
 
 const content = lessonContent('plates', 'en');
 const frames = lessonFrames('plates', content, 'en');
 const lesson = { content, frames, model: 'plates', step: 1, teacher: false };
 const teacher = { ...lesson, teacher: true };
 const rows = lessonEvidence(lesson);
+
+test('a follow-up prefers a fresh related explanation and ignores a low similarity scene', () => {
+  const vectors = [[1,0], [0,1], [.8,.6], [.78,.626]];
+  assert.equal(relatedMove(0, [0,1,2,3], vectors), 2);
+  assert.equal(relatedMove(0, [0,1,2,3], vectors, 2), 3);
+  assert.equal(relatedMove(0, [0,1], vectors), null);
+  assert.equal(relatedMove(0, [0,1,2], vectors, 2), 2);
+});
+
+test('a teacher can draw attention to a relevant idea before advancing to another demonstration', () => {
+  const vectors = [[.8,.6], [0,1], [1,0], [.78,.626], [0,1]];
+  const order = [4,1,2,3,0];
+  assert.equal(relatedMove(2, order, vectors, undefined, rows), 0);
+  assert.equal(relatedMove(2, order, vectors, 0, rows), 3);
+  assert.equal(relatedMove(2, order, vectors), 3);
+  assert.equal(relatedMove(0, order, vectors, undefined, rows), 3);
+});
 
 test('a wrong choice on the microphone question rewinds the scene from 3d to 2d', () => {
   const check = teachingStep(lesson, frames.length - 1);
@@ -62,6 +79,11 @@ test('spoken and typed electrical readings cannot select a different value or un
 test('a follow-up anchors to the last reviewed reading and avoids repeating it', () => {
   const follow = followUpQuery('Why is that?', 2, rows, 1);
   assert.deepEqual(follow, { text: frames[2].text, index: 2 });
+  for (const phrase of ['Could you explain that in another way?', 'Please say it more simply.',
+    'Would you explain this in simpler words, please?', 'Can you explain it differently?']) {
+    assert.deepEqual(followUpQuery(phrase, 2, rows, 1), follow);
+  }
+  assert.equal(followUpQuery('Can you explain it another way at 9 V?', 2, rows, 1), null);
   assert.equal(followUpQuery('Why is the sky blue?', 2, rows, 1), null);
   assert.equal(followUpQuery('How so?', -1, rows, 3).index, 3);
   const ranked = rankEvidence(rows.map((_, i) => i === 2 ? .98 : .45), 2, 2, rows, 'Why?', follow);

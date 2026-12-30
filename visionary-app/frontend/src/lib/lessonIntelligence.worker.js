@@ -1,4 +1,4 @@
-import { followUpQuery, rankEvidence, verifySpokenText } from './lessonIntelligence.js';
+import { followUpQuery, rankEvidence, relatedMove, verifySpokenText } from './lessonIntelligence.js';
 
 // Only public lesson embeddings and verified row orders come from dev.
 // Speech, question embeddings and follow-ups stay in this browser worker.
@@ -107,18 +107,21 @@ async function plan(id, text, candidates, teacher) {
   return answer ? candidates[answer[1].toUpperCase().charCodeAt(0) - 65]?.index : null;
 }
 
-async function ask({ id, text, step, previous, teacher }) {
+async function ask({ id, text, step, previous, teacher, spoken }) {
   const question = verifySpokenText(text);
   if (!question || !indexSource?.vectors) return { index: null };
   progress(id, 'thinking');
   const follow = followUpQuery(question, previous, evidence, step);
   const order = indexSource.order;
+  const recent = indexSource.lastMove;
+  indexSource.lastMove = undefined;
   if (follow && order) {
-    // A short follow-up refers to the last authorized explanation. The
-    // worker selects a different passage without transcribing it again.
-    const cursor = order.indexOf(follow.index);
-    const index = order[(cursor + 1) % order.length];
-    if (index !== follow.index) return { index, method: 'dialogue', hosted: true };
+    const index = relatedMove(follow.index, order, indexSource.vectors,
+      recent?.to === previous ? recent.from : undefined, teacher ? evidence : undefined);
+    if (index !== null) {
+      indexSource.lastMove = { from: follow.index, to: index };
+      return { index, method: 'dialogue', hosted: true };
+    }
   }
   const [input] = await embed([follow ? follow.text : question]);
   // Pin the origin at scoring time, even if preparation finishes while
@@ -135,6 +138,9 @@ async function ask({ id, text, step, previous, teacher }) {
       if (index !== undefined) return { index, method: 'dialogue', hosted: true };
       return { index: candidates[0].index, method: 'semantic', hosted };
     }
+    // A spoken turn already has a local semantic match. If the cloud
+    // response is late, keep talking without a 137 MB cold model load.
+    if (spoken && !generator) return { index: candidates[0].index, method: 'semantic', hosted };
     try {
       const prompt = follow ? follow.text + '\nFollow up: ' + question : question;
       const index = await plan(id, prompt, candidates, teacher);

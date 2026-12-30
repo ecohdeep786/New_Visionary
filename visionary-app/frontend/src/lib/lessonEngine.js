@@ -85,7 +85,8 @@ export function lessonEngine(lesson, onProgress, factory = startWorker) {
       }
     },
     hear: samples => run('hear', { samples, captions: !lesson.teacher }, [samples.buffer]),
-    ask: (text, step, previous) => run('ask', { text, step, previous, teacher: lesson.teacher }),
+    ask: (text, step, previous, spoken = false) =>
+      run('ask', { text, step, previous, teacher: lesson.teacher, ...(spoken && { spoken: true }) }),
     dispose,
   };
 }

@@ -28,7 +28,10 @@ The optional live diagnostics need an existing gcloud identity authorized to inv
 ```powershell
 node --import ./scripts/test-without-listeners.mjs ml/lesson-host/benchmark.mjs --dev
 node --import ./scripts/test-without-listeners.mjs ml/lesson-host/dialogue-benchmark.mjs --dev
+node --import ./scripts/test-without-listeners.mjs ml/lesson-host/continuity.mjs --dev
 ```
+
+The continuity check combines both hosted adapters with the browser's follow-up selection. Its eight English development cases compare the prior scene with the next explanation or classroom cue. The expected choices stay local. This regression set has informed tuning and cannot serve as a held-out quality evaluation.
 
 Preparation measures 12 first and repeat requests with synthetic questions scored locally. Dialogue verifies six role-specific plans across `current`, `plates` and `frog`, plus one duplicate and one expired run. Timings include transport and decoding and may include cached results. These checks cannot establish cold-start latency, durable replay protection, teaching quality or release readiness.
 

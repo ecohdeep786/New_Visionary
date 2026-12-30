@@ -97,12 +97,38 @@ export function directedTurn(lesson, text, previous, pending) {
 
 // Refer back only to the last approved passage, never to a transcript.
 export function followUpQuery(text, previous, rows, step) {
-  const phrase = text.trim().toLowerCase().replace(/[.!?]+$/, '');
-  const follow = /^(?:why(?: is that| does (?:it|that) happen| so)?|how (?:so|come)|say (?:it|that) (?:more )?simply|(?:can you )?explain (?:it |that )?(?:again|another way|in simpler words))$/.test(phrase);
+  const phrase = text.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/,?\s+please$/, '')
+    .replace(/^(?:please,? )?(?:(?:could|can|would) you )?/, '');
+  const follow = /^(?:why(?: is that| does (?:it|that) happen| so)?|how (?:so|come)|say (?:it|that) (?:more )?simply|explain (?:it |that |this )?(?:again|differently|(?:in )?another way|in simpler words))$/.test(phrase);
   if (!follow) return null;
   const index = Number.isInteger(previous) && rows[previous] ? previous : rows.findIndex(row => row.step === step);
   const prior = rows[index];
   return prior && { text: prior.text, index };
+}
+
+// Use the last passage as the subject of a short follow-up. Two scenes
+// from one lesson can cover different ideas (e.g. breathing and jumping).
+// Keep the tutor's order among related passages, without a second encode.
+export function relatedMove(previous, order, vectors, recent, classroomRows) {
+  const anchor = vectors[previous];
+  if (!anchor) return null;
+  const start = order.indexOf(previous) + 1;
+  const options = [...order.slice(start), ...order.slice(0, start)].filter(i => i !== previous)
+    .map(index => ({ index, score: vectors[index].reduce((sum, n, i) => sum + n * anchor[i], 0) }))
+    .filter(move => move.score >= .30);
+  if (!options.length) return null;
+  const best = Math.max(...options.map(move => move.score));
+  const close = options.filter(move => move.score >= best - .08);
+  const fresh = close.filter(move => move.index !== recent);
+  // When a teacher asks again during a demonstration, offer a relevant
+  // discussion cue before changing the experiment. Never force a weak match.
+  if (classroomRows?.[previous]?.kind === 'explain') {
+    for (const kind of ['hint', 'idea']) {
+      const cue = fresh.find(move => classroomRows[move.index].kind === kind);
+      if (cue) return cue.index;
+    }
+  }
+  return (fresh[0] ?? close[0]).index;
 }
 
 const common = new Set('what when where which does would could that this will each happens happen please explain about have same with from show between relationship there then them their into'.split(' '));

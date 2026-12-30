@@ -268134,7 +268134,7 @@
     },
     {
       "file": "frontend/src/lib/lessonConversation.js",
-      "sourceSha256": "4b98296d294f0da81a32e289d48872be726c96d37222dc23552989fd7cb2374b"
+      "sourceSha256": "fe4cfdd085f868f3f6acbf11d3f917bf72281d46c2fe422c079981c8ae9f2de7"
     },
     {
       "file": "frontend/src/lib/lessonCourses.js",
@@ -268142,15 +268142,15 @@
     },
     {
       "file": "frontend/src/lib/lessonEngine.js",
-      "sourceSha256": "f41b98d26d0d341640a8c2c0af6275d037bf14c75d4946e376bc9c69a5b822de"
+      "sourceSha256": "d4840f1122ce55ab1bc6d081a1d107d2ad54bd15125c1d217562f8eeb47f6145"
     },
     {
       "file": "frontend/src/lib/lessonIntelligence.js",
-      "sourceSha256": "5c7b5ca198265492528d4942e77c4f345672cfd765fc72b5dff770a29e152ab1"
+      "sourceSha256": "55b490cc8169987fead0b25521a040ec55bb374cd7aac14a89c41cdeb0f3f462"
     },
     {
       "file": "frontend/src/lib/lessonIntelligence.worker.js",
-      "sourceSha256": "51488d4c4563760e181c4feb80c2d6e2478c111ef6a8b90766ee221dc3ca97ac"
+      "sourceSha256": "2f33425a7ede4599c931dda3f1e4b35c4d7c976aa8355c5da90c127d8aad7af7"
     },
     {
       "file": "frontend/src/lib/lessonMicrophone.js",
@@ -268162,7 +268162,7 @@
     },
     {
       "file": "frontend/src/lib/lessonPreparation.js",
-      "sourceSha256": "bb6728185bd2397fb4d503df8299d3512ca1209033c9794f8533b1255ce86e43"
+      "sourceSha256": "e38c03ab1d5877b0931a3694cba39851b2b803d8f62e43f037ad53a858a1e920"
     },
     {
       "file": "frontend/src/lib/lessonProjection.js",

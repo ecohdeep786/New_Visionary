@@ -6,6 +6,8 @@ import { dialogueBenchmark } from './dialogue-benchmark.mjs';
 import { adapterVersion, audience, runOnce, validRun } from './dialogue.mjs';
 import { catalog } from './stage.mjs';
 import { handle } from './serve.mjs';
+import { continuity } from './continuity.mjs';
+import { resultFor } from './contract.mjs';
 
 const lessons = { student: catalog('student'), teacher: catalog('teacher') };
 const headers = { 'cache-control': 'private, no-store' };
@@ -37,6 +39,25 @@ function fixture(change = () => {}) {
   }
   return { sent, dispatched, run: () => dialogueBenchmark(synthetic, transport) };
 }
+
+test('continuity records misses, binds each role and never sends the expected answers', async () => {
+  const { cases } = await fixture().run();
+  const calls = [];
+  const prepare = async input => {
+    calls.push(input);
+    const source = lessons[input.role][input.model];
+    return resultFor(input.role, input.model, source, source.rows.map((_, i) =>
+      Array.from({ length: 384 }, (_, j) => Number(i === j))));
+  };
+  const report = await continuity(cases, prepare);
+  assert.equal(report.total, 8);
+  assert.equal(report.matched, 0);
+  assert.equal(calls.length, 6);
+  for (const item of calls) assert.deepEqual(Object.keys(item).sort(), ['model', 'role', 'version']);
+  for (const change of [{ role: 'other' }, { digest: '0'.repeat(64) }, { vectors: [] }]) {
+    await assert.rejects(continuity(cases, async input => ({ ...await prepare(input), ...change })), /mismatch/);
+  }
+});
 
 test('the six role-specific cases and two exact refusals use only the fixed development relay', async () => {
   const source = await readFile(new URL('../../frontend/scripts/worktree-lesson-model.mjs', import.meta.url), 'utf8');

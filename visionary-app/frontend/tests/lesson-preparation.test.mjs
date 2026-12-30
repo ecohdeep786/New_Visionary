@@ -64,7 +64,7 @@ function plan(teacher) {
   const {body} = example(teacher);
   const { version, model, role, digest } = body;
   return { version, model, role, digest, adapterVersion: 'smollm2-135m-q8-dialogue-v1',
-    order: teacher ? [4, 3, 1, 2, 0] : [3, 0, 2, 1, 4] };
+    order: teacher ? [4, 3, 1, 2, 0] : [3, 0, 1, 2, 4] };
 }
 test('dialogue validates the exact role, catalog and eligible teaching moves', async () => {
   for (const teacher of [true, false]) {
@@ -77,6 +77,7 @@ test('dialogue validates the exact role, catalog and eligible teaching moves', a
         return Response.json({ ...body, ...change });
       } });
     assert.deepEqual(await read({}), body.order);
+    assert.equal(await read({ order: [...body.order.slice(0, 2), ...body.order.slice(2).reverse()] }), null);
     for (const change of [{ order: [1,2] }, { order: [0,1,2,3,5] }, { order: [3,3,1,0,4] },
       { order: plan(!teacher).order }, { extra: 'test' }, { role: 'other' }, { digest: '0'.repeat(64) }]) {
       assert.equal(await read(change), null);
@@ -84,11 +85,11 @@ test('dialogue validates the exact role, catalog and eligible teaching moves', a
   }
 });
 
-async function session(t, { dev = true, teacher = false, loading, speech, dialogue } = {}) {
+async function session(t, { dev = true, teacher = false, loading, speech, dialogue, tie = false, related = false } = {}) {
   const { lesson, params, body, origin } = example(teacher);
   const fetched = Promise.withResolvers(), response = Promise.withResolvers(), installed = Promise.withResolvers();
   const sends = [], embeds = [], calls = [], progress = [];
-  const planned = Promise.withResolvers(), dialogues = [];
+  const planned = Promise.withResolvers(), dialogues = [], pipelines = [];
   globalThis.window = { location: { origin }, fetch(url, options) {
     if (url === '/__visionary/lesson/dialogue') {
       dialogues.push(options);
@@ -110,12 +111,13 @@ async function session(t, { dev = true, teacher = false, loading, speech, dialog
   globalThis.self = {
     location: new URL(origin), postMessage: data => worker.onmessage({ data }),
     async pipeline(task) {
+      pipelines.push(task);
       if (task === 'automatic-speech-recognition') return speech?.() ?? (async () => ({ text: '' }));
       assert.equal(task, 'feature-extraction');
       if (loading) await loading.promise;
       return texts => {
         embeds.push(texts);
-        return { tolist: () => texts.map((_, i) => unit(i)) };
+        return { tolist: () => texts.map((_, i) => unit(related || (tie && i === 1) ? 0 : i)) };
       };
     },
   };
@@ -139,15 +141,26 @@ async function session(t, { dev = true, teacher = false, loading, speech, dialog
   await import(files[1]);
   const engine = lessonEngine(lesson, state => progress.push(state), () => worker);
   t.after(() => engine.dispose());
-  return { engine, embeds, calls, sends, params, progress, dialogues, planned: planned.promise,
+  return { engine, embeds, calls, sends, params, progress, dialogues, pipelines, planned: planned.promise,
     fetched: fetched.promise, installed: installed.promise,
     deliver: (reply = Response.json(body)) => response.resolve(reply) };
 }
 
+for (const teacher of [false, true]) test('voice never cold-loads the tie breaker when cloud preparation is unavailable, teacher=' + teacher, async t => {
+  const s = await session(t, { teacher, tie: true });
+  await s.engine.open();
+  const reply = await s.engine.ask('How does this work?', 1, undefined, true);
+  assert.deepEqual(reply, { index: 1, method: 'semantic', hosted: false });
+  assert.ok(!s.pipelines.includes('text-generation'));
+  assert.ok(!s.progress.includes('language-model'));
+  await s.engine.ask('How does this work?', 1);
+  assert.ok(s.pipelines.includes('text-generation'), 'typed fallback remains available');
+});
+
 for (const teacher of [false, true]) test('hosted dialogue follows the last passage without question disclosure, teacher=' + teacher,
   { timeout: 10000 }, async t => {
     const dialogue = Promise.withResolvers();
-    const s = await session(t, { teacher, dialogue });
+    const s = await session(t, { teacher, dialogue, related: true });
     await s.engine.open();
     dialogue.resolve(Response.json(plan(teacher)));
     await s.planned;
@@ -162,6 +175,21 @@ for (const teacher of [false, true]) test('hosted dialogue follows the last pass
     assert.equal(s.embeds.length, 1);
     assert.equal((await s.engine.ask('What happens at 9 V and 2 amperes?', 2, second.index)).index, null);
   });
+
+test('a follow-up uses related evidence even when the next planned scene is off topic', async t => {
+  const dialogue = Promise.withResolvers();
+  const s = await session(t, { dialogue });
+  await s.engine.open();
+  dialogue.resolve(Response.json(plan(false)));
+  await s.planned;
+  const { body } = example();
+  const vectors = body.vectors.map((_, i) => unit(i === 5 ? 2 : i));
+  s.deliver(Response.json({ ...body, vectors }));
+  await s.installed;
+  assert.deepEqual(await s.engine.ask('Could you explain this in another way?', 1, 5, true),
+    { index: 2, method: 'dialogue', hosted: true });
+  assert.equal(s.embeds.length, 1);
+});
 
 test('speech loads alongside lesson indexing and one pending load serves the first voice turn', { timeout: 5000 }, async t => {
   const loading = Promise.withResolvers(), speech = Promise.withResolvers(), started = Promise.withResolvers();

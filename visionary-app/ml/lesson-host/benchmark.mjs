@@ -50,7 +50,8 @@ export async function identity() {
 // No URL or raw caller-supplied body, even in the offline transport tests.
 export function devClient(token, transport) {
   return async input => {
-    verify(validRequest(input) && Object.hasOwn(probes, input.model), 'Unexpected case');
+    // The conversation diagnostic also compares the two plate spacings.
+    verify(validRequest(input) && (Object.hasOwn(probes, input.model) || input.model === 'plates'), 'Unexpected case');
     const signal = AbortSignal.timeout(12000);
     const response = await transport(endpoint, {
       method: 'POST', redirect: 'error', credentials: 'omit', cache: 'no-store', signal,

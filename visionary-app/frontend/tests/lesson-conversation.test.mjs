@@ -33,8 +33,8 @@ function classroom(t, { teacher = false, open, hear, ask, sample } = {}) {
           recordings.push(audio);
           return hear ? hear(audio) : { transcript: phrases.shift() };
         },
-        async ask(text, step, previous) {
-          questions.push({ text, step, previous });
+        async ask(text, step, previous, spoken) {
+          questions.push({ text, step, previous, spoken });
           return ask ? ask(text) : { index: 2, method: 'language' };
         },
         dispose() { this.disposed = true; },
@@ -288,8 +288,8 @@ test('a student can interrupt a spoken reading and ask a follow-up on the same m
   assert.equal(mic.closed, false);
   assert.deepEqual(mic.muted, [true, false, true, false]);
   assert.deepEqual(c.questions, [
-    { text: 'How does resistance affect current?', step: 1, previous: undefined },
-    { text: 'Why?', step: 2, previous: 2 },
+    { text: 'How does resistance affect current?', step: 1, previous: undefined, spoken: true },
+    { text: 'Why?', step: 2, previous: 2, spoken: true },
   ]);
   assert.equal(c.spoken.length, 2);
   assert.equal(c.state().heard, 'Why?');
