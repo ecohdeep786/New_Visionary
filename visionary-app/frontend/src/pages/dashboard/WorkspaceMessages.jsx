@@ -24,7 +24,7 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { FilesPickerDialog, downloadBlob } from '@/components/dashboard/WorkspaceAppsShared';
+import { FilesPickerDialog, RowTime, downloadBlob } from '@/components/dashboard/WorkspaceAppsShared';
 import { meetingInviteLink, meetingInviteText, meetingTimeZone } from '@/lib/meetingFormat';
 import {
   applyMessageFormat, avatarLabel, avatarTone, buildQuotedMessageBody, calendarEventPath, collectThread, conversationName, conversationPeerProfile,
@@ -465,6 +465,12 @@ function ScopedMessages({ draftScope, ctx, account }) {
   const focusMessageId = params.get('m');
   const isPopout = params.get('popout') === '1';
   const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth >= 900));
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 900px)');
+    const handleResize = () => setSidebarOpen(wide.matches);
+    wide.addEventListener('change', handleResize);
+    return () => wide.removeEventListener('change', handleResize);
+  }, []);
   const [expandedSections, setExpandedSections] = useState({ shortcuts: true, meetings: true, spaces: true, direct: true });
   const [activeView, setActiveView] = useState('home');
   const [showAllDirect, setShowAllDirect] = useState(false);
@@ -585,6 +591,7 @@ function ScopedMessages({ draftScope, ctx, account }) {
   });
   const conversations = useMemo(() => sortConversations(conversationsQuery.data?.conversations || []), [conversationsQuery.data]);
   const activeConversation = conversations.find(row => row.id === activeId) || null;
+  const showConversationPane = Boolean(activeId || (splitPaneOpen && conversations.length));
   const personalSpace = isPersonalSpace(activeConversation, account?.id, ctx?.workspaceId);
   const canEditConversation = Boolean(activeConversation && activeConversation.kind !== 'direct' && (activeConversation.createdBy === account?.id || activeConversation.members?.some(member => member.uid === account?.id && member.role === 'owner')));
   const directConversations = useMemo(() => conversations.filter(row => row.kind === 'direct' && (!sectionUnread.direct || Number(row.unreadCount) > 0)), [conversations, sectionUnread.direct]);
@@ -1519,7 +1526,7 @@ function ScopedMessages({ draftScope, ctx, account }) {
         <span className="chat-row-copy">
           <span className="chat-row-top">
             <strong title={peer.email || conversation.title || name}>{name}</strong>
-            {conversation.lastMessage && <time dateTime={conversation.lastMessage.createdAt}>{messageTime(conversation.lastMessage.createdAt, locale)}</time>}
+            {conversation.lastMessage && <RowTime value={conversation.lastMessage.createdAt} locale={locale} />}
           </span>
           <span className="chat-row-preview">{previewFor(conversation)}</span>
         </span>
@@ -1692,10 +1699,10 @@ function ScopedMessages({ draftScope, ctx, account }) {
           {clientFeatures.messageStars && starredQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} variant="compact" rows={4} />}
           {clientFeatures.messageStars && starredQuery.isError && <StateMessage tone="error" title={t('Messages could not be loaded.')}><ProductAction onClick={() => starredQuery.refetch()}>{t('Try again')}</ProductAction></StateMessage>}
           {clientFeatures.messageStars && starredQuery.isSuccess && <SearchResultsList results={starredQuery.data?.results || []} conversations={conversations} accountId={account?.id} locale={locale} t={t} onOpen={openSearchResult} />}
-        </section> : <div className={`chat-home-grid ${(splitPaneOpen || activeConversation || activeId) ? '' : 'no-split'} ${(activeConversation || activeId) ? 'has-active' : ''}`}>
+        </section> : <div className={`chat-home-grid ${showConversationPane ? '' : 'no-split'} ${(activeConversation || activeId) ? 'has-active' : ''}`}>
           <h1 className="sr-only">{t('Messages')}</h1>
           <section className="chat-list-card" aria-label={t('Conversations')} tabIndex={-1} ref={homeListRef}>
-            <header className="chat-list-head">
+            {conversations.length > 0 && <header className="chat-list-head">
               <h2>{t('Earlier')}</h2>
               <div className="chat-list-controls">
                 <label className="chat-switch">
@@ -1707,18 +1714,22 @@ function ScopedMessages({ draftScope, ctx, account }) {
                   <MessagesSquare size={16} aria-hidden="true" /><span>{t('Thread')}</span>
                 </button>
               </div>
-            </header>
+            </header>}
             <div className="chat-list-body">
               {conversationsQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} rows={4} />}
               {conversationsQuery.isError && <StateMessage tone="error" title={t('Messages could not be loaded.')}><ProductAction onClick={() => conversationsQuery.refetch()}>{t('Try again')}</ProductAction></StateMessage>}
-              {conversationsQuery.isSuccess && !conversations.length && <StateMessage illustration="messages" title={t('No conversations yet')} detail={t('Chat with people in this workspace or save messages for yourself.')} icon={MessageSquare} />}
+              {conversationsQuery.isSuccess && !conversations.length && <StateMessage illustration="messages" title={t('No conversations yet')} detail={t('Chat with people in this workspace or save messages for yourself.')} icon={MessageSquare}>
+                {!sidebarOpen && <ProductAction variant="primary" onClick={() => openNewChat('chat')}>
+                  <MessageSquarePlus size={18} aria-hidden="true" />{t('New chat')}
+                </ProductAction>}
+              </StateMessage>}
               {conversationsQuery.isSuccess && conversations.length > 0 && !visibleConversations.length && <StateMessage title={t('No conversations match this view.')} icon={MessageSquare} />}
               {visibleConversations.length > 0 && <ul className="chat-conversations">
                 {visibleConversations.map(conversation => conversationRow(conversation, false))}
               </ul>}
             </div>
           </section>
-          {(splitPaneOpen || activeConversation || activeId) && <section className="chat-split-pane" aria-label={t('Conversation')}>
+          {showConversationPane && <section className="chat-split-pane" aria-label={t('Conversation')}>
             {activeId && conversationsQuery.isSuccess && !activeConversation ? <div className="chat-empty-pane">
               <StateMessage tone="blocked" title={t('Conversation unavailable')} icon={MessageSquare}>
                 <ProductAction onClick={() => { pendingThreadRef.current = null; setParams({}); }}>{t('Back to conversations')}</ProductAction>

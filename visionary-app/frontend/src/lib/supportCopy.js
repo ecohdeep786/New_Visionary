@@ -1,7 +1,7 @@
 const copy={
  en:{title:'Help with your workspace',intro:'Choose a topic to get help or open the tool you need.',loading:'Reading workspace help…',restricted:'This section is outside your organization permission. The owner can review access.',
   roles:{
-   student:['Find a chapter','Open Learn and choose a subject. Select a chapter to read the syllabus or pick up where you left off.','Open Learn'],
+   student:['Find a chapter','Choose a subject in Learn, then open a chapter or resume your last lesson.','Open Learn'],
    professional:['Connect learning to work','Set a career goal and save a project you can explain. Self-review is not a verified credential. Personal and company workspaces remain separate.','Open Career'],
    teacher:['Share a lesson with your class','Open a lesson draft and choose a class. Review the assignment, then publish it when you want students to see it. Your lesson draft stays private.','Open lesson drafts'],
    parent:['Support your child','With a verified connection and permission to view a shared period, you can see totals for lessons started, sessions with a passed check and teacher reviews released. Private questions, drafts and conversations stay private.','Open Reports'],
@@ -17,7 +17,7 @@ const copy={
   ]},
  hi:{title:'आपके कार्यक्षेत्र के लिए सहायता',intro:'मदद पाने या अपना टूल खोलने के लिए एक विषय चुनें।',loading:'कार्य क्षेत्र की सहायता पढ़ी जा रही है…',restricted:'यह भाग आपके संगठन की अनुमति के बाहर है। स्वामी पहुँच की समीक्षा कर सकता है।',
   roles:{
-   student:['अध्याय खोजें','अध्ययन में अपना विषय चुनें। पाठ्यक्रम पढ़ने या पिछली बार जहाँ रुके थे वहाँ से आगे बढ़ने के लिए अध्याय खोलें।','अध्ययन खोलें'],
+   student:['अध्याय खोजें','अध्ययन में विषय चुनें। फिर अध्याय खोलें या अपना पिछला पाठ जारी रखें।','अध्ययन खोलें'],
    professional:['अध्ययन को काम से जोड़ें','करियर लक्ष्य चुनें और ऐसा प्रोजेक्ट सहेजें जिसे समझा सकें। स्व-समीक्षा सत्यापित प्रमाणपत्र नहीं है। निजी और कंपनी कार्यक्षेत्र अलग रहते हैं।','करियर खोलें'],
    teacher:['कक्षा के साथ पाठ साझा करें','पाठ का ड्राफ़्ट खोलें और कक्षा चुनें। असाइनमेंट जाँचने के बाद उसे प्रकाशित करें। आपका पाठ ड्राफ़्ट निजी रहेगा।','पाठ के ड्राफ़्ट खोलें'],
    parent:['बच्चे की सहायता करें','संबंध का सत्यापन होने और रिपोर्ट देखने की अनुमति मिलने पर आप साझा अवधि के आँकड़े देख सकते हैं। इनमें शुरू किए गए पाठों, जाँच में सफल सत्रों और शिक्षक की जारी की गई समीक्षाओं की संख्या शामिल है। निजी प्रश्न, ड्राफ़्ट और बातचीत निजी रहते हैं।','रिपोर्ट खोलें'],
@@ -33,7 +33,7 @@ const copy={
   ]},
  bn:{title:'আপনার কর্মক্ষেত্রের সাহায্য',intro:'সহায়তা পেতে বা দরকারি টুল খুলতে একটি বিষয় বেছে নিন।',loading:'কর্মক্ষেত্রের সাহায্য পড়া হচ্ছে…',restricted:'এই অংশ আপনার প্রতিষ্ঠানের অনুমতির বাইরে। মালিক প্রবেশাধিকার পর্যালোচনা করতে পারেন।',
   roles:{
-   student:['অধ্যায় খুঁজুন','শেখা খুলে একটি বিষয় বেছে নিন। পাঠ্যসূচি পড়তে বা যেখানে থেমেছিলেন সেখান থেকে শুরু করতে অধ্যায় খুলুন।','শেখা খুলুন'],
+   student:['অধ্যায় খুঁজুন','শেখা থেকে বিষয় বেছে নিন। তারপর অধ্যায় খুলুন বা আগের পাঠ চালিয়ে যান।','শেখা খুলুন'],
    professional:['শেখাকে কাজের সঙ্গে যুক্ত করুন','কর্মজীবনের লক্ষ্য বেছে নিন এবং ব্যাখ্যা করতে পারেন এমন প্রকল্প সংরক্ষণ করুন। নিজের পর্যালোচনা যাচাইকৃত সনদ নয়। ব্যক্তিগত ও কোম্পানির কর্মক্ষেত্র আলাদা থাকে।','কর্মজীবন খুলুন'],
    teacher:['ক্লাসের সঙ্গে পাঠ শেয়ার করুন','পাঠের খসড়া খুলে একটি ক্লাস বেছে নিন। অ্যাসাইনমেন্ট দেখে নিয়ে প্রকাশ করুন। আপনার পাঠের খসড়া ব্যক্তিগত থাকবে।','পাঠের খসড়া খুলুন'],
    parent:['সন্তানকে সাহায্য করুন','সম্পর্ক যাচাই হলে এবং রিপোর্ট দেখার অনুমতি পেলে শেয়ার করা সময়সীমার মোট হিসাব দেখতে পাবেন। এতে কতটি পাঠ শুরু হয়েছে, কতটি সেশনে যাচাইয়ে উত্তীর্ণ হয়েছে এবং শিক্ষক কতটি পর্যালোচনা প্রকাশ করেছেন তা দেখা যায়। ব্যক্তিগত প্রশ্ন, খসড়া ও কথোপকথন ব্যক্তিগত থাকে।','রিপোর্ট খুলুন'],

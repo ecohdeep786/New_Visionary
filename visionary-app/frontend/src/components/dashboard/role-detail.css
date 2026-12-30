@@ -1,0 +1,81 @@
+/* The first career goal needs a writing column, with no empty goal index. */
+.visionary-workspace #main .v-record-workspace[data-first-goal] {
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 46rem;
+  & > section > form.v-career-form {
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+}
+
+/* Keep sharing management close to the page title. Child records keep
+   their own permissions, report period and destination. */
+.visionary-workspace #main .v-guardian-flow[data-children] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  & > * { grid-column: 1 / -1; }
+  & > header:has(+ a) { grid-column: 1; gap: .375rem; }
+  & > header + a { grid-column: 2; width: auto; }
+  @container (max-width: 25rem) {
+    & > header:has(+ a), & > header + a { grid-column: 1 / -1; }
+    & > header + a { justify-self: start; }
+  }
+}
+
+/* Put the directory filter with its heading. Keep table headings available
+   to assistive technology when the rows stack in a narrow workspace. */
+.visionary-workspace #main .v-people-page {
+  & > header, & .v-people-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .875rem;
+    min-width: 0;
+  }
+  & > header > div { min-width: 0; overflow-wrap: anywhere; }
+  & .v-people-filter select { max-width: 100%; width: auto; min-height: 44px; }
+  & .v-people-roster { min-width: 0; }
+  & .v-people-roster table { table-layout: fixed; width: 100%; min-width: 0; }
+  & .v-people-roster th:first-child { width: 38%; }
+  & .v-people-roster :is(th,td) { overflow-wrap: anywhere; vertical-align: middle; }
+  & .v-people-roster tbody th { font-weight: 550; }
+  & .v-people-action { text-align: end; }
+  & .v-people-action button { padding-inline: 0; min-height: 44px; }
+  & .v-joined-label { display: none; }
+  @container (max-width: 40rem) {
+    & .v-people-filter { width: 100%; }
+    & .v-people-roster :is(table,tbody) { display: block; }
+    & .v-people-roster thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    & .v-people-roster tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: .375rem 1rem;
+      padding-block: 1rem;
+      border-top: 1px solid var(--v-border);
+    }
+    & .v-people-roster tbody tr > :is(th,td) {
+      width: auto;
+      padding: 0;
+      border: none;
+      white-space: normal;
+      min-width: 0;
+    }
+    & .v-people-roster tbody tr > th:first-child { grid-column: 1 / -1; width: auto; }
+    & .v-people-roster tbody td { color: var(--v-muted); }
+    & .v-people-action { grid-column: 1 / -1; text-align: start; }
+    & .v-people-action:empty { display: none; }
+    & .v-joined-label { display: inline; }
+  }
+  @container (max-width: 21rem) {
+    & .v-people-roster tbody tr { grid-template-columns: minmax(0, 1fr); }
+  }
+}

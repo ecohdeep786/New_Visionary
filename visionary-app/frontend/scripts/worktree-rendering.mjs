@@ -391,7 +391,7 @@ const guestPages = new Set([
   '/security', '/accessibility', '/cookies',
 ]);
 
-function clientEntry(template, path) {
+export function clientEntry(template, path) {
   // Fetch only the public code for the matched Home route while Vite
   // loads the entry graph. The router still owns evaluation and access.
   if (path === '/dashboard/home' || path === '/dashboard/home/') {
@@ -402,43 +402,26 @@ function clientEntry(template, path) {
   // main.jsx removes v-cloak after the matched route is ready. Keep the
   // pre-React status outside its root so it cannot interfere with hydration.
   const locale = /<html lang="(en|hi|bn)">/.exec(template)?.[1] || 'en';
-  const title = workspaceOpeningTitle(locale, path);
-  if (title) {
-    // Only fixed translations from the route allowlist appear here. Never
-    // reflect a query, workspace identifier, cookie or account in the shell.
-    const note = locale === 'en' ? 'Opening Visionary…' : workspaceText(locale, 'openingWorkspace');
-    return template.replace('<body class="v-cloak">', () => `<body class="v-cloak">
-      <style>
-        body>.dev-opening{visibility:visible;max-width:52rem;padding:clamp(24px,6vw,72px) 24px;margin:auto;color:#153d39;font:500 16px/1.5 system-ui}
-        .dev-opening strong{display:flex;align-items:center;gap:10px;font-size:18px}
-        .dev-opening h1{font:600 clamp(24px,4vw,32px)/1.25 system-ui;margin:36px 0 8px}
-        .dev-opening p{margin:0 0 24px;color:#45615f}
-        .dev-opening i{display:block;background:#e8f1ef;border-radius:8px;height:14px;margin:12px 0;width:82%}
-        .dev-opening i:first-child{height:68px;width:100%}
-        .dev-opening i:last-child{width:62%}
-        @media(prefers-color-scheme:dark){body>.dev-opening{background:#102523;color:#eef9f7}.dev-opening p{color:#bdd3d0}.dev-opening i{background:#24423d}}
-      </style>
-      <main class="dev-opening" aria-busy="true">
-        <strong><img alt="" width="28" height="28" src="/favicon.svg">Visionary</strong>
-        <h1>${title}</h1><p role="status">${note}</p>
-        <div aria-hidden="true"><i></i><i></i><i></i></div>
-        <script>
-          {
-            const opening = document.currentScript.parentElement;
-            const observer = new MutationObserver(() => {
-              if (!document.body.classList.contains('v-cloak') && document.getElementById('root')?.firstElementChild) {
-                observer.disconnect();
-                opening.remove();
-              }
-            });
-            observer.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
-          }
-        </script>
-      </main>`);
-  }
-  return template.replace('<body class="v-cloak">', () =>
-    '<body class="v-cloak"><style>.v-cloak>.dev-opening{visibility:visible;text-align:center;margin:24vh auto;font:500 18px system-ui;color:#164744}body:not(.v-cloak)>.dev-opening{display:none}</style>' +
-    '<div class="dev-opening" role="status">Opening Visionary…</div>');
+  const title = workspaceOpeningTitle(locale, path) || 'Visionary';
+  // Supply a safe text fallback immediately. The shared launch template in
+  // index.html supplies the product wordmark before the client graph loads.
+  const note = locale === 'en' ? 'Opening Visionary…' : workspaceText(locale, 'openingWorkspace');
+  return template.replace('<body class="v-cloak">', () => `<body class="v-cloak">
+    <main class="dev-opening" aria-busy="true" style="visibility:visible">
+      <h1>${title}</h1><p role="status">${note}</p>
+      <script>
+        {
+          const opening = document.currentScript.parentElement;
+          const observer = new MutationObserver(() => {
+            if (!document.body.classList.contains('v-cloak') && document.getElementById('root')?.firstElementChild) {
+              observer.disconnect();
+              opening.remove();
+            }
+          });
+          observer.observe(document.body, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+        }
+      </script>
+    </main>`);
 }
 
 async function workspaceRenderer(server) {
@@ -485,7 +468,9 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
       const voice = !compiled && server.httpServer
         ? attachWorktreeVoice(server.httpServer, host, productHeaders, openVoice) : null;
       server.middlewares.use(productCloud(host, voice));
-      if (!compiled) server.middlewares.use(worktreeLessonModel({ host, productHeaders, revision, invoker }));
+      if (!compiled) server.middlewares.use(worktreeLessonModel({ host, productHeaders, revision, invoker,
+        localPlan: async (input, signal) => (await import('./worktree-live-local.mjs')).localLiveTurn(input, signal),
+      }));
     }
     const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
     const root = server.config.root;

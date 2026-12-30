@@ -113,7 +113,8 @@ export default function ConnectedConsents({ accountId }) {
 
   return <section aria-labelledby="consents-heading" className="mt-6 max-w-2xl rounded-2xl border bg-white p-6" lang={locale}>
     <h2 id="consents-heading" className="text-xl font-semibold"><Handshake aria-hidden="true" />{t('Sharing consents')}</h2>
-    <p className="mt-2 v-muted">{t('Review and withdraw permissions linked to your account.')}</p>
+    {page?.available && page.grants.some(canWithdraw) &&
+      <p className="mt-2 v-muted">{t('Review and withdraw permissions linked to your account.')}</p>}
     {query.isPaused && <p role="status" className="mt-3">{t('Reconnect to review permissions.')}</p>}
     {!query.isPaused && query.isPending && <p role="status" className="mt-3">{t('Checking your consents…')}</p>}
     {!query.isPaused && query.isError && <p role="alert" className="mt-3">{t('Consent controls are unavailable. Try refreshing.')}</p>}

@@ -1,5 +1,6 @@
 import { homeActivityCopy } from './homeActivityCopy.js';
-import {localizedNavigation} from './workspaceStrings.js';
+import { localizedNavigation, workspaceText } from './workspaceStrings.js';
+import { MessageCircle } from 'lucide-react';
 import { Home,BookOpen,ClipboardCheck,Blocks,CreditCard,GraduationCap,BarChart3,Users,HeartHandshake,LibraryBig,NotebookPen,Briefcase,FolderClock,Shield,Bell,SlidersHorizontal,FilePenLine } from 'lucide-react';
 const item=(key,label,icon)=>({key,label,icon,to:'/dashboard/'+key});
 function primaryNavigation(role){switch(role){
@@ -37,7 +38,12 @@ export function isOrganizationArea(section){return ['people','cohorts','curricul
 const areaOwners={prepare:'teacher',learners:'teacher',insights:'teacher',growth:'teacher',library:'teacher',classes:'teacher',child:'parent',reports:'parent',career:'professional',audit:'organization',class:'teacher'};
 export function dashboardAreaOwner(section){return areaOwners[section]||null;}
 
-export function navigationFor(role,locale="en"){return localizedNavigation(primaryNavigation(role),locale);}
+export function navigationFor(role, locale = 'en') {
+  return localizedNavigation(primaryNavigation(role), locale).map(item =>
+    role === 'student' && item.key === 'ask'
+      ? {...item, label: workspaceText(locale, 'ask'), icon: MessageCircle}
+      : item);
+}
 export function secondaryNavigation(role, locale = "en") {
   const items = localizedNavigation(secondaryItems(role), locale);
   if (role !== 'teacher') return items;

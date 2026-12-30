@@ -1,5 +1,5 @@
-// Only the paired dev servers import this module. A user question, microphone
-// buffer, session and profile must never become part of a provider request.
+// Server only. The lesson coach sends public teaching material. Live builds
+// its own prompt from deliberate turns. Neither sends audio or account data.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -9,6 +9,7 @@ import { lessonEvidence } from '../src/lib/lessonIntelligence.js';
 
 const endpoint = 'https://api.moonshot.ai/v1/chat/completions';
 const modelId = 'kimi-k3.2-flash';
+export const kimiProvider = Object.freeze({ endpoint, model: modelId, defaultProvider: true });
 const secret = 'visionary-dev-kimi-api-key';
 const project = 'visionary-product-dev-174851';
 const examples = new Set(exampleModels);
@@ -66,7 +67,7 @@ export function lessonPrompt(input) {
   ];
 }
 
-async function readCompletion(response, signal) {
+export async function readCompletion(response, signal) {
   if (response.status !== 200 || !/^application\/json(?:;|$)/i.test(response.headers.get('content-type') ?? '') ||
       Number(response.headers.get('content-length')) > 32768) {
     await response.body?.cancel();
@@ -83,6 +84,27 @@ async function readCompletion(response, signal) {
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
 }
 
+// Coach and Live share this transport and model identity check. A replacement
+// provider must use its own configuration and key, resolved by the relay.
+export async function requestCompletion(messages, budget, key, signal, transport = fetch, provider = kimiProvider) {
+  signal.throwIfAborted();
+  if (!key || budget?.allowed !== true || ![512, 1024].includes(budget.maxTokens)) throw unavailable();
+  if (provider.defaultProvider && provider !== kimiProvider) throw unavailable();
+  const body = { model: provider.model, messages, max_tokens: budget.maxTokens, stream: false };
+  if (provider === kimiProvider) body.reasoning_effort = 'low';
+  const response = await transport(provider.endpoint, {
+    method: 'POST', redirect: 'error', credentials: 'omit', cache: 'no-store', signal,
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key }, body: JSON.stringify(body),
+  });
+  const data = await readCompletion(response, signal);
+  signal.throwIfAborted();
+  if (provider === kimiProvider && data?.model !== modelId) throw unavailable();
+  const tokens = data?.usage?.completion_tokens;
+  if ((provider === kimiProvider || data?.usage) &&
+      (!Number.isSafeInteger(tokens) || tokens < 1 || tokens > budget.maxTokens)) throw unavailable();
+  return data;
+}
+
 export async function kimiPlan(input, budget, key, signal, transport = fetch) {
   try {
     signal.throwIfAborted();
@@ -90,18 +112,11 @@ export async function kimiPlan(input, budget, key, signal, transport = fetch) {
         ![600, 1600].includes(budget.maxChars)) throw unavailable();
     const messages = lessonPrompt(input);
     if (Buffer.byteLength(JSON.stringify(messages)) > 5200) throw unavailable();
-    const response = await transport(endpoint, {
-      method: 'POST', redirect: 'error', credentials: 'omit', cache: 'no-store', signal,
-      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
-      body: JSON.stringify({ model: modelId, messages, reasoning_effort: 'low', max_tokens: budget.maxTokens, stream: false }),
-    });
-    const data = await readCompletion(response, signal);
+    const data = await requestCompletion(messages, budget, key, signal, transport);
     const choice = data?.choices?.[0];
-    if (data?.model !== modelId || data.choices?.length !== 1 || choice?.finish_reason !== 'stop' ||
+    if (data.choices?.length !== 1 || choice?.finish_reason !== 'stop' ||
         choice.message?.role !== 'assistant' || choice.message?.tool_calls?.length ||
-        typeof choice.message.content !== 'string' || choice.message.content.length > 256 ||
-        !Number.isSafeInteger(data.usage?.completion_tokens) || data.usage.completion_tokens < 1 ||
-        data.usage.completion_tokens > budget.maxTokens) throw unavailable();
+        typeof choice.message.content !== 'string' || choice.message.content.length > 256) throw unavailable();
     const selections = JSON.parse(choice.message.content);
     const { rows, digest } = publicLesson(input);
     if (!Array.isArray(selections) || selections.length !== rows.length ||

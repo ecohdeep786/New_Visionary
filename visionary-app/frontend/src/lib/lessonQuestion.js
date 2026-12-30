@@ -21,11 +21,12 @@ export function takeQuestion(key,uid,workspaceId,nodeId) {
 
 // One explicit read of an authored explanation. Leave other audio alone
 // and ignore late callbacks after the question or language changes.
-export function readLessonHelp({ speech, Utterance, lines, locale, finish, playClips }) {
+export function readLessonHelp({ speech, Utterance, lines, locale, finish, playClips, cue, onStart }) {
   const session = lessonTalkAudio({
     environment: { speechSynthesis: speech, SpeechSynthesisUtterance: Utterance },
-    locale, playClips,
+    locale, playClips, cue,
     onState(state) {
+      if (state === 'speaking') onStart?.();
       if (state === 'idle' || state === 'voice-unavailable') finish(state === 'idle');
     },
   });

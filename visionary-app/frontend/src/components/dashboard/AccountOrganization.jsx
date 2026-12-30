@@ -16,6 +16,7 @@ import OrganizationInvitations from './OrganizationInvitations';
 import RoleSetup from './RoleSetup';
 import { hasOrganizationRole } from '@/lib/roleSetup';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import './role-detail.css';
 
 const roleNames = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member', GUEST: 'Guest' };
 const sourceNames = { all: 'All sources', membership: 'Membership', workspace: 'Workspace changes', billing: 'Billing', curriculum: 'Curriculum' };
@@ -70,22 +71,23 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
     client, cache, personId, workspaceId, view, query, people: value, isCurrent,
   });
   const name = row => row.name || t(roleNames[row.role]);
+  const hasActions = value?.entries.some(row => row.membershipRevision);
 
   function refreshPeople() {
     if (view.after) navigate(orgPeopleURL({ ...view, after: null }), { replace: true });
     else query.refetch();
   }
-  return <div className="v-page" lang={locale}>
-    <header><h1 className="v-title">{title}</h1>{value && <p className="v-muted mt-2">{value.workspaceName}</p>}</header>
-    <ProductPanel className="v-filter-bar">
-      <div>
-        <label className="block text-sm" htmlFor="organization-people-role">{t('Workspace role')}</label>
-        <select id="organization-people-role" className="v-field mt-2" value={view.role} onChange={event => navigate(orgPeopleURL({ role: event.target.value, after: null }))}>
+  return <div className="v-page v-people-page" lang={locale}>
+    <header>
+      <div><h1 className="v-title">{title}</h1>{value && <p className="v-muted mt-2">{value.workspaceName}</p>}</div>
+      <div className="v-people-filter">
+        <label className="v-muted" htmlFor="organization-people-role">{t('Workspace role')}</label>
+        <select id="organization-people-role" className="v-field" value={view.role} onChange={event => navigate(orgPeopleURL({ role: event.target.value, after: null }))}>
           <option value="all">{t('All roles')}</option>
           {organizationRoles.map(role => <option value={role} key={role}>{t(roleNames[role])}</option>)}
         </select>
       </div>
-    </ProductPanel>
+    </header>
     {!value && !query.isError && !query.isPaused && <WorkspaceSkeleton label={t('Loading organization records…')} />}
     {removed && value && <p role="status" className="v-notice">{t('Workspace access removed for {name}.', { name: name(removed) })}</p>}
     {error === 'changed' && <p role="alert" className="v-notice">{t('The membership changed. Refresh People to review it again.')}</p>}
@@ -94,27 +96,34 @@ function People({ client, personId, workspaceId, locale, title, t, view, invitat
       detail={denied(query.error) ? t('Choose an approved organization workspace with administrator access.') : undefined}
       alternative={{ to: '/dashboard/workspaces', label: t('Workspaces') }}
       busy={query.isFetching} onRetry={refreshPeople} retryLabel={t('Refresh people')} />}
-    {value && !query.isError && <ProductPanel aria-labelledby="organization-members">
+    {value && !query.isError && <section className="v-people-roster" aria-labelledby="organization-members">
       <h2 className="text-lg font-medium mb-4" id="organization-members">{t('Workspace members')}</h2>
       {value.entries.length ? <table className="w-full text-left text-sm">
-        <thead><tr className="v-muted"><th scope="col" className="pb-3 pr-3">{t('Name')}</th><th scope="col" className="pb-3 pr-3">{t('Role')}</th><th scope="col" className="pb-3">{t('Joined')}</th></tr></thead>
+        <thead><tr className="v-muted">
+          <th scope="col" className="pb-3 pr-3">{t('Name')}</th>
+          <th scope="col" className="pb-3 pr-3">{t('Role')}</th>
+          <th scope="col" className="pb-3">{t('Joined')}</th>
+          {hasActions && <th scope="col"><span className="sr-only">{t('Remove access')}</span></th>}
+        </tr></thead>
         <tbody>{value.entries.map(row => <tr key={row.id} className="border-t">
-          <th scope="row" className="py-3 pr-3 break-words font-medium">{row.name || t(roleNames[row.role])}{row.currentAccount && <span className="v-muted ml-2">{t('You')}</span>}
-            {row.membershipRevision && <div className="mt-2">
-              <ProductAction aria-label={t('Remove access for {name}', { name: row.name || t(roleNames[row.role]) })}
-                onClick={() => changeReview(row)}>
-                {t('Remove access')}
-              </ProductAction>
-            </div>}
+          <th scope="row" className="py-3 pr-3 break-words font-medium">
+            <bdi>{name(row)}</bdi>{row.currentAccount && <span className="v-muted ml-2">{t('You')}</span>}
           </th>
-          <td className="py-3 pr-3">{t(roleNames[row.role])}</td><td className="py-3"><time dateTime={row.joinedAt}>{dateLabel(locale, row.joinedAt)}</time></td>
+          <td className="py-3 pr-3">{t(roleNames[row.role])}</td>
+          <td className="py-3"><span className="v-joined-label" aria-hidden="true">{t('Joined')} </span><time dateTime={row.joinedAt}>{dateLabel(locale, row.joinedAt)}</time></td>
+          {hasActions && <td className="v-people-action">{row.membershipRevision &&
+            <ProductAction variant="quiet" aria-label={t('Remove access for {name}', { name: name(row) })}
+              onClick={() => changeReview(row)}>
+              {t('Remove access')}
+            </ProductAction>}
+          </td>}
         </tr>)}</tbody>
       </table> : <p className="v-muted">{t('No members match this role.')}</p>}
       {(value.nextCursor || view.after) && <nav className="mt-4 flex flex-wrap gap-3" aria-label={t('People pages')}>
         {view.after && <ProductAction to={orgPeopleURL({ ...view, after: null })}>{t('First page')}</ProductAction>}
         {value.nextCursor && <ProductAction to={orgPeopleURL({ ...view, after: value.nextCursor })}>{t('Next page')}</ProductAction>}
       </nav>}
-    </ProductPanel>}
+    </section>}
     {invitations && <OrganizationInvitations uid={personId} {...{ workspaceId, locale, t }} />}
     <Dialog open={!!member} onOpenChange={open => { if (!open) changeReview(null); }}>
       {member && <DialogContent lang={locale}>

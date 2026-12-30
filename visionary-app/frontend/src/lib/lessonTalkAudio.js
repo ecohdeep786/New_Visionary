@@ -4,7 +4,7 @@ const micLimitMs = 20000;
 const startLimitMs = 2500;
 
 // One explicit turn at a time. Audio and transcripts stay in memory.
-export function lessonTalkAudio({ locale, environment = globalThis, onState, onQuestion, playClips }) {
+export function lessonTalkAudio({ locale, environment = globalThis, onState, onQuestion, playClips, cue }) {
   const lang = Object.hasOwn(languages, locale) ? languages[locale] : null;
   const clock = environment?.setTimeout && environment.clearTimeout ? environment : globalThis;
   let active = null;
@@ -106,13 +106,18 @@ export function lessonTalkAudio({ locale, environment = globalThis, onState, onQ
       if (!lang || !text || speech?.speaking || speech?.pending) {
         return report('voice-unavailable');
       }
-      if (playClips && !nativeOnly) return recordings(lines);
+      // A cue belongs only to the authored step. Some local voices emit
+      // word boundaries, while clips and other voices restart the line.
+      const offset = cue?.text === text && Number.isInteger(cue.offset) && cue.offset > 0 && cue.offset < text.length
+        ? cue.offset : 0;
+      if (cue) { cue.text = text; cue.offset = offset; }
+      if (playClips && !nativeOnly && !offset) return recordings(lines);
       if (!Utterance || speech?.paused || typeof speech?.cancel !== 'function') return report('voice-unavailable');
       const voices = speech.getVoices().filter(voice =>
         voice.localService === true && voice.lang?.split('-')[0].toLowerCase() === locale);
       const voice = voices.find(item => item.lang.toLowerCase() === lang.toLowerCase()) ?? voices[0];
       if (!voice) return report('voice-unavailable');
-      const item = new Utterance(text);
+      const item = new Utterance(text.slice(offset));
       item.voice = voice;
       if (item.voice !== voice) return report('voice-unavailable');
       item.lang = voice.lang;
@@ -128,7 +133,15 @@ export function lessonTalkAudio({ locale, environment = globalThis, onState, onQ
         if (!turn.started) finish(turn, 'voice-unavailable', true);
       }, startLimitMs);
       item.onstart = () => started(turn);
-      item.onend = () => finish(turn, 'idle');
+      if (cue) item.onboundary = ({ charIndex }) => {
+        if (active === turn && Number.isInteger(charIndex) && charIndex >= 0 && offset + charIndex < text.length) {
+          cue.offset = offset + charIndex;
+        }
+      };
+      item.onend = () => {
+        if (active === turn && cue) cue.offset = 0;
+        finish(turn, 'idle');
+      };
       item.onerror = () => finish(turn, 'voice-unavailable');
       report('loading');
       if (active === turn) speech.speak(item);

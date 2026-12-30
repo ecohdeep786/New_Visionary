@@ -436,22 +436,24 @@ test('move and resize payloads respect recurring occurrence scope and preserve s
   assert.equal(dayDelta('2026-12-21', '2026-12-24'), 3);
 });
 
-test('Calendar top bar and sidebar use the Google structure and labels in order', () => {
+test('Calendar keeps navigation and Create available when the calendar list is closed', () => {
   const page = read('src/pages/dashboard/WorkspaceCalendar.jsx');
   const format = read('src/lib/calendarFormat.js');
   const tokens = [
     'gcal-topbar', 'gcal-topbar-left', "t('Calendar')", 'gcal-today', "t('Today')",
     'gcal-nav-arrows', 'gcal-range', 'gcal-topbar-right', 'gcal-search', "t('Search')", "t('Help')", "t('Settings')",
-    'gcal-view-btn', "t('View switcher')", 'CALENDAR_VIEWS.map', 'gcal-mode-pill', 'CircleCheck',
+    'gcal-view-btn', "t('View switcher')", 'CALENDAR_VIEWS.map', "navigate('/dashboard/tasks')", 'CircleCheck',
     'gcal-layout', 'gcal-sidebar', 'gcal-create-btn', "t('Create')", "t('Event')", "t('Task')", 'cal-mini gcal-mini',
     'gcal-mini-head', 'gcal-mini-nav', 'gcal-calendars', "t('My calendars')", "t('Tasks')", 'visibleCalendars',
     'readCalendarView', 'cacheCalendarView', 'readCalendarSettings', 'cacheCalendarSettings', 'showCompletedTasks', 'Show weekends', 'Show declined events',
     'Show completed tasks', 'gcal-menu-shortcut',
   ];
   for (const token of tokens) assert.ok(page.includes(token), `Calendar top bar/sidebar exposes ${token}`);
-  const order = ['gcal-topbar', 'gcal-sidebar', 'gcal-create-btn', 'cal-mini gcal-mini', 'gcal-calendars'].map(token => page.indexOf(token));
-  assert.ok(order.every(index => index >= 0), 'primary Google shell landmarks exist');
-  assert.deepEqual([...order].sort((a, b) => a - b), order, 'top bar precedes sidebar; Create precedes mini calendar precedes My calendars');
+  const order = ['gcal-topbar', 'gcal-create-btn', 'gcal-layout', 'gcal-sidebar', 'cal-mini gcal-mini', 'gcal-calendars'].map(token => page.indexOf(token));
+  assert.ok(order.every(index => index >= 0), 'primary calendar landmarks exist');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'Create remains in the toolbar before the collapsible sidebar');
+  assert.ok(page.includes('aria-controls={railId}'));
+  assert.ok(page.includes('aria-expanded={railOpen}'));
   // View labels live in the pure format module in exact Google order.
   for (const label of ["'Day'", "'Week'", "'Month'", "'Year'", "'Schedule'", "'4 days'", "'Custom view'"]) {
     assert.ok(format.includes(label), `view label ${label} exists`);
@@ -805,11 +807,12 @@ test('Calendar depth wires Bin lifecycle, Undo/Redo, Filter and view, Time Insig
   assert.ok(keys.includes('Time Insights'));
 });
 
-test('Calendar visual metrics follow the measured reference density, grid and dialog geometry', () => {
+test('Calendar uses shared ink and type with compact controls, readable dates and stable time geometry', () => {
   const page = read('src/pages/dashboard/WorkspaceCalendar.jsx');
   const css = read('src/styles/calendar-google-material3.css');
   for (const token of [
-    '--gcal-grid-line: #dde3ea', '--gcal-font-display:', 'font-size: 22px', 'min-width: 136px', 'height: 56px',
+    '--gcal-grid-line: color-mix', '--gcal-font-display: var(--gcal-font-text)', '--gcal-font-text: var(--font-product',
+    '--gcal-text: var(--sp-ink', '--gcal-date-fill:', 'min-height:44px',
     'padding: 7px 0 0', 'height: 28px', 'width: 24px', 'height: 46px', '--cal-hour-height: 48px',
     'grid-template-columns: 3rem repeat(var(--cal-day-count, 7), minmax(0, 1fr))',
     'grid-template-columns: repeat(4, minmax(0, 1fr))', '@layer product-typography',
@@ -817,11 +820,25 @@ test('Calendar visual metrics follow the measured reference density, grid and di
     'width: min(722px, calc(100vw - 32px))', 'border-top-color: #db372d',
     '.v-calendar-page.gcal-page .cal-main .gcal-month .cal-event-chip::before',
     'body:has(.visionary-workspace) [role="dialog"].gcal-dialog.gcal-dialog',
-    '.v-calendar-page.gcal-page .gcal-main.cal-main { margin-inline: 0; border: 0; border-radius: 28px; box-shadow: none; }',
+    '.v-calendar-page.gcal-page .gcal-main.cal-main[hidden] { display:none; }',
     'table.cal-month tbody tr { height: calc(100% / var(--cal-week-count, 6)); }',
   ]) assert.ok(css.includes(token), `Calendar metrics cover ${token}`);
   for (const token of [
     'monthDisplayWeeks', 'data-variant={quick.variant', '--cal-week-count', 'gcal-schedule-date',
     'data-current-month', 'gcal-quick-close', 'Weeks={monthDisplayWeeks}'.replace('Weeks', 'weeks'),
   ]) assert.ok(page.includes(token), `Calendar layout exposes ${token}`);
+});
+
+test('compact months preserve event indicators and an actionable agenda for the selected day', () => {
+  const page = read('src/pages/dashboard/WorkspaceCalendar.jsx');
+  const css = read('src/styles/calendar-google-material3.css');
+  for (const token of ['eventsByDay.get(selectedDay)', 'gcal-day-summary', 'gcal-date-marks',
+    'onOpenEvent={openEvent} selectedDay={selectedDay}', 'showDay(selectedDay)', 'openQuick(selectedDay',
+    "aria-pressed={compact || smallMonth ? key === selected : undefined}", 'aria-current={key === today',
+    "onPick: key => { pickDay(key); closeDrawer(); }", 'weekStart: settings.weekStart']) {
+    assert.ok(page.includes(token), token);
+  }
+  assert.ok(css.includes('@container calendar (max-width: 56rem)'));
+  assert.ok(css.includes('@container calendar (max-width: 40rem)'));
+  assert.ok(!css.includes('.cal-day-events { display: none; }'));
 });

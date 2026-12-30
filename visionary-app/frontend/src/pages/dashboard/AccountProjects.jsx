@@ -5,6 +5,7 @@ import { privateProjects } from '@/services/privateProjects';
 import { copilotAddress } from '@/services/projectCopilotClient';
 import PrivateProjectList from '@/components/dashboard/PrivateProjectList';
 import PrivateProjectEditor from '@/components/dashboard/PrivateProjectEditor';
+import StudentBuilder from '@/components/student/StudentBuilder';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductState from '@/components/ui/ProductState';
 import { useLocation, useSearchParams } from 'react-router-dom';
@@ -41,6 +42,7 @@ function ProjectAccess({scope, personal}) {
   const [params,setParams]=useSearchParams();
   // Retain filters when returning from a project, scoped to the current account and workspace.
   const [idea, setIdea] = useState(null);
+  const [codeRequest,setCodeRequest]=useState(null);
   const [filters, setFilters] = useState({ query: '', status: 'all' });
   const client=useMemo(()=>privateProjects({personId,workspaceId},()=>firebaseAuth.currentProfile()?.id,()=>active.current,undefined,initialFeatures),[personId,workspaceId,initialFeatures]);
   useEffect(()=>{
@@ -54,6 +56,16 @@ function ProjectAccess({scope, personal}) {
     return ()=>{current=false;active.current=false;};
   },[client,attempt]);
   const t = projectCopy(locale);
+  const student = personal && scope.role === 'student';
+  if (student && !['project','artifact','documents','activity','run','review','revision','copilot'].some(key=>params.has(key))) {
+    return <StudentBuilder key={JSON.stringify([params.get('app'),params.get('curriculum'),params.get('learning'),params.get('lab')])}
+      scope={scope} hasProjects={available===true} onCodeProject={available===true && client.copilot ? async command=>{
+        const project=await client.create(command.id,command.title);
+        if(!active.current) return;
+        setCodeRequest({id:project.projectId,text:command.prompt});
+        setParams({artifact:project.projectId});
+      }:null}/>;
+  }
   if (available === null || available === 'error') return <div className="v-page v-build-page" lang={locale}>
     <h1 className="v-title">{t('Build')}</h1>
     {available === null ? <WorkspaceSkeleton label={t('Loading projects…')} /> :
@@ -102,7 +114,8 @@ function ProjectAccess({scope, personal}) {
     return next;
   }, { replace: true });
   return id ? <PrivateProjectEditor projectIdea={personal && !activityId && idea?.id === id ? idea : null} key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
-    initial={seed} locale={locale} onBack={()=>setParams({})} sourceRevision={sourceRevision} onSourceRevision={openSourceRevision}
+    initial={seed} locale={locale} onBack={()=>setParams(student ? {documents:'1'} : {})} sourceRevision={sourceRevision} onSourceRevision={openSourceRevision}
+    ideaPrompt={student && codeRequest?.id===id ? codeRequest.text : undefined}
     runId={runId} onRun={openRun} reviewId={reviewId} onReview={openReview} copilotRun={copilot} onCopilotRun={openCopilot}/> :
     <PrivateProjectList key={JSON.stringify([lessonSessionId, params.get('curriculum')])} client={client} initialPage={filters.query || filters.status !== 'all' ? null : seed?.page}
       filters={filters} onFilters={setFilters} locale={locale}

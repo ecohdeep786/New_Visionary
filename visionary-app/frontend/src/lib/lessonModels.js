@@ -210,11 +210,39 @@ function reading(s,i,t,model,words) {
   s.ball(pivot,.225,ink);
 }
 
-const models={...mathScenes,...scienceScenes,...worldScenes,...chapterScenes,
+// One metre per scene unit. The cart starts at rest and travels for a
+// second under a constant net force. Hold the final position between runs.
+function trolley(s, i, seconds) {
+  const time = Math.min(seconds % 2.5, 1);
+  const x = -1.5 + 3 * time * time / (i + 1);
+  s.box([0,-1.13,0],[7.9,.15,2.3],'steel',{trim:'silver'});
+  for (let n=0; n<=6; n++) {
+    const at = -1.5 + n/2;
+    s.line([[at,-1.04,.75],[at,-1.04,1.11]], s.text, .016);
+    if (n%2===0) s.label([at,-1.35,1.1], n/2+' m',.2);
+  }
+  s.shadow([x,-1.035,0],1.32,.56);
+  for (const side of [-1,1]) for (const axle of [-.64,.64]) {
+    const hub=[x+axle,-.794,.5*side];
+    s.rod(hub,[hub[0],hub[1],.7*side],.25,ink);
+    s.rod([hub[0],hub[1],.7*side],[hub[0],hub[1],.72*side],.143,'silver');
+    const angle=(x+1.5)/.25;
+    s.line([[hub[0],hub[1],.735*side],[hub[0]+.13*Math.sin(angle),hub[1]+.13*Math.cos(angle),.735*side]],ink,.023);
+  }
+  s.box([x,-.48,0],[2.02,.29,1.48],blue,{edge:'#265493'});
+  s.mark('Trolley',[x,-.48,.74]);
+  for (let n=0; n<=i; n++) s.box([x,-.135+.41*n,0],[1.35,.4,1.03],n?copper:gold,{edge:'#845332'});
+  s.mark('Load',[x,.41*i,.52]);
+  s.label([x,.36+.41*i,0],(i+1)+' kg',.26);
+  s.arrow([x-2.4,-.35,0],[x-1,-.35,0],teal,.065);
+  s.mark('Net force',[x-1.6,-.35,0]);
+  s.label([x-1.7,.02,0],'6 N',.26);
+}
+const models={trolley,...mathScenes,...scienceScenes,...worldScenes,...chapterScenes,
   ...electricModels,atom,decay,mirror,chance,matrix,map,balance,area:graph,region:graph,
   vector:graph,arcsin:graph,slope:graph,frog,matter,reading};
 export function initialCamera(model) {
-  const [yaw,pitch]=({plates:[-.38,.2],atom:[.28,.56],frog:[.66,.21],gate:[-.29,.6],
+  const [yaw,pitch]=({trolley:[-.19,.24],plates:[-.38,.2],atom:[.28,.56],frog:[.66,.21],gate:[-.29,.6],
     matter:[.36,.28],decay:[-.33,.33],chance:[.23,.24],mirror:[-.14,.15],reading:[-.18,.11],
     current:[-.25,.25],field:[-.18,.21],space:[-.55,.33],cylinder:[-.15,.3],flower:[-.22,.46],
     amine:[-.12,.36],halogen:[-.12,.24],alcohol:[-.12,.24],ecosystem:[-.18,.3],population:[-.18,.3],

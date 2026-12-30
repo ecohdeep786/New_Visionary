@@ -43,7 +43,9 @@ test('Documents uses the active locale with cached Sheets data and one recent co
 
 test('template selection reaches the creation dialog and the shared view controls reach each library', () => {
   const shared = read('components/dashboard/WorkspaceAppsShared.jsx');
-  assert.match(shared, /onClick=\{\(\) => openCreate\(template\)\}/);
+  assert.match(shared, /onClick=\{event => openCreate\(event, template\)\}/);
+  assert.match(shared, /starter\.current = event\.currentTarget/);
+  assert.match(shared, /onCloseAutoFocus=[\s\S]*?starter\.current\.focus\(\)/);
   assert.match(shared, /setTemplateId\(template\.id\)/);
   for (const library of [shared, page('Slides')]) {
     assert.match(library, /<LibraryControls /);

@@ -99,7 +99,7 @@ function SavedDetails({ draft, files, t, client, projectId, version }) {
   );
 }
 
-export default function PrivateProjectEditor({ client, id, activityId, locale, projectIdea, onBack, initial, sourceRevision = null, onSourceRevision,
+export default function PrivateProjectEditor({ client, id, activityId, locale, projectIdea, ideaPrompt, onBack, initial, sourceRevision = null, onSourceRevision,
   runId = null, onRun, reviewId = null, onReview, copilotRun = null, onCopilotRun }) {
   const t = projectCopy(locale);
   const copy = connectedSurfaceCopy(locale);
@@ -677,6 +677,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, p
             {hasAgent && <section id="build-agent-panel" className="v-build-agent" aria-label={copilotText('Build Copilot')}>
               <ProjectCopilotPanel client={client.copilot} accountId={ctx?.personId} workspaceId={ctx?.workspaceId} projectId={id}
                 seed={initial?.copilot} selected={copilotRun} onSelect={onCopilotRun} sourceState={sourceState} blocked={blocked}
+                ideaPrompt={ideaPrompt} student={ctx?.role==='student' && active?.isPersonal}
                 onPending={setCopilotUnsettled} onApplying={setCopilotApplying} onSourceChange={refreshSourceAfterCopilot} locale={locale} />
             </section>}
             <div className="v-build-flow">

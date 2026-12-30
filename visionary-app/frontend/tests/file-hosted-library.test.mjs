@@ -70,6 +70,7 @@ test('File links all seven validated app types directly to their editors, never 
   const page = await render();
   for (const item of items) assert.ok(page.includes('/dashboard/' + item.app + '?item=' + item.id));
   assert.doesNotMatch(page, /unsafe|Private answer|Upload a file|New folder/);
+  assert.match(page, /class="v-page v-apps-page saved-library"/);
   assert.match(page, /Uploads and folders are unavailable/);
   assert.match(page, /type="search"/);
   for (const view of ['my', 'recent']) {

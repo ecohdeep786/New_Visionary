@@ -240,7 +240,7 @@ body:has(.v-projects-page) :is(.projects-create-dialog, .project-task-dialog) {
   border-radius: var(--projects-radius-lg);
   background: var(--projects-surface);
   color: var(--projects-text);
-  box-shadow: var(--projects-elev-1);
+  box-shadow: none;
   transition: border-color var(--motion-duration-fast) var(--ease-out-apple), box-shadow var(--motion-duration-fast) var(--ease-out-apple);
 }
 .v-projects-page .project-card:hover,
@@ -399,6 +399,10 @@ body:has(.v-projects-page) :is(.projects-create-dialog, .project-task-dialog) {
 }
 .v-projects-page .project-card-counts { color: var(--projects-muted); font-size: .6875rem; line-height: 1.35; }
 .v-projects-page .project-card-foot-actions { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.v-projects-page .project-card-foot:not(:has(.project-card-counts)) {
+  padding-top: 0;
+  border-top: 0;
+}
 .v-projects-page .project-shared-tag {
   display: inline-flex;
   align-items: center;
@@ -1089,7 +1093,7 @@ body:has(.v-projects-page) .project-task-dialog .project-task-milestone span { c
   .v-projects-page .apps-library-actions { flex-wrap: wrap; width: 100%; justify-content: flex-start; }
   .v-projects-page .apps-library-actions .apps-search,
   .v-projects-page .apps-library-actions .apps-search.compact { flex: 1 1 100%; width: 100%; max-width: none; }
-  .v-projects-page .projects-sort-select { flex: 1 1 150px; }
+  .v-projects-page .projects-sort-select { order: 4; flex: 1 1 100%; width: 100%; max-width: 100%; }
   .v-projects-page .projects-title-row { grid-template-columns: minmax(0, 1fr); }
   .v-projects-page .project-milestones li {
     grid-template-columns: 44px minmax(0, 1fr) auto;

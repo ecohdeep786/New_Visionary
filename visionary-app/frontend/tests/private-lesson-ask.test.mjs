@@ -213,7 +213,9 @@ test('linked entry uses a verified public example without copying curriculum, re
     return props.model;
   }
   const id = 'book:subject:biology';
-  const query = 'curriculum=' + id + '&explore=1&frame=2';
+  // The student lesson now opens in Ask by default. Follow the explicit
+  // Question drafts link to exercise the private copy and rehearsal path.
+  const query = 'curriculum=' + id + '&explore=1&frame=2&drafts=1';
   const outline = { isSuccess: true, data: { status: 'ready', node: { id, kind: 'subject', title: 'Biology' },
     source: { medium: 'en' }, trail: [{ id, title: 'Private curriculum title' }] } };
   window.outline = outline;

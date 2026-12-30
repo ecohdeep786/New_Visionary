@@ -39,7 +39,7 @@
   }
 
   .visionary-workspace.workspace-shell[data-role] #main > .workspace-surface > .v-page.v-apps-page:is(
-    .v-docs-hub, .v-slides-home, .v-forms-home, .v-apps-library, .v-forms-editor,
+    .v-docs-hub, .v-slides-home, .v-forms-home, .v-apps-library, .saved-library, .v-forms-editor,
     .v-tasks-page, .v-notes-page, .v-meetings-page:not(.is-call), .v-projects-page, .apps-center-state
   ) {
     padding: var(--app-inset) var(--app-inset) max(var(--app-inset), env(safe-area-inset-bottom)) !important;
@@ -189,6 +189,7 @@
       height: 100%; min-height: 132px !important; padding: 16px !important; border: 1px solid var(--v-border); border-radius: 14px;
     }
     & .apps-card-grid .apps-card-copy { max-width: 100%; }
+    & .apps-card-grid .apps-card-copy > span { text-wrap: pretty; font-variant-numeric: tabular-nums; }
     & .apps-card-grid[data-layout="list"] { grid-template-columns: 1fr; }
   }
   @container library (max-width: 640px) {
@@ -621,5 +622,74 @@
   }
   .visionary-workspace .v-forms-editor .forms-editor-topbar .forms-menu-panel button {
     min-height: 44px; white-space: normal; overflow-wrap: anywhere;
+  }
+}
+
+@media screen {
+  .v-forms-home dialog.forms-gallery-view {
+    box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none;
+    padding: 0; margin: 0; border: 0; color: var(--v-text); background: var(--v-surface);
+    &:not([open]) { display: none; }
+  }
+  /* The marker and the first line share a baseline. The hidden mirror sizes
+     each row as the editor resizes, including in browsers without field-sizing. */
+  body:has(.v-doc-page) .visionary-workspace #main > .workspace-surface > .v-doc-page.v-apps-editor-page .doc-list-item {
+    align-items: start !important;
+    & .doc-list-field {
+      display: grid;
+      grid-template-columns: minmax(0,1fr);
+      min-width: 0;
+      font: 400 max(1rem, 16px)/1.45 Arial, sans-serif;
+      letter-spacing: 0;
+      color: var(--v-text);
+      & > :is(textarea, span) {
+        grid-area: 1 / 1;
+        box-sizing: border-box;
+        font: inherit !important;
+        letter-spacing: inherit !important;
+        min-width: 0;
+        min-height: 20px;
+        width: 100%;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        padding: 0;
+        margin: 0;
+        border: 0;
+      }
+      & > span { visibility: hidden; pointer-events: none; }
+      & textarea[data-doc-list] {
+        resize: none;
+        height: 100%;
+        overflow: hidden;
+        color: inherit;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 2px !important;
+        box-shadow: none !important;
+      }
+      & textarea:focus-visible { outline: 2px solid var(--v-action); outline-offset: 1px; }
+    }
+  }
+  .visionary-workspace.workspace-shell[data-role="student"] #main .v-page {
+    &.v-forms-home .forms-home-topbar:has(.v-product-action) {
+      display: flex; flex-wrap: wrap; align-items: center; gap: .75rem;
+      height: auto !important;
+      min-height: 4rem;
+      padding-block: .5rem;
+      & .v-product-action { min-width: 0; width: auto; margin-inline-start: auto; }
+      @media (max-width: 767px) {
+        & .forms-topbar-search { order: 3; flex: 1 0 100%; width: 100%; max-width: 100%; }
+        & .v-product-action { padding-inline: .875rem !important; }
+      }
+    }
+    &.v-apps-library .apps-card-grid[data-layout="grid"] { grid-template-columns: repeat(auto-fill,minmax(min(100%,16rem),1fr)); }
+  }
+  @container documents (max-width: 710px) {
+    .visionary-workspace.workspace-shell[data-role="student"] #main .v-docs-hub .docs-hub-top {
+      gap: .625rem;
+      & .docs-hub-brand { flex: 0 1 auto; min-width: 0; }
+      & .docs-hub-actions { width: auto; gap: .375rem; }
+      & .docs-hub-actions .v-product-action { min-width: 0; padding-inline: .75rem !important; gap: .375rem; }
+    }
   }
 }

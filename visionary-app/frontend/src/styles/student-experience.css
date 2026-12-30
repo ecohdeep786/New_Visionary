@@ -5103,18 +5103,6 @@ body:has(.visionary-workspace:is([data-role="student"],[data-role="teacher"],[da
 .visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-record-workspace form { display: grid; gap: 18px; }
 .visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-record-workspace form label { display: grid; gap: 8px; }
 .visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-record-workspace fieldset { display: grid; gap: 12px; border: 0; padding: 0; margin: 0; min-width: 0; }
-/* Notifications inbox */
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-panel {
-  display: grid;
-  gap: 16px;
-  padding: 24px !important;
-  border: 1px solid var(--sp-line-soft) !important;
-  border-radius: var(--sp-r-panel) !important;
-  background: var(--sp-surface) !important;
-  box-shadow: var(--sp-shadow-sm) !important;
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-toolbar { gap: 12px 16px; justify-content: flex-start !important; }
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-toolbar > .v-product-action:last-child { margin-inline-start: auto; }
 .visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-view-switcher {
   display: inline-flex;
   gap: 4px;
@@ -5132,74 +5120,6 @@ body:has(.visionary-workspace:is([data-role="student"],[data-role="teacher"],[da
   background: var(--sp-surface) !important;
   box-shadow: var(--sp-shadow-sm);
 }
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-count { color: var(--sp-ink-2) !important; }
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 16px;
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-mark {
-  display: grid;
-  place-items: center;
-  inline-size: 40px;
-  block-size: 40px;
-  border-radius: 12px;
-  background: var(--sp-fill-2);
-  color: var(--sp-ink-2);
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-row[data-unread] .v-inbox-mark {
-  background: var(--sp-tint-blue);
-  color: var(--sp-link);
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-copy { display: grid; gap: 3px; min-width: 0; }
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-meta {
-  margin: 0;
-  color: var(--sp-ink-2) !important;
-  font-size: .9375rem !important;
-  line-height: 1.4 !important;
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-date {
-  color: var(--sp-ink-2) !important;
-  font-size: .8125rem !important;
-  white-space: nowrap;
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  padding-inline-start: 56px;
-  margin-top: 12px;
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-actions .v-product-action {
-  min-height: 44px !important;
-  padding: 8px 12px !important;
-  margin-inline-start: -12px;
-  border-radius: 12px;
-  color: var(--sp-link) !important;
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-actions .v-product-action:hover:not(:disabled) { background: var(--sp-tint-blue) !important; }
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-empty { margin: 0; padding: 28px 4px; color: var(--sp-ink-2) !important; }
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-row {
-  padding: 20px 4px !important;
-  border: 0 !important;
-  border-block-start: 1px solid var(--sp-line-soft) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-}
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-row:first-child { border-block-start: 0 !important; }
-.visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-inbox-title { font-size: 1.125rem !important; line-height: 1.35 !important; font-weight: 600 !important; }
 /* Connections / plans / soft state panels */
 .visionary-workspace:is([data-role="student"],[data-role="teacher"]) .v-connection-state {
   padding: 0 !important;
@@ -5496,4 +5416,43 @@ body:has(.visionary-workspace[data-role="student"]) [role="dialog"] {
 .visionary-workspace[data-role="student"] :lang(hi) :is(p, li, .sp-row-meta, .sp-continue-context, .sp-subject-meta),
 .visionary-workspace[data-role="student"] :lang(bn) :is(p, li, .sp-row-meta, .sp-continue-context, .sp-subject-meta) {
   line-height: 1.7 !important;
+}
+
+/* Common reading and interaction defaults. Leave authored font choices in editors alone. */
+.visionary-workspace[data-role="student"] {
+  --student-action-duration: var(--hig-motion-fast, 180ms);
+  --student-action-tint: color-mix(in srgb, var(--v-action) 8%, transparent);
+  --student-reading: 65ch;
+  & #main :is(h1,h2,h3,.sp-reading-copy,.sp-subject-copy,.apps-card-copy,.v-product-action,.gs-tutor):is(:lang(hi),:lang(bn)),
+  & .student-live:is(:lang(hi),:lang(bn)) {
+    font-family: system-ui, "Kohinoor Devanagari", "Kohinoor Bangla", "Nirmala UI", "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif;
+    line-height: 1.5;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+  }
+  & #main :is(.gs-tutor,.gs-transcript,.lesson-transcript) p {
+    max-inline-size: var(--student-reading);
+    overflow-wrap: anywhere;
+  }
+  & #main :is(.gs-tutor,.lesson-transcript,.library-collection,.apps-editor-head,.sp-section-head) svg[aria-hidden=true] {
+    flex-shrink: 0;
+  }
+  & #main :is(.v-product-action, .apps-card, .apps-back, .sp-subject-card, .sp-recent-card, .lesson-stage summary, .library-layout button) {
+    scroll-margin-block: 1rem;
+    -webkit-tap-highlight-color: var(--student-action-tint);
+    transition: background-color var(--student-action-duration) ease-out, color var(--student-action-duration) ease-out, border-color var(--student-action-duration) ease-out;
+    &:focus-visible { outline: 3px solid var(--sp-focus); outline-offset: 2px; }
+    &:active:not(:disabled,[aria-disabled=true],[aria-busy=true]) { filter: brightness(.93); }
+  }
+  & #main :is(.apps-card,.apps-back,.sp-subject-card,.sp-recent-card,.gs-controls button,.library-layout button):enabled:hover,
+  & #main :is(.sp-subject-card,.sp-recent-card):hover { background-color: var(--sp-hover); }
+  & #main :is(.gs-controls button,.library-layout button):is([aria-pressed=true],[aria-current=step]):hover { background-color: var(--student-action-tint); }
+  @media (prefers-reduced-motion: reduce) {
+    --student-action-duration: 0ms;
+    & #main :is(.v-product-action,.apps-card,.sp-subject-card,.sp-recent-card,.lesson-stage,.library-layout) { scroll-behavior: auto; transition: none; }
+  }
+  @media (forced-colors: active) {
+    & :is(button, a, summary):focus-visible { outline: 3px solid Highlight; }
+    & :is(button[aria-pressed=true],button[aria-current=step]) { border: 2px solid Highlight; }
+  }
 }

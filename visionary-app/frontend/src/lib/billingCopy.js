@@ -2,9 +2,7 @@
  * Same pattern as connectedSurfaceCopy: entries of [en, hi, bn], `{name}`
  * interpolation, English fallback (never a blank UI). The recorded split:
  * functional UI (states, buttons, errors, entitlement descriptions) is
- * translated; the marketing taglines ('BETTER TOGETHER', 'THE ESSENTIALS',
- * 'YOUR OWN PACE', the section tagline) and the plan names stay in English
- * pending approved commercial copy. */
+ * translated. Plan names stay in English pending approved commercial copy. */
 const entries = [
 	// Errors, notices, states
 	['Sign in again', 'फिर साइन इन करें', 'আবার সাইন ইন করুন'],
@@ -59,6 +57,7 @@ const entries = [
 	['year', 'वर्ष', 'বছর'],
 	['month', 'महीना', 'মাস'],
 	['per year', 'प्रति वर्ष', 'প্রতি বছর'],
+	['Equivalent to {amount} per month', 'प्रति माह {amount} के बराबर', 'প্রতি মাসে {amount} এর সমান'],
 	['per month', 'प्रति महीना', 'প্রতি মাসে'],
 	['Updated {time}', '{time} पर अपडेट', '{time}-এ আপডেট'],
 	// Cancellation

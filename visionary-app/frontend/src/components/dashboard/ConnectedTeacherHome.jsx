@@ -123,21 +123,29 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
   const readError = classes.error || detailError || (rows.length > 0 && insights.error);
   const bothUnavailable = !offline && readError && lessons.isError && !rows.length && !drafts.length;
   const empty = classes.isSuccess && rows.length === 0 && !offline;
-  const checkingFirstStep = !offline && (recommendation.isPending || (activity?.kind === 'FIRST_STEP' && (classes.isPending || lessons.isPending)));
-  const firstClass = empty && !readError && activity?.kind === 'FIRST_STEP' &&
-    activity.route === '/dashboard/prepare' && !activity.secondary.length && !drafts.length;
+  const checkingFirstStep = !offline && (recommendation.isPending ||
+    (activity?.kind === 'FIRST_STEP' && (classes.isPending || lessons.isPending)) ||
+    (recommendation.disabled && empty && lessons.isPending));
+  const genericStart = activity?.kind === 'FIRST_STEP' && activity.route === '/dashboard/prepare' &&
+    !activity.targetWorkspaceId && !activity.career;
+  // The hosted classroom can read classes and drafts without recommendations.
+  // Wait for both lists before treating an existing teacher as a new one.
+  const firstClass = empty && !readError && lessons.isSuccess && !drafts.length &&
+    (recommendation.disabled || (genericStart && !activity.secondary.length));
   // An active preparation has a more specific route than its assignment.
   // Never render the same piece of work a second time in the list below.
   const assignments = !classesDenied ? assignmentPreview(home.assignments.filter(item =>
     activity?.kind !== 'CLASSROOM_PREPARATION' || activity.activityId !== item.assignmentId
   ), homeDate(new Date())) : [];
   const showDrafts = !bothUnavailable && (drafts.length > 0 || (!offline && (lessons.isPending || lessons.isError)));
-  const reviewClasses = rows.filter(row => !denied(row.error) && (row.pendingReviews ?? 0) > 0)
-    .sort((a, b) => (b.pendingReviews ?? 0) - (a.pendingReviews ?? 0));
+  const reviewClasses = rows.filter(row => !denied(row.error) && (row.pendingReviews ?? 0) > 0);
   // Show a total only after the authorized insights query succeeds. Deadlines
   // and unpublished work already have direct links in Assignments.
   const pendingTotal = insights.isSuccess && !offline && !classesDenied
     ? home.totals?.pendingReviews ?? reviewClasses.reduce((sum, row) => sum + row.pendingReviews, 0) : 0;
+  // A real queue takes priority over a generic invitation to start a draft.
+  // Keep saved work, cross-workspace suggestions and recovery actions intact.
+  const reviewFirst = pendingTotal > 0 && (recommendation.disabled || genericStart);
 
   const current = activity && !classesDenied && rows.find(row =>
     activity.route.startsWith(classroomLink(row.classId)) && !denied(row.error));
@@ -157,25 +165,19 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
         <ProductAction variant="primary" to="/dashboard/classes#new-class"><Plus size={18} aria-hidden="true" />{t('Create class')}</ProductAction>
         <Link className="v-action-link" to="/dashboard/prepare">{t('Prepare a lesson')}<ChevronRight size={16} aria-hidden="true" /></Link>
       </div>
-    </section> : !personal && !bothUnavailable && continuation}
+    </section> : !reviewFirst && !personal && !bothUnavailable && continuation}
     {offline && <p className="v-muted" role="status">{t('Reconnect to check your classes.')}</p>}
-    {pendingTotal > 0 && <section className="v-home-collection teacher-today" aria-labelledby="teacher-today-title">
+    {pendingTotal > 0 && <section className="teacher-today" aria-labelledby="teacher-today-title">
       <div className="teacher-today-head">
+        <ClipboardCheck size={26} strokeWidth={1.75} aria-hidden="true" />
         <h2 id="teacher-today-title">{t(pendingTotal === 1 ? '{number} submission awaiting review' : '{number} submissions awaiting review', { number: number.format(pendingTotal) })}</h2>
-        <ProductAction variant="secondary" to="/dashboard/classes?view=review">{surface('Review submissions')}</ProductAction>
       </div>
-      <ul className="teacher-today-list">
-        {reviewClasses.map(row => <li key={row.classId}>
-          <Link className="teacher-today-row" to={classroomLink(row.classId, { tab: 'review' })}>
-            <span className="teacher-today-mark" aria-hidden="true"><ClipboardCheck size={19} strokeWidth={1.75} /></span>
-            <span className="teacher-today-copy">
-              <strong dir="auto">{row.name}</strong>
-              <span>{t(row.pendingReviews === 1 ? '{number} submission awaiting review' : '{number} submissions awaiting review', { number: number.format(row.pendingReviews) })}</span>
-            </span>
-            <ChevronRight size={17} aria-hidden="true" />
-          </Link>
-        </li>)}
-      </ul>
+      <div className="teacher-today-actions">
+        <ProductAction variant={reviewFirst ? 'primary' : 'secondary'} to="/dashboard/classes?view=review">
+          {surface('Review submissions')}
+        </ProductAction>
+        {reviewFirst && <Link className="v-action-link" to="/dashboard/prepare">{t('Prepare a lesson')}</Link>}
+      </div>
     </section>}
     {reviews.length > 0 && !(pendingTotal > 0) && <section className="v-home-collection" aria-labelledby="teacher-review-title">
       <h2 id="teacher-review-title">{t('Work awaiting review')}</h2>

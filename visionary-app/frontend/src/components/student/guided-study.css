@@ -1,0 +1,166 @@
+/* The existing lesson viewport owns the camera, inspector and 3D pins. */
+#main .lesson-stage.guided-study {
+  width:100%; max-width:96rem; height:auto; min-height:min(100%,48rem); margin:0 auto;
+  padding:clamp(.85rem,2.4vw,2.5rem); background:var(--ls-card); color:var(--ls-ink);
+  display:flex; flex-direction:column; gap:1.3rem; overflow:visible; container:guided / inline-size;
+  font-size:1rem; text-align:start; line-height:1.5;
+  & :is(h1,h2,h3,p) {margin:0; padding:0; text-wrap:pretty; overflow-wrap:anywhere;}
+  & :is(button,a,select,textarea,summary):focus-visible {outline:3px solid var(--ls-blue); outline-offset:2px;}
+  & :is(h1,h2):focus {outline:none;}
+  & :is(button,a,select) {padding:0 .65rem; min-height:44px; font-size:.93rem; color:var(--ls-blue); font-weight:530; text-align:start;}
+  & .gs-head, & .gs-head>div, & .gs-controls, & .gs-head>div>div, & .gs-footer, & .gs-data, & .gs-next, & .gs-next>span {
+    display:flex; align-items:center; gap:.45rem; min-width:0;
+  }
+  & .gs-head {justify-content:space-between; flex-wrap:wrap; gap:.25rem;}
+  & .gs-head>div>div {display:block;}
+  & .gs-head>div:last-child {gap:.2rem; margin-left:auto;}
+  & .gs-head>div:first-child>a {margin-left:-.7rem;}
+  & .gs-head h1 {font-size:clamp(1.24rem,2.2cqi,1.7rem); font-weight:620; letter-spacing:-.035em; line-height:1.22;}
+  & .gs-head p, & .gs-data p, & .gs-kicker, & .gs-storage {font-size:.84rem; color:var(--ls-muted); font-weight:480;}
+  & .gs-head select {background:var(--ls-card); color:var(--ls-ink);}
+  & .gs-columns {display:grid; grid-template-columns:minmax(0,1.65fr) minmax(19rem,1fr); gap:clamp(1.35rem,3.6cqi,3.75rem); align-items:start; flex:1;}
+  & .gs-demo {position:sticky; top:1rem; min-width:0;}
+  & .gs-model {background:radial-gradient(ellipse at 45% 30%,var(--ls-card),var(--ls-stage)); border-radius:1.5rem; overflow:hidden; border:1px solid var(--ls-line);}
+  & .lesson-viewport {height:clamp(17rem,min(51cqi,53dvh),42rem);}
+  & .lesson-camera button, & .lesson-inspector button {padding:0; color:inherit;}
+  & .lesson-inspector button[aria-pressed=false] {padding-inline:.8rem;}
+  & .gs-data {flex-wrap:wrap; justify-content:space-between; gap:.75rem; padding:1rem 1.2rem;}
+  & .gs-data p {margin:0 0 .25rem .6rem;}
+  & .gs-data [role=group] {padding:.19rem; background:var(--ls-line); border-radius:1.6rem; display:flex; flex-wrap:wrap; gap:.14rem;}
+  & .gs-data button {min-width:3.35rem; justify-content:center; color:var(--ls-ink); overflow-wrap:anywhere;}
+  & .gs-data [aria-pressed=true] {background:var(--ls-card); box-shadow:0 1px 4px #0002;}
+  & .gs-data output {font-size:1.05rem; line-height:1.3; font-weight:590; letter-spacing:-.015em; text-wrap:pretty;}
+  & .gs-controls {margin-top:.55rem; flex-wrap:wrap; gap:.08rem;}
+  & .gs-controls button {color:var(--ls-ink);}
+  & .gs-controls .gs-play {color:var(--ls-card); background:var(--ls-ink);}
+  & .gs-controls nav {display:flex; margin-inline-start:auto; flex-wrap:wrap;}
+  & .gs-controls nav button {padding:0; font-size:.89rem; color:var(--ls-muted);}
+  & .gs-controls nav button span {width:2rem; height:2rem; display:grid; place-items:center; border-radius:50%;}
+  & .gs-controls nav [data-checked=true] span {color:var(--ls-blue); background:color-mix(in srgb,var(--ls-blue) 9%,transparent);}
+  & .gs-controls nav [aria-current=step] span {color:var(--ls-card); background:var(--ls-blue);}
+  & .gs-tutor {min-width:0; padding-block:.65rem; display:flex; flex-direction:column; gap:.88rem; line-height:1.55; overflow-wrap:anywhere;}
+  & .gs-kicker {color:var(--ls-blue); font-weight:600;}
+  & .gs-tutor h2 {font-size:clamp(1.4rem,2.5cqi,2rem); font-weight:600; line-height:1.16; letter-spacing:-.03em; margin-top:-.5rem;}
+  & .gs-tutor h3 {font-size:1.05rem; font-weight:570; line-height:1.4; margin-bottom:.35rem;}
+  & .gs-tutor summary {color:var(--ls-muted); font-size:.92rem; cursor:pointer; padding:.5rem 0;}
+  & .gs-tutor details>div {margin:1rem 0; font-size:.94rem;}
+  & .gs-response:empty {display:none;}
+  & .gs-response>div, & .gs-compare {padding:.9rem 1rem; border-radius:1rem; background:color-mix(in srgb,var(--ls-blue) 7%,transparent);}
+  & .gs-response small {display:block; color:var(--ls-muted); margin-bottom:.5rem;}
+  & .gs-response [data-result=correct] {background:light-dark(#e6f7ef,#16362b);}
+  & .gs-prompt {display:grid; gap:.48rem; border-top:1px solid var(--ls-line); padding-top:1.05rem;}
+  & .gs-prompt button:not(.gs-hint), & .gs-suggestion {
+    border:1px solid color-mix(in srgb,var(--ls-ink) 17%,transparent); color:var(--ls-ink); font-weight:440;
+    justify-content:start; padding:.58rem .8rem; min-height:49px; border-radius:.92rem; line-height:1.4;
+  }
+  & .gs-prompt button:not(.gs-hint):hover {background:color-mix(in srgb,var(--ls-blue) 7%,transparent);border-color:var(--ls-blue);}
+  & .gs-prompt button span {font-size:.85rem; font-weight:560; color:var(--ls-muted); padding-inline:.24rem;}
+  & .gs-prompt .gs-hint {justify-self:start; padding-inline:.3rem;}
+  & .gs-next {flex-wrap:wrap; justify-content:space-between; gap:1rem;}
+  & .gs-next>span {color:light-dark(#106345,#8be5b5);font-size:.95rem;}
+  & .gs-next :is(button,a), & .gs-form button {background:var(--ls-blue);color:var(--ls-card);padding-inline:1.1rem;}
+  & .gs-form {display:flex; align-items:end; gap:.45rem; padding:.45rem .45rem .45rem 1rem; border-radius:1.25rem;
+    border:1px solid color-mix(in srgb,var(--ls-ink) 20%,transparent); background:var(--ls-card);box-shadow:0 3px 13px #0f172a08;}
+  & .gs-form:focus-within {outline:2px solid var(--ls-blue);outline-offset:1px;}
+  & .gs-form textarea {background:none; width:100%; resize:vertical; font:inherit; min-height:44px; padding:.3rem 0; line-height:1.4; border:none; outline:none;}
+  & .gs-form button {width:44px; padding:0; flex:none;}
+  & .gs-form button:disabled {background:var(--ls-line);color:var(--ls-muted);opacity:1;}
+  & .gs-storage {font-size:.81rem; margin-top:-.28rem;}
+  & .gs-transcript {padding:1.5rem; max-height:52dvh; overflow:auto; line-height:1.55;}
+  & .gs-transcript p {margin-block:.8rem;}
+  & .gs-transcript [aria-current] {padding-left:.7rem; border-left:3px solid var(--ls-blue);}
+  & .gs-footer {flex-wrap:wrap; gap:.7rem; padding-top:.15rem; border-top:1px solid var(--ls-line);}
+  & .gs-footer a:last-child {margin-inline-start:auto;}
+}
+@container guided (max-width: 54rem) {
+  #main .lesson-stage.guided-study {
+    & .gs-columns {grid-template-columns:minmax(0,1fr); gap:.6rem;}
+    & .gs-demo {position:static;}
+    & .lesson-viewport {height:clamp(15rem,65cqi,25rem);}
+    & .gs-head {align-items:start;}
+    & .gs-head h1 {font-size:1.2rem;}
+    & .gs-data {padding:.7rem; gap:.36rem;}
+    & .gs-data button {min-width:44px;}
+    & .gs-data output {font-size:.95rem;}
+    & .gs-controls {justify-content:center;}
+    & .gs-controls nav {margin:0 auto;}
+    & .gs-tutor {padding:.35rem .25rem;}
+    & .gs-footer {gap:.1rem;}
+  }
+}
+.visionary-workspace #main:has(.guided-study) > .workspace-surface {height:auto; min-height:0; overflow:visible;}
+.visionary-workspace #main:has(.guided-study) .v-page:is(.v-learn-page,.v-ask) {height:auto; width:100%; padding:0!important; margin:0!important; max-width:none;}
+.visionary-workspace #main:has(.guided-study) .workspace-feedback-footer {display:none;}
+
+#main .lesson-stage.guided-study {
+  & :is(.gs-head, .gs-controls) :is(a, button) { min-inline-size: 2.75rem; justify-content: center; }
+  & :is(.gs-transcript, .gs-response, .gs-history) { overflow-wrap: anywhere; }
+  & .gs-model :is(.gs-data, [role=group], output) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  & .gs-data button { max-width: 100%; white-space: normal; border-radius: 1.375rem; }
+  & .gs-head > div:last-child { flex-wrap: wrap; }
+  & .gs-tutor summary { min-height: 2.75rem; display: list-item; padding-block: .65rem; color: var(--ls-blue); }
+  & .gs-meta { display: flex; gap: .25rem .75rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  & .gs-meta .gs-storage { margin: 0; font-size: .875rem; }
+  & .gs-show-model { display: none; }
+  & .gs-history { border-top: 1px solid var(--ls-line); }
+  & .gs-history p { margin-top: .375rem; white-space: pre-line; }
+  & .gs-history strong { font-weight: 600; }
+  & .gs-demo { scroll-margin-block-start: 1rem; }
+  & .gs-demo:focus-visible { outline: 2px solid var(--ls-blue); outline-offset: .25rem; border-radius: 1.25rem; }
+  & .gs-form textarea:focus-visible { outline: 0; }
+  & .gs-form textarea::placeholder { color: var(--ls-muted); opacity: 1; }
+  & :is(.gs-head h1, .gs-tutor h2):is(:lang(hi),:lang(bn)) { line-height: 1.45; letter-spacing: normal; }
+  &[data-ask] {
+    & .gs-columns { grid-template-columns: minmax(0, 1.35fr) minmax(20rem, 1fr); gap: clamp(1.5rem, 3.6cqi, 3.5rem); }
+    & .gs-tutor { grid-column: 2; grid-row: 1; gap: .95rem; max-inline-size: 42rem; width: 100%; margin-inline: auto; line-height: 1.58; }
+    & .gs-tutor h2 { margin: 0; font-size: clamp(1.25rem, 2cqi, 1.625rem); }
+    & .gs-context { margin-top: -.75rem; }
+    & .gs-context p { margin-block: .5rem; }
+    & .gs-response > div { padding: 0; border-radius: 0; background: none; }
+    & .gs-response small {
+      display: block;
+      margin: 0 0 .875rem auto;
+      width: fit-content;
+      max-width: 92%;
+      padding: .5625rem 1rem;
+      line-height: 1.45;
+      border-radius: 1.25rem;
+      font-size: .96875rem;
+      font-weight: 500;
+      background: color-mix(in srgb, var(--ls-blue) 9%, var(--ls-card));
+      color: var(--ls-ink);
+    }
+    & .gs-response p { white-space: pre-line; font-size: 1.0625rem; }
+    & .gs-suggestion { align-self: flex-start; border-radius: 2rem; color: var(--ls-blue); font-weight: 550; padding-inline: 1.125rem; min-height: 2.75rem; }
+    & .gs-suggestion:hover { background: color-mix(in srgb, var(--ls-blue) 6%, var(--ls-card)); }
+    & .gs-return button { padding-inline: 0; }
+    & .gs-meta { margin-top: -.5rem; }
+  }
+}
+@container guided (max-width: 54rem) {
+  #main .lesson-stage.guided-study[data-ask] {
+    & .gs-columns { grid-template-columns: minmax(0, 1fr); gap: .875rem; }
+    & .gs-tutor { grid-column: 1; grid-row: 1; padding: 0; gap: .875rem; max-inline-size: none; }
+    & .gs-demo { grid-row: 2; }
+    & .gs-show-model { display: inline-flex; padding-inline: 0; }
+    & .gs-show-model svg { transform: rotate(90deg); }
+    & .gs-head > div:last-child { margin-left: auto; }
+  }
+}
+@media (max-height: 42rem) {
+  #main .lesson-stage.guided-study .gs-demo { position: static; }
+}
+
+@container guided (max-width: 22rem) {
+  #main .lesson-stage.guided-study {
+    & .lesson-camera { flex-direction: column; top: .375rem; right: .375rem; }
+    & .lesson-inspector { top: .375rem; left: .375rem; max-width: calc(100% - 44px - 1.25rem); }
+    & .lesson-inspector button[aria-pressed=false] { padding-inline: .5rem; white-space: normal; }
+    & .gs-controls nav { justify-content: center; }
+    & .gs-controls nav button { min-width: 44px; }
+    & .gs-controls nav button span { width: 1.7rem; height: 1.7rem; }
+    & .gs-head > div > div { min-width: 0; }
+    & .gs-footer { justify-content: start; }
+    & .gs-footer a:last-child { margin: 0; }
+  }
+}

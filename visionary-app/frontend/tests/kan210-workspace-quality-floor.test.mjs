@@ -40,9 +40,14 @@ test("KAN-210 Home reflows the header with text zoom and preserves the compact i
   assert.match(compact, /& > span \{[\s\S]*clip-path: inset\(50%\)/);
   const stacked = home.match(/@container workspace-frame \(max-width: 68rem\) \{[\s\S]*?\n\}/)?.[0];
   assert.match(stacked, /height: auto !important/);
-  assert.match(stacked, /--home-search-row: max\(52px, calc\(1\.5rem \+ 10px\)\)/);
-  assert.match(stacked, /padding-block-end: var\(--home-search-row\)/);
-  assert.match(stacked, /#workspace-home-search \{ inset-block-end: 8px/);
+  // Compact search replaces the toolbar while active. At 200% text size
+  // there must be room for the field, a back control and a return target.
+  assert.match(stacked, /min-height: max\(64px, calc\(1\.5rem \+ 16px\)\)/);
+  assert.match(stacked, /\.hw-launch[\s\S]*min-height: 44px/);
+  assert.match(stacked, /:has\(\.hw-search\[data-open\]\) \{ display: block/);
+  assert.match(stacked, /:not\(#workspace-home-search\)[\s\S]*visibility: hidden/);
+  assert.match(stacked, /\.hw-field \.hw-back \{ display: grid/);
+  assert.doesNotMatch(stacked, /padding-block-end: var\(--home-search-row\)/);
 });
 
 test("KAN-210 notification filters keep readable text on the tinted track in both themes", () => {

@@ -123,6 +123,8 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
 
   const drafts = visible(list) ? lessonDraftsOnPage(list.data.items) : [];
   const canCollapse = !topic && drafts.length > 0;
+  const firstDraft = list.isSuccess && !drafts.length && !after && !list.data.nextAfter;
+  const privacy = <p className="drafts-privacy v-muted"><LockKeyhole size={15} aria-hidden="true" />{t('Only you can see these drafts.')}</p>;
   const canSearch = drafts.length > 4 && !after && !list.data.nextAfter;
   const matching = !canSearch ? drafts : drafts.filter(row =>
     row.title.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale)));
@@ -182,12 +184,13 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
       <ProductAction variant="primary" type="submit" busy={create.busy} disabled={!ready || create.readOnly || !validTitle(title)}>
         {t('Create draft')}
       </ProductAction>
+      {firstDraft && privacy}
     </form>}
     {create.notice && <p role="alert" className="v-notice">{t(create.notice)}</p>}
-    <section aria-labelledby="preparation-list-title">
+    {!firstDraft && <section aria-labelledby="preparation-list-title">
       <header className="drafts-heading">
         <h2 id="preparation-list-title">{t('Lesson drafts')}</h2>
-        <p className="drafts-privacy v-muted"><LockKeyhole size={15} aria-hidden="true" />{t('Only you can see these drafts.')}</p>
+        {privacy}
       </header>
       {(list.isError || !list.data) && notice(list, 'Opening lesson drafts…')}
       {visible(list) && <>
@@ -200,7 +203,7 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
           {list.data.nextAfter && <ProductAction to={preparationLink(lesson, list.data.nextAfter)}>{t('More lesson drafts')}</ProductAction>}
         </nav>}
       </>}
-    </section>
+    </section>}
     {!topic && !after && !creating && visible(list) && <ExampleLibrary locale={locale} teacher={t}
       onPrivateAsk={privateTeacher && !create.busy && !title.trim() ? privateAsk : undefined}
       disabled={create.readOnly || create.busy || Boolean(title.trim())} onPick={key => {

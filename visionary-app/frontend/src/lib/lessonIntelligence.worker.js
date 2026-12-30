@@ -54,6 +54,8 @@ async function open({ title, rows, id }) {
 async function speechModel() {
   // Share the load across warmup and the first utterance. This encoder
   // scales with the length of a question instead of padding it to 30 s.
+  // A workspace conversation needs only speech, without lesson indexing.
+  runtime ??= await library();
   listener ??= runtime('automatic-speech-recognition', 'onnx-community/moonshine-tiny-ONNX', settings);
   const pending = listener;
   try {

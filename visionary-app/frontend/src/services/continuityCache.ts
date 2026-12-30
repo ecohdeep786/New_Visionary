@@ -158,6 +158,23 @@ export function cacheExploreCheckRecords(accountId: string, workspaceId: string,
   return writeJsonValue(exploreCheckKey(accountId, workspaceId), rows.slice(0, exploreLimit));
 }
 
+// Private practice on an authored lesson is separate from both a single
+// Explore check and an assessed, server-backed assignment.
+function practiceKey(accountId: string, workspaceId: string) {
+  return 'visionary:topic-practice:v1:' + JSON.stringify([accountId, workspaceId]);
+}
+
+export function readPracticeRecords(accountId: string, workspaceId: string): unknown[] {
+  if (!safeKeyPart(accountId) || !safeKeyPart(workspaceId)) return [];
+  const rows = readJsonValue(practiceKey(accountId, workspaceId));
+  return Array.isArray(rows) ? rows : [];
+}
+
+export function savePracticeRecords(accountId: string, workspaceId: string, rows: unknown[]): boolean {
+  return safeKeyPart(accountId) && safeKeyPart(workspaceId) && Array.isArray(rows)
+    && writeJsonValue(practiceKey(accountId, workspaceId), rows);
+}
+
 /* Documents offline copies plus local library and editor view preferences. */
 const documentLayoutKey = 'visionary.docs.layout';
 const documentViewPrefix = 'visionary.docs.view.';

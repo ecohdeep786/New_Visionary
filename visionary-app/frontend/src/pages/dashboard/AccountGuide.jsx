@@ -27,6 +27,29 @@ import ProductPanel from '@/components/ui/ProductPanel';
 import { classroomLink } from '@/services/classroomClient';
 import { careerURL } from '@/services/careerClient';
 import { careerCopy } from '@/lib/careerCopy';
+import GuidedStudy from '@/components/student/GuidedStudy';
+import TopicFinder from '@/components/student/TopicFinder';
+import { Link } from 'react-router-dom';
+
+function StudentAsk({accountId,workspaceId,locale,nodeId,saved,params}) {
+  const id = nodeId ?? saved?.nodeId;
+  const outline = useCurriculumOutline(id ? accountId : null, workspaceId, id);
+  const data = outline.isSuccess && !outline.isPaused && outline.data;
+  const selected = data && resolvedCurriculum(data, id);
+  const featured = data && subjectExample(data, id);
+  const trolley = params.get('lab') === 'trolley' && data?.status === 'ready' && data.node?.id === id &&
+    data.node.kind === 'subject' && studyArt({subject:data.node.title}) === 'physics';
+  const model = trolley ? 'trolley' : featured?.model || (selected && exampleFor(selected.title, studyArt({subject:selected.trail[0]?.title})));
+  if (id && outline.isPending && !outline.isPaused) return <WorkspaceSkeleton label="Opening your lesson…" rows={3}/>;
+  if (model) return <GuidedStudy key={id+':'+model} {...{accountId,workspaceId,locale,model}} outline={data} ask/>;
+  return <section className="v-page" lang={locale}>
+    <h1>Ask</h1>
+    <p>{selected ? 'There isn’t an interactive example for this chapter yet. Try a different topic or keep a private question.' :
+      id ? 'I couldn’t open this topic. Check your connection or choose another lesson.' : 'What would you like to understand?'}</p>
+    <TopicFinder {...{accountId,workspaceId,locale,saved}}/>
+    <Link className="v-action-link" to="/dashboard/ask?drafts=1">Question drafts</Link>
+  </section>;
+}
 
 export default function AccountGuide() {
   const { ctx: { locale, role, workspaceId, personId }, active, status, stale, selectionLost } = useWorkspace();
@@ -40,7 +63,8 @@ export default function AccountGuide() {
     workspaceId && active.id === workspaceId && isAuthenticated && authChecked && !authError &&
     account.id && personId === account.id && account.onboarding_complete === true &&
     account.identity === role && (role === 'student' || role === 'teacher') ? role : null;
-  const visitKey = useLocation().state?.visitKey;
+  const location = useLocation();
+  const visitKey = location.state?.visitKey;
   const conversation = params.get('conversation');
   const rehearsal = params.has('rehearsal');
   const visit = owner && active.id === workspaceId && !params.has('curriculum') && !params.has('learning') &&
@@ -82,7 +106,8 @@ export default function AccountGuide() {
   const linkedExample = import.meta.env.DEV && privateRole && !conversation && !checking && !contextFailed && !denied && (
     returningTeacher && privateRole === 'teacher' && params.get('rehearsal') === '1' && params.size === 2
       ? visit.model
-      : privateRole === 'student' && !isolated && selectedNode && example.explore && params.size === 1 + Object.keys(example).length
+      : privateRole === 'student' && !isolated && selectedNode && example.explore &&
+        params.size === 1 + Object.keys(example).length + Number(params.get('drafts') === '1')
         ? model : null);
   const unavailable = contextOffline
     ? { title: t('Learning state could not be checked.'), detail: t('Reconnect to check your saved learning.'), to: '', label: '' }
@@ -234,6 +259,12 @@ export default function AccountGuide() {
         </ProductAction>}
       </div>}
     </ProductPanel>;
+  }
+  const studyQuery = [...params.keys()].every(key => ['curriculum','explore','frame','setting','teach','transcript','check','lab'].includes(key));
+  if (role === 'student' && owner && account.id === personId && status === 'ready' && !selectionLost && !stale &&
+      !location.state?.lessonKey && studyQuery && (!explicitNode || nodeId)) {
+    if (!explicitNode && place.isPending && !place.isPaused) return <WorkspaceSkeleton label="Finding your lesson…" rows={2}/>;
+    return <StudentAsk accountId={account.id} {...{workspaceId,locale,nodeId,saved,params}}/>;
   }
   return <section lang={locale} className="v-page v-ask" aria-label={copy('Ask conversation')}>
     <GuideConversations key={JSON.stringify([account.id, workspaceId, role, owner])} uid={account.id} workspaceId={workspaceId}

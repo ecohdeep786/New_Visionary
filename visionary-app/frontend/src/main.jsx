@@ -25,11 +25,11 @@ function mount() {
   setTimeout(reveal, 100)
 }
 async function preloadMatchedRoutes() {
-  for (const match of router.state.matches) {
+  await Promise.all(router.state.matches.map(async match => {
     const type = match.route.element?.type
-    if (typeof type?.preload !== 'function') continue
+    if (typeof type?.preload !== 'function') return
     try { await type.preload() } catch { /* the route boundary owns the failure */ }
-  }
+  }))
 }
 const safety = setTimeout(() => document.body.classList.remove('v-cloak'), 8000)
 function ready() {

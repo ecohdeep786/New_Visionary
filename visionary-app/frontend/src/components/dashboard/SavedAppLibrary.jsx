@@ -58,7 +58,7 @@ export function LibraryView({ query, view, namesOnly, search = '', t, locale }) 
   </ProductAction>;
   const title = term ? t('Results ({count})', { count: new Intl.NumberFormat(locale).format(rows.length) })
     : t(mine ? 'My files' : 'Recent app work');
-  return <div className="v-page saved-library" lang={locale}>
+  return <div className="v-page v-apps-page saved-library" lang={locale}>
     <header className="saved-head">
       <h1 className="v-title">{t('File')}</h1>
       <SearchField value={value} label={t(namesOnly ? 'Search by title' : 'Search by title or app')}

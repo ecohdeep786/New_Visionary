@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Info, Sparkles } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
+import { useStudentLive } from '@/components/student/StudentLive';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ReplyFeedback from '@/components/dashboard/ReplyFeedback';
 import { projectCopilotCopy } from '@/lib/projectCopilotCopy';
@@ -53,9 +54,9 @@ function rememberDismissals(cache, cacheKey, decisions) {
   });
 }
 
-function usePrompt({ initial, write, read, onPending }) {
+function usePrompt({ initial, write, read, onPending, ideaPrompt }) {
   const [saved, setSaved] = useState(initial);
-  const [value, setValue] = useState(initial.text);
+  const [value, setValue] = useState(initial.revision===0 && ideaPrompt ? ideaPrompt : initial.text);
   const [phase, setPhase] = useState('idle');
   const inFlight = useRef(false);
   const pending = useRef(null);
@@ -154,7 +155,7 @@ function Proposal({ run, t }) {
   </>;
 }
 
-function ProjectCopilotContent({ client, projectId, accountId, locale, state, selected, update, reload, onSelect, onPending, onApplying,
+function ProjectCopilotContent({ client, projectId, accountId, locale, state, selected, update, reload, onSelect, onPending, onApplying, ideaPrompt, student,
   onSourceChange, sourceState, blocked, t, fieldId, cacheKey }) {
   const aiT = aiTransparencyCopy(locale);
   const cache = useQueryClient();
@@ -177,7 +178,15 @@ function ProjectCopilotContent({ client, projectId, accountId, locale, state, se
     update(previous => preserveDismissals(current, dismissals(previous)));
     return current.prompt;
   }, [client, projectId, selected, update]);
-  const prompt = usePrompt({ initial: state.prompt, write, read, onPending });
+  const prompt = usePrompt({ initial: state.prompt, write, read, onPending, ideaPrompt });
+  useStudentLive({locale,contextKey:student ? 'build-code:'+projectId : null,onTurn:async(text,{signal})=>{
+    if(signal.aborted) return '';
+    if(busy || blocked || prompt.unsettled) return 'Let’s finish saving the current change first.';
+    if(!validSourceText(text) || sourceSize(text)>copilotPromptLimit) return 'Please describe your change in fewer words.';
+    prompt.edit(text);
+    return state.adapterVersion ? 'Check your request, then choose Generate plan to work with the saved project files.'
+      : 'I added the request to your project. I can save it, but I can’t generate a plan right now.';
+  }});
   const progressKey = [...cacheKey, 'progress', state.run?.runId];
   const progress = useQuery({
     queryKey: progressKey,

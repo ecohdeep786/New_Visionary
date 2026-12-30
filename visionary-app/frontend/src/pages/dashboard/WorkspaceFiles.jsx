@@ -750,7 +750,7 @@ export default function WorkspaceFiles() {
 function FileLinkFailure({ reason }) {
   const locale = useWorkspace().ctx?.locale || 'en';
   const t = workspaceFilesCopy(locale);
-  return <div className="v-page saved-library" lang={locale}>
+  return <div className="v-page v-apps-page saved-library" lang={locale}>
     <h1 className="v-title">{t('File')}</h1>
     <StateMessage tone="error" icon={CircleAlert} title={t(reason === 'expired'
       ? 'This link has expired or was turned off.' : reason === 'storage' ? 'Files unavailable'
@@ -2517,8 +2517,7 @@ function FileBrowser() {
           <span className="files-row-copy"><span className="files-row-name" dir="auto">{item.name}</span></span>
         </> : <>
           <span className="files-card-head">
-            <FileGlyph item={item} size={16} />
-            <span className="files-row-name" dir="auto">{item.name}</span>
+            <span className="files-row-name" dir="auto" title={item.name}>{item.name}</span>
           </span>
           <FileCover item={item} client={client} online={online} />
         </>) : <>
@@ -2570,7 +2569,7 @@ function FileBrowser() {
     : view === 'recent' ? t('No recent files')
     : view === 'starred' ? t('No starred items')
     : view === 'trash' ? t('Bin is empty')
-    : t('Drop files here or use the “New” button');
+    : t('No files yet');
   const emptyDetail = hasActiveFilters ? t('Try another search, or clear filters to see everything.')
     : reviewing ? t('When someone asks for access to your work, you can review it here.')
     : view === 'shared' ? t('Files shared with you will appear here.')
@@ -2938,11 +2937,15 @@ function FileBrowser() {
             {Array.from({ length: 5 }).map((_, index) => <div key={index} className="files-skeleton-row"><span /><div><i /><b /></div></div>)}
             <span className="sr-only">{t('Loading files…')}</span>
           </div>}
-          {!listQuery.isPending && items.length === 0 && <StateMessage className="files-empty"
+          {listQuery.isSuccess && items.length === 0 && <StateMessage className="files-empty"
             illustration={!hasActiveFilters && !folderId && ['home', 'my'].includes(view) ? 'project' : undefined}
             icon={hasActiveFilters ? Search : reviewing ? Users : view === 'trash' ? Trash2 : view === 'starred' ? Star : view === 'shared' ? Users : view === 'recent' ? Clock : FolderOpen}
             title={emptyTitle}
             detail={emptyDetail || undefined}>
+            {!hasActiveFilters && canCreate && ['home', 'my'].includes(view) &&
+              <ProductAction variant="primary" disabled={batchActive || creating} onClick={chooseFiles}>
+                <UploadCloud size={18} aria-hidden="true" />{t('Upload files')}
+              </ProductAction>}
             {hasActiveFilters && <ProductAction variant="secondary" onClick={clearFilters}>{t('Clear filters')}</ProductAction>}
           </StateMessage>}
           {!listQuery.isPending && !listQuery.isError && items.length > 0 && <>

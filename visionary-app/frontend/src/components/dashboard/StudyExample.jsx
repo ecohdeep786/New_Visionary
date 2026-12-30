@@ -54,6 +54,8 @@ export default function StudyExample({model,outline,locale:defaultLocale,heading
   const setting=frames[step].setting;
   const options={...state,frame:String(step),setting:String(setting)};
   const build=examplePath('build',node.id,options);
+  const review=params.getAll('review').length===1 && params.get('review')==='practice';
+  const practicePath=review && examplePath('practice',node.id,{...options,teach:locale,check:undefined});
   const {summary,record}=useExploreChecks();
   const previous=summary.attempts.find(item=>item.nodeId===node.id && item.example===model);
   const [answer,setAnswer]=useState({choice:null});
@@ -105,9 +107,11 @@ export default function StudyExample({model,outline,locale:defaultLocale,heading
       })}>{t('Add revision task')}</Link>
     </div>
   </LessonCheck>;
-  return <ExploreStage model={model} content={content} frames={frames} step={step} state={state}
+  return <ExploreStage lessonScope={{accountId,workspaceId,nodeId:node.id,version:outline.release?.manifestDigest ?? outline.release?.id ?? node.id}}
+    model={model} content={content} frames={frames} step={step} state={state}
     title={node.kind==='subject'?content.name:node.title} locale={locale} number={route.number ?? (node.kind==='subject'?1:null)} heading={heading} subject={subject}
-    onState={update} onBack={()=>navigate(back(node.id))} practice={practice} practiceComplete={answered && correct}
+    onState={update} onBack={()=>navigate(practicePath || back(node.id))} practice={practice} practiceComplete={answered && correct}
+    returnToPractice={review && <Link className="lesson-return-practice" to={practicePath}>{t('Return to practice')}</Link>}
     savePlace={savePlace} placeStatus={placeStatus} source={source?.officialUrl}
     onAsk={(text,attach)=>{
       const lessonKey=text && holdQuestion(accountId,workspaceId,node.id,text,attach);

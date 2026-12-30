@@ -1,5 +1,6 @@
 // Private development only. The account check and model call have disjoint
-// headers. No session, user-provided question or transcript goes to inference.
+// headers. Lesson preparation accepts only public example IDs. A separate
+// student Live turn accepts a bounded, validated conversation payload.
 import { randomUUID } from 'node:crypto';
 import { exampleModels } from '../src/lib/chapterExamples.js';
 import { coachKey, kimiPlan } from './worktree-coach.mjs';
@@ -10,6 +11,9 @@ const roles = new Map([['student.localhost:5197', 'student'], ['teacher.localhos
 const route = '/__visionary/lesson/prepare';
 const dialogueRoute = '/__visionary/lesson/dialogue';
 const coachRoute = '/__visionary/lesson/coach';
+const liveRoute = '/__visionary/live/turn';
+const liveLifetime = 32000;
+const liveBytes = 24 * 1024;
 const modelOrigin = 'https://visionary-dev-lesson-model-911732943361.asia-south1.run.app';
 const runLifetime = 12000;
 const jsonType = /^application\/json(?:\s*;\s*charset=utf-8)?$/i;
@@ -40,7 +44,7 @@ async function readJson(stream, limit, signal) {
   for await (const chunk of stream) {
     signal.throwIfAborted();
     bytes += Buffer.byteLength(chunk);
-    if (bytes > limit) throw Error('Oversized lesson data.');
+    if (bytes > limit) throw RangeError('Oversized lesson data.');
     chunks.push(Buffer.from(chunk));
   }
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
@@ -69,9 +73,9 @@ function validOutput(value, input) {
     && value.vectors.every(unitVector);
 }
 
-function fresh(issuedAt) {
+function fresh(issuedAt, lifetime = runLifetime) {
   const age = Date.now() - issuedAt;
-  return age >= 0 && age < runLifetime;
+  return age >= 0 && age < lifetime;
 }
 
 function validDialogue(value, request) {
@@ -84,25 +88,33 @@ function validDialogue(value, request) {
     && value.order.every(index => Number.isInteger(index) && index >= 0 && index < 10);
 }
 
-export function worktreeLessonModel({ host, productHeaders, revision, invoker, fetch = globalThis.fetch, timeoutMs = runLifetime,
-  keyForCoach = coachKey, reserve = reserveReply, plan = kimiPlan }) {
+export function worktreeLessonModel({ host, productHeaders, revision, invoker, fetch = globalThis.fetch, timeoutMs,
+  keyForCoach = coachKey, reserve = reserveReply, plan = kimiPlan, livePlan, localPlan, providerFetch = globalThis.fetch, serverEnv = process.env }) {
   const role = roles.get(host);
   if (!role || !/^https:\/\/[a-z0-9-]{1,40}---visionary-staging-x37rmldtdq-el\.a\.run\.app$/.test(revision)) {
     throw Error('Use a paired local host and a private development revision.');
   }
 
-  async function prepare(req, cookie, signal, dialogue, coach) {
+  async function prepare(req, cookie, signal, { dialogue, coach, live, maxBytes, lifetime }) {
     const started = Date.now();
-    let input;
+    const inTime = () => fresh(started, lifetime);
+    let input, respond;
     try {
       // Leave the HTTP socket open for a controlled error on oversized input.
-      input = await readJson(req.iterator({ destroyOnReturn: false }), 512, signal);
-    } catch {
+      input = await readJson(req.iterator({ destroyOnReturn: false }), maxBytes, signal);
+    } catch (error) {
       req.resume();
-      return [400];
+      return [live && error instanceof RangeError ? 413 : 400];
     }
-    if (input?.version !== 1 || !models.has(input.model) || Object.keys(input).length !== 3) return [400];
-    if (input.role !== role) return [403];
+    if (live) {
+      const { validLiveInput, planLiveTurn, liveProvider } = await import('./worktree-live-model.mjs');
+      if (!validLiveInput(input)) return [400];
+      respond = livePlan ?? ((message, budget, key, signal) =>
+        planLiveTurn(message, budget, key, signal, providerFetch, liveProvider(serverEnv)));
+    } else {
+      if (input?.version !== 1 || !models.has(input.model) || Object.keys(input).length !== 3) return [400];
+      if (input.role !== role) return [403];
+    }
     signal.throwIfAborted();
     const token = await invoker();
     signal.throwIfAborted();
@@ -125,14 +137,32 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     }
     const before = await account();
     if (before.denied) return [before.denied];
+    if (live && req.headers['x-visionary-account'] !== before.id) return [403];
     signal.throwIfAborted();
-    if (!fresh(started)) return [503];
+    if (!inTime()) return [503];
     const lesson = { version: 1, model: input.model, role };
-    if (coach) {
-      // No service request or debit when the dedicated key is unavailable.
-      const key = await keyForCoach();
+    if (coach || live) {
+      // Even partial overrides must never route the default coach credential
+      // to another service. Fail before a paid reservation on missing config.
+      const custom = live && (serverEnv.VISIONARY_LIVE_ENDPOINT !== undefined || serverEnv.VISIONARY_LIVE_MODEL !== undefined);
+      if (custom && (!serverEnv.VISIONARY_LIVE_ENDPOINT?.trim() || !serverEnv.VISIONARY_LIVE_MODEL?.trim())) return [503];
+      const key = custom ? serverEnv.VISIONARY_LIVE_API_KEY?.trim() : await keyForCoach();
       signal.throwIfAborted();
-      if (!key || !fresh(started)) return [503];
+      if (!inTime()) return [503];
+      // The signed-in development pair can serve local inference while the
+      // hosted credential is not provisioned. This never retries a metered
+      // turn, a denied request, or an explicitly configured custom model.
+      if (live && !custom && !key && localPlan) {
+        const result = await localPlan(input,signal);
+        signal.throwIfAborted();
+        if (!inTime()) return [503];
+        const after = await account();
+        if (after.denied) return [after.denied];
+        if (before.id !== after.id) return [403];
+        signal.throwIfAborted();
+        return inTime() ? [200, result] : [503];
+      }
+      if (!key) return [503];
       const billing = await fetch(revision + '/api/billing/account', {
         ...options, method: 'GET', headers: { accept: 'application/json', cookie, 'x-serverless-authorization': token,
           'x-visionary-account': before.id, ...(agent && { 'user-agent': agent }) },
@@ -148,17 +178,18 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
         tier = tierFor(before.id, accountData);
       } else await billing.body?.cancel();
       signal.throwIfAborted();
-      if (!fresh(started)) return [503];
+      if (!inTime()) return [503];
       const budget = await reserve(before.id, tier, randomUUID());
       if (!budget.allowed) return [429, { code: 'coach_limit', period: budget.remaining === 0 ? 'daily' : 'minute' }];
       signal.throwIfAborted();
-      if (!fresh(started)) return [503];
-      const result = await plan(lesson, budget, key, signal);
+      if (!inTime()) return [503];
+      const result = live ? await respond(input, budget, key, signal) : await plan(lesson, budget, key, signal);
+      if (live && !inTime()) return [503];
       const after = await account();
       if (after.denied) return [after.denied];
       if (before.id !== after.id) return [403];
       signal.throwIfAborted();
-      return fresh(started) ? [200, result] : [503];
+      return inTime() ? [200, result] : [503];
     }
     // The browser cannot choose or reuse a run. Keep the account identifier
     // inside the relay and send only the lesson and a fresh run binding.
@@ -184,7 +215,9 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     const path = req.url.split('?', 1)[0];
     const dialogue = path === dialogueRoute;
     const coach = path === coachRoute;
-    if (!coach && !dialogue && path !== route) return next();
+    const live = path === liveRoute;
+    if (!live && !coach && !dialogue && path !== route) return next();
+    if (live && (role !== 'student' || !req.headers['x-visionary-account'])) return reply(res, 403);
     if (req.url !== path) return reply(res, 400);
     if (req.method !== 'POST') return reply(res, 405);
     const headers = productHeaders(req, host);
@@ -192,12 +225,14 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     const cookie = sessionCookies(headers);
     if (!cookie) return reply(res, 401);
     if (!jsonType.test(headers['content-type']) || req.headers['content-encoding']) return reply(res, 415);
-    if (Number(headers['content-length']) > 512) return reply(res, 413);
+    const maxBytes = live ? liveBytes : 512;
+    const lifetime = live ? liveLifetime : runLifetime;
+    if (Number(headers['content-length']) > maxBytes) return reply(res, 413);
     if (pending >= 4) return reply(res, 503);
     pending++;
     const controller = new AbortController();
     const stop = () => controller.abort();
-    const timeout = setTimeout(stop, Math.min(timeoutMs, runLifetime));
+    const timeout = setTimeout(stop, Math.min(timeoutMs ?? lifetime, lifetime));
     req.once('aborted', stop);
     res.once('close', stop);
     try {
@@ -205,7 +240,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
       // The shared invoker may still be starting. Do not let it hold a browser
       // request past the deadline, or begin an upstream call after cancellation.
       const stopped = new Promise(resolve => signal.addEventListener('abort', () => resolve([503]), { once: true }));
-      const result = await Promise.race([prepare(req, cookie, signal, dialogue, coach), stopped]);
+      const result = await Promise.race([prepare(req, cookie, signal, { dialogue, coach, live, maxBytes, lifetime }), stopped]);
       reply(res, ...result);
     } catch {
       reply(res, 503);

@@ -252,10 +252,11 @@ export default function PrivateProjectList({ client, locale, open, initialPage, 
   return (
     <div className="v-page v-build-page" lang={locale}>
       <header className="v-project-heading">
-        <h1 className="v-title">{surface('Build')}</h1>
+        <h1 className="v-title">{params.get('documents')==='1' ? 'Documents & code' : surface('Build')}</h1>
+        {params.get('documents')==='1' ? <ProductAction className="v-companion-tool" variant="quiet" to="/dashboard/build">Back to Build</ProductAction> :
         <ProductAction className="v-companion-tool" variant="quiet" to="/dashboard/ask">
           <VisionaryBotIcon size={18} />{surface('Ask')}
-        </ProductAction>
+        </ProductAction>}
         {!fromLesson && (hasProjects || filtered || indexed || query) && !empty && start}
       </header>
       {!online && <p className="v-muted" role="status">{t('Reconnect to open or create a project.')}</p>}

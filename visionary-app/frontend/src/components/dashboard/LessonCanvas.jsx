@@ -6,7 +6,7 @@ import { lessonCopy } from '@/lib/visualLesson';
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
-export default function LessonCanvas({model,setting,playing=false,preview=false,locale='en',label,onPause,linkedParts,onSelect,words,pose,onCamera}) {
+export default function LessonCanvas({model,setting,playing=false,preview=false,locale='en',label,onPause,linkedParts,onSelect,words,pose,onCamera,onPart,onUnavailable,replay,temporary=false,clock,step}) {
   const surface=useRef(null), camera=useRef(initialCamera(model)), drag=useRef(null);
   const elapsed=useRef(0), redraw=useRef(null);
   const [unavailable,setUnavailable]=useState(false);
@@ -22,20 +22,45 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
     camera.current={yaw,pitch,zoom:scale};
     redraw.current?.();
   },[yaw,pitch,scale]);
-  const inspectPart=n=>linkedParts?onSelect(n):select(n);
+  const inspectPart=n=>{
+    if (linkedParts) onSelect(n);
+    else { select(n); onPart?.(pins[n]?.label); }
+  };
+  const interrupted=useRef(null);
+  const lastReplay=useRef(replay);
+  useEffect(()=>{
+    if(replay===undefined && !temporary && !interrupted.current) {
+      lastReplay.current=undefined;
+      if(clock) redraw.current?.();
+      return;
+    }
+    if(temporary && !interrupted.current) interrupted.current={time:elapsed.current,view:{...camera.current}};
+    if(!temporary && interrupted.current) {
+      elapsed.current=interrupted.current.time;
+      camera.current=interrupted.current.view;
+      interrupted.current=null;
+    } else if (replay!==undefined && (lastReplay.current!==undefined || replay>0)) elapsed.current=0;
+    lastReplay.current=replay;
+    redraw.current?.();
+  },[replay,setting,temporary,clock,step,locale]);
+  const partLabel=expanded ? pins[selected]?.label : null;
+  useEffect(()=>{onPart?.(partLabel || null);},[onPart,partLabel]);
+  useEffect(()=>{ if (unavailable) onUnavailable?.(); },[unavailable,onUnavailable]);
   const partName=n=>linkedParts?.[n] ?? t(pins[n]?.label);
   useEffect(()=>{ if(playing) inspect(false); },[playing]);
   useEffect(()=>{ select(0); },[setting]);
   useEffect(()=>{
     const canvas=surface.current;
-    const ctx=canvas.getContext('2d');
+    let ctx;
+    try { ctx=canvas.getContext('2d'); } catch { setUnavailable(true); return; }
     if(!ctx) { setUnavailable(true); return; }
     let active=false, id, last=0, width=0, height=0;
     const theme=canvas.closest('[data-appearance]') || document.documentElement;
     const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     const draw=()=>{
       if(!width || !height) return;
-      const still=shared || motion.matches || theme.dataset.motion==='reduced' || preview;
+      if(clock) elapsed.current=clock.elapsed()/1000;
+      const still=shared || motion.matches || theme.dataset.motion==='reduced' || preview || model==='trolley';
       const view=camera.current;
       // A slow orbit adds parallax to static scenes. Direct manipulation
       // stops the lesson clock so the learner can inspect a precise angle.
@@ -45,7 +70,7 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
     };
     const frame=now=>{
       if(now-last>=1000/30) {
-        if(last) elapsed.current+=Math.min(.08,(now-last)/1000);
+        if(last && !clock) elapsed.current+=Math.min(.08,(now-last)/1000);
         last=now;
         draw();
       }
@@ -97,7 +122,7 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
       redraw.current=null;
       cancelAnimationFrame(id);
     };
-  },[model,setting,playing,preview,expanded,words,shared]);
+  },[model,setting,playing,preview,expanded,words,shared,clock]);
   function changed() {
     redraw.current?.();
     onCamera?.({...camera.current});
@@ -112,6 +137,7 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
     changed();
   }
   function reset() {
+    clock?.reset();
     elapsed.current=0;
     camera.current=initialCamera(model);
     changed();
@@ -140,7 +166,7 @@ export default function LessonCanvas({model,setting,playing=false,preview=false,
     {!unavailable && <>
       <div className="lesson-inspector">
         <button type="button" aria-label={t('Inspect parts')} title={t('Inspect parts')} aria-pressed={expanded}
-          onClick={()=>{onPause();inspect(!expanded);select(0);}}>
+          onClick={()=>{onPause();inspect(!expanded);select(0);onPart?.(null);}}>
           {expanded?<X size={17}/>:<><ScanSearch size={16}/>{t('Inspect')}</>}
         </button>
         {expanded && pins.length>0 && <>

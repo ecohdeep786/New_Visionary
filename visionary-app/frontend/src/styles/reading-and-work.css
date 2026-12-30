@@ -306,13 +306,6 @@
 
 /* Saved reading is a destination. Counts and account activity stay scannable. */
 .visionary-workspace:is([data-role="teacher"],[data-role="student"]) #main {
-  & .v-progress-history .v-progress-reading[data-current] > a:has(.course-plate) {
-    gap: clamp(1.125rem,3cqi,2.5rem);
-    padding: clamp(1.5rem,3cqi,2.75rem) clamp(.25rem,2.5cqi,2rem);
-    & > .course-plate { width: clamp(4rem,13cqi,9.5rem); aspect-ratio: .88; }
-    & .v-progress-item { gap: .75rem; overflow-wrap: anywhere; }
-    & [data-type=item] { font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
-  }
   & .teacher-insights .teaching-counts {
     border-block: 1px solid var(--reading-rule);
     padding-block: 1.75rem;
@@ -324,12 +317,6 @@
   & .teacher-insights .v-insight-list > li .v-class-task { padding-block: 1.375rem; gap: 1.375rem; margin-inline: 0; }
   & .teacher-insights .v-class-task-copy { gap: .5rem; }
   & .teacher-insights .v-insight-list .v-class-task-info { gap: .5rem 1.25rem; }
-  & .v-inbox-list .v-inbox-row {
-    padding-block: 1.5rem;
-    & .v-inbox-copy { display: grid; gap: .375rem; }
-    & .v-inbox-copy > * { margin: 0; }
-    & .v-inbox-actions { gap: .75rem; margin-top: 1rem; }
-  }
   & .v-record-page .v-career-form {
     padding: var(--reading-pad) 0 !important;
     border: 0 !important;
@@ -342,15 +329,8 @@
   & .v-record-page .v-career-form textarea { min-height: 9rem; padding: 1rem; }
   & .v-classroom-picker .teaching-section-heading { padding-block: 1.125rem; }
 }
-@layer product-typography {
-  .visionary-workspace #main .v-progress-history .v-progress-reading[data-current] .v-progress-item [data-type=item] {
-    font-size: clamp(1.125rem,2.7cqi,1.75rem) !important;
-    line-height: 1.32 !important;
-  }
-}
 @container (max-width: 23rem) {
   .visionary-workspace:is([data-role="teacher"],[data-role="student"]) #main {
-    & .v-progress-history .v-progress-reading[data-current] > a:has(.course-plate) { gap: 1rem; padding-inline: .625rem; }
     & .teacher-insights .v-insight-list > li .v-class-task { gap: .875rem; padding-inline: 0; }
   }
 }

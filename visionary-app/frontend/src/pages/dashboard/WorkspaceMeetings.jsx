@@ -18,6 +18,7 @@ import {
   cacheMeetingNotificationDismissed, cacheMeetingSettings, readMeetingNotificationDismissed, readMeetingSettings,
 } from '@/services/continuityCache';
 import ProductAction from '@/components/ui/ProductAction';
+import { StateMessage } from '@/components/ui/WorkspaceFeedback';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import { formatWhen } from '@/components/dashboard/WorkspaceAppsShared';
 import {
@@ -69,24 +70,6 @@ function NewMeetingGlyph() {
   </span>;
 }
 
-function MeetEmptyIllustration() {
-  return <svg className="meet-empty-art" viewBox="0 0 260 160" aria-hidden="true" focusable="false">
-    <path d="M62 102c-14-19-8-47 16-55 18-6 33 5 37 17 4-30 37-48 62-29 10 8 15 19 17 31 9-6 24-3 28 10 6 18-3 36-20 42H74c-4 0-8-6-12-16Z" fill="#f8d6e8" />
-    <path d="M64 109c14 3 32 2 45 0" stroke="#3c4043" strokeWidth="2" fill="none" strokeLinecap="round" />
-    <path d="M96 79h28v22c0 8-6 14-14 14s-14-6-14-14V79Z" fill="#fbbc04" />
-    <path d="M124 84h7a7 7 0 0 1 0 14h-7" fill="none" stroke="#3c4043" strokeWidth="2" />
-    <path d="M84 104h52" stroke="#3c4043" strokeWidth="2" strokeLinecap="round" />
-    <path d="M104 77c3-8 0-13 2-20m8 20c5-9 2-16 8-23" stroke="#3c4043" strokeWidth="1.5" fill="none" strokeLinecap="round" opacity=".55" />
-    <rect x="146" y="66" width="62" height="42" rx="4" fill="#fff" stroke="#3c4043" strokeWidth="2" />
-    <path d="M146 78h62" stroke="#3c4043" strokeWidth="2" />
-    <path d="m164 96 8-9 7 6 6-7 8 10" fill="none" stroke="#3c4043" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M142 56 171 100" stroke="#3c4043" strokeWidth="2" strokeLinecap="round" />
-    <path d="m140 60-3-7 2-2 6 4" fill="#fbbc04" stroke="#3c4043" strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="m169 98 4 7-7-2" fill="#fff" stroke="#3c4043" strokeWidth="1.5" strokeLinejoin="round" />
-    <circle cx="188" cy="34" r="8" fill="#fbbc04" />
-    <path d="M116 33c9-10 20-7 24 2" fill="none" stroke="#3c4043" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>;
-}
 
 function NewMenu({ t, busy, onCreateForLater, onStartInstant, onScheduleCalendar }) {
   return <DropdownMenu>
@@ -152,23 +135,6 @@ function MeetRail({ t, active, showMeetings, showCalls }) {
 
 function ScheduleHeader({ t, locale, selectedDay, todayKey, onSelectDay, onShiftWeek, calendarOpen, onToggleCalendar, onCloseCalendar, datePopoverRef }) {
   const weekDays = weekDaysFor(selectedDay);
-  const weekRef = useRef(null);
-  useEffect(() => {
-    const wrap = weekRef.current;
-    const active = wrap?.querySelector('[aria-current="date"]');
-    if (!active) return;
-    const centerDay = () => {
-      if (wrap.scrollWidth <= wrap.clientWidth) return;
-      const day = active.getBoundingClientRect();
-      const week = wrap.getBoundingClientRect();
-      wrap.scrollLeft += day.left - week.left - (week.width - day.width) / 2;
-    };
-    centerDay();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(centerDay);
-    observer.observe(wrap);
-    return () => observer.disconnect();
-  }, [selectedDay]);
   return <div className="meet-schedule-head">
     <div className="meet-date-wrap" ref={datePopoverRef}>
       <h1 className="meet-date-title"><span className="sr-only">{t('Meetings')} </span>{formatMeetDate(selectedDay, locale)}</h1>
@@ -184,7 +150,7 @@ function ScheduleHeader({ t, locale, selectedDay, todayKey, onSelectDay, onShift
         {selectedDay !== todayKey && <button type="button" className="meet-date-popover-today" onClick={() => { onSelectDay(todayKey); onCloseCalendar(); }}>{t('Today')}</button>}
       </div>}
     </div>
-    <div className="meet-week" ref={weekRef} role="group" aria-label={t('Week')}>
+    <div className="meet-week" role="group" aria-label={t('Week')}>
       <button type="button" className="meet-week-arrow" onClick={() => onShiftWeek(-1)} aria-label={t('Previous week')} title={t('Previous week')}>
         <ChevronLeft size={22} aria-hidden="true" />
       </button>
@@ -241,15 +207,15 @@ function MeetingRow({ meeting, t, locale, onOpen, onCopy, onDelete, canDelete, d
 }
 
 function NotificationPrompt({ t, onDismiss, onAllow }) {
-  return <aside className="meet-notify" role="dialog" aria-labelledby="meet-notify-title" aria-describedby="meet-notify-desc">
+  return <aside className="meet-notify" aria-labelledby="meet-notify-title" aria-describedby="meet-notify-desc">
     <span className="meet-notify-icon" aria-hidden="true"><Bell size={18} /></span>
     <div className="meet-notify-copy">
       <strong id="meet-notify-title">{t('Meeting reminders')}</strong>
       <p id="meet-notify-desc">{t('Get a notification when a meeting starts, even in another tab.')}</p>
     </div>
     <div className="meet-notify-actions">
-      <button type="button" className="meet-notify-later" onClick={onDismiss}>{t('Not now')}</button>
-      <button type="button" className="meet-notify-allow" onClick={onAllow}>{t('Allow notifications')}</button>
+      <ProductAction variant="quiet" onClick={onDismiss}>{t('Not now')}</ProductAction>
+      <ProductAction variant="secondary" onClick={onAllow}>{t('Allow notifications')}</ProductAction>
     </div>
   </aside>;
 }
@@ -2504,11 +2470,9 @@ function ScopedMeetings({ ctx, workspace }) {
             {homeError && <p className="meet-home-error" role="alert">{homeError}</p>}
             {listQuery.isPending && !meetings.length ? <div className="meet-schedule-state" role="status"><p>{t('Loading…')}</p></div>
               : listQuery.isError ? <div className="meet-schedule-state"><h2>{t('Meetings could not be loaded.')}</h2><ProductAction variant="primary" onClick={() => listQuery.refetch()}>{t('Try again')}</ProductAction></div>
-                : listedScheduled.length === 0 && sections.past.length === 0 ? <section className="meet-empty" aria-labelledby="meet-empty-title">
-                  <MeetEmptyIllustration />
-                  <h2 id="meet-empty-title">{selectedDay === todayKey ? t('No meetings scheduled for today') : t('No meetings scheduled for this day')}</h2>
-                  <p>{t('Choose New to schedule a meeting or create a link.')}</p>
-                </section> : <div className="meet-schedule-body">
+                : listedScheduled.length === 0 && sections.past.length === 0 ? <StateMessage className="meet-empty meet-empty-art" illustration="meetings"
+                  title={selectedDay === todayKey ? t('No meetings scheduled for today') : t('No meetings scheduled for this day')}
+                  detail={t('Choose New to schedule a meeting or create a link.')} /> : <div className="meet-schedule-body">
                   {listedScheduled.length > 0 && <section className="meet-day-section" aria-labelledby="meet-scheduled-title">
                     <h2 id="meet-scheduled-title" className="meet-section-title">{t('Scheduled')}</h2>
                     <ul className="meet-meeting-list">

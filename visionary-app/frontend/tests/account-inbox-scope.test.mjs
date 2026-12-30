@@ -155,3 +155,24 @@ test('KAN-113 class notification reads respect Retry-After on refresh, focus and
   assert.equal(reads, 4);
   assert.equal(findElement(tree, child => child.props?.role === 'switch').props.checked, true);
 });
+
+test('Inbox groups consecutive same-day assignment events without dropping individual read actions', async t => {
+  const server = await screenServer({
+    'api/firebase/authAdapter.js': 'export const firebaseAuth={};',
+    'hooks/useWorkspace.js': 'export const useWorkspace=()=>({});',
+    'hooks/useCareerAction.js': 'export const useCareerAction=()=>({});',
+    'components/dashboard/ReadRecovery.jsx': 'export default ()=>null;export const RetryRead=()=>null;',
+  });
+  t.after(() => server.close());
+  const { inboxGroups } = await server.ssrLoadModule('/src/components/dashboard/AccountNotificationInbox.jsx');
+  const next = changes => ({ ...item, id: crypto.randomUUID(), ...changes });
+  const earlier = next({ kind: 'classwork_returned', readAt: createdAt,
+    href: item.href.split('&submission=')[0] + '&submission=' + crypto.randomUUID() + '&step=revise' });
+  const other = next({ href: item.href.replace(/assignment=[^&]+/, 'assignment=' + crypto.randomUUID()) });
+  const events = [item, earlier, other, next({}), next({ workspaceId: 'another' }),
+    next({ workspaceId: 'another', createdAt: '2026-12-29T23:58:00Z' })];
+  const grouped = inboxGroups(events);
+  assert.deepEqual(grouped.map(group => group.rows.length), [2, 1, 1, 1, 1]);
+  assert.deepEqual(grouped.flatMap(group => group.rows), events);
+  assert.deepEqual(inboxGroups([]), []);
+});

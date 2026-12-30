@@ -6,49 +6,6 @@
   margin-block-start:auto; width:100%; background:transparent;
 }
 .visionary-workspace[data-role="teacher"] .workspace-surface > .v-page { flex:0 0 auto; width:100%; }
-/* Keep the assignment title, event time and actions in one reading order. */
-.visionary-workspace[data-role="teacher"] .workspace-surface > .v-page:has(.v-inbox-panel) {
-  max-width:62rem; container:inbox / inline-size; align-content:start;
-}
-.visionary-workspace[data-role="teacher"] .v-inbox-panel.v-card {
-  box-shadow:none; padding:0; border:none; background:none; border-radius:0; grid-template-columns:minmax(0,1fr);
-}
-.visionary-workspace[data-role="teacher"] .v-inbox-toolbar { display:flex; flex-wrap:wrap; gap:.625rem; }
-.visionary-workspace[data-role="teacher"] .v-inbox-toolbar .v-inbox-count { margin-inline-start:auto; }
-.visionary-workspace[data-role="teacher"] .v-inbox-toolbar .v-view-switcher {
-  padding:.1875rem; border-radius:.875rem; gap:.125rem; background:var(--v-soft);
-}
-.visionary-workspace[data-role="teacher"] .v-inbox-toolbar .v-view-switcher .v-button {
-  border:0; box-shadow:none; border-radius:.7rem; background:transparent; color:var(--v-muted);
-}
-.visionary-workspace[data-role="teacher"] .v-inbox-toolbar .v-view-switcher .v-button[aria-current] {
-  background:var(--v-surface); color:var(--v-text); box-shadow:0 1px 4px #0e1e4024;
-}
-.visionary-workspace[data-role="teacher"] .v-inbox-row { background:transparent; border-inline:0; padding:1.25rem 0 .75rem; }
-.visionary-workspace[data-role="teacher"] .v-inbox-head {
-  display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.375rem .875rem; align-items:start;
-}
-.visionary-workspace[data-role="teacher"] .v-inbox-mark {
-  width:2.5rem; height:2.5rem; display:grid; place-items:center; border-radius:50%; background:var(--v-soft); color:var(--v-muted);
-}
-.visionary-workspace[data-role="teacher"] .v-inbox-row[data-unread] .v-inbox-mark { color:var(--v-action); }
-.visionary-workspace[data-role="teacher"] .v-inbox-copy { display:grid; gap:.25rem; overflow-wrap:anywhere; }
-.visionary-workspace[data-role="teacher"] :is(.v-inbox-meta,.v-inbox-date) { color:var(--v-muted); font-size:.9375rem; }
-.visionary-workspace[data-role="teacher"] .v-inbox-title { font-size:1.125rem; line-height:1.35; font-weight:600; }
-.visionary-workspace[data-role="teacher"] .v-inbox-actions {
-  display:flex; flex-wrap:wrap; gap:0 .75rem; padding-inline-start:3.375rem; margin-top:.25rem;
-}
-.visionary-workspace[data-role="teacher"] :is(.v-inbox-actions,.v-inbox-toolbar) > .v-button {
-  padding-inline:.375rem; border:none; box-shadow:none; color:var(--v-action); background:transparent;
-}
-.visionary-workspace[data-role="teacher"] :is(.v-inbox-actions,.v-inbox-toolbar) > .v-button:hover { text-decoration:underline; }
-.visionary-workspace[data-role="teacher"] .v-inbox-actions > .v-button:first-child { margin-inline-start:-.375rem; }
-@container inbox (max-width:32rem) {
-  .visionary-workspace[data-role="teacher"] .v-inbox-head { grid-template-columns:auto minmax(0,1fr); }
-  .visionary-workspace[data-role="teacher"] .v-inbox-date { grid-column:2; }
-  .visionary-workspace[data-role="teacher"] .v-inbox-toolbar > .v-button { margin-inline-start:auto; }
-  .visionary-workspace[data-role="teacher"] .v-inbox-actions { column-gap:.125rem; }
-}
 /* Preferences use separators at the same inset as the class directory. */
 .visionary-workspace[data-role="teacher"] .workspace-surface > .settings-page {
   --setting-gutter:clamp(1rem, 3.5vw, 2.25rem);

@@ -14,12 +14,14 @@ export function curriculumAskLink(id) {
 const exampleId = id => Boolean(curriculumLinkKind(id) || (id && validId.test(id) && /:subject:[^:]+$/.test(id)));
 export function studyDestination(item, { pathname, search }) {
   const params = new URLSearchParams(search);
-  if (item.key === 'learn' && ['/dashboard/ask','/dashboard/build'].includes(pathname) && params.get('explore') === '1') {
+  const linked = ['/dashboard/ask','/dashboard/build','/dashboard/practice'];
+  if (['learn','practice','ask','build'].includes(item.key) && pathname !== item.to &&
+      linked.includes(pathname) && params.get('explore') === '1') {
     const id = requestedCurriculum(params);
-    if (exampleId(id)) return examplePath('learn',id,exampleParams(params));
+    if (exampleId(id)) return examplePath(item.key,id,exampleParams(params));
   }
   if (pathname !== '/dashboard/learn') return item.to;
-  if (['build','ask'].includes(item.key) && !params.has('session') && params.get('explore') === '1' &&
+  if (['build','ask','practice'].includes(item.key) && !params.has('session') && params.get('explore') === '1' &&
       params.getAll('node').length === 1 && exampleId(params.get('node'))) {
     return examplePath(item.key,params.get('node'),exampleParams(params));
   }
@@ -51,6 +53,7 @@ export function exampleParams(params) {
   const setting = params.get('setting');
   const frame = params.get('frame');
   return { explore: '1', ...(/^[0-3]$/.test(setting ?? '') && { setting }),
+    ...(params.getAll('lab').length === 1 && params.get('lab') === 'trolley' && { lab: 'trolley' }),
     ...(/^[0-5]$/.test(frame ?? '') && { frame }),
     ...(params.get('transcript') === '1' && { transcript: '1' }),
     ...(['en', 'hi', 'bn'].includes(params.get('teach')) && { teach: params.get('teach') }),

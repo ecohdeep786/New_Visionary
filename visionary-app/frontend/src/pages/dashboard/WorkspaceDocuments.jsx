@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3, Bookmark, CalendarDays, Check, ChevronDown, ChevronRight, CircleAlert, Clock, Cloud, CloudOff,
   Code, Copy, CornerUpRight, Download, FilePlus, FileText, FileUp, Folder, FolderInput, FolderOpen, FolderPlus, History,
-  Image as ImageIcon, LayoutGrid, Link as LinkIcon, List, ListFilter, ListTree, Loader2, Mail, MapPin, MessageSquare, Mic, Minus, MoreHorizontal,
+  Image as ImageIcon, LayoutGrid, Link as LinkIcon, ListFilter, ListTree, Loader2, Mail, MapPin, MessageSquare, Mic, Minus, MoreHorizontal,
   Move, PanelLeft, Pencil, Play, Plus, Printer, RotateCcw, RotateCw, Search, Send, Settings, Share2, Sigma, Smile, Star, Table2, Tag, Trash2, Type, User, X,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   CommentsPanel, downloadBlob, EditorHeader, FilesPickerDialog, ResourceShareDialog, useNativeItem, VersionHistoryPanel, formatWhen,
+  LibraryLayout, RowTime,
 } from '@/components/dashboard/WorkspaceAppsShared';
 import { EditorPresentation } from '@/components/dashboard/EditorToolPanel';
 import { DocumentCommandIcon, DocumentMenuBar, DocumentMenuSearch, shortcutHelpGroups } from '@/components/dashboard/DocumentMenuBar';
@@ -1239,7 +1240,9 @@ function DocumentsLibrary({ client, filesClient, queryRoot, offlineScope, locale
       ? a.name.localeCompare(b.name, locale, { numeric: true })
       : (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   }
-  const showStarters = !search.trim() && !folder && (view === 'home' || view === 'recent');
+  const student = useWorkspace().ctx?.role === 'student';
+  const showStarters = !search.trim() && !folder && (view === 'home' || view === 'recent') &&
+    (!student || (owner === 'any' && !docs.length && (usesFiles ? docsQuery.isSuccess : nativeQuery.isSuccess)));
   const folderUnavailable = usesFiles && Boolean(folder) && !filesUsable;
   const listLoading = usesFiles ? (docsQuery.isPending && !filesDown) : nativeQuery.isPending;
   const listFailed = usesFiles ? (docsQuery.isError && !isFilesServiceUnavailable(docsQuery.error) && !filesDown) : nativeQuery.isError;
@@ -1530,14 +1533,12 @@ function DocumentsLibrary({ client, filesClient, queryRoot, offlineScope, locale
               </DropdownMenuContent>
             </DropdownMenu>
             {trashView && docs.length > 0 && <ProductAction variant="secondary" className="docs-empty-trash" disabled={busy} onClick={() => setEmptyTrashOpen(true)}><Trash2 size={15} aria-hidden="true" />{t('Empty trash')}</ProductAction>}
-            <label className="docs-control"><span className="sr-only">{t('Sort by')}</span><select className="v-field" aria-label={t('Sort by')} value={sort} onChange={event => updateParams({ sort: event.target.value })}><option value="updated">{t('Last modified')}</option>
+            {docs.length > 0 && <label className="docs-control"><span className="sr-only">{t('Sort by')}</span><select className="v-field" aria-label={t('Sort by')} value={sort} onChange={event => updateParams({ sort: event.target.value })}><option value="updated">{t('Last modified')}</option>
               {!folder && <><option value="opened">{t('Last opened here')}</option><option value="edited">{t('Last edited here')}</option></>}
-              <option value="name">{t('Name')}</option></select></label>
-            <label className="docs-control"><span className="sr-only">{t('Owner')}</span><select className="v-field" aria-label={t('Owner')} value={owner} onChange={event => updateParams({ owner: event.target.value })}><option value="any">{t('Owned by anyone')}</option><option value="me">{t('Owned by me')}</option></select></label>
-            <div className="docs-layout-toggle" role="group" aria-label={t('Layout')}>
-              <button type="button" aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')} aria-label={t('Grid view')} title={t('Grid view')}><LayoutGrid size={17} aria-hidden="true" /></button>
-              <button type="button" aria-pressed={layout === 'list'} onClick={() => setLayout('list')} aria-label={t('List view')} title={t('List view')}><List size={17} aria-hidden="true" /></button>
-            </div>
+              <option value="name">{t('Name')}</option></select></label>}
+            {(docs.length > 0 || owner !== 'any') && <label className="docs-control"><span className="sr-only">{t('Owner')}</span><select className="v-field" aria-label={t('Owner')} value={owner} onChange={event => updateParams({ owner: event.target.value })}><option value="any">{t('Owned by anyone')}</option><option value="me">{t('Owned by me')}</option></select></label>}
+            {docs.length > 0 && <LibraryLayout className="docs-layout-toggle" layout={layout} setLayout={setLayout}
+              label={t('Layout')} gridLabel={t('Grid view')} listLabel={t('List view')} />}
           </div>
         </div>
         {bulkChoice.length > 0 && <div className="docs-bulk-bar" role="region" aria-label={t('Selected documents')}>
@@ -1553,19 +1554,19 @@ function DocumentsLibrary({ client, filesClient, queryRoot, offlineScope, locale
         {listLoading && <WorkspaceSkeleton label={t('Loading…')} rows={5} />}
         {listFailed && <StateMessage tone="error" title={t('Could not load documents.')}><ProductAction onClick={() => { void docsQuery.refetch(); void nativeQuery.refetch(); }}>{t('Try again')}</ProductAction></StateMessage>}
         {folderUnavailable && !listLoading && <StateMessage icon={Folder} title={t('Folder unavailable')} detail={fileActionMessage(docsQuery.error || foldersQuery.error, t)} />}
-        {!listLoading && !listFailed && !folderUnavailable && docs.length === 0 && <StateMessage icon={FileText} illustration={search.trim() ? undefined : 'documents'} title={emptyTitle} detail={emptyDetail}>
-          {!search.trim() && view !== 'trash' && <ProductAction variant="primary" onClick={() => void createFromTemplate('blank')}><Plus size={16} aria-hidden="true" />{t('Blank document')}</ProductAction>}
-          {!search.trim() && view !== 'trash' && <ProductAction variant="secondary" onClick={() => { setGalleryCategory('All'); setGalleryOpen(true); }}><LayoutGrid size={16} aria-hidden="true" />{t('Template gallery')}</ProductAction>}
+        {!listLoading && !listFailed && !folderUnavailable && docs.length === 0 && <StateMessage icon={FileText} illustration={search.trim() ? undefined : 'documents'} title={emptyTitle} detail={showStarters && owner === 'any' ? undefined : emptyDetail}>
+          {!showStarters && !search.trim() && view !== 'trash' && <ProductAction variant="primary" onClick={() => void createFromTemplate('blank')}><Plus size={16} aria-hidden="true" />{t('Blank document')}</ProductAction>}
+          {!showStarters && !search.trim() && view !== 'trash' && <ProductAction variant="secondary" onClick={() => { setGalleryCategory('All'); setGalleryOpen(true); }}><LayoutGrid size={16} aria-hidden="true" />{t('Template gallery')}</ProductAction>}
         </StateMessage>}
         {!listLoading && !listFailed && docs.length > 0 && layout === 'grid' && <ul className="docs-card-grid" aria-label={viewTitle}>
           {docs.map(item => {
             const checked = selected.has(item.id);
             return <li key={item.id} className="docs-card" data-selected={checked || undefined}>
-              <div className="docs-card-check"><input type="checkbox" checked={checked} onChange={() => toggleSelected(item.id)} aria-label={t('Select {name}', { name: item.name })} /></div>
+              <label className="docs-card-check"><input type="checkbox" checked={checked} onChange={() => toggleSelected(item.id)} aria-label={t('Select {name}', { name: item.name })} /></label>
               <button type="button" className="docs-card-open" onClick={() => openDoc(item.id)}>
                 <DocumentCardThumb item={item} />
-                <span className="docs-card-name" dir="auto">{item.starred && <Star size={13} fill="currentColor" aria-label={t('Starred')} />}{item.name}</span>
-                <span className="docs-card-meta">{view === 'trash' && item.trashedAt ? t('Trashed {when}', { when: formatWhen(item.trashedAt, locale) }) : t('Edited {when}', { when: formatWhen(item.updatedAt, locale) })}{item.shared ? ' · ' + t('Shared') : ''}{Number.isFinite(item.pageCount) && item.pageCount > 1 ? ' · ' + t('{count} pages', { count: item.pageCount }) : ''}{offlineIds.has(item.id) ? ' · ' + t('Available offline') : ''}</span>
+                <span className="docs-card-name" dir="auto" title={item.name}>{item.starred && <Star size={13} fill="currentColor" aria-label={t('Starred')} />}{item.name}</span>
+                <span className="docs-card-meta">{view === 'trash' && item.trashedAt ? t('Trashed {when}', { when: formatWhen(item.trashedAt, locale) }) : <RowTime value={item.updatedAt} locale={locale} describe={when => t('Edited {when}', { when })} />}{item.shared ? ' · ' + t('Shared') : ''}{Number.isFinite(item.pageCount) && item.pageCount > 1 ? ' · ' + t('{count} pages', { count: item.pageCount }) : ''}{offlineIds.has(item.id) ? ' · ' + t('Available offline') : ''}</span>
               </button>
               <div className="docs-card-menu">
                 <DropdownMenu>
@@ -1603,7 +1604,7 @@ function DocumentsLibrary({ client, filesClient, queryRoot, offlineScope, locale
             return <li key={item.id} className="docs-list-row" data-selected={checked || undefined}>
               <input type="checkbox" checked={checked} onChange={() => toggleSelected(item.id)} aria-label={t('Select {name}', { name: item.name })} />
               <span className="docs-list-icon" aria-hidden="true"><FileText size={18} /></span>
-              <button type="button" className="docs-list-open" onClick={() => openDoc(item.id)}><strong dir="auto">{item.starred && <Star size={13} fill="currentColor" aria-label={t('Starred')} />}{item.name}</strong><span>{view === 'trash' && item.trashedAt ? t('Trashed {when}', { when: formatWhen(item.trashedAt, locale) }) : t('Edited {when}', { when: formatWhen(item.updatedAt, locale) })}{item.shared ? ' · ' + t('Shared') : ''}</span></button>
+              <button type="button" className="docs-list-open" onClick={() => openDoc(item.id)}><strong dir="auto" title={item.name}>{item.starred && <Star size={13} fill="currentColor" aria-label={t('Starred')} />}{item.name}</strong><span>{view === 'trash' && item.trashedAt ? t('Trashed {when}', { when: formatWhen(item.trashedAt, locale) }) : <RowTime value={item.updatedAt} locale={locale} describe={when => t('Edited {when}', { when })} />}{item.shared ? ' · ' + t('Shared') : ''}</span></button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild><button type="button" className="docs-card-more" aria-label={t('Actions for {name}', { name: item.name })}><MoreHorizontal size={17} aria-hidden="true" /></button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" sideOffset={4} className="files-action-menu">
@@ -5145,10 +5146,13 @@ function DocumentEditor({ onDenied, itemId, ctx, account, offlineScope, locale, 
             {block.type === 'checklist' ? <input type="checkbox" checked={Boolean(item.done)} disabled={!editingAllowed} aria-label={t('Mark item done')}
               onChange={event => updateBlock(block.id, { items: block.items.map((row, i) => i === itemIndex ? { ...row, done: event.target.checked } : row) })} />
               : <span className="doc-list-marker" aria-hidden="true">{block.type === 'numbers' ? `${(Number(block.startNumber) || 1) + itemIndex}.` : (block.indent ? '◦' : '•')}</span>}
-            <input type="text" value={item.text || ''} dir={block.direction === 'rtl' ? 'rtl' : block.direction === 'ltr' ? 'ltr' : 'auto'} disabled={!editingAllowed} aria-label={t(block.type === 'checklist' ? 'Checklist item' : 'List item')}
-              onChange={event => updateBlock(block.id, { items: block.items.map((row, i) => i === itemIndex ? { ...row, text: event.target.value } : row) }, false)}
-              onFocus={() => beginEdit(block.id)} onBlur={endEdit}
+            <span className="doc-list-field" dir={block.direction === 'rtl' ? 'rtl' : block.direction === 'ltr' ? 'ltr' : 'auto'}>
+              <span aria-hidden="true">{item.text || ''}{'\u200b'}</span>
+              <textarea rows={1} value={item.text || ''} dir={block.direction === 'rtl' || block.direction === 'ltr' ? block.direction : 'auto'} readOnly={!editingAllowed} aria-label={t(block.type === 'checklist' ? 'Checklist item' : 'List item')}
+              onChange={event => updateBlock(block.id, { items: block.items.map((row, i) => i === itemIndex ? { ...row, text: event.target.value.replace(/\r?\n/g, ' ') } : row) }, false)}
+              onFocus={() => { if (editingAllowed) beginEdit(block.id); }} onBlur={() => { if (editingAllowed) endEdit(); }}
               onKeyDown={event => {
+                if (!editingAllowed || event.nativeEvent.isComposing) return;
                 if (event.key === 'Enter') {
                   event.preventDefault();
                   const next = [...block.items]; next.splice(itemIndex + 1, 0, { text: '', done: false });
@@ -5161,6 +5165,7 @@ function DocumentEditor({ onDenied, itemId, ctx, account, offlineScope, locale, 
                   event.preventDefault(); changeIndent(event.shiftKey ? -1 : 1);
                 }
               }} data-doc-list={`${block.id}:${itemIndex}`} />
+            </span>
             {editingAllowed && (block.items || []).length > 1 && <button type="button" className="doc-list-remove" aria-label={t('Remove item')} onClick={() => { updateBlock(block.id, { items: block.items.filter((_, i) => i !== itemIndex) }); setResetToken(value => value + 1); }}><X size={13} aria-hidden="true" /></button>}
           </div>)}
           {editingAllowed && <button type="button" className="doc-add-item" onClick={() => { updateBlock(block.id, { items: [...(block.items || []), { text: '', done: false }] }); setResetToken(value => value + 1); }}><Plus size={14} aria-hidden="true" />{t('Add item')}</button>}

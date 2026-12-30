@@ -1,13 +1,13 @@
 import { useWorkspaceDraftScope } from '@/hooks/useWorkspaceDraftScope';
-import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlignLeft, ArrowLeft, ArrowUpDown, BarChart3, CalendarDays, CheckSquare, ChevronDown, ChevronLeft, ChevronRight,
   ChevronsUpDown, Circle, CircleDot, Clock, Copy, Download, ExternalLink, Eye, FileInput, FileUp, Folder, GripVertical,
-  Hash, Heading, Heart, Image as ImageIcon, Layers, LayoutGrid, Link2, List, Loader2, MoreVertical, Palette,
-  PieChart, Plus, PlusCircle, Redo2, Search, SlidersHorizontal, Square, Star, Table2, ThumbsUp, Trash2,
+  Hash, Heading, Heart, Image as ImageIcon, Layers, Link2, Loader2, MoreVertical, Palette,
+  PieChart, Plus, PlusCircle, Redo2, SlidersHorizontal, Square, Star, Table2, ThumbsUp, Trash2,
   Type, Undo2, Upload, UserPlus, Users, Video, X,
 } from 'lucide-react';
 import { editedFileName, flushWrites } from '@/lib/editorWrites';
@@ -22,7 +22,8 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  downloadBlob, FilesPickerDialog, ResourceShareDialog, formatWhen, useNativeItem,
+  downloadBlob, FilesPickerDialog, LibraryCreateMenu, ResourceShareDialog, formatWhen, useNativeItem,
+  LibraryLayout, RowTime,
 } from '@/components/dashboard/WorkspaceAppsShared';
 import {
   BRANCHABLE_FORM_TYPES, DISPLAY_ITEM_TYPES, EMAIL_MODES, FORM_ACCENTS, FORM_BACKGROUNDS,
@@ -215,8 +216,19 @@ function FormsHome({ t, locale, client, filesClient, queryRoot, account, ctx }) 
   const [sort, setSort] = useState('az');
   const [owner, setOwner] = useState('anyone');
   const [bin, setBin] = useState(false);
-  const [templatesOpen, setTemplatesOpen] = useState(true);
+  const [templatePreference, setTemplatePreference] = useState(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const gallery = useRef(null);
+  const galleryTrigger = useRef(null);
+  useEffect(() => {
+    if (!galleryOpen) return;
+    const dialog = gallery.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      galleryTrigger.current?.focus({ preventScroll: true });
+    };
+  }, [galleryOpen]);
   const [busyTemplate, setBusyTemplate] = useState('');
   const [createError, setCreateError] = useState('');
   const [notice, setNotice] = useState('');
@@ -323,33 +335,37 @@ function FormsHome({ t, locale, client, filesClient, queryRoot, account, ctx }) 
   }
   function openRename(item) { setRenameTarget(item); setRenameDraft(item.name || ''); }
   const canLifecycle = typeof client.renameItem === 'function';
+  const templatesOpen = templatePreference ?? (ctx?.role !== 'student' ||
+    (!bin && !search.trim() && listQuery.isSuccess && !listQuery.data?.items?.length));
+  const blank = templates.find(template => template.id === 'blank');
 
   return <div className="v-page v-apps-page v-forms-home" lang={locale}>
     <header className="forms-topbar forms-home-topbar">
       <h1>{t('Forms')}</h1>
-      <div className="forms-topbar-search">
-        <Search size={22} aria-hidden="true" />
-        <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('Search')} aria-label={t('Search')} autoComplete="off" />
-      </div>
+      <SearchField className="forms-topbar-search" label={t('Search')} value={search}
+        onValueChange={setSearch} clearLabel={t('Clear search')} />
+      {!templatesOpen && blank && <LibraryCreateMenu t={t} triggerRef={galleryTrigger} busy={Boolean(busyTemplate)} blankLabel={blank.label}
+        onBlank={() => void createFromTemplate(blank)} onGallery={() => setGalleryOpen(true)}
+        onShowTemplates={() => setTemplatePreference(true)} />}
     </header>
-    <section className="forms-home-band" aria-label={t('Start a new form')}>
+    {templatesOpen && <section className="forms-home-band" aria-label={t('Start a new form')}>
       <div className="forms-home-band-inner">
         <div className="forms-home-band-head">
           <h2>{t('Start a new form')}</h2>
           <div className="forms-home-band-actions">
-            <button type="button" className="forms-gallery-btn" onClick={() => setGalleryOpen(true)}>
+            <button type="button" ref={galleryTrigger} className="forms-gallery-btn" onClick={() => setGalleryOpen(true)}>
               <span>{t('Template gallery')}</span>
               <ChevronsUpDown size={16} aria-hidden="true" />
             </button>
             <PopoverMenu label={t('More actions')} icon={MoreVertical} buttonClassName="forms-icon-btn forms-home-kebab" panelClassName="forms-menu-panel-end">
               {close => <>
-                <button type="button" role="menuitem" onClick={() => { close(); setTemplatesOpen(open => !open); }}>{templatesOpen ? t('Hide all templates') : t('Show all templates')}</button>
+                <button type="button" role="menuitem" onClick={() => { close(); setTemplatePreference(!templatesOpen); }}>{templatesOpen ? t('Hide all templates') : t('Show all templates')}</button>
                 <button type="button" role="menuitem" onClick={() => { close(); setBin(value => !value); }}>{bin ? t('Back to forms') : t('Show bin')}</button>
               </>}
             </PopoverMenu>
           </div>
         </div>
-        {templatesOpen && <div className="forms-template-strip">
+        <div className="forms-template-strip">
           {templates.map(template => <button key={template.id} type="button" className="forms-template-card" disabled={Boolean(busyTemplate)} aria-busy={busyTemplate === template.id || undefined} onClick={() => void createFromTemplate(template)}>
             <span className={`forms-template-preview${template.id === 'blank' ? ' is-blank' : ''}`} data-template={template.id} aria-hidden="true">
               {template.id === 'blank' ? <FormsPlus /> : <>
@@ -358,25 +374,23 @@ function FormsHome({ t, locale, client, filesClient, queryRoot, account, ctx }) 
             </span>
             <span className="forms-template-label">{template.label}</span>
           </button>)}
-        </div>}
-        {createError && <p className="forms-home-error" role="alert">{createError}</p>}
+        </div>
       </div>
-    </section>
+    </section>}
+    {createError && !galleryOpen && <p className="forms-home-error" role="alert">{createError}</p>}
     <section className="forms-home-recent" aria-label={t('Recent forms')}>
       <div className="forms-home-recent-head">
         <h2>{t('Recent forms')}</h2>
+        {(items.length > 0 || owner !== 'anyone') && <select className="forms-owner-select" aria-label={t('Owner')} value={owner} onChange={event => setOwner(event.target.value)}>
+          <option value="anyone">{t('Owned by anyone')}</option>
+          <option value="me">{t('Owned by me')}</option>
+        </select>}
         <div className="forms-home-controls">
-          <select className="forms-owner-select" aria-label={t('Owner')} value={owner} onChange={event => setOwner(event.target.value)}>
-            <option value="anyone">{t('Owned by anyone')}</option>
-            <option value="me">{t('Owned by me')}</option>
-          </select>
-          <div className="forms-view-toggle" role="group" aria-label={t('View')}>
-            <button type="button" className="forms-icon-btn" aria-label={t('Grid view')} title={t('Grid view')} aria-pressed={view === 'grid'} onClick={() => setView('grid')}><LayoutGrid size={18} aria-hidden="true" /></button>
-            <button type="button" className="forms-icon-btn" aria-label={t('List view')} title={t('List view')} aria-pressed={view === 'list'} onClick={() => setView('list')}><List size={18} aria-hidden="true" /></button>
-          </div>
-          <button type="button" className="forms-sort-btn" aria-label={t('Sort by name')} title={sort === 'az' ? t('Sort A to Z') : sort === 'za' ? t('Sort Z to A') : t('Last modified')} onClick={() => setSort(value => value === 'az' ? 'za' : value === 'za' ? 'updated' : 'az')}>
+          {items.length > 0 && <LibraryLayout className="forms-view-toggle" layout={view} setLayout={setView}
+            label={t('View')} gridLabel={t('Grid view')} listLabel={t('List view')} />}
+          {items.length > 0 && <button type="button" className="forms-sort-btn" aria-label={t('Sort by name')} title={sort === 'az' ? t('Sort A to Z') : sort === 'za' ? t('Sort Z to A') : t('Last modified')} onClick={() => setSort(value => value === 'az' ? 'za' : value === 'za' ? 'updated' : 'az')}>
             <span>{sort === 'az' ? 'A–Z' : sort === 'za' ? 'Z–A' : t('Recent')}</span><ArrowUpDown size={14} aria-hidden="true" />
-          </button>
+          </button>}
           <button type="button" className="forms-sort-btn forms-bin-btn" aria-pressed={bin} onClick={() => setBin(value => !value)}>
             <Trash2 size={15} aria-hidden="true" /><span>{bin ? t('Back to forms') : t('Bin')}</span>
           </button>
@@ -388,26 +402,31 @@ function FormsHome({ t, locale, client, filesClient, queryRoot, account, ctx }) 
         {items.length > 0 && typeof client.emptyTrash === 'function' && <ProductAction variant="quiet" disabled={Boolean(busyItem)} onClick={() => setDeleteTarget({ type: 'empty', item: null })}>{t('Empty bin')}</ProductAction>}
       </div>}
       {listQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} />}
-      {listQuery.isError && <div className="forms-home-state" role="alert">
-        <p>{t('Could not load items.')}</p>
+      {listQuery.isError && <StateMessage tone="error" title={t('Could not load items.')}>
         <ProductAction variant="secondary" onClick={() => listQuery.refetch()}>{t('Try again')}</ProductAction>
-      </div>}
-      {listQuery.isSuccess && items.length === 0 && <div className="forms-home-state">
-        <p>{search.trim() ? t('No results') : bin ? t('Bin is empty') : t('No forms yet')}</p>
-        {!search.trim() && !bin && <p className="forms-home-state-detail">{t('Create your first form to get started.')}</p>}
-      </div>}
+      </StateMessage>}
+      {listQuery.isSuccess && items.length === 0 && <StateMessage
+        illustration={search.trim() || bin ? undefined : 'forms'}
+        title={search.trim() ? t('No results') : bin ? t('Bin is empty') : t('No forms yet')}
+        detail={search.trim() ? t('Try a different search.') : !bin && !templatesOpen ? t('Create your first form to get started.') : undefined} />}
       {listQuery.isSuccess && items.length > 0 && <ul className={`forms-home-cards${view === 'list' ? ' is-list' : ''}`} aria-label={t('Forms')}>
         {items.map(item => <li key={item.id}>
           <article className="forms-home-card" data-bin={bin || undefined}>
             <button type="button" className="forms-home-card-open" disabled={bin} onClick={() => navigate('?item=' + encodeURIComponent(item.id))}>
               <span className="forms-home-thumb" aria-hidden="true">
                 <span className="forms-thumb-band" />
-                <span className="forms-thumb-title">{item.name}</span>
+                <span className="forms-thumb-title" />
                 <span className="forms-thumb-line" /><span className="forms-thumb-line is-short" /><span className="forms-thumb-line" />
               </span>
               <span className="forms-home-card-copy">
-                <strong dir="auto">{item.name}</strong>
-                <span className="forms-home-card-meta"><Users size={13} aria-hidden="true" /><span className="forms-home-card-meta-text">{bin ? t('Moved to bin {when}', { when: formatWhen(item.trashedAt || item.updatedAt, locale) }) : t('Edited {when}', { when: formatWhen(item.updatedAt, locale) })}{item.shared ? ` · ${t('Shared')}` : ''}</span></span>
+                <strong dir="auto" title={item.name}>{item.name}</strong>
+                <span className="forms-home-card-meta">
+                  {item.shared && <Users size={13} aria-hidden="true" />}
+                  <span className="forms-home-card-meta-text">
+                    {bin ? t('Moved to bin {when}', { when: formatWhen(item.trashedAt || item.updatedAt, locale) }) : <RowTime value={item.updatedAt} locale={locale} describe={when => t('Edited {when}', { when })} />}
+                    {item.shared ? ` · ${t('Shared')}` : ''}
+                  </span>
+                </span>
               </span>
             </button>
             <PopoverMenu label={t('More actions')} icon={MoreVertical} className="forms-home-card-menu" buttonClassName="forms-icon-btn forms-home-card-menu-btn" panelClassName="forms-menu-panel-end">
@@ -427,9 +446,10 @@ function FormsHome({ t, locale, client, filesClient, queryRoot, account, ctx }) 
         </li>)}
       </ul>}
     </section>
-    {galleryOpen && <div className="forms-gallery-view" role="dialog" aria-modal="true" aria-label={t('Template gallery')}>
+    {galleryOpen && <dialog ref={gallery} className="forms-gallery-view" aria-label={t('Template gallery')}
+      onCancel={() => setGalleryOpen(false)}>
       <header className="forms-gallery-view-head">
-        <button type="button" className="forms-icon-btn" aria-label={t('Back')} title={t('Back')} onClick={() => setGalleryOpen(false)}><ArrowLeft size={20} aria-hidden="true" /></button>
+        <button type="button" className="forms-icon-btn" aria-label={t('Back')} title={t('Back')} onClick={() => { gallery.current?.close(); setGalleryOpen(false); }}><ArrowLeft size={20} aria-hidden="true" /></button>
         <h2>{t('Template gallery')}</h2>
       </header>
       <div className="forms-gallery-view-body">
@@ -446,7 +466,7 @@ function FormsHome({ t, locale, client, filesClient, queryRoot, account, ctx }) 
           </button>)}
         </div>
       </div>
-    </div>}
+    </dialog>}
     {notice && <div className="forms-notice" role="status"><span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label={t('Close')}><X size={16} aria-hidden="true" /></button></div>}
     <Dialog open={Boolean(renameTarget)} onOpenChange={open => { if (!open) setRenameTarget(null); }}>
       <DialogContent className="files-dialog forms-rename-dialog" lang={locale}>
