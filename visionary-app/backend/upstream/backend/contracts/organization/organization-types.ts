@@ -7,6 +7,7 @@ export type OrgRole = 'owner' | 'admin' | 'member';
 
 export interface OrgMembership {
   orgId: string;
+  workspaceId: string;
   uid: string;
   role: OrgRole;
   joinedAt: string;
@@ -15,6 +16,7 @@ export interface OrgMembership {
 export interface OrgInvite {
   inviteId: string;
   orgId: string;
+  workspaceId: string;
   inviteeUid: string;
   role: OrgRole;
   code: string;
@@ -36,6 +38,7 @@ export interface CurriculumItem {
 export interface AuditEntry {
   auditId: string;
   orgId: string;
+  workspaceId: string;
   actorUid: string;
   action: string;
   target: string;
