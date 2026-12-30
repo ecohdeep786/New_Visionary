@@ -35,8 +35,9 @@ import { fileURLToPath } from 'node:url';
 const backendRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../upstream/backend');
 const req = createRequire(resolve(backendRoot, 'package.json'));
 
-const { ChangefeedService } = req('./dist/src/changefeed/changefeed-service.js');
-const { InMemoryChangefeedStore } = req('./dist/src/changefeed/changefeed-lookups.js');
+req('ts-node').register({ project: resolve(backendRoot, 'tsconfig.json'), transpileOnly: true });
+const { ChangefeedService } = req('./src/changefeed/changefeed-service.ts');
+const { InMemoryChangefeedStore } = req('./src/changefeed/changefeed-lookups.ts');
 
 const OWNER = { uid: 'uid_learner_1', workspaceId: 'ws_personal' };
 const STRANGER = { uid: 'uid_stranger', workspaceId: 'ws_personal' };
@@ -383,4 +384,62 @@ test('KAN-139 reconnect delivers only the public event envelope and refuses a fo
   store.eventsAfter = async (...args) => (await original(...args)).map(row => ({ ...row, surface: 'billing' }));
   await assert.rejects(() => reader.poll(OWNER, 'build', pos.token, 10),
     (error) => error.code === 'private_content_refused');
+});
+
+test('KAN-139 an incomplete, duplicate or reordered store read never skips revisions on reconnect', async () => {
+  const { store, service } = await makeService();
+  await seedBuildEvents(service, OWNER, 3);
+  const first = await service.poll(OWNER, 'build', null, 1);
+  const token = first.nextCursor.token;
+  const read = store.eventsAfter.bind(store);
+  const [one, two, three] = await read(OWNER, 'build', 0, 3);
+  const save = store.saveCursor.bind(store);
+  let advances = 0;
+  store.saveCursor = async cursor => { advances++; return save(cursor); };
+  for (const rows of [[three], [three, two], [two, two], [one], [], [two, three, three], [two, three, { ...three, seq: 4 }]]) {
+    store.eventsAfter = async () => rows;
+    await assert.rejects(service.poll(OWNER, 'build', token, 2), { code: 'cursor_expired' });
+  }
+  assert.equal(advances, 0);
+  store.eventsAfter = async () => [two];
+  const partial = await service.poll(OWNER, 'build', token, 2);
+  assert.equal(partial.hasMore, true);
+  assert.equal(partial.nextCursor.seq, 2);
+  store.eventsAfter = read;
+  const resumed = await service.poll(OWNER, 'build', partial.nextCursor.token, 2);
+  assert.deepEqual(resumed.events.map(row => row.seq), [3]);
+  assert.equal(resumed.hasMore, false);
+});
+
+test('KAN-139 rejects mismatched, malformed or ahead-of-store cursor positions', async () => {
+  const { store, service } = await makeService();
+  const position = await service.issueCursor(OWNER, 'build');
+  for (const change of [{ seq: 1 }, { seq: -1 }, { seq: 0.5 }, { seq: '0' }, { token: 'other' }, { owner: null }]) {
+    store.cursor = async () => ({ ...position, ...change });
+    await assert.rejects(service.poll(OWNER, 'build', position.token, 5), { code: 'cursor_invalid' });
+  }
+});
+
+test('KAN-139 an append between watermark and replay is delivered once', async () => {
+  const { store, service } = await makeService();
+  const position = await service.issueCursor(OWNER, 'build');
+  const read = store.eventsAfter.bind(store);
+  store.eventsAfter = async (...args) => {
+    store.eventsAfter = read;
+    await seedBuildEvents(service, OWNER, 1);
+    return read(...args);
+  };
+  const page = await service.poll(OWNER, 'build', position.token, 10);
+  assert.deepEqual(page.events.map(event => event.seq), [1]);
+  const next = await service.poll(OWNER, 'build', page.nextCursor.token, 10);
+  assert.deepEqual(next.events, []);
+});
+
+test('KAN-139 an unknown delivery or watermark decision does not authorize replay', async () => {
+  const { store, service } = await makeService();
+  store.latestSeq = async () => NaN;
+  await assert.rejects(service.issueCursor(OWNER, 'build'), { code: 'cursor_invalid' });
+  await assert.rejects(service.poll(OWNER, 'build', null, 1), { code: 'cursor_invalid' });
+  store.isDeliveryRevoked = async () => undefined;
+  await assert.rejects(service.poll(OWNER, 'build', null, 1), { code: 'delivery_revoked' });
 });

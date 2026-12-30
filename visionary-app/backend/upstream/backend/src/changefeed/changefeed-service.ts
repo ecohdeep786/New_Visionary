@@ -113,7 +113,13 @@ export class ChangefeedService {
     owner = { ...owner };
     this.assertSurface(surface);
     await this.assertNotRevoked(owner);
-    return this.savePosition(owner, surface, await this.store.latestSeq(owner, surface));
+    return this.savePosition(owner, surface, await this.watermark(owner, surface));
+  }
+
+  private async watermark(owner: FeedOwner, surface: FeedSurface): Promise<number> {
+    const latest = await this.store.latestSeq(owner, surface);
+    if (!Number.isSafeInteger(latest) || latest < 0) throw new ChangefeedError('cursor_invalid');
+    return latest;
   }
 
   private async savePosition(owner: FeedOwner, surface: FeedSurface, seq: number): Promise<FeedCursor> {
@@ -152,7 +158,8 @@ export class ChangefeedService {
     if (cursorToken !== null) {
       const cursor = await this.store.cursor(cursorToken);
       // A cursor alone is worthless: it must exist AND belong to THIS caller.
-      if (!cursor || cursor.owner.uid !== owner.uid || cursor.owner.workspaceId !== owner.workspaceId) {
+      if (!cursor || cursor.token !== cursorToken || !cursor.owner || cursor.owner.uid !== owner.uid ||
+          cursor.owner.workspaceId !== owner.workspaceId || !Number.isSafeInteger(cursor.seq) || cursor.seq < 0) {
         throw new ChangefeedError('cursor_invalid');
       }
       if (cursor.surface !== surface) throw new ChangefeedError('cursor_invalid');
@@ -160,15 +167,30 @@ export class ChangefeedService {
     }
     // Starting from the beginning requires a retained history too. A caller
     // with an older position must refetch its surface and use a fresh cursor.
-    const latest = await this.store.latestSeq(owner, surface);
+    let latest = await this.watermark(owner, surface);
+    if (afterSeq > latest) throw new ChangefeedError('cursor_invalid');
     if (afterSeq < latest - this.limits.retentionWindow) throw new ChangefeedError('cursor_expired');
     const window = await this.store.eventsAfter(owner, surface, afterSeq, limit + 1);
+    // Check the lookahead too. Gaps require an authoritative refetch, never
+    // a new cursor that silently skips the missing revision.
+    if (!Array.isArray(window) || window.length > limit + 1 || (!window.length && afterSeq < latest)) {
+      throw new ChangefeedError('cursor_expired');
+    }
+    for (let index = 0; index < window.length; index++) {
+      if (window[index]?.seq !== afterSeq + index + 1) throw new ChangefeedError('cursor_expired');
+    }
+    // An append may have committed between the watermark and the page read.
+    const through = afterSeq + window.length;
+    if (through > latest) {
+      latest = await this.watermark(owner, surface);
+      if (through > latest) throw new ChangefeedError('cursor_expired');
+    }
     const events = window.slice(0, limit).map(row => checkedEvent(row, surface));
     await this.assertNotRevoked(owner);
     if (events.length) {
       nextCursor = await this.savePosition(owner, surface, events[events.length - 1].seq);
     }
-    return { surface, events, nextCursor, hasMore: window.length > limit };
+    return { surface, events, nextCursor, hasMore: afterSeq + events.length < latest };
   }
 
   /**
@@ -200,7 +222,7 @@ export class ChangefeedService {
   }
 
   private async assertNotRevoked(owner: FeedOwner): Promise<void> {
-    if (await this.store.isDeliveryRevoked(owner)) throw new ChangefeedError('delivery_revoked');
+    if (await this.store.isDeliveryRevoked(owner) !== false) throw new ChangefeedError('delivery_revoked');
   }
 }
 
