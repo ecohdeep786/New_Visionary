@@ -28,35 +28,44 @@ export class SharingService {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  /** Share ONE exact revision with named accepted recipients (owner-only).
+  /** Invite named recipients to ONE exact revision (owner-only).
    * Ownership is resolved SERVER-SIDE: the sharing domain never trusts a
    * caller's claim, and a project with no known owner fails closed. */
   async shareRevision(owner: ShareOwner, projectId: string, revisionNo: number, recipients: readonly string[]): Promise<RevisionShare> {
+    if (!Number.isSafeInteger(revisionNo) || revisionNo < 1) throw new SharingError('unknown_revision');
+    if (!Array.isArray(recipients) || !recipients.length) throw new SharingError('recipient_not_accepted');
+    const invited = [...new Set(recipients)];
+    if (invited.some(uid => typeof uid !== 'string' || !uid.trim())) throw new SharingError('recipient_not_accepted');
+    const actor = { uid: owner.uid, workspaceId: owner.workspaceId };
     const projectOwner = await this.store.projectOwnerOf(projectId);
     if (!projectOwner) throw new SharingError('unknown_project');
-    if (projectOwner.uid !== owner.uid || projectOwner.workspaceId !== owner.workspaceId) throw new SharingError('not_owner');
+    if (projectOwner.uid !== actor.uid || projectOwner.workspaceId !== actor.workspaceId) throw new SharingError('not_owner');
     const payload = await this.store.payloadAt(projectId, revisionNo);
     if (payload === undefined) throw new SharingError('unknown_revision');
     const share: RevisionShare = {
       shareId: `shr_${randomUUID()}`,
-      owner: { ...owner },
+      owner: actor,
       projectId,
       revisionNo,
-      recipients: [...recipients],
+      recipients: invited,
       sharedAt: this.now().toISOString(),
     };
     await this.store.saveShare(share);
     return share;
   }
 
+  /** The authenticated recipient must accept their own invitation. */
+  async acceptShare(shareId: string, recipientUid: string): Promise<void> {
+    await this.store.acceptShare(shareId, recipientUid);
+  }
+
+  async revokeShare(owner: ShareOwner, shareId: string): Promise<void> {
+    await this.store.revokeShare(shareId, owner);
+  }
+
   /** An accepted recipient reads the EXACT shared revision — nothing newer. */
   async viewShared(shareId: string, viewerUid: string): Promise<{ projectId: string; revisionNo: number; payload: unknown }> {
-    const share = await this.store.byShareId(shareId);
-    if (!share) throw new SharingError('unknown_share');
-    if (!share.recipients.includes(viewerUid)) throw new SharingError('recipient_not_accepted');
-    const payload = await this.store.payloadAt(share.projectId, share.revisionNo);
-    if (payload === undefined) throw new SharingError('unknown_revision');
-    return { projectId: share.projectId, revisionNo: share.revisionNo, payload };
+    return this.store.readAccepted(shareId, viewerUid);
   }
 
   /** Consent-bound parent summary: consent is resolved SERVER-SIDE (a client
@@ -74,21 +83,8 @@ export class SharingService {
    * the original's private drafts/conversations/history never do.
    */
   async classroomCopy(input: { teacher: ShareOwner; shareId: string; title: string }): Promise<{ newProjectId: string; revisionNo: number; privateStateCopied: false }> {
-    const share = await this.store.byShareId(input.shareId);
-    if (!share) throw new SharingError('unknown_share');
-    if (!share.recipients.includes(input.teacher.uid)) throw new SharingError('recipient_not_accepted');
-
-    const payload = await this.store.payloadAt(share.projectId, share.revisionNo);
-    if (payload === undefined) throw new SharingError('unknown_revision');
-
-    const newProjectId = await this.store.createProject({ ...input.teacher }, input.title);
-    const revisionNo = await this.store.appendRevision(newProjectId, payload);
-
-    // Privacy assertion: the original's private state must NOT have crossed.
-    const privateCrossed = await this.store.privateStateExists(newProjectId);
-    if (privateCrossed) throw new SharingError('unknown_project');
-
-    return { newProjectId, revisionNo, privateStateCopied: false };
+    const newProjectId = await this.store.copyAccepted(input.shareId, input.teacher, input.title);
+    return { newProjectId, revisionNo: 1, privateStateCopied: false };
   }
 }
 

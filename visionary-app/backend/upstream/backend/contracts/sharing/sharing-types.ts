@@ -27,7 +27,7 @@ export interface ShareOwner {
   workspaceId: string;
 }
 
-/** An explicit-revision share to named accepted recipients. */
+/** An exact-revision invitation. The store tracks each recipient's acceptance separately. */
 export interface RevisionShare {
   shareId: string;
   owner: ShareOwner;
