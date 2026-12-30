@@ -30,13 +30,21 @@ export default function AccountNotificationInbox() {
 
 function Inbox({ context: { locale, personId } }) {
   const [search] = useSearchParams();
-  const selection = inboxSelection(search);
+  const selection = useMemo(() => inboxSelection(search), [search]);
   const client = useMemo(() => accountUpdatesClient(personId, () => firebaseAuth.currentProfile()?.id), [personId]);
   // All and Unread have separate list keys but share one saved position.
   // A previous list's revision cannot seed the next position write.
+  const queryFn = useMemo(() => {
+    let confirmed = false;
+    return privateRead(error => !confirmed || updatesAccessLost(error), async ({ signal }) => {
+      const result = await client.inbox(selection, signal);
+      confirmed = true;
+      return result;
+    });
+  }, [client, selection]);
   const query = useQuery({ queryKey: inboxKey(personId, selection),
     staleTime: 0, gcTime: 0,
-    queryFn: privateRead(updatesAccessLost, ({ signal }) => client.inbox(selection, signal)), retry: false, retryOnMount: false,
+    queryFn, retry: false, retryOnMount: false,
     refetchInterval: current => current.state.error ? false : 15000,
     refetchOnWindowFocus: current => !current.state.error });
   const t = accountUpdatesCopy(locale);

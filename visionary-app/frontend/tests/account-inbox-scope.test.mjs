@@ -56,25 +56,44 @@ test('KAN-113 returning to All after Unread reads a fresh position under the das
   const root = screenRoot(t);
   t.after(() => cache.clear());
   const reads = [];
+  let offline = false;
   window.inboxRead = async path => {
     const filter = new URL(path, 'https://example.test').searchParams.get('filter');
     reads.push(filter);
+    if (offline) throw Object.assign(Error('Unavailable'), { status: 503 });
     return { ...page, page: { filter, after: null }, saved: { ...page.saved, revision: reads.length } };
   };
-  let navigate;
+  let navigate, retry;
   const rendered = [];
   function Capture() {
     navigate = useNavigate();
     const inbox = Notifications();
     const tree = inbox.type(inbox.props);
     const view = tree.props.children.find(child => child?.props?.data);
+    retry = tree.props.children.find(child => child?.props?.onRetry)?.props.onRetry;
     if (view) rendered.push(view.props.data.saved.revision);
     return null;
   }
   await act(async () => root.render(h(QueryClientProvider, { client: cache },
     h(MemoryRouter, { initialEntries: ['/?filter=all'] }, h(Capture)))));
+  // Flush the query observer's batched notifications after each transition.
+  const settle = () => act(async () => new Promise(resolve => setTimeout(resolve, 15)));
+  await settle();
   await act(async () => navigate('/?filter=unread'));
+  await settle();
+  assert.ok(rendered.includes(1) && rendered.includes(2));
+  rendered.length = 0;
+  offline = true;
   await act(async () => navigate('/?filter=all'));
+  await settle();
   assert.deepEqual(reads, ['all', 'unread', 'all']);
-  assert.ok(!rendered.includes(0), 'the stale revision cannot mount the position writer');
+  assert.deepEqual(rendered, [], 'an error must not activate the stale position writer');
+  offline = false;
+  await act(async () => retry());
+  await settle();
+  assert.equal(rendered.at(-1), 4);
+  offline = true;
+  await act(async () => cache.refetchQueries({ queryKey: inboxKey(uid, all) }));
+  await settle();
+  assert.equal(rendered.at(-1), 4, 'a later transient outage preserves the current confirmed page');
 });
