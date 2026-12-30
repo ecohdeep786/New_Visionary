@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { lessonConversation } from '../src/lib/lessonConversation.js';
 import { openLessonMic, recordedLessonTurn } from '../src/lib/lessonMicrophone.js';
+import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
 
 // Run the real worklet against generated mono samples. No browser, media
 // device, network connection or recording is required.
@@ -457,6 +459,52 @@ test('the local processor can load during an explicit permission request without
   const control = await pending;
   assert.deepEqual(mic.statuses, ['listening']);
   control.close();
+});
+
+test('private voice mutes a newly granted track during playback and resumes the worklet after interruption', async t => {
+  const permission = Promise.withResolvers();
+  const mic = fixture({ permission: stream => permission.promise.then(() => stream) });
+  let state, speaking;
+  const content = lessonContent('current', 'en');
+  const questions = ['Ask me a question', 'Pause'];
+  mic.environment.SpeechSynthesisUtterance = class {};
+  mic.environment.speechSynthesis = {
+    getVoices: () => [{ lang: 'en-IN', localService: true }],
+    speak(item) { speaking = item; item.onstart(); },
+    cancel() { speaking = null; },
+  };
+  const session = lessonConversation({
+    environment: mic.environment, update: value => { state = value; }, move() {},
+    lesson: { model: 'current', step: 0, content, frames: lessonFrames('current', content, 'en'), teacher: true, privateAsk: true },
+    createEngine: () => ({ async open() {}, async hear() { return { transcript: questions.shift() }; }, dispose() {} }),
+  });
+  t.after(() => session.dispose());
+  const phrase = async () => {
+    mic.feed(450, .12);
+    mic.feed(1000);
+    await new Promise(resolve => setImmediate(resolve));
+  };
+  await session.start();
+  const opening = session.microphone();
+  await session.turn({ text: 'Ask me a question' });
+  assert.equal(state.audio, 'speaking');
+  permission.resolve();
+  await opening;
+  assert.equal(mic.track.enabled, false);
+  await phrase();
+  assert.equal(state.audio, 'speaking');
+  assert.equal(questions.length, 2);
+  session.interrupt();
+  assert.equal(mic.track.enabled, true);
+  await phrase();
+  assert.equal(state.heard, 'Ask me a question');
+  assert.equal(mic.track.enabled, false);
+  speaking.onend();
+  assert.equal(mic.track.enabled, true);
+  await phrase();
+  assert.equal(state.mic, 'off');
+  assert.equal(mic.track.stopped, 1);
+  assert.equal(mic.calls.requests.length, 1);
 });
 
 test('approval arriving after cancellation immediately releases the delayed microphone', async () => {

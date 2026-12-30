@@ -9929,6 +9929,7 @@
         "frontend/src/lib/personalCurriculumCopy.js",
         "frontend/src/lib/primaryWorkspaceCopy.js",
         "frontend/src/lib/privacyCopy.js",
+        "frontend/src/lib/privateLessonNotes.js",
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
@@ -10117,40 +10118,40 @@
         "frontend/src/components/dashboard/GuideClipComposer.jsx:222:7",
         "frontend/src/components/dashboard/GuideClipComposer.jsx:228:48",
         "frontend/src/components/dashboard/GuideClipComposer.jsx:231:7",
-        "frontend/src/components/dashboard/GuideConversations.jsx:59:5",
-        "frontend/src/components/dashboard/GuideConversations.jsx:62:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:86:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:103:5",
-        "frontend/src/components/dashboard/GuideConversations.jsx:108:5",
-        "frontend/src/components/dashboard/GuideConversations.jsx:114:9",
-        "frontend/src/components/dashboard/GuideConversations.jsx:119:9",
-        "frontend/src/components/dashboard/GuideConversations.jsx:124:9",
-        "frontend/src/components/dashboard/GuideConversations.jsx:125:20",
-        "frontend/src/components/dashboard/GuideConversations.jsx:331:34",
-        "frontend/src/components/dashboard/GuideConversations.jsx:355:22",
-        "frontend/src/components/dashboard/GuideConversations.jsx:361:42",
-        "frontend/src/components/dashboard/GuideConversations.jsx:365:25",
-        "frontend/src/components/dashboard/GuideConversations.jsx:370:9",
-        "frontend/src/components/dashboard/GuideConversations.jsx:379:9",
-        "frontend/src/components/dashboard/GuideConversations.jsx:380:9",
-        "frontend/src/components/dashboard/GuideConversations.jsx:394:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:395:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:396:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:404:72",
-        "frontend/src/components/dashboard/GuideConversations.jsx:414:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:427:17",
-        "frontend/src/components/dashboard/GuideConversations.jsx:439:34",
-        "frontend/src/components/dashboard/GuideConversations.jsx:441:59",
-        "frontend/src/components/dashboard/GuideConversations.jsx:450:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:453:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:480:31",
-        "frontend/src/components/dashboard/GuideConversations.jsx:481:30",
-        "frontend/src/components/dashboard/GuideConversations.jsx:484:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:500:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:525:35",
-        "frontend/src/components/dashboard/GuideConversations.jsx:528:27",
-        "frontend/src/components/dashboard/GuideConversations.jsx:529:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:537:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:60:5",
+        "frontend/src/components/dashboard/GuideConversations.jsx:63:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:87:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:104:5",
+        "frontend/src/components/dashboard/GuideConversations.jsx:109:5",
+        "frontend/src/components/dashboard/GuideConversations.jsx:115:9",
+        "frontend/src/components/dashboard/GuideConversations.jsx:120:9",
+        "frontend/src/components/dashboard/GuideConversations.jsx:125:9",
+        "frontend/src/components/dashboard/GuideConversations.jsx:126:20",
+        "frontend/src/components/dashboard/GuideConversations.jsx:341:34",
+        "frontend/src/components/dashboard/GuideConversations.jsx:371:22",
+        "frontend/src/components/dashboard/GuideConversations.jsx:377:42",
+        "frontend/src/components/dashboard/GuideConversations.jsx:381:25",
+        "frontend/src/components/dashboard/GuideConversations.jsx:386:9",
+        "frontend/src/components/dashboard/GuideConversations.jsx:395:9",
+        "frontend/src/components/dashboard/GuideConversations.jsx:396:9",
+        "frontend/src/components/dashboard/GuideConversations.jsx:410:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:411:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:412:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:420:72",
+        "frontend/src/components/dashboard/GuideConversations.jsx:430:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:444:17",
+        "frontend/src/components/dashboard/GuideConversations.jsx:456:34",
+        "frontend/src/components/dashboard/GuideConversations.jsx:458:59",
+        "frontend/src/components/dashboard/GuideConversations.jsx:471:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:474:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:501:31",
+        "frontend/src/components/dashboard/GuideConversations.jsx:502:30",
+        "frontend/src/components/dashboard/GuideConversations.jsx:505:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:522:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:547:35",
+        "frontend/src/components/dashboard/GuideConversations.jsx:550:27",
+        "frontend/src/components/dashboard/GuideConversations.jsx:551:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:559:11",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:86:16",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:90:7",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:95:33",
@@ -10250,23 +10251,27 @@
         "frontend/src/components/dashboard/LiveVoiceControls.jsx:102:35",
         "frontend/src/components/dashboard/LiveVoiceControls.jsx:104:77",
         "frontend/src/components/dashboard/LiveVoiceControls.jsx:105:21",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:91:7",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:92:7",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:93:14",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:94:7",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:97:7",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:102:22",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:104:9",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:105:26",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:109:28",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:113:9",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:117:9",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:121:9",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:123:9",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:160:5",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:164:5",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:136:7",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:137:7",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:138:14",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:139:7",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:142:7",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:148:9",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:153:9",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:156:22",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:158:9",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:159:26",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:163:28",
         "frontend/src/components/dashboard/PrivateLessonAsk.jsx:167:9",
-        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:170:26",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:171:9",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:175:9",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:177:9",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:183:25",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:185:11",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:246:5",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:250:5",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:253:9",
+        "frontend/src/components/dashboard/PrivateLessonAsk.jsx:256:20",
         "frontend/src/components/dashboard/ReadRecovery.jsx:20:10",
         "frontend/src/components/dashboard/ReadRecovery.jsx:62:32",
         "frontend/src/components/dashboard/ReadRecovery.jsx:64:5",
@@ -83231,9 +83236,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:59:5",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:60:5",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 59,
+      "line": 60,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -83253,7 +83258,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83261,15 +83266,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:62:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:63:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 62,
+      "line": 63,
       "column": 13,
       "tag": "TutorScene",
       "events": [
@@ -83287,7 +83294,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83295,15 +83302,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:86:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:87:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 86,
+      "line": 87,
       "column": 11,
       "tag": "a",
       "events": [],
@@ -83316,7 +83325,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83324,15 +83333,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:103:5",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:104:5",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 103,
+      "line": 104,
       "column": 5,
       "tag": "summary",
       "events": [],
@@ -83345,7 +83356,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83353,15 +83364,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:108:5",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:109:5",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 108,
+      "line": 109,
       "column": 5,
       "tag": "form",
       "events": [
@@ -83383,7 +83396,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83391,15 +83404,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:114:9",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:115:9",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 114,
+      "line": 115,
       "column": 9,
       "tag": "SearchField",
       "events": [
@@ -83417,7 +83432,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83425,15 +83440,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:119:9",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:120:9",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 119,
+      "line": 120,
       "column": 9,
       "tag": "select",
       "events": [
@@ -83453,7 +83470,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83461,15 +83478,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:124:9",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:125:9",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 124,
+      "line": 125,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -83482,7 +83501,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83490,15 +83509,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:125:20",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:126:20",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 125,
+      "line": 126,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -83518,7 +83539,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83526,15 +83547,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:331:34",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:341:34",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 331,
+      "line": 341,
       "column": 34,
       "tag": "GuideConversationTitle",
       "events": [
@@ -83552,7 +83575,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83560,15 +83583,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:355:22",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:371:22",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 355,
+      "line": 371,
       "column": 22,
       "tag": "ProductAction",
       "events": [
@@ -83588,7 +83613,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83596,15 +83621,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:361:42",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:377:42",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 361,
+      "line": 377,
       "column": 42,
       "tag": "ProductAction",
       "events": [
@@ -83624,7 +83651,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83632,15 +83659,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:365:25",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:381:25",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 365,
+      "line": 381,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -83661,7 +83690,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83669,15 +83698,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:370:9",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:386:9",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 370,
+      "line": 386,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -83691,7 +83722,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83699,15 +83730,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:379:9",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:395:9",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 379,
+      "line": 395,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -83727,7 +83760,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83735,15 +83768,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:380:9",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:396:9",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 380,
+      "line": 396,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -83764,7 +83799,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83772,15 +83807,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:394:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:410:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 394,
+      "line": 410,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -83800,7 +83837,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83808,15 +83845,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:395:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:411:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 395,
+      "line": 411,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -83830,7 +83869,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83838,15 +83877,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:396:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:412:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 396,
+      "line": 412,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -83860,7 +83901,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83868,15 +83909,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:404:72",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:420:72",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 404,
+      "line": 420,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -83896,7 +83939,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83904,15 +83947,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:414:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:430:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 414,
+      "line": 430,
       "column": 13,
       "tag": "input",
       "events": [
@@ -83935,7 +83980,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83943,15 +83988,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:427:17",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:444:17",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 427,
+      "line": 444,
       "column": 17,
       "tag": "GuideLanding",
       "events": [
@@ -83971,7 +84018,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -83979,15 +84026,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:439:34",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:456:34",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 439,
+      "line": 456,
       "column": 34,
       "tag": "ProductAction",
       "events": [],
@@ -84000,7 +84049,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84008,15 +84057,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:441:59",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:458:59",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 441,
+      "line": 458,
       "column": 59,
       "tag": "ProductAction",
       "events": [
@@ -84036,7 +84087,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84044,15 +84095,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:450:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:471:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 450,
+      "line": 471,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -84072,7 +84125,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84080,15 +84133,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:453:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:474:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 453,
+      "line": 474,
       "column": 13,
       "tag": "LiveVoiceControls",
       "events": [
@@ -84108,7 +84163,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84116,15 +84171,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:480:31",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:501:31",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 480,
+      "line": 501,
       "column": 31,
       "tag": "ProductAction",
       "events": [],
@@ -84137,7 +84194,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84145,15 +84202,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:481:30",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:502:30",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 481,
+      "line": 502,
       "column": 30,
       "tag": "ProductAction",
       "events": [],
@@ -84166,7 +84225,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84174,15 +84233,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:484:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:505:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 484,
+      "line": 505,
       "column": 13,
       "tag": "GuideDraftComposer",
       "events": [
@@ -84197,14 +84258,14 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "3d14f4820dcb165cb9f6af5181710a3d3465a13ba93f9de4cc2cdff75d33bbc7",
+      "declarationSha256": "4eadffad0fabf65a151c25863cc2c6cd15796a18c102c3e763bbf7cdc9cc9a44",
       "routeIds": [
         "/dashboard/ask"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84212,15 +84273,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:500:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:522:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 500,
+      "line": 522,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -84240,7 +84303,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84248,15 +84311,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:525:35",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:547:35",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 525,
+      "line": 547,
       "column": 35,
       "tag": "ProductAction",
       "events": [],
@@ -84269,7 +84334,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84277,15 +84342,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:528:27",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:550:27",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 528,
+      "line": 550,
       "column": 27,
       "tag": "ProductAction",
       "events": [],
@@ -84298,7 +84365,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84306,15 +84373,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:529:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:551:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 529,
+      "line": 551,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -84327,7 +84396,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84335,15 +84404,17 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:537:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:559:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 537,
+      "line": 559,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -84361,7 +84432,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "classificationReason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -84369,6 +84440,8 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ],
@@ -93156,9 +93229,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:91:7",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:136:7",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 91,
+      "line": 136,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -93179,7 +93252,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93190,9 +93263,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:92:7",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:137:7",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 92,
+      "line": 137,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -93214,7 +93287,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93225,9 +93298,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:93:14",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:138:14",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 93,
+      "line": 138,
       "column": 14,
       "tag": "form",
       "events": [
@@ -93245,7 +93318,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93256,9 +93329,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:94:7",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:139:7",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 94,
+      "line": 139,
       "column": 7,
       "tag": "input",
       "events": [
@@ -93278,7 +93351,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93289,9 +93362,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:97:7",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:142:7",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 97,
+      "line": 142,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -93304,7 +93377,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93315,9 +93388,79 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:102:22",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:148:9",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 102,
+      "line": 148,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => run(() => { setText(draftQuestion); input.current?.focus(); })}"
+        }
+      ],
+      "calls": [
+        "input.current?.focus",
+        "run",
+        "setText"
+      ],
+      "disabled": null,
+      "declarationSha256": "2d17ecc012f4abb3c28ab967f8e847a5276437541147483cc320a44baeeab70e",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17",
+        "AI-01",
+        "AI-03"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:153:9",
+      "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
+      "line": 153,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => run(active => active.turn({ example: true, followUp: Boolean(state.sampleTime) }))}"
+        }
+      ],
+      "calls": [
+        "Boolean",
+        "active.turn",
+        "run"
+      ],
+      "disabled": null,
+      "declarationSha256": "d06597045161cddb6f39cf41c6de27edb2e0ce9439c960d30830a85ca0042598",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17",
+        "AI-01",
+        "AI-03"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:156:22",
+      "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
+      "line": 156,
       "column": 22,
       "tag": "ProductAction",
       "events": [
@@ -93338,7 +93481,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93349,9 +93492,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:104:9",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:158:9",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 104,
+      "line": 158,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -93372,7 +93515,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93383,9 +93526,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:105:26",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:159:26",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 105,
+      "line": 159,
       "column": 26,
       "tag": "ProductAction",
       "events": [
@@ -93406,7 +93549,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93417,9 +93560,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:109:28",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:163:28",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 109,
+      "line": 163,
       "column": 28,
       "tag": "ProductAction",
       "events": [
@@ -93440,7 +93583,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93451,9 +93594,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:113:9",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:167:9",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 113,
+      "line": 167,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -93474,7 +93617,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93485,9 +93628,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:117:9",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:171:9",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 117,
+      "line": 171,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -93508,7 +93651,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93519,9 +93662,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:121:9",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:175:9",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 121,
+      "line": 175,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -93542,7 +93685,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93553,30 +93696,27 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:123:9",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:177:9",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 123,
+      "line": 177,
       "column": 9,
       "tag": "ProductAction",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => run(active => active.stop())}"
+          "expression": "{clear}"
         }
       ],
-      "calls": [
-        "active.stop",
-        "run"
-      ],
+      "calls": [],
       "disabled": null,
-      "declarationSha256": "28b01e34efb6f1c2636cfb05f9b21bc78d9b8d991f0083e164481ba90d0ead93",
+      "declarationSha256": "0a3194bd2bc8b7709b351131496fa57c53f669b4218793f21095dfd5eb005fc5",
       "routeIds": [
         "/dashboard/ask"
       ],
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93587,9 +93727,71 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:160:5",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:183:25",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 160,
+      "line": 183,
+      "column": 25,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{close}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "d992a08c1020c809500efdf91fc1e3744076be3cfab1d128adfb767ec3473272",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17",
+        "AI-01",
+        "AI-03"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:185:11",
+      "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
+      "line": 185,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{save}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "b39dc14caa3b565baf1f28152e68ac9ab7388cddd6f60162de77d18735493d8b",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17",
+        "AI-01",
+        "AI-03"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:246:5",
+      "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
+      "line": 246,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -93607,7 +93809,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93618,9 +93820,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:164:5",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:250:5",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 164,
+      "line": 250,
       "column": 5,
       "tag": "dialog",
       "events": [
@@ -93644,7 +93846,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93655,9 +93857,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:167:9",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:253:9",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 167,
+      "line": 253,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -93675,7 +93877,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -93686,10 +93888,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:170:26",
+      "id": "frontend/src/components/dashboard/PrivateLessonAsk.jsx:256:20",
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "line": 170,
-      "column": 26,
+      "line": 256,
+      "column": 20,
       "tag": "select",
       "events": [
         {
@@ -93711,7 +93913,7 @@
       "reviewProfile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "classificationReason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "classificationReason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": [
         "LEARN-05",
         "AI-17",
@@ -267282,7 +267484,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "26eb9e9214d7fbd36b3937360363480d74b2656cf6f8c413c8e6fc477a98c694"
+      "sourceSha256": "03619eab7f777f37036d1b3de54c146f86a7fd7a6d007e97ab11de7165b91a3b"
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
@@ -267442,7 +267644,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivateLessonAsk.jsx",
-      "sourceSha256": "9542fdda15bcb60c9e81ce61da520b571e562e82c6b30f63630cef8fb9dbca8b"
+      "sourceSha256": "608b15652b1524d06d198f04134fa2c3b7c6dc21064dacc5ebce550ac14db849"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
@@ -268722,7 +268924,7 @@
     },
     {
       "file": "frontend/src/lib/lessonConversation.js",
-      "sourceSha256": "70ee94a000706b270927f082506789f55cd1409c5ff9e0cc93cc11d91563da18"
+      "sourceSha256": "dc49a69e7dae9a39a596240855f6872e453a79610cb57fbc07b3c997216c2d76"
     },
     {
       "file": "frontend/src/lib/lessonCourses.js",
@@ -268734,7 +268936,7 @@
     },
     {
       "file": "frontend/src/lib/lessonIntelligence.js",
-      "sourceSha256": "55b490cc8169987fead0b25521a040ec55bb374cd7aac14a89c41cdeb0f3f462"
+      "sourceSha256": "54c880bfeb75de3a5cc459e16dfef4e39798da0350b6846efe4c343d19c28812"
     },
     {
       "file": "frontend/src/lib/lessonIntelligence.worker.js",
@@ -268899,6 +269101,10 @@
     {
       "file": "frontend/src/lib/privacyCopy.js",
       "sourceSha256": "9fcd49ede9454a873d2fffe595e248dba24b1e41ebfc2734bfda5eb419919d20"
+    },
+    {
+      "file": "frontend/src/lib/privateLessonNotes.js",
+      "sourceSha256": "d4c11760e14dac6cab3f7c244d67450e8a733a3a1e2123f36e833a59378a5fab"
     },
     {
       "file": "frontend/src/lib/privateRead.js",
@@ -271657,7 +271863,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+        "reason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
         "followUp": [
           "SYNC-02"
         ],
@@ -271665,6 +271871,8 @@
           "GET /api/workspaces/:workspaceId/guide/conversations",
           "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
           "POST /api/workspaces/:workspaceId/guide/conversations",
+          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
           "GET /api/workspaces/:workspaceId/guide/view",
           "POST /api/workspaces/:workspaceId/guide/view"
         ]
@@ -272036,7 +272244,7 @@
         "profile": "local-domain-workflow",
         "state": "preview",
         "execution": "browser-local",
-        "reason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+        "reason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
         "followUp": [
           "LEARN-05",
           "AI-17",
@@ -275486,12 +275694,12 @@
   "counts": {
     "routes": 84,
     "registeredEndpoints": 424,
-    "controlDeclarations": 5273,
-    "routeReachableDeclarations": 5212,
+    "controlDeclarations": 5277,
+    "routeReachableDeclarations": 5216,
     "controlFiles": 290,
     "states": {
       "connected": 4972,
-      "preview": 187,
+      "preview": 191,
       "missing": 50,
       "intentionally-unreleased": 64
     }

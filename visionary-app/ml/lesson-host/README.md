@@ -2,9 +2,13 @@
 
 Student Learn and Teacher Teach can use two private Cloud Run services for authored English examples on the paired dev hosts. Speech recognition, question matching and playback stay on the device. Microphone access requires a user action.
 
-## Temporary Ask and Guide
+## Private Ask and Guide copies
 
 On either paired English portal, open a lesson and select **Open private Ask**. Leave the classroom presentation first. **Ask about this example** opens a separate in-memory session when saved conversations have no reply worker. An empty, unlinked composer can also offer an example selector. The personal workspace, signed-in role and current history read must agree. An authorized lesson link supplies only the public example key. Closing or hiding the panel clears the temporary exchange. Private drafts use their original save path.
+
+**Ask by voice** enables hands-free follow-ups for up to three minutes in private Ask. Capture pauses for playback. **Stop speaking** lets you interrupt and speak again. **Mic off** ends capture. Classroom presentation retains one-question capture. A missing microphone exposes recorded questions for testing the recognition and playback path.
+
+**Save to Guide** copies the displayed question and reply into a separate, editable private draft. It uses the existing authenticated Guide create, draft, title and detail APIs. Another explicit save in the same session appends to the confirmed revision if it still matches. A full draft starts a new copy. The title and text are verified after writing. An interrupted save can leave a partial draft, and a concurrent rename can leave an unconfirmed write. Check Drafts before starting a new copy. **Continue this example** restores a matching public passage from the saved copy without speaking, uploading or trusting edited text. **Use saved question** fills the input from an eligible plain draft for review. An explicit Ask is still required. No action here creates a worker run or a server-generated message.
 
 ## Optional Kimi teaching cues
 
@@ -19,11 +23,11 @@ After a matching, non-sample question, `/__visionary/lesson/coach` asks `kimi-k3
 
 These are development ceilings. The authored catalog can impose shorter lengths. Each admitted provider request consumes one slot, including timeouts. Both portals share a local SQLite ledger under the OS user's private data directory. It stores hashed account and request identifiers and minute buckets through the following UTC day. It cannot enforce a global quota across independent servers. The limits cover Kimi calls. On-device practice, playback and the separate lesson preparation services remain available.
 
-The provider contract returns only role-bound indices into the verified lesson. Keep that contract and the independent evaluation suite when changing models. The integration creates no training dataset or persistent Ask replies. Learner data use requires a separate permitted purpose, consent, retention and deletion controls. Review the [provider policy](https://platform.kimi.ai/docs/agreement/userprivacy) before considering any change to the public-only boundary.
+The provider contract returns only role-bound indices into the verified lesson. Keep that contract and the independent evaluation suite when changing models. Saving a private copy does not create a training dataset. Learner data use requires a separate permitted purpose, consent, retention and deletion controls. Review the [provider policy](https://platform.kimi.ai/docs/agreement/userprivacy) before considering any change to the public-only boundary.
 
 ## Request and privacy boundaries
 
-The browser posts only version, example key and role in the body. The paired relay checks origin, device, session and role against the private product revision. For dialogue it rechecks the same account before returning the plan. Model services receive no cookies, account IDs, learner questions, audio, transcripts, grades or classroom state.
+For model requests, the browser posts only version, example key and role. The paired relay checks origin, device, session and role against the private product revision. It rechecks the same account before returning preparation vectors, dialogue plans or optional coaching cues. Model services receive no cookies, account IDs, learner questions, audio, transcripts, grades or classroom state.
 
 - `/v1/prepare` runs MiniLM on the gateway in separate CPU workers per role. Teacher evidence excludes the student solution. The browser checks the role, lesson, adapter, SHA-256 digest of the title and evidence, and one normalized 384-dimensional vector per row.
 - `/v1/dialogue` adds a relay-generated UUID, issue time and tutor audience. The private tutor uses SmolLM2-135M-Instruct Q8 to select up to two opening moves from authored passages. Students start with a scene. Teachers start with a hint or idea followed by a scene. Remaining scenes and cues follow without duplicates. The browser accepts only eligible indices for the matching role and digest. No free-form generated text reaches the lesson.

@@ -8,16 +8,17 @@ const samples = () => Float32Array.of(.02, -.18, .14, -.02);
 
 // Only the device and inference boundaries are synthetic. Use the product
 // lesson, scene navigation, readback rules and evidence selection end to end.
-function classroom(t, { teacher = false, open, hear, ask, sample } = {}) {
+function classroom(t, { teacher = false, privateAsk = false, resumeIndex, authorized, open, hear, ask, sample } = {}) {
   const content = lessonContent('current', 'en');
   const frames = lessonFrames('current', content, 'en');
-  const lesson = { model: 'current', step: 1, teacher, content, frames };
+  const lesson = { model: 'current', step: 1, teacher, privateAsk, content, frames, resumeIndex };
   const updates = [], moves = [], spoken = [], engines = [], microphones = [];
-  let ended;
+  let ended, playback;
   const questions = [], recordings = [], phrases = [], samplesRequested = [];
   const session = lessonConversation({
-    lesson, environment: {}, update: state => updates.push(state), move: step => moves.push(step),
+    lesson, authorized, environment: {}, update: state => updates.push(state), move: step => moves.push(step),
     createAudio({ onState }) {
+      playback = onState;
       ended = () => onState('idle');
       return {
         speak(lines) { spoken.push(lines); onState('speaking'); },
@@ -71,7 +72,7 @@ function classroom(t, { teacher = false, open, hear, ask, sample } = {}) {
     mic.onAudio(samples());
     await settle();
   }
-  return { session, startVoice, say, state, content, frames, updates, moves, spoken, ended,
+  return { session, startVoice, say, state, content, frames, updates, moves, spoken, ended, playback,
     engines, microphones, questions, recordings, phrases, samplesRequested };
 }
 
@@ -92,6 +93,18 @@ for (const teacher of [false, true]) test((teacher ? 'teacher' : 'student') +
     await c.session.turn({ text: 'Show 9 V' });
     assert.deepEqual(c.moves, [2, 3]);
   }
+});
+
+for (const teacher of [true, false]) test('a saved circuit follow-up keeps the selected reading, teacher=' + teacher, async t => {
+  const c = classroom(t, { teacher, privateAsk: true, resumeIndex: 3, ask: () => ({ index: 1, method: 'semantic' }) });
+  await c.session.start();
+  assert.deepEqual(c.spoken, []);
+  assert.equal(c.state().heard, '');
+  assert.deepEqual(c.state().lines, [c.frames[3].text]);
+  await c.session.turn({ text: 'Explain it another way' });
+  assert.deepEqual(c.spoken, [[c.content.note, c.frames[3].text]]);
+  await c.session.turn({ text: 'What happens at 3 volts?' });
+  assert.equal(c.spoken.at(-1)[0], c.frames[1].text);
 });
 
 for (const teacher of [true, false]) test('the extra passage and replay keep the requested voltage, teacher=' + teacher, async t => {
@@ -362,6 +375,108 @@ test('an unclear student turn reopens listening without inventing a question or 
   await c.say('Give me a hint');
   assert.equal(c.state().error, '');
   assert.deepEqual(c.spoken, [[c.content.hint]]);
+});
+
+for (const teacher of [false, true]) {
+  test('private ' + (teacher ? 'teacher' : 'student') + ' voice mutes replies and replays, then accepts a follow-up without reopening', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const c = classroom(t, { teacher, privateAsk: true });
+    const mic = await c.startVoice();
+    await c.say('How does resistance affect current?');
+    assert.equal(c.state().heard, 'How does resistance affect current?');
+    assert.equal(mic.closed, false);
+    assert.equal(mic.muted.at(-1), true);
+    // A queued packet from the speaker must not cancel or transcribe the reply.
+    mic.onSpeech();
+    mic.onPause(samples());
+    mic.onAudio(samples());
+    await settle();
+    assert.equal(c.state().audio, 'speaking');
+    assert.equal(c.recordings.length, 1);
+    c.ended();
+    assert.equal(mic.muted.at(-1), false);
+    t.mock.timers.tick(31000);
+    assert.equal(mic.closed, false);
+    c.session.repeat();
+    assert.equal(mic.muted.at(-1), true);
+    c.session.interrupt();
+    assert.equal(mic.muted.at(-1), false);
+    await c.say('Why?');
+    assert.equal(c.state().heard, 'Why?');
+    assert.deepEqual(c.questions.at(-1), { text: 'Why?', step: 2, previous: 2, spoken: true });
+    assert.equal(c.microphones.length, 1);
+    c.playback('voice-unavailable');
+    assert.equal(mic.muted.at(-1), false);
+    await c.say('Pause');
+    assert.equal(mic.closed, true);
+    assert.equal(c.state().mic, 'off');
+    assert.equal(c.state().ready, true);
+  });
+}
+
+for (const phase of ['hear', 'ask']) test('turning private voice off during ' + phase + ' cancels late results', async t => {
+  const pending = Promise.withResolvers();
+  const c = classroom(t, { privateAsk: true, [phase]: () => pending.promise });
+  const mic = await c.startVoice();
+  await c.say('How does resistance affect current?');
+  assert.equal(c.state().busy, true);
+  await c.session.microphone();
+  assert.equal(mic.signal.aborted, true);
+  pending.resolve(phase === 'hear' ? { transcript: 'Teach me' } : { index: 2, method: 'language' });
+  await settle();
+  assert.equal(c.state().heard, '');
+  assert.equal(c.state().busy, false);
+  assert.deepEqual(c.spoken, []);
+  assert.deepEqual(c.moves, []);
+});
+
+test('private voice stops at its deadline even if recognition has not returned', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pending = Promise.withResolvers();
+  const c = classroom(t, { privateAsk: true, hear: () => pending.promise });
+  const mic = await c.startVoice();
+  t.mock.timers.tick(179000);
+  mic.onAudio(samples());
+  t.mock.timers.tick(1000);
+  assert.equal(mic.closed, true);
+  pending.resolve({ transcript: 'Teach me' });
+  await settle();
+  assert.deepEqual(c.spoken, []);
+});
+
+test('a private voice session checks current access before processing audio or speaking a pending answer', async t => {
+  for (const revoke of ['capture', 'answer']) {
+    let allowed = true;
+    const pending = Promise.withResolvers();
+    const c = classroom(t, { teacher: true, privateAsk: true, authorized: () => allowed, ask: () => pending.promise });
+    const mic = await c.startVoice();
+    if (revoke === 'capture') allowed = false;
+    await c.say('How does resistance affect current?');
+    allowed = false;
+    pending.resolve({ index: 2, method: 'language' });
+    await settle();
+    assert.equal(mic.closed, true);
+    assert.equal(c.state().error, 'access');
+    assert.equal(c.state().heard, '');
+    assert.equal(c.recordings.length, revoke === 'capture' ? 0 : 1);
+    assert.deepEqual(c.spoken, []);
+  }
+});
+
+test('revoked private access blocks interim captions while waiting for a transcript', async t => {
+  let allowed = true;
+  const pending = Promise.withResolvers();
+  const c = classroom(t, { privateAsk: true, authorized: () => allowed, hear: () => pending.promise });
+  const mic = await c.startVoice();
+  mic.onAudio(samples());
+  allowed = false;
+  c.engines[0].progress('transcribing', 'Teach me');
+  assert.equal(c.state().heard, '');
+  assert.equal(c.state().error, 'access');
+  assert.equal(mic.closed, true);
+  pending.resolve({ transcript: 'Teach me' });
+  await settle();
+  assert.deepEqual(c.spoken, []);
 });
 
 test('teacher microphone closes before recognition and its transcript never appears on the classroom display', async t => {

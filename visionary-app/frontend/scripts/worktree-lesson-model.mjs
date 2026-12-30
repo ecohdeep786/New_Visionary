@@ -126,7 +126,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     const before = await account();
     if (before.denied) return [before.denied];
     signal.throwIfAborted();
-    if ((dialogue || coach) && !fresh(started)) return [503];
+    if (!fresh(started)) return [503];
     const lesson = { version: 1, model: input.model, role };
     if (coach) {
       // No service request or debit when the dedicated key is unavailable.
@@ -168,13 +168,14 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
       body: JSON.stringify(request),
     });
     const output = await checkedJson(response, dialogue ? 4096 : 128 * 1024, signal);
-    if (!dialogue) return validOutput(output, input) ? [200, output] : [503];
-    if (!validDialogue(output, request) || !fresh(started)) return [503];
+    const valid = dialogue ? validDialogue(output, request) : validOutput(output, input);
+    if (!valid || !fresh(started)) return [503];
     const after = await account();
     if (after.denied) return [after.denied];
     if (before.id !== after.id) return [403];
     signal.throwIfAborted();
-    if (!fresh(started) || !fresh(request.issuedAt)) return [503];
+    if (!fresh(started) || (dialogue && !fresh(request.issuedAt))) return [503];
+    if (!dialogue) return [200, output];
     const { digest, adapterVersion, order } = output;
     return [200, { ...lesson, digest, adapterVersion, order }];
   }
@@ -196,7 +197,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     pending++;
     const controller = new AbortController();
     const stop = () => controller.abort();
-    const timeout = setTimeout(stop, dialogue || coach ? Math.min(timeoutMs, runLifetime) : timeoutMs);
+    const timeout = setTimeout(stop, Math.min(timeoutMs, runLifetime));
     req.once('aborted', stop);
     res.once('close', stop);
     try {

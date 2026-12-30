@@ -28,6 +28,8 @@
   & h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
   & .private-lesson-actions { flex-wrap: wrap; }
   & .private-lesson-actions:empty { display: none; }
+  & .private-lesson-copy { border-top: 1px solid var(--v-border); padding-top: .75rem; }
+  & .private-lesson-copy small { flex: 1 1 11rem; }
   & .private-lesson-answer { padding: 1rem; background: var(--sp-fill); border-radius: 1rem; line-height: 1.5; }
   & .private-lesson-answer small { font-weight: 600; }
   & small, & dialog > p { font-size: .875rem; line-height: 1.45; }

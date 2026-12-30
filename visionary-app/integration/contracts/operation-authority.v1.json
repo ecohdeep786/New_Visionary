@@ -6907,7 +6907,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "2a012c174f30cfc51224a6652bc8169a672c60c87424606133c36461e9003bd5"
+      "sha256Lf": "6afd871ba06ee1998272836b7e2be15e8725d922c7aabccfadbd43c7d94fdc0a"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

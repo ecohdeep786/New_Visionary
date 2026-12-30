@@ -3,7 +3,8 @@ import { after, before, test } from 'node:test';
 import { act, createElement } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { guideHistoryKey, guideSelection } from '../src/services/guideClient.js';
+import { guideConversationKey, guideHistoryKey, guideSelection } from '../src/services/guideClient.js';
+import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 
 let server, AccountGuide, GuideConversations, PrivateLessonAsk, LessonSession;
@@ -15,9 +16,9 @@ before(async () => {
     'hooks/useLearningResume.js': 'export const useLearningResume = () => ({ read: {} }), lessonAccessLost = () => false;',
     'hooks/useConnectedLearningOverview.js': 'export const useConnectedLearningOverview = () => ({});',
     'hooks/useCurriculumProgress.js': 'export const useCurriculumOutline = () => window.outline ?? {}, useCurriculumProgress = () => ({});',
-    'lib/lessonEngine.js': 'export const lessonEngine = lesson => window.engine(lesson), lessonAudioSample = () => {}, loadLessonSample = () => {};',
+    'lib/lessonEngine.js': 'export const lessonEngine = lesson => window.engine(lesson), lessonAudioSample = () => window.sample, loadLessonSample = () => {};',
     'lib/lessonMicrophone.js': 'export const openLessonMic = options => window.openMic(options);',
-    'lib/lessonTalkAudio.js': 'export const lessonTalkAudio = () => window.audio;',
+    'lib/lessonTalkAudio.js': 'export const lessonTalkAudio = ({ onState }) => { window.playback = onState; return window.audio; };',
   });
   ({ default: AccountGuide } = await server.ssrLoadModule('/src/pages/dashboard/AccountGuide.jsx'));
   ({ default: GuideConversations } = await server.ssrLoadModule('/src/components/dashboard/GuideConversations.jsx'));
@@ -172,7 +173,10 @@ test('linked entry uses a verified public example without copying curriculum, re
     assert.ok(!findElement(panel, node => node.type === LessonSession));
     await act(async () => button(panel, 'Ask about this example').onClick());
     const props = findElement(panel, node => node.type === LessonSession).props;
-    assert.deepEqual(Object.keys(props).sort(), ['authorized', 'close', 'model', 'teacher']);
+    assert.deepEqual(Object.keys(props).sort(), ['allowOpen', 'authorized', 'close', 'copyToGuide', 'draftQuestion', 'model', 'resumeIndex', 'teacher']);
+    assert.equal(props.draftQuestion, undefined);
+    assert.equal(props.resumeIndex, undefined);
+    assert.equal(typeof props.copyToGuide, 'function');
     return props.model;
   }
   const id = 'book:subject:biology';
@@ -201,6 +205,54 @@ test('linked entry uses a verified public example without copying curriculum, re
   assert.deepEqual(requests, []);
 });
 
+test('an unrelated latest Student lesson cannot hide or replace a saved private example', async t => {
+  const root = setup(t);
+  const cache = new QueryClient();
+  t.after(() => cache.clear());
+  t.mock.method(globalThis, 'fetch', () => new Promise(() => {}));
+  const id = crypto.randomUUID();
+  const query = 'conversation=' + id;
+  const history = guideHistoryKey('reader', 'personal', guideSelection(new URLSearchParams(query)));
+  const detail = guideConversationKey('reader', 'personal', id);
+  const content = lessonContent('current', 'en');
+  const frames = lessonFrames('current', content, 'en');
+  const text = 'Question: Why?\nReply: ' + frames[1].text + '\n\nQuestion: What if I use 9 V?\nReply: ' + frames[3].text;
+  let panel;
+  function Harness() {
+    const tree = GuideConversations({ uid: 'reader', workspaceId: 'personal', locale: 'en',
+      privateRole: 'student', contextCandidate: { kind: 'lesson', id: 'other' }, renderContext: () => null });
+    const offered = findElement(tree, node => node.props?.savedText);
+    panel = PrivateLessonAsk(offered?.props ?? {});
+    return null;
+  }
+  const render = async (draft, changes = {}) => {
+    await act(async () => {
+      cache.setQueryData(history, { items: [], nextCursor: null, capabilities: [{ capability: 'ask', state: 'awaiting_model_runtime' }] });
+      cache.setQueryData(detail, { conversation: { id, title: 'Learn · ' + content.name },
+        draft: { revision: 1, text: draft }, context: null, turns: [], run: null, ...changes });
+      root.render(createElement(QueryClientProvider, { client: cache }, createElement(MemoryRouter,
+        { initialEntries: ['/dashboard/ask?' + query] }, createElement(Harness))));
+    });
+  };
+  await render(text);
+  await act(async () => button(panel, 'Continue this example').onClick());
+  const active = findElement(panel, node => node.type === LessonSession).props;
+  assert.equal(active.model, 'current');
+  assert.equal(active.resumeIndex, 3);
+  assert.equal(active.draftQuestion, undefined);
+  assert.equal(JSON.stringify(active).includes('9 V'), false);
+  await act(async () => byLabel(panel, 'Close and clear').onClick());
+  for (const invalid of [text + ' changed', text.replace('9 V', '6 V'), text.replace(frames[3].text, 'Unknown')]) {
+    await render(invalid);
+    assert.equal(panel, null);
+  }
+  for (const change of [{ context: { kind: 'lesson', id: 'other' } }, { run: { status: 'pending' } },
+    { conversation: { id, title: 'Teach · ' + content.name } }]) {
+    await render(text, change);
+    assert.equal(panel, null);
+  }
+});
+
 for (const role of ['student', 'teacher']) {
   test(role + ' explicitly selects a lesson and can ask, follow up and replay without any saved turn', async t => {
     const root = setup(t, role);
@@ -218,8 +270,13 @@ for (const role of ['student', 'teacher']) {
         async hear() { return { transcript: 'What about the skin?' }; },
       };
     };
-    window.audio = { speak: lines => spoken.push(lines), stop() {}, dispose() {} };
-    window.openMic = options => { mic = options; return { close() {}, setMuted() {} }; };
+    window.audio = { speak(lines) { spoken.push(lines); if (mic) window.playback('speaking'); },
+      stop() { window.playback('idle'); }, dispose() {} };
+    window.openMic = options => {
+      mic = options;
+      options.onStatus('listening');
+      return { close() {}, setMuted() {} };
+    };
     function Session(props) {
       tree = LessonSession(props);
       return null;
@@ -253,11 +310,31 @@ for (const role of ['student', 'teacher']) {
     assert.equal(mic, undefined);
     await act(async () => button(tree, 'Ask by voice').onClick());
     assert.equal(mic.signal.aborted, false);
+    assert.ok(findElement(tree, node => node.props?.children === 'Listening'));
     await act(async () => mic.onAudio(new Float32Array(4000)));
-    assert.equal(mic.signal.aborted, role === 'teacher');
+    assert.equal(mic.signal.aborted, false);
+    assert.ok(findElement(tree, node => node.props?.children === 'Speaking · Mic paused'));
     assert.ok(findElement(tree, node => node.props?.children === 'What about the skin?'));
+    await act(async () => button(tree, 'Stop speaking').onClick());
+    assert.ok(findElement(tree, node => node.props?.children === 'Listening'));
+    assert.equal(button(tree, 'Mic off')['aria-pressed'], true);
     await act(async () => button(tree, 'Clear').onClick());
+    assert.equal(mic.signal.aborted, true);
     assert.ok(!findElement(tree, node => node.props?.children === 'What about the skin?'));
+    await act(async () => button(tree, 'Ask by voice').onClick());
+    await act(async () => mic.onFailure('denied'));
+    assert.equal(mic.signal.aborted, true);
+    assert.equal(byLabel(tree, 'Ask about this example').readOnly, false);
+    assert.ok(findElement(tree, node => String(node.props?.children).includes('Microphone permission is off')));
+    const sample = Promise.withResolvers();
+    window.sample = sample.promise;
+    await act(async () => { button(tree, 'Try a voice sample').onClick(); });
+    assert.ok(findElement(tree, node => node.props?.children === 'Opening a recorded question…'));
+    await act(async () => { sample.reject(Error('unavailable')); });
+    assert.ok(findElement(tree, node => String(node.props?.children).includes('recorded question is unavailable')));
+    assert.ok(button(tree, 'Try a voice sample'));
+    assert.equal(mic.signal.aborted, true);
+    await act(async () => button(tree, 'Ask by voice').onClick());
     await select('plates');
     assert.equal(mic.signal.aborted, true);
     assert.deepEqual(disposed, ['frog']);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { benchmark, devClient } from './benchmark.mjs';
+import { benchmark, devClient, printReport } from './benchmark.mjs';
 import { catalog } from './stage.mjs';
 import { resultFor } from './contract.mjs';
 
@@ -43,12 +43,13 @@ test('refuse redirects, provider errors, cacheable responses and oversized bodie
 
 // Orthogonal fixtures check scoring and role boundaries without loading
 // native inference, invoking gcloud or sending any requests.
-function fixture(change = () => {}) {
+function fixture(change = () => {}, frogProbes = [2, 3, 100]) {
   const calls = [];
   let tick = 0;
   function embed(texts) {
     if (texts.length > 3) return texts.map((_, i) => unit(i));
-    const expected = texts[0].includes('leg') ? [2, 3] : texts[0].includes('solid') ? [1, 2] : [3, 6];
+    if (texts[0].includes('leg')) return frogProbes.map(unit);
+    const expected = texts[0].includes('solid') ? [1, 2] : [3, 6];
     return [...expected.map(unit), unit(100)];
   }
   function prepare(request) {
@@ -64,9 +65,18 @@ function fixture(change = () => {}) {
   return { calls, run: () => benchmark(embed, prepare, () => tick) };
 }
 
+function checkReport(report, status, exitCode) {
+  let printed;
+  assert.equal(printReport(report, line => { printed = line; }), exitCode);
+  assert.deepEqual(JSON.parse(printed), report);
+  assert.equal(report.dataset, 'synthetic-english-development-v1');
+  assert.equal(report.status, status);
+}
+
 test('first and repeat latencies count both roles without double counting semantic scores', async () => {
   const { calls, run } = fixture();
   const report = await run();
+  checkReport(report, 'pass', 0);
   assert.equal(calls.length, 12);
   assert.equal(report.requests, 12);
   assert.equal(report.firstMeanMs, 120);
@@ -82,6 +92,20 @@ test('first and repeat latencies count both roles without double counting semant
     assert.equal(result.rows, result.role === 'teacher' ? 6 : 7);
   }
   assert.ok(!JSON.stringify(report).includes('vectors'));
+});
+
+test('a missed paraphrase fails the development set even when every unrelated query is declined', async () => {
+  const report = await fixture(undefined, [100, 3, 100]).run();
+  assert.equal(report.top1Hits, 10);
+  assert.equal(report.unrelatedAbstentions, 6);
+  checkReport(report, 'fail', 1);
+});
+
+test('answering an unrelated query fails the development set even with perfect top-ranked matches', async () => {
+  const report = await fixture(undefined, [2, 3, 1]).run();
+  assert.equal(report.top1Hits, 12);
+  assert.equal(report.unrelatedAbstentions, 4);
+  checkReport(report, 'fail', 1);
 });
 
 test('incorrect role, digest, adapter, dimension, unit length, or teacher answer on either pass fails closed', async () => {

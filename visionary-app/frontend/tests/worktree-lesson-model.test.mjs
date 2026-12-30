@@ -375,7 +375,7 @@ test('disconnect during dialogue aborts inference and cannot trigger a late acco
   assert.doesNotMatch(JSON.stringify(result.data), /order|digest|runId/);
 });
 
-test('both roles verify a matching session then send only an authored key and role', async () => {
+test('both roles verify the same session before and after preparing only an authored key and role', async () => {
   for (const [host, role] of [[student, 'student'], [teacher, 'teacher']]) {
     const { calls, send } = setup({ host, verify: () => json({ ...profile, identity: role }), infer: () => json({ ...output, role }) });
     const value = { ...body, role };
@@ -383,13 +383,15 @@ test('both roles verify a matching session then send only an authored key and ro
     assert.equal(res.status, 200);
     assert.match(res.fields['cache-control'], /no-store/);
     assert.deepEqual(res.data, { ...output, role });
-    assert.equal(calls.length, 2);
-    const [check, model] = calls;
-    assert.equal(check.url, revision + '/api/auth/me?passive=1');
-    assert.equal(check.method, 'GET');
-    assert.equal(check.body, undefined);
-    assert.equal(check.headers.cookie, session);
-    assert.equal(check.headers['x-serverless-authorization'], auth['x-serverless-authorization']);
+    assert.equal(calls.length, 3);
+    const [before, model, after] = calls;
+    for (const check of [before, after]) {
+      assert.equal(check.url, revision + '/api/auth/me?passive=1');
+      assert.equal(check.method, 'GET');
+      assert.equal(check.body, undefined);
+      assert.equal(check.headers.cookie, session);
+      assert.equal(check.headers['x-serverless-authorization'], auth['x-serverless-authorization']);
+    }
     assert.equal(model.url, endpoint);
     assert.equal(model.method, 'POST');
     assert.deepEqual(model.headers, { ...auth, 'content-type': 'application/json' });
@@ -443,20 +445,68 @@ test('cross-role, origin, method, cookie, type and payload failures make no upst
   assert.deepEqual(rehearsal.calls, []);
 });
 
-test('stale login, incorrect role, unverified profile or identity failure prevent inference', async () => {
-  for (const [verify, status] of [
+test('preparation denies a revoked, changed, incomplete or unavailable account on either check', async () => {
+  for (const [failure, status] of [
     [() => json({}, 401), 401], [() => json({}, 403), 403],
     [() => json({ ...profile, identity: 'teacher' }), 403],
     [() => json({ ...profile, onboarding_complete: false }), 403],
     [() => json({ ...profile, id: '' }), 403], [() => json({}, 500), 503],
     [() => { throw Error('private'); }, 503],
   ]) {
-    const { send, calls } = setup({ verify });
-    const res = await send();
-    assert.equal(res.status, status);
-    assert.doesNotMatch(JSON.stringify(res.data), /private/);
-    assert.equal(calls.length, 1);
+    for (const failAt of [1, 2]) {
+      let checks = 0;
+      const { send, calls } = setup({ verify: () => ++checks === failAt ? failure() : json(profile) });
+      const res = await send();
+      assert.equal(res.status, status);
+      assert.doesNotMatch(JSON.stringify(res.data), /private|digest|vectors/);
+      assert.equal(calls.length, failAt === 1 ? 1 : 3);
+    }
   }
+  let checks = 0;
+  const changed = setup({ verify: () => json(++checks === 1 ? profile : { ...profile, id: 'second-account' }) });
+  const result = await changed.send();
+  assert.equal(result.status, 403);
+  assert.deepEqual(result.data, { code: 'lesson_request_denied' });
+  assert.equal(changed.calls.length, 3);
+});
+
+test('preparation checks the full lifetime before inference, before rechecking and before returning vectors', async t => {
+  let now = 100000;
+  t.mock.method(Date, 'now', () => now);
+  for (const elapsed of [-1, 12000]) {
+    for (const expireAt of [1, 2, 3]) {
+      let step = 0;
+      function reply(value) {
+        if (++step === expireAt) now += elapsed;
+        return json(value);
+      }
+      const { send, calls } = setup({ verify: () => reply(profile), infer: () => reply(output) });
+      const result = await send();
+      assert.equal(result.status, 503);
+      assert.deepEqual(result.data, { code: 'lesson_model_unavailable' });
+      assert.equal(calls.length, expireAt);
+    }
+  }
+});
+
+test('a stalled final account check times out even if preparation allows a longer timeout', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const reached = Promise.withResolvers(), resume = Promise.withResolvers();
+  let checks = 0;
+  const { send, calls } = setup({ timeoutMs: 30000, verify: () => {
+    if (++checks === 1) return json(profile);
+    reached.resolve();
+    return resume.promise;
+  } });
+  const pending = send();
+  await Promise.race([reached.promise, pending.then(() => assert.fail('Missing final account check.'))]);
+  t.mock.timers.tick(12000);
+  assert.equal(calls[2].signal.aborted, true);
+  const result = await pending;
+  resume.resolve(json(profile));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(result.status, 503);
+  assert.deepEqual(result.data, { code: 'lesson_model_unavailable' });
 });
 
 test('the relay rejects extra output, malformed or oversized data, invalid vectors and model failures', async () => {

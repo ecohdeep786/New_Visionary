@@ -5,6 +5,9 @@ import ProductAction from '@/components/ui/ProductAction';
 import { exampleModels } from '@/lib/chapterExamples';
 import { lessonContent, lessonFrames } from '@/lib/visualLesson';
 import { lessonConversation } from '@/lib/lessonConversation';
+import { lessonCopyTitle, lessonExchange } from '@/lib/privateLessonNotes';
+import { groundedTurn, lessonEvidence, verifySpokenText } from '@/lib/lessonIntelligence';
+import { guidePath } from '@/services/guideClient';
 import './private-lesson-ask.css';
 
 const origins = { student: 'http://student.localhost:5197', teacher: 'http://teacher.localhost:5198' };
@@ -17,6 +20,7 @@ const lessons = exampleModels.map(model => [model, lessonContent(model, 'en').na
 const errors = {
   access: 'Your access changed. Reopen Ask to continue.',
   model: 'The lesson could not start. Try again.',
+  sample: 'The recorded question is unavailable. Try again or type your question.',
   outside: 'Try asking about the selected example.',
   unclear: 'I missed that. Please try again.',
   speech: 'Speech recognition stopped. Try again or type your question.',
@@ -29,32 +33,42 @@ const errors = {
 function status(state) {
   if (state.error) return errors[state.error] ?? 'Please try again.';
   if (state.confirming) return 'Is this reading correct?';
+  if (state.status === 'sample') return 'Opening a recorded question…';
   if (state.busy) return state.status === 'model' ? 'Preparing your lesson…'
     : state.status === 'transcribing' ? 'Recognizing speech…' : 'Thinking…';
   if (!state.ready) return 'Lesson paused';
   if (state.mic === 'starting') return 'Waiting for microphone…';
-  if (state.mic !== 'off') return 'Mic on · Voice stays on this device';
+  if (state.mic !== 'off') {
+    if (state.audio === 'loading') return 'Loading audio · Mic paused';
+    if (state.audio === 'speaking') return 'Speaking · Mic paused';
+    return state.mic === 'hearing' ? 'Hearing you…' : 'Listening';
+  }
   if (state.method === 'provider' && state.hosted) return 'AI explanation';
   if (state.hosted) return 'Lesson prepared in the cloud';
   return state.lines.length ? 'From this lesson' : 'Ready';
 }
 
-// No draft, history, attached context or save callback crosses this boundary.
-export function LessonSession({ model, teacher, authorized, close }) {
+// The conversation engine has no persistence authority. Save only the
+// visible exchange that the owner explicitly chose, never a live stream.
+export function LessonSession({ model, teacher, authorized, close, copyToGuide, allowOpen, resumeIndex, draftQuestion }) {
   const [state, update] = useState({ busy: true, status: 'model', mic: 'off', lines: [] });
   const [step, move] = useState(0);
   const [text, setText] = useState('');
   const input = useRef(null);
   const session = useRef(null);
+  const notebook = useRef(null);
+  const saving = useRef(null);
+  const [copy, setCopy] = useState(null);
   const lesson = useMemo(() => {
     const content = lessonContent(model, 'en');
-    return { model, content, frames: lessonFrames(model, content, 'en'), step: 0, teacher, privateAsk: true };
-  }, [model, teacher]);
+    return { model, content, frames: lessonFrames(model, content, 'en'), step: 0, teacher, privateAsk: true, resumeIndex };
+  }, [model, teacher, resumeIndex]);
   useLayoutEffect(() => {
-    const active = lessonConversation({ lesson, update, move, environment: window });
+    const active = lessonConversation({ lesson, update, move, authorized, environment: window });
     session.current = active;
     void active.start();
     return () => {
+      saving.current?.abort();
       active.dispose();
       session.current = null;
     };
@@ -68,6 +82,36 @@ export function LessonSession({ model, teacher, authorized, close }) {
   const mic = state.mic !== 'off';
   const playing = state.narrating || ['speaking', 'loading'].includes(state.audio);
   const ready = state.ready && !state.busy && !state.confirming;
+  const exchange = copyToGuide && lessonExchange(state);
+  const saved = copy?.id && copy.exchange === exchange;
+  async function save() {
+    if (!authorized()) { close(); return; }
+    if (!exchange || saving.current || saved) return;
+    const operation = saving.current = new AbortController();
+    setCopy({ saving: true, exchange });
+    try {
+      notebook.current ??= copyToGuide(lessonCopyTitle(lesson.content.name, teacher));
+      const id = await notebook.current(exchange, authorized, operation.signal);
+      operation.signal.throwIfAborted();
+      if (!authorized()) { close(); return; }
+      setCopy({ id, exchange });
+    } catch (error) {
+      if (operation.signal.aborted) return;
+      if (!authorized() || [401, 403, 404].includes(error?.status)) { close(); return; }
+      const changed = error?.status === 409;
+      if (changed) notebook.current = null;
+      setCopy({ exchange, error: changed ? 'Check your drafts. Save again to start a separate copy.'
+        : 'Save unconfirmed. Try again or check your drafts.' });
+    } finally {
+      if (saving.current === operation) saving.current = null;
+    }
+  }
+  function clear() {
+    saving.current?.abort();
+    saving.current = notebook.current = null;
+    setCopy(null);
+    run(active => active.stop());
+  }
   function ask(event) {
     event.preventDefault();
     if (!ready || !text.trim()) return;
@@ -83,6 +127,7 @@ export function LessonSession({ model, teacher, authorized, close }) {
       <small>{status(state)}</small>
       {state.heard && <p className="v-muted">{state.heard}</p>}
       {state.lines.map((line, i) => <p key={i}>{line}</p>)}
+      {state.sampleTime && <small>Recorded {state.sampleTime.followUp ? 'follow-up' : 'question'} · {(state.sampleTime.total / 1000).toFixed(2)} s to playback</small>}
       {ready && !state.error && !state.lines.length && !mic && <p>{lesson.frames[step].text}</p>}
       {state.limit && <small>{state.limit === 'daily' ? 'Daily AI limit reached.' : 'AI limit reached for this minute.'}
         {' '}You can keep asking on this device.</small>}
@@ -99,6 +144,15 @@ export function LessonSession({ model, teacher, authorized, close }) {
       </ProductAction>
     </form>}
     <div className="private-lesson-actions">
+      {draftQuestion && ready && !state.lines.length && !text && !mic &&
+        <ProductAction onClick={() => run(() => { setText(draftQuestion); input.current?.focus(); })}>
+          Use saved question
+        </ProductAction>}
+      {ready && !mic && (['missing', 'denied', 'unavailable', 'sample'].includes(state.error) ||
+        state.sampleTime && !state.sampleTime.followUp && state.method !== 'guided') &&
+        <ProductAction onClick={() => run(active => active.turn({ example: true, followUp: Boolean(state.sampleTime) }))}>
+          {state.sampleTime ? 'Try a voice follow-up' : 'Try a voice sample'}
+        </ProductAction>}
       {state.busy && <ProductAction onClick={() => run(active => active.stop())}>Stop</ProductAction>}
       {!state.busy && !state.ready && state.error !== 'access' &&
         <ProductAction onClick={() => run(active => active.start())}>Restart</ProductAction>}
@@ -120,15 +174,47 @@ export function LessonSession({ model, teacher, authorized, close }) {
       {ready && !teacher && state.choices?.map((choice, i) =>
         <ProductAction key={choice} onClick={() => run(active => active.choose(i))}>{choice}</ProductAction>)}
       {ready && (state.heard || state.lines.length > 0) &&
-        <ProductAction variant="quiet" onClick={() => run(active => active.stop())}>Clear</ProductAction>}
+        <ProductAction variant="quiet" onClick={clear}>Clear</ProductAction>}
     </div>
-    <small className="v-muted">{mic ? teacher ? 'The mic stops after one question.' : 'Turn off the mic when you finish.'
-      : state.audio === 'voice-unavailable' ? 'Audio unavailable. Follow the captions.' : 'English · Voice stays on this device'}</small>
+    {copyToGuide && state.error !== 'access' && (exchange || copy?.saving) &&
+      <div className="private-lesson-actions private-lesson-copy">
+        {saved ? <>
+          <small role="status">Saved privately in Guide</small>
+          {allowOpen && <ProductAction variant="quiet" to={guidePath({ id: copy.id })} onClick={close}>Open copy</ProductAction>}
+        </> : <>
+          <ProductAction busy={copy?.saving} onClick={save}>
+            {copy?.saving ? 'Saving…' : 'Save to Guide'}
+          </ProductAction>
+          <small className="v-muted" role="status">{copy?.error ?? 'Keep this question and reply in your private drafts.'}</small>
+        </>}
+      </div>}
+    <small className="v-muted">{state.audio === 'voice-unavailable' && 'Audio unavailable. Follow the captions. '}
+      {mic ? 'Listening resumes after each reply. Turn off the mic when you finish.'
+        : 'English · Audio stays on this device. Ask follow-ups by voice for up to 3 minutes.'}</small>
   </>;
 }
 
-export default function PrivateLessonAsk({ uid, role, linkedExample }) {
+// Edited notes can only select a matching public passage. No saved text
+// becomes speech or input when the owner reopens a copy.
+export function resumeLesson(title, text, teacher) {
+  if (!title || !text) return null;
+  const matches = lessons.filter(([, name]) => lessonCopyTitle(name, teacher) === title);
+  if (matches.length !== 1) return null;
+  const model = matches[0][0];
+  const content = lessonContent(model, 'en');
+  const lesson = { model, teacher, content, frames: lessonFrames(model, content, 'en') };
+  const [question, reply, example] = text.split('\n\n').at(-1).split('\n');
+  if (!question.startsWith('Question: ') || !reply?.startsWith('Reply: ')) return null;
+  const passage = reply.slice(7) === content.note && example ? example : reply.slice(7);
+  const index = lessonEvidence(lesson).findIndex(row => row.text === passage);
+  return groundedTurn(lesson, { index }, question.slice(10)) ? { model, index } : null;
+}
+
+export default function PrivateLessonAsk({ uid, role, linkedExample, copyToGuide, allowOpen, savedTitle, savedText }) {
   const origin = useSyncExternalStore(subscribe, clientOrigin, serverOrigin);
+  const resume = useMemo(() => resumeLesson(savedTitle, savedText, role === 'teacher'), [savedTitle, savedText, role]);
+  const draftQuestion = !resume && !savedText?.includes('\nReply: ') && verifySpokenText(savedText);
+  const example = linkedExample || resume?.model;
   const [model, select] = useState('');
   const dialog = useRef(null);
   const title = useId();
@@ -150,31 +236,32 @@ export default function PrivateLessonAsk({ uid, role, linkedExample }) {
       window.removeEventListener('pagehide', close);
     };
   }, []);
-  if (!origin || !authorized() || (linkedExample && !exampleModels.includes(linkedExample))) return null;
+  if (!origin || !authorized() || (example && !exampleModels.includes(example)) || (savedText && !resume && !draftQuestion)) return null;
   function open() {
     if (!authorized()) return;
     dialog.current?.showModal();
-    if (linkedExample) select(linkedExample);
+    if (example) select(example);
   }
   return <div className="private-lesson-ask" lang="en">
     <ProductAction aria-haspopup="dialog" onClick={open}>
-      <AudioLines size={19} aria-hidden="true"/> {linkedExample ? 'Ask about this example' : 'Ask about an example'}
+      <AudioLines size={19} aria-hidden="true"/> {resume ? 'Continue this example' : example ? 'Ask about this example' : 'Ask about an example'}
     </ProductAction>
-    <small className="v-muted">Temporary · Not saved</small>
+    <small className="v-muted">{copyToGuide ? 'Private · Save only what you choose' : 'Temporary · Not saved'}</small>
     <dialog ref={dialog} aria-labelledby={title} onCancel={() => select('')} onClose={() => select('')}>
       <header>
-        <h2 id={title}>{linkedExample ? lessonContent(linkedExample, 'en').name : 'Ask about an example'}</h2>
+        <h2 id={title}>{example ? lessonContent(example, 'en').name : 'Ask about an example'}</h2>
         <ProductAction variant="quiet" aria-label="Close and clear" onClick={close}><X size={20} aria-hidden="true"/></ProductAction>
       </header>
-      <p className="v-muted">Questions stay on this device. Only public lesson material goes to the AI service.</p>
-      {!linkedExample && <select aria-label="Choose an example" value={model} onChange={event => {
+      <p className="v-muted">Only public lesson material goes to the AI service. Your voice stays on this device.</p>
+      {!example && <select aria-label="Choose an example" value={model} onChange={event => {
         if (!authorized()) { close(); return; }
         select(exampleModels.includes(event.target.value) ? event.target.value : '');
       }}>
         <option value="">Choose an example</option>
         {lessons.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
       </select>}
-      {model && <LessonSession key={model} model={model} teacher={role === 'teacher'} authorized={authorized} close={close}/>}
+      {model && <LessonSession key={model} model={model} teacher={role === 'teacher'} authorized={authorized} close={close}
+        copyToGuide={copyToGuide} allowOpen={allowOpen} resumeIndex={resume?.index} draftQuestion={draftQuestion || undefined}/>}
     </dialog>
   </div>;
 }

@@ -170,16 +170,25 @@ export async function benchmark(embed, prepare, now = () => performance.now()) {
     }
   }
   const sum = field => cases.reduce((total, item) => total + Number(item[field]), 0);
+  const top1Hits = sum('top1Hits'), roleQuestions = sum('questions'), unrelatedAbstentions = sum('unrelatedAbstained');
+  const passed = roleQuestions > 0 && top1Hits === roleQuestions && unrelatedAbstentions === cases.length;
   return {
     version: 1, adapterVersion, requests: cases.length * 2, cases,
+    dataset: 'synthetic-english-development-v1', status: passed ? 'pass' : 'fail',
     firstMeanMs: round(sum('firstMs') / cases.length), repeatMeanMs: round(sum('repeatMs') / cases.length),
-    top1Hits: sum('top1Hits'), roleQuestions: sum('questions'), unrelatedAbstentions: sum('unrelatedAbstained'),
+    top1Hits, roleQuestions, unrelatedAbstentions,
     limits: [
       'First observed and immediate repeat include HTTP and response decoding. Instance starts and cache hits are unknown. The service prewarms current.',
       'Six English paraphrases and one unrelated query reused across roles. First-ranked evidence only, before any language-model tie break.',
       'Synthetic preparation diagnostic only. No learner outcomes, voice, cost or release acceptance measured.',
     ],
   };
+}
+
+// Keep the full diagnostic available to the caller even on a scoring failure.
+export function printReport(report, log = console.log) {
+  log(JSON.stringify(report, null, 2));
+  return report.status === 'pass' ? 0 : 1;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
@@ -193,7 +202,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
       stage = 'development identity';
       const prepare = devClient(await identity(), fetch);
       stage = 'preparation or evidence check';
-      console.log(JSON.stringify(await benchmark(encoder.embed, prepare), null, 2));
+      process.exitCode = printReport(await benchmark(encoder.embed, prepare));
     } finally { await encoder.dispose(); }
   } catch {
     // Never log the CLI output, request, headers, provider body or raw error.

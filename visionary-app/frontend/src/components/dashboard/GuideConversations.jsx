@@ -14,6 +14,7 @@ import { guideAccessLost, guideClient, guideConversationKey, guideHistoryFilters
 import { useGuideReadingPosition, useSaveGuideView } from '@/hooks/useGuideView';
 import GuideDraftComposer from '@/components/dashboard/GuideDraftComposer';
 import { firstQuestion, questionAttempt } from '@/lib/firstQuestion';
+import { lessonNotebook } from '@/lib/privateLessonNotes';
 import GuideLanding from '@/components/dashboard/GuideLanding';
 import LiveVoiceControls from '@/components/dashboard/LiveVoiceControls';
 import GuideClipComposer from '@/components/dashboard/GuideClipComposer';
@@ -146,6 +147,15 @@ export default function GuideConversations({ uid, workspaceId, locale, privateRo
       ['pending', 'running'].includes(query.state.data?.run?.status) ||
       ['queued', 'running'].includes(query.state.data?.voiceClips?.clip?.status) ? 2500 : 30000 });
   const cache = useQueryClient();
+  const copyToGuide = useCallback(title => {
+    const save = lessonNotebook(title);
+    return async (exchange, authorized, signal) => {
+      const savedId = await save(source, exchange, authorized, signal);
+      void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
+      void cache.invalidateQueries({ queryKey: ['account', uid, 'continuity-next', workspaceId] });
+      return savedId;
+    };
+  }, [cache, source, uid, workspaceId]);
   // Action confirmations read outside React Query. A denial invalidates every page of this thread.
   const confirmations = useMemo(() => new WeakMap(), []);
   const client = useMemo(() => ({
@@ -340,12 +350,18 @@ export default function GuideConversations({ uid, workspaceId, locale, privateRo
   const historyAction = t(showHistory ? 'Back to drafts' : 'Drafts');
   const askView = !id ? 'start' : detail?.turns?.length ? 'thread' : 'compose';
   // A verified link can select an example. Draft text and history stay separate.
-  const offerLesson = import.meta.env.DEV && privateRole && locale === 'en' && canStart &&
+  const privateLesson = import.meta.env.DEV && privateRole && locale === 'en' && canStart &&
     liveList && ['awaiting_model_runtime', 'degraded'].includes(ask?.state) &&
-    !id && !readOnly && !browsing && !starting && !startFailed && !attachedExample &&
-    !scope.archived && !scope.search && !scope.after && scope.filter === 'all' &&
+    !readOnly && !browsing && !starting && !startFailed && !attachedExample &&
+    !scope.archived && !scope.search && !scope.after && scope.filter === 'all';
+  const offerLesson = privateLesson && !id &&
     (linkedExample ? includeLesson && !hasDraft && !lessonKey && example?.model === linkedExample :
       (!params.size || (params.size === 1 && params.get('history') === '1')) && !(contextCandidate && includeLesson));
+  // contextCandidate describes the latest Learn position, which may belong
+  // to an unrelated lesson. Only the opened thread's own context applies.
+  const reopenLesson = privateLesson && id && viewReady && detail?.draft?.text && !detail.run &&
+    !detail.turns.length && !detail.context && !contextBlocked && !scope.learning &&
+    params.size === 1 && params.get('conversation') === id;
   return <>
     <header className="v-ask-header" data-list={hasHistory || undefined}>
       <div className="v-ask-heading">
@@ -422,7 +438,8 @@ export default function GuideConversations({ uid, workspaceId, locale, privateRo
             <span className="sr-only" id="guide-choice-label">{attachmentLabel || t('Use this lesson')}</span>
           </span>, includeLesson)}
         {offerLesson && <Suspense fallback={null}>
-          <PrivateLessonAsk key={linkedExample || 'fresh'} uid={uid} role={privateRole} linkedExample={linkedExample} />
+          <PrivateLessonAsk key={linkedExample || 'fresh'} uid={uid} role={privateRole} linkedExample={linkedExample}
+            copyToGuide={copyToGuide} allowOpen={!hasDraft} />
         </Suspense>}
         {!id && <GuideLanding example={includeLesson && canStart ? example : null}
           reading={attachedExample} setReading={value => { setStartFailed(null); setAttachedExample(value); }}
@@ -444,6 +461,10 @@ export default function GuideConversations({ uid, workspaceId, locale, privateRo
           {detail.conversation.title && detail.conversation.title !== detail.context?.title &&
             <h2 className="v-ask-topic guide-thread-title">{detail.conversation.title}</h2>}
           {renderContext(detail.context)}
+          {reopenLesson && <Suspense fallback={null}>
+            <PrivateLessonAsk key={id + '-' + detail.draft.revision} uid={uid} role={privateRole}
+              savedTitle={detail.conversation.title} savedText={detail.draft.text} copyToGuide={copyToGuide} allowOpen />
+          </Suspense>}
           {conversation.isError && online && <div className="v-ask-warning" role="alert">
             <p>{t('The conversation could not be opened. Try again to confirm it.')}</p>
             <RequestReference id={conversation.error?.requestId} locale={locale} />
@@ -481,7 +502,8 @@ export default function GuideConversations({ uid, workspaceId, locale, privateRo
             {scope.before && <ProductAction variant="quiet" to={guidePath({ ...scope, id, before: null })}>{t('Latest messages')}</ProductAction>}
           </nav>}
           {scope.before ? <div className="guide-before-actions">{titleControl}</div> : <div className="guide-composer-dock">
-            <GuideDraftComposer locale={locale} titleControl={titleControl} availability={availability} key={id} detail={detail} client={client} ready={viewReady} onRead={onRead}
+            <GuideDraftComposer locale={locale} titleControl={titleControl} availability={reopenLesson ?
+              <p className="v-muted">Editing this private draft won’t send a question.</p> : availability} key={id} detail={detail} client={client} ready={viewReady} onRead={onRead}
               askVersion={repliesUnavailable ? null : ask.adapterVersion} onPending={setDraftPending} t={t} />
           </div>}
         </>}

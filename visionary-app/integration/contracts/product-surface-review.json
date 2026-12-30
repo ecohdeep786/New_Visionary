@@ -1712,7 +1712,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "reason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -1720,6 +1720,8 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ]
@@ -2076,7 +2078,7 @@
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
-      "reason": "Temporary English questions and microphone input stay in the verified personal session. Only authored examples can use hosted preparation or optional provider cues. Durable Ask and Guide replies still require their own workers.",
+      "reason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
       "followUp": ["LEARN-05", "AI-17", "AI-01", "AI-03"]
     },
     "frontend/src/components/dashboard/LessonTalk.jsx": {

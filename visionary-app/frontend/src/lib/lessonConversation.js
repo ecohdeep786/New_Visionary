@@ -1,5 +1,5 @@
 import { lessonEngine, lessonAudioSample, loadLessonSample } from './lessonEngine.js';
-import { checkChoice, directedTurn, groundedTurn, lessonCheck, needsReadback, teachingCommand,
+import { checkChoice, directedTurn, followUpQuery, groundedTurn, hasCircuitReading, lessonCheck, lessonEvidence, needsReadback, teachingCommand,
   teachingStep, verifySpokenText } from './lessonIntelligence.js';
 import { lessonTalkAudio } from './lessonTalkAudio.js';
 import { lessonClips } from './lessonClips.js';
@@ -7,11 +7,12 @@ import { openLessonMic } from './lessonMicrophone.js';
 
 // Each instance belongs to one dialog, language and authorized example.
 // The worker has no account, classroom, persistence or grading capability.
-export function lessonConversation({ lesson, update, move, environment = window,
+export function lessonConversation({ lesson, update, move, environment = window, authorized = () => true,
   createEngine = lessonEngine, createMic = openLessonMic, createAudio = lessonTalkAudio, sample = lessonAudioSample }) {
   let model, modelTicket, request = 0, closed = false, busy = false, ready = false, mic, expiry;
   let step = lesson.step, previous, previousIndex, confirmation, sampleSignal, recognizing, coaching;
-  const privateDisplay = !lesson.teacher || lesson.privateAsk === true;
+  const privateAsk = lesson.privateAsk === true;
+  const privateDisplay = !lesson.teacher || privateAsk;
   const followUpLine = 'Can you explain it another way?';
   let recording, followUpRecording, preload;
   function clearRecording() {
@@ -24,6 +25,15 @@ export function lessonConversation({ lesson, update, move, environment = window,
   let timing;
   const now = () => Math.round(performance.now());
   const state = { status: 'model', mic: 'off', audio: 'idle', lines: [], heard: '', error: '', method: '' };
+  const playing = value => value === 'loading' || value === 'speaking';
+  function current(ticket = request) {
+    if (closed || ticket !== request) return false;
+    if (authorized()) return true;
+    ready = false;
+    stop();
+    show({ error: 'access' });
+    return false;
+  }
   function show(changes) {
     if (closed) return;
     Object.assign(state, changes);
@@ -32,6 +42,9 @@ export function lessonConversation({ lesson, update, move, environment = window,
   }
   const audio = createAudio({ environment, locale: 'en', playClips: lessonClips(environment, 'en'),
     onState: value => {
+      // Private hands-free turns share one input track. Disable it through
+      // playback (including replay) so the speaker cannot ask a new question.
+      if (privateAsk) mic?.control?.setMuted(busy || playing(value));
       if (narrating && value === 'idle') {
         // Leave space for a question. A new voice, stop, manual scene
         // change or tab switch cancels the pending advance synchronously.
@@ -86,8 +99,8 @@ export function lessonConversation({ lesson, update, move, environment = window,
     sampleSignal?.abort();
     clearRecording();
     confirmation = null;
-    audio.stop();
     endMic();
+    audio.stop();
     if (busy || !ready || recognizing) {
       recognizing = null;
       modelTicket = null;
@@ -109,7 +122,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
       // its replacement, even when the replacement is still loading.
       modelTicket = ticket;
       model = createEngine(lesson, (status, partial) => {
-        if (closed || modelTicket !== ticket) return;
+        if (modelTicket !== ticket || !current()) return;
         if (status.startsWith('voice-')) {
           show({ preparingVoice: status === 'voice-preparing' });
         } else if (status === 'unavailable') {
@@ -134,10 +147,17 @@ export function lessonConversation({ lesson, update, move, environment = window,
         recording = loadLessonSample(environment, lesson.content.question, signal).catch(() => null);
       }
       await model.open();
-      if (ticket !== request) return;
+      if (!current(ticket)) return;
       busy = false;
       ready = true;
-      show({ status: 'ready' });
+      const resume = privateAsk && groundedTurn(lesson, { index: lesson.resumeIndex });
+      if (resume) {
+        previous = { ...resume, specificReading: hasCircuitReading(resume.lines[0]) };
+        previousIndex = lesson.resumeIndex;
+        step = resume.step ?? step;
+        move(step);
+        show({ status: 'ready', lines: resume.lines });
+      } else show({ status: 'ready' });
       model.warmSpeech?.();
     } catch {
       if (ticket === request) {
@@ -153,7 +173,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
   }
   function finish(answer, method, hosted = false) {
     busy = false;
-    mic?.control?.setMuted(false);
+    if (!privateAsk || !answer) mic?.control?.setMuted(false);
     if (!answer) {
       show({ status: 'ready', error: 'outside', lines: [], method: '' });
       return;
@@ -171,7 +191,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
     audio.speak(answer.lines);
   }
   function advance() {
-    if (closed || !ready || next === null) return;
+    if (!ready || next === null || !current()) return;
     const position = next;
     const answer = teachingStep(lesson, position);
     next = position + 1 < lesson.frames.length ? position + 1 : null;
@@ -198,7 +218,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
     const controller = coaching = new AbortController();
     try {
       const result = await model.coach(controller.signal);
-      if (!result || closed || ticket !== request || controller.signal.aborted || answer !== previous) return;
+      if (!result || controller.signal.aborted || answer !== previous || !current(ticket)) return;
       if (result.denied) {
         ready = false;
         stop();
@@ -221,7 +241,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
     }
   }
   async function turn({ text, samples, example = false, followUp = false, checked = false }, candidate) {
-    if (!ready || busy || closed || (confirmation && !checked)) return;
+    if (!ready || busy || (confirmation && !checked) || !current()) return;
     if (followUp && (!example || !state.sampleTime || state.sampleTime.followUp || previousIndex === undefined)) return;
     timing = example ? { start: now(), followUp } : null;
     cancelCoach();
@@ -238,7 +258,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
       // interruption, drain the obsolete reading without using its result.
       if (recognizing && recognizing !== candidate) {
         await recognizing;
-        if (ticket !== request) return;
+        if (!current(ticket)) return;
       }
       if (example) {
         const controller = sampleSignal = new AbortController();
@@ -273,9 +293,9 @@ export function lessonConversation({ lesson, update, move, environment = window,
       }
       if (samples) {
         let result = candidate && await candidate;
-        if (ticket !== request) return;
+        if (!current(ticket)) return;
         result ??= await model.hear(samples);
-        if (ticket !== request) return;
+        if (!current(ticket)) return;
         if (timing) timing.recognized = now();
         text = verifySpokenText(result.transcript);
         if (!text) {
@@ -308,7 +328,8 @@ export function lessonConversation({ lesson, update, move, environment = window,
       }
       if (command === 'pause') {
         busy = false;
-        mic?.control?.setMuted(false);
+        if (privateAsk) endMic();
+        else mic?.control?.setMuted(false);
         show({ status: 'ready', heard: '', lines: previous?.lines ?? [] });
         return;
       }
@@ -320,6 +341,16 @@ export function lessonConversation({ lesson, update, move, environment = window,
       }
       show({ heard: example || privateDisplay ? text : '', status: 'thinking',
         canCorrect: Boolean(samples && !example && privateDisplay) });
+      // An elliptical follow-up about one circuit setting must not silently
+      // switch batteries. Join the authored rule to that exact worked example.
+      if (lesson.model === 'current' && previous?.specificReading && Number.isInteger(previousIndex) &&
+          followUpQuery(text, previousIndex, lessonEvidence(lesson), step)) {
+        const same = groundedTurn(lesson, { index: previousIndex });
+        if (same?.kind === 'explain') {
+          finish({ ...same, specificReading: true, lines: [lesson.content.note, ...same.lines] }, 'guided');
+          return;
+        }
+      }
       const directed = directedTurn({ ...lesson, step }, text, previous, question);
       if (directed && !['idea', 'explain'].includes(directed.kind)) {
         previousIndex = undefined;
@@ -328,8 +359,9 @@ export function lessonConversation({ lesson, update, move, environment = window,
       }
       const last = previousIndex;
       const selection = await model.ask(text, step, last, Boolean(samples || checked));
-      if (ticket !== request) return;
+      if (!current(ticket)) return;
       const answer = groundedTurn(lesson, selection, text);
+      if (answer?.kind === 'explain' && lesson.model === 'current' && hasCircuitReading(text)) answer.specificReading = true;
       previousIndex = answer ? selection.index : undefined;
       finish(answer ?? directed, answer ? selection.method : 'guided', Boolean(answer && selection.hosted));
       if (answer && !example && ticket === request) void supplement(ticket, answer, previousIndex, last, text);
@@ -339,40 +371,48 @@ export function lessonConversation({ lesson, update, move, environment = window,
       show({ error: example ? 'sample' : samples ? 'speech' : 'model' });
     }
   }
+  function leaveVoice() {
+    if (privateAsk && busy) { stop(); return; }
+    endMic();
+    if (privateAsk) interrupt();
+  }
   async function microphone() {
-    if (mic) { endMic(); return; }
-    if (!ready || busy || closed || confirmation) return;
+    if (mic) { leaveVoice(); return; }
+    if (!ready || busy || confirmation || !current()) return;
     timing = null;
     interrupt();
     const session = { controller: new AbortController() };
     mic = session;
     show({ mic: 'starting', error: '', heard: '', sampleTime: null, canCorrect: false, method: '', lines: [] });
     // Bounded even if the learner steps away without ending the session.
-    expiry = setTimeout(() => { if (mic === session) endMic(); }, lesson.teacher ? 30000 : 180000);
+    expiry = setTimeout(() => { if (mic === session) leaveVoice(); }, privateDisplay ? 180000 : 30000);
+    const listening = () => mic === session && !busy && !(privateAsk && playing(state.audio)) && current();
     session.control = await createMic({
       environment, signal: session.controller.signal,
-      onStatus: value => { if (mic === session) show({ mic: value }); },
+      onStatus: value => { if (mic === session && current()) show({ mic: value }); },
       onFailure: reason => {
         if (mic !== session) return;
         stop();
         show({ error: reason });
       },
-      onSpeech: () => { if (mic === session && !busy) interrupt(true); },
+      onSpeech: () => { if (listening()) interrupt(true); },
       // Classroom capture must close before any recognition starts.
-      onPause: lesson.teacher ? undefined : samples => {
-        if (mic !== session || busy || recognizing) return;
+      onPause: !privateDisplay ? undefined : samples => {
+        if (!listening() || recognizing) return;
         const pending = model.hear(samples).catch(() => null);
         recognizing = pending;
         void pending.then(() => { if (recognizing === pending) recognizing = null; });
         return pending;
       },
       onAudio: (samples, candidate) => {
-        if (mic !== session || busy) return;
-        if (lesson.teacher) endMic();
+        if (!listening()) return;
+        if (!privateDisplay) endMic();
         void turn({ samples }, candidate);
       },
     });
     if (mic !== session) session.control.close();
+    // Permission can arrive after a typed or guided answer starts playing.
+    else if (privateAsk && (busy || playing(state.audio))) session.control.setMuted(true);
   }
   function dispose() {
     if (closed) return;

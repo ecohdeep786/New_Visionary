@@ -161,6 +161,10 @@ function electricalReadings(text) {
   return readings;
 }
 
+export function hasCircuitReading(text) {
+  return electricalReadings(text).some(value => value !== null);
+}
+
 function matchesReadings(readings, text) {
   if (!readings.length) return true;
   const values = electricalReadings(text);
