@@ -15,6 +15,7 @@ export class LiveVoice {
   private model?: WebSocket;
   private turn: VoiceTurn | null = null;
   private playback: Playback | null = null;
+  private interrupting: Pick<Playback, 'id' | 'segment'> | null = null;
   private ready = false;
   private talk = false;
   private capturePackets = 0;
@@ -144,14 +145,28 @@ export class LiveVoice {
     this.model.send(message, { binary: true });
   }
 
+  private interrupted(turn: VoiceTurn) {
+    return this.interrupting?.id === turn.id && this.interrupting.segment === turn.segment;
+  }
+
   private interrupt() {
+    // A position is reported before the next answer lookup finishes. Accept
+    // interruption during that gap as well as while samples are playing.
+    const turn = this.turn;
+    if (turn?.status !== 'speaking' || this.interrupted(turn)) return;
+    const target = { id: turn.id, segment: turn.segment };
+    this.interrupting = target;
     const track = this.playback;
-    if (!track) return;
     this.playback = null;
     this.output({ kind: 'stop_audio' });
-    this.command({ kind: 'interrupt', id: track.id, segment: track.segment });
+    if (track) this.command({ kind: 'interrupt', id: track.id, segment: track.segment });
     this.enqueue(async () => {
-      await this.save(turn => turn?.id === track.id ? { ...turn, status: 'interrupted' } : turn);
+      try {
+        await this.save(current => current?.id === target.id && current.segment === target.segment &&
+          current.status === 'speaking' ? { ...current, status: 'interrupted' } : current);
+      } finally {
+        if (this.interrupting === target) this.interrupting = null;
+      }
     });
   }
 
@@ -216,7 +231,7 @@ export class LiveVoice {
 
   private async advance() {
     const turn = this.turn;
-    if (!turn || this.playback || this.abort.signal.aborted) return;
+    if (!turn || this.playback || this.abort.signal.aborted || this.interrupted(turn)) return;
     if (turn.status === 'pending') {
       try {
         await this.authorized();
@@ -231,15 +246,18 @@ export class LiveVoice {
     }
     if (turn.status !== 'thinking' && turn.status !== 'speaking') return;
     const answer = await this.topics.answer(this.lease, turn.id, turn.segment);
-    if (answer.status === 'waiting') return;
+    if (this.abort.signal.aborted || this.interrupted(turn) || answer.status === 'waiting') return;
+    const matches = (current: VoiceTurn | null) => current?.id === turn.id && current.segment === turn.segment &&
+      current.status === turn.status;
     if (answer.status === 'failed') {
-      await this.save(current => current?.id === turn.id ? { ...current, status: 'failed', runFailed: true } : current);
+      await this.save(current => matches(current) ? { ...current, status: 'failed', runFailed: true } : current);
       return;
     }
     const text = answer.segments[turn.segment];
     const status = text ? 'speaking' : 'finished';
-    await this.save(current => current?.id === turn.id ? { ...current, status, input: null } : current);
-    if (text && !this.abort.signal.aborted) {
+    await this.save(current => matches(current) ? { ...current, status, input: null } : current);
+    if (text && !this.abort.signal.aborted && !this.interrupted(turn) && this.turn?.id === turn.id &&
+        this.turn.segment === turn.segment && this.turn.status === 'speaking') {
       this.playback = { id: turn.id, segment: turn.segment, audioBytes: 0, ended: false };
       this.command({ kind: 'speak', id: turn.id, segment: turn.segment, text });
     }
