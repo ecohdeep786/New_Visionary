@@ -32,6 +32,20 @@ async function makeService() {
   return { store, svc: new ServiceIdentityService(store) };
 }
 
+test('KAN-85 missing owner identity prevents issuance, use and revocation of malformed records', async () => {
+  const { svc, store } = await makeService();
+  const input = { owner: OWNER, subject: 'svc.worker', audience: 'ml.retrieval',
+    runId: 'run_1', scopes: ['retrieval.read'], ttlSeconds: 60 };
+  const grant = await svc.issueGrant(input);
+  for (const owner of [{ ...OWNER, uid: '' }, { ...OWNER, workspaceId: '  ' }, { ...OWNER, uid: 1 }, undefined]) {
+    await assert.rejects(svc.issueGrant({ ...input, owner }), { code: 'not_owner' });
+    store.byGrantId = async () => ({ ...grant, owner });
+    await assert.rejects(svc.authorizeWithGrant({ grantId: grant.grantId, audience: grant.audience,
+      runId: grant.runId, requiredScope: 'retrieval.read' }), { code: 'not_owner' });
+    await assert.rejects(svc.revokeGrant(grant.grantId, owner), { code: 'not_owner' });
+  }
+});
+
 test('KAN-85 an authorization requires an explicit negative revocation answer for the requested grant', async () => {
   const { svc, store } = await makeService();
   const grant = await svc.issueGrant({ owner: OWNER, subject: 'svc.worker', audience: 'ml.retrieval',

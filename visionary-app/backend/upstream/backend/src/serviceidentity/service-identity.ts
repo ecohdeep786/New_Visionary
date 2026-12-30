@@ -24,6 +24,12 @@ import type {
 import { IdentityError } from './service-identity-types';
 import type { ServiceIdentityStore } from './service-identity-lookups';
 
+function checkedOwner(owner: IdentityOwner): IdentityOwner {
+  if (typeof owner?.uid !== 'string' || !owner.uid.trim() ||
+      typeof owner.workspaceId !== 'string' || !owner.workspaceId.trim()) throw new IdentityError('not_owner');
+  return { uid: owner.uid, workspaceId: owner.workspaceId };
+}
+
 export class ServiceIdentityService {
   constructor(
     private readonly store: ServiceIdentityStore,
@@ -45,7 +51,7 @@ export class ServiceIdentityService {
         expiresAt.getTime() <= issuedAt.getTime()) throw new IdentityError('grant_expired');
     const grant: ServiceGrant = {
       grantId: `gnt_${randomUUID()}`,
-      owner: { ...input.owner },
+      owner: checkedOwner(input.owner),
       subject: input.subject,
       audience: input.audience,
       runId: input.runId,
@@ -68,6 +74,7 @@ export class ServiceIdentityService {
     const { grantId, audience, runId, requiredScope } = input;
     const grant = await this.store.byGrantId(grantId);
     if (!grant || grant.grantId !== grantId || !grantId) throw new IdentityError('unknown_grant');
+    checkedOwner(grant.owner);
     if (await this.store.isGrantRevoked(grantId) !== false) {
       throw new IdentityError('grant_revoked');
     }
@@ -99,10 +106,11 @@ export class ServiceIdentityService {
 
   /** Revoke immediately (owner-only); the grant fails closed from now on. */
   async revokeGrant(grantId: string, owner: IdentityOwner): Promise<void> {
-    const { uid, workspaceId } = owner;
+    const { uid, workspaceId } = checkedOwner(owner);
     const grant = await this.store.byGrantId(grantId);
     if (!grant || grant.grantId !== grantId || !grantId) throw new IdentityError('unknown_grant');
-    if (!uid || !workspaceId || grant.owner.uid !== uid || grant.owner.workspaceId !== workspaceId) {
+    const issuer = checkedOwner(grant.owner);
+    if (issuer.uid !== uid || issuer.workspaceId !== workspaceId) {
       throw new IdentityError('not_owner');
     }
     await this.store.revokeGrant(grantId);
