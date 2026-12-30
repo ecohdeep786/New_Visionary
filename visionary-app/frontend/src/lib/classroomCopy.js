@@ -1,6 +1,15 @@
 import { classworkTranslator } from './classworkCopy.js';
 import { primaryWorkspaceCopy } from './primaryWorkspaceCopy.js';
 
+// Localized class numbers and join codes use the same digit forms. Leave
+// separators intact so each input can enforce its own parsing rules.
+export function normalizeDigits(input) {
+  return String(input ?? '').replace(/[०-९০-৯０-９]/gu, digit => {
+    const value = digit.charCodeAt(0);
+    return String(value - (value >= 0xff10 ? 0xff10 : value >= 0x09e6 ? 0x09e6 : 0x0966));
+  });
+}
+
 const labels = {
   'This assignment is unavailable.': ['यह असाइनमेंट उपलब्ध नहीं है।', 'এই অ্যাসাইনমেন্টটি পাওয়া যাচ্ছে না।'],
   'Copy your unsaved text before leaving this page.': [

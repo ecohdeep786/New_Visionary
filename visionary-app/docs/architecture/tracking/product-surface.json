@@ -263579,7 +263579,7 @@
     },
     {
       "file": "frontend/src/lib/classCode.js",
-      "sourceSha256": "243b620267d7d7435056cc9e24fe40cb47b3e87922e1e94e8729603c0fc4dd65"
+      "sourceSha256": "651f33626a25a31eec817d865f490d0d2b60384c65418c01f5524c86381d00f3"
     },
     {
       "file": "frontend/src/lib/classColors.js",
@@ -263591,7 +263591,7 @@
     },
     {
       "file": "frontend/src/lib/classroomCopy.js",
-      "sourceSha256": "78f976c3ce3fd84beca12bc89ed17c9ca2d86e5f5f340261521360d986773c6b"
+      "sourceSha256": "0a5f7d2e0e43a85dd0bfafd095db36fa9bd8c5174184b51f2e47ab7a7f79610c"
     },
     {
       "file": "frontend/src/lib/classroomDevice.js",
@@ -264227,7 +264227,7 @@
     },
     {
       "file": "frontend/src/lib/teachingLibrary.js",
-      "sourceSha256": "b5ea86664afcf95e49813dd615030ef09b01ae64a8d4e28e414bd5e0052adccd"
+      "sourceSha256": "414746a8776c426e8d5df8a303f18b8798c4a6cf34b1e16fe350f482ee1fdf8d"
     },
     {
       "file": "frontend/src/lib/teachingSlides.js",

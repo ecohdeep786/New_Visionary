@@ -1,3 +1,5 @@
+import { normalizeDigits } from './classroomCopy.js';
+
 // The catalogue endpoint pages by release id. A board filter must include later
 // pages too, without changing the current URL or sending teacher text to a new service.
 export async function browseEditions(firstPage, load, signal) {
@@ -19,7 +21,7 @@ export const gradeNumber = grade => /^(\d{1,2})(?:st|nd|rd|th)?$/i.exec(grade)?.
 
 export function groupEditions(releases, filter = '') {
   const norm = value => value.toLowerCase().normalize('NFKC').replace(/[\s.-]+/gu, ' ').trim();
-  const tokens = norm(filter).replace(/(?:class|grade|कक्षा|শ্রেণি)\s*(?=\d)/gu, '').split(' ');
+  const tokens = normalizeDigits(norm(filter)).replace(/(?:class|grade|कक्षा|শ্রেণি)\s*(?=\d)/gu, '').split(' ');
   const groups = new Map();
   for (const release of releases) {
     const { board, state, exam, grade, academicYear, medium, kind } = release;
