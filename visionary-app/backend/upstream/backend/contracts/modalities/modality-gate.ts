@@ -28,24 +28,40 @@ const SCHEMAS: Record<string, readonly string[]> = {
   structured_activity: ['activityKind', 'steps'],
 };
 
+const text = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+
+function validatePayload({ modality, payload, locale, pinnedSourceVersion }: ModalityOperation) {
+  const required = Object.hasOwn(SCHEMAS, modality) && SCHEMAS[modality];
+  if (!required || !payload || typeof payload !== 'object' || Array.isArray(payload) ||
+      !text(pinnedSourceVersion) || !text(locale) || Object.keys(payload).length !== required.length ||
+      required.some(key => !Object.hasOwn(payload, key) || (key === 'steps'
+        ? !Array.isArray(payload.steps) || !payload.steps.length || !Array.from(payload.steps).every(text)
+        : !text(payload[key])))) {
+    throw new ModalityError('schema_invalid');
+  }
+  if (modality === 'voice' && payload.audioLocale !== locale) throw new ModalityError('locale_mismatch');
+}
+
 export class ModalityGate {
   constructor(private readonly store: ModalityStore) {}
 
   /** Authorize + validate one modality operation (fail closed). */
   async authorize(operation: ModalityOperation): Promise<{ modality: string; conversationId: string }> {
+    return this.check(structuredClone(operation));
+  }
+
+  private async check(operation: ModalityOperation) {
     // 1. Release registry: unreleased stays unavailable, honestly.
-    if (!(await this.store.isReleased(operation.modality))) {
+    if (await this.store.isReleased(operation.modality) !== true) {
       throw new ModalityError('modality_unreleased');
     }
     // 2. Explicit schema: the payload must carry exactly the required fields.
-    const required = SCHEMAS[operation.modality];
-    if (!required || required.some((f) => !(f in operation.payload))) {
-      throw new ModalityError('schema_invalid');
-    }
+    validatePayload(operation);
     // 3. Permitted context: the caller must own the conversation, and the
     //    pinned revision must match (no context drift).
     const conversation = await this.store.conversation(operation.conversationId);
-    if (!conversation) throw new ModalityError('not_owner');
+    if (!conversation || !text(operation.conversationId) || conversation.conversationId !== operation.conversationId ||
+        !text(operation.caller?.uid) || !text(operation.caller?.workspaceId)) throw new ModalityError('not_owner');
     if (
       conversation.owner.uid !== operation.caller.uid ||
       conversation.owner.workspaceId !== operation.caller.workspaceId
@@ -64,8 +80,10 @@ export class ModalityGate {
 
   /** Consume the modality's OWN allowance (separate cost limits). */
   async consumeAllowance(operation: ModalityOperation, cost: number): Promise<void> {
-    const granted = await this.store.tryConsumeAllowance(operation.caller, operation.modality, cost);
-    if (!granted) throw new ModalityError('modality_allowance_exhausted');
+    if (!Number.isFinite(cost) || cost <= 0) throw new ModalityError('schema_invalid');
+    const request = structuredClone(operation);
+    await this.check(request);
+    if (await this.store.tryConsumeAllowance(request, cost) !== true) throw new ModalityError('modality_allowance_exhausted');
   }
 }
 

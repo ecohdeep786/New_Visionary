@@ -22,8 +22,9 @@ import { fileURLToPath } from 'node:url';
 const backendRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../upstream/backend');
 const req = createRequire(resolve(backendRoot, 'package.json'));
 
-const { ModalityGate } = req('./dist/contracts/modalities/modality-gate.js');
-const { InMemoryModalityStore } = req('./dist/contracts/modalities/modality-lookups.js');
+req('ts-node').register({ project: resolve(backendRoot, 'tsconfig.json'), transpileOnly: true });
+const { ModalityGate } = req('./contracts/modalities/modality-gate.ts');
+const { InMemoryModalityStore } = req('./contracts/modalities/modality-lookups.ts');
 
 const OWNER = { uid: 'uid_learner_1', workspaceId: 'ws_personal' };
 const STRANGER = { uid: 'uid_stranger', workspaceId: 'ws_personal' };
@@ -52,6 +53,52 @@ function voiceOperation(overrides = {}) {
     ...overrides,
   };
 }
+
+test('KAN-92 invalid, mismatched and extra payload fields fail before delivery', async () => {
+  const { gate, store } = await makeGate();
+  const voice = voiceOperation().payload;
+  for (const payload of [null, {}, { ...voice, audioRef: null }, { ...voice, audioRef: ' ' },
+    { ...voice, audioLocale: null }, { ...voice, extra: 'untrusted' }, Object.create(voice)]) {
+    await assert.rejects(gate.authorize(voiceOperation({ payload })), { code: 'schema_invalid' });
+  }
+  await assert.rejects(gate.authorize(voiceOperation({ payload: { ...voice, audioLocale: 'bn-IN' } })),
+    { code: 'locale_mismatch' });
+  await assert.rejects(gate.authorize(voiceOperation({ modality: 'image', payload: { imageRef: 'photo', conceptId: 0 } })),
+    { code: 'schema_invalid' });
+  store.release('structured_activity');
+  const activity = steps => voiceOperation({ modality: 'structured_activity', payload: { activityKind: 'quiz', steps } });
+  for (const steps of [[], [''], [{}], 'x']) await assert.rejects(gate.authorize(activity(steps)), { code: 'schema_invalid' });
+  await gate.authorize(activity(['a', 'b']));
+});
+
+test('KAN-92 unknown, invalid or unowned operations can neither spend nor inflate an allowance', async () => {
+  const { gate } = await makeGate();
+  for (const cost of [0, -1, NaN, Infinity, '2']) {
+    await assert.rejects(gate.consumeAllowance(voiceOperation(), cost), { code: 'schema_invalid' });
+  }
+  await assert.rejects(gate.consumeAllowance(voiceOperation({ conversationId: 'missing' }), 10), { code: 'not_owner' });
+  await assert.rejects(gate.consumeAllowance(voiceOperation({ caller: STRANGER }), 10), { code: 'not_owner' });
+  await assert.rejects(gate.consumeAllowance(voiceOperation({ pinnedSourceVersion: 'other' }), 10), { code: 'schema_invalid' });
+  await assert.rejects(gate.consumeAllowance(voiceOperation({ modality: 'structured_activity' }), 10),
+    { code: 'modality_unreleased' });
+  await gate.consumeAllowance(voiceOperation(), 10);
+  await assert.rejects(gate.consumeAllowance(voiceOperation(), 1), { code: 'modality_allowance_exhausted' });
+});
+
+test('KAN-92 rechecks current ownership in the debit, with independent caller and workspace keys', async () => {
+  const { store, gate } = await makeGate();
+  const debit = store.tryConsumeAllowance.bind(store);
+  store.tryConsumeAllowance = async (...args) => {
+    store.seedConversation({ conversationId: CONV, owner: STRANGER, pinnedSourceVersion: PIN, locale: 'en-IN' });
+    return debit(...args);
+  };
+  await assert.rejects(gate.consumeAllowance(voiceOperation(), 10));
+  store.tryConsumeAllowance = debit;
+  const owner = { uid: 'a|b', workspaceId: 'c' };
+  store.seedAllowance({ uid: 'a', workspaceId: 'b|c' }, 'voice', 10);
+  store.seedConversation({ conversationId: CONV, owner, pinnedSourceVersion: PIN, locale: 'en-IN' });
+  await assert.rejects(gate.consumeAllowance(voiceOperation({ caller: owner }), 10), { code: 'modality_allowance_exhausted' });
+});
 
 // ---------------------------------------------------------------------------
 
