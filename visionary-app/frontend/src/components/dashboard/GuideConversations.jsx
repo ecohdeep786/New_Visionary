@@ -129,7 +129,7 @@ function GuideHistoryFilters({ scope, ready, t, apply }) {
   </details>;
 }
 
-export default function GuideConversations({ uid, workspaceId, locale, attachmentLabel, example, contextCandidate, contextBlocked, renderContext, unavailableCopy }) {
+export default function GuideConversations({ uid, workspaceId, locale, attachmentLabel, example, contextCandidate, contextBlocked, renderContext, unavailableCopy, returnState }) {
   const [params] = useSearchParams();
   const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
   const requested = guideSelection(params);
@@ -185,7 +185,7 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const [searchView, setSearchView] = useState(null);
   const reading = useGuideReadingPosition(scope, liveList?.view?.position, Boolean(liveList), Boolean(detail));
   const view = useSaveGuideView(client, liveList?.view, searchView ?? reading.position, ready && !scope.resume &&
-    (Boolean(searchView) || !history.isFetching && !scope.learning && !params.has('curriculum') &&
+    !params.has('rehearsal') && (Boolean(searchView) || !history.isFetching && !scope.learning && !params.has('curriculum') &&
       (!id || Boolean(detail) && conversation.isSuccess && !conversation.isPaused)));
   const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   useEffect(() => () => createAbort.current?.abort(), []);
@@ -282,7 +282,9 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
       setAttachedExample(null);
       setBrowsing(false);
       focusDraft.current = send ? null : attempt.conversationId;
-      nav(guidePath({ id: attempt.conversationId }));
+      nav(guidePath({ id: attempt.conversationId }), {
+        state: returnState?.(attempt.conversationId, created.context),
+      });
     } catch (error) {
       if (controller.signal.aborted) return;
       if (!attempt.created && [400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;

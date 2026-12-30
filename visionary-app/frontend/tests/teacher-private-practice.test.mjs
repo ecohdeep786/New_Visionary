@@ -5,6 +5,43 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 import { exampleModels } from '../src/lib/chapterExamples.js';
 
+test('KAN-71 Teacher Ask restores only the selected step once and requires explicit attachment', async t => {
+  const server = await screenServer({
+    'components/dashboard/ExploreStage.jsx': 'export default props => { window.stage = props; return null; };',
+  });
+  t.after(() => server.close());
+  const { default: TeacherPractice } = await server.ssrLoadModule('/src/components/dashboard/TeacherPractice.jsx');
+  const { readExample, rememberExample } = await server.ssrLoadModule('/src/lib/lessonVisits.js');
+  const scope = ['me', 'personal', 'teacher', null];
+  const source = { kind: 'rehearsal', model: 'current', goal: 'mistake' };
+  const position = { teach: 'hi', setting: '1', frame: '2', transcript: '1' };
+  const returnKey = rememberExample(...scope, source, position);
+  const root = screenRoot(t);
+  let tree, shows = 0;
+  const sent = [];
+  function Screen() {
+    tree = TeacherPractice({ locale: 'en', initial: readExample(returnKey, ...scope), returnKey,
+      onQuestion: (...args) => sent.push(args) });
+    const dialog = findElement(tree, el => el.type === 'dialog');
+    dialog.ref.current = { showModal() { shows++; }, close: dialog.props.onClose };
+    return dialog.props.children;
+  }
+  await act(async () => root.render(h(Screen)));
+  assert.equal(shows, 1);
+  assert.equal(readExample(returnKey, ...scope), null);
+  assert.equal(window.stage.step, 2);
+  assert.equal(window.stage.locale, 'hi');
+  assert.equal(window.stage.practice.props.answer.choice, null);
+  assert.equal(sent.length, 0);
+  window.stage.onAsk('Question', false);
+  window.stage.onAsk('Question', true);
+  assert.deepEqual(sent, [[source, position, 'Question', false], [source, position, 'Question', true]]);
+  await act(async () => window.stage.onBack());
+  await act(async () => findElement(tree, el => el.props?.['aria-haspopup'] === 'dialog').props.onClick());
+  assert.equal(window.stage.step, 0);
+  assert.equal(window.stage.locale, 'en');
+});
+
 test('KAN-160 personal growth requires a teacher in the owner workspace and resets for another account', async t => {
   const server = await screenServer({
     'hooks/useWorkspace.js': 'export const useWorkspace = () => globalThis.growthScope;',

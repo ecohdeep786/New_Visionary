@@ -64,7 +64,8 @@ async function firstSave(t, initialRead) {
   const writes = [];
   const updatedAt = '2026-11-01T12:00:00Z';
   const text = 'How many cells?';
-  let id, draft = null, tree, search;
+  let id, draft = null, tree, search, returnKey;
+  const confirmed = [];
   const saved = { text, revision: 1, selectionStart: text.length, selectionEnd: text.length, scrollTop: 0, updatedAt };
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === '/api/auth/csrf') return Response.json({ token: 'csrf' });
@@ -84,8 +85,14 @@ async function firstSave(t, initialRead) {
       conversation: { id, hasContext: false, createdAt: updatedAt, updatedAt, archivedAt: null } });
   });
   function Harness() {
-    search = useLocation().search;
-    tree = GuideConversations({ ...account, locale: 'en', renderContext: () => null });
+    const location = useLocation();
+    search = location.search;
+    returnKey = location.state?.visitKey;
+    tree = GuideConversations({ ...account, locale: 'en', renderContext: () => null,
+      returnState: (conversation, context) => {
+        confirmed.push([conversation, context]);
+        return { visitKey: 'opaque' };
+      } });
     return null;
   }
   await act(async () => root.render(createElement(QueryClientProvider, { client: cache },
@@ -99,25 +106,29 @@ async function firstSave(t, initialRead) {
   assert.equal(search, '?history=1');
   assert.equal(landing().text, text);
   assert.equal(landing().startFailed.text, text);
+  assert.deepEqual(confirmed, []);
   return {
     async retry(latest) {
       draft = latest(saved);
       await act(async () => landing().onStart(text, false));
       assert.deepEqual(writes, [base, base + '/' + id + '/draft']);
-      return { search, landing: landing(), id };
+      return { search, landing: landing(), id, returnKey, confirmed };
     },
   };
 }
 
 test('retrying a missing private draft confirms the original save without creating or writing again', async t => {
   const screen = await firstSave(t, () => null);
-  const { search, id } = await screen.retry(saved => saved);
+  const { search, id, returnKey, confirmed } = await screen.retry(saved => saved);
   assert.equal(search, '?conversation=' + id);
+  assert.equal(returnKey, 'opaque');
+  assert.deepEqual(confirmed, [[id, null]]);
 });
 
 test('a matching question at a newer revision stays unconfirmed and retry preserves a subsequent deletion', async t => {
   const screen = await firstSave(t, saved => ({ ...saved, revision: 2 }));
-  const { search, landing } = await screen.retry(saved => ({ ...saved, text: '', selectionStart: 0, selectionEnd: 0, revision: 3 }));
+  const { search, landing, confirmed } = await screen.retry(saved => ({ ...saved, text: '', selectionStart: 0, selectionEnd: 0, revision: 3 }));
+  assert.deepEqual(confirmed, []);
   assert.equal(search, '?history=1');
   assert.equal(landing.text, 'How many cells?');
 });

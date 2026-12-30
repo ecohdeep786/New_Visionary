@@ -1,6 +1,8 @@
 import { lazy, Suspense, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Plus, MessagesSquare, NotebookPen, ChevronRight } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { holdQuestion } from '@/lib/lessonQuestion';
+import { readExample, rememberExample } from '@/lib/lessonVisits';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
@@ -55,6 +57,15 @@ export default function AccountCareer({ growth = false }) {
 function CareerPage({ context: { personId, workspaceId, locale, role }, active, growth, teaching }) {
   const t = careerCopy(locale, teaching);
   const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const { rehearsalKey: returnKey, returnConversation = null } = useLocation().state ?? {};
+  const visit = teaching && active.id === workspaceId &&
+    readExample(returnKey, personId, workspaceId, role, returnConversation);
+  function ask(source, options, text, attach) {
+    const visitKey = rememberExample(personId, workspaceId, role, null, source, options);
+    const lessonKey = text && holdQuestion(personId, workspaceId, 'rehearsal:' + source.model, text, attach);
+    navigate('/dashboard/ask?history=1&rehearsal=1', { state: { lessonKey, visitKey } });
+  }
   const selection = careerSelection(search);
   const { goal: id, page, direction, directionAfter } = selection;
   const step = selection.step ?? (growth && !teaching ? 'review' : null);
@@ -109,7 +120,10 @@ function CareerPage({ context: { personId, workspaceId, locale, role }, active, 
       <h1 className="v-title">{t(growth ? 'Professional growth' : 'Career')}</h1>
       <p className="v-muted">{t('Personal goals and projects stay private when you join or leave a company.')}</p>
     </header>
-    {teaching && visible && !readOnly && <Suspense fallback={null}><TeacherPractice locale={locale} /></Suspense>}
+    {teaching && visible && !readOnly && active.id === workspaceId && <Suspense fallback={null}>
+      <TeacherPractice locale={locale} initial={visit?.kind === 'rehearsal' ? visit : null}
+        returnKey={returnKey} onQuestion={ask} />
+    </Suspense>}
     {!visible ? (current.error || offline
       ? <ReadRecovery error={current.error} offline={offline} item={Boolean(id || direction)}
         title={teaching || id || direction ? t('Your career work could not be checked.') : recoveryText(locale, 'career')}

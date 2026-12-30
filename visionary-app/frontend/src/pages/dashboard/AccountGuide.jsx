@@ -1,6 +1,7 @@
 import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { matchesExample, readExample, rememberExample } from '@/lib/lessonVisits';
 import { ArrowRight, ChevronLeft } from 'lucide-react';
 import RequestReference from '@/components/ui/RequestReference';
 import GuideConversations from '@/components/dashboard/GuideConversations';
@@ -14,7 +15,7 @@ import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { studyArt } from '@/lib/studyArt';
 import { exampleCopy, exampleFor, subjectExample } from '@/lib/chapterExamples';
-import { curriculumLinkKind, exampleParams, requestedCurriculum, resolvedCurriculum } from '@/lib/curriculumLinks';
+import { curriculumLinkKind, exampleParams, examplePath, requestedCurriculum, resolvedCurriculum } from '@/lib/curriculumLinks';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
@@ -35,6 +36,14 @@ export default function AccountGuide() {
   const [params] = useSearchParams();
   const { account } = useAuth();
   const owner = active?.isPersonal && active.role === 'OWNER';
+  const visitKey = useLocation().state?.visitKey;
+  const conversation = params.get('conversation');
+  const rehearsal = params.has('rehearsal');
+  const visit = owner && active.id === workspaceId && !params.has('curriculum') && !params.has('learning') &&
+    (conversation || (rehearsal && params.get('history') === '1')) &&
+    readExample(visitKey, account.id, workspaceId, role, conversation);
+  const returningTeacher = visit?.kind === 'rehearsal';
+  const isolated = rehearsal || Boolean(visit);
   // Lesson context comes from the same server-owned reads as Learn. An explicit
   // ?learning= request never falls back to a different saved or latest session.
   const t = connectedSurfaceCopy(locale);
@@ -44,21 +53,21 @@ export default function AccountGuide() {
   const example = explicitNode ? exampleParams(params) : {};
   const outline = useCurriculumOutline(owner && nodeId ? account.id : null, workspaceId, nodeId);
   // A direct chapter link reads only that node, never an unrelated saved place.
-  const personal = owner && !explicitNode;
+  const personal = owner && !explicitNode && !isolated;
   const sessions = useConnectedLearningOverview(personal);
   const place = useCurriculumProgress(account.id, workspaceId, personal);
-  const requestedLearning = params.get('learning');
+  const requestedLearning = isolated ? null : params.get('learning');
   const { read: requestedRead } = useLearningResume({ accountId: account.id, workspaceId, sessionId: personal ? requestedLearning : null });
   const requestedAccessLost = requestedLearning &&
     (lessonAccessLost(requestedRead.error) || requestedRead.error?.code === 'curriculum_source_changed');
   const requested = requestedLearning && !requestedAccessLost ? requestedRead.data?.session : null;
-  const latest = lessonAccessLost(sessions.error) ? null : sessions.latest;
+  const latest = isolated || lessonAccessLost(sessions.error) ? null : sessions.latest;
   const featured = owner && example.explore && outline.isSuccess && !outline.isPaused && subjectExample(outline.data,nodeId);
   const selectedNode = featured || (owner && explicitNode && outline.isSuccess ? resolvedCurriculum(outline.data, nodeId) : null);
   const model = featured ? featured.model : example.explore && selectedNode &&
     exampleFor(selectedNode.title, studyArt({ subject: selectedNode.trail[0].title }));
-  const saved = explicitNode ? selectedNode : lessonAccessLost(place.error) ? null : place.data?.progress ?? null;
-  const contextReads = !owner ? [] : explicitNode ? nodeId ? [outline] : [] : requestedLearning ? [requestedRead] : [place, sessions];
+  const saved = isolated ? null : explicitNode ? selectedNode : lessonAccessLost(place.error) ? null : place.data?.progress ?? null;
+  const contextReads = !owner || isolated ? [] : explicitNode ? nodeId ? [outline] : [] : requestedLearning ? [requestedRead] : [place, sessions];
   const checking = contextReads.some(query => connectedReadState(query) === 'pending');
   const missingNode = explicitNode && (!nodeId || (outline.isSuccess && !selectedNode));
   const denied = missingNode || contextReads.some(query => lessonAccessLost(query.error));
@@ -102,12 +111,32 @@ export default function AccountGuide() {
   const contextWarning = contextOffline
     ? (requestedLearning ? requested : saved || latest) ? t('Could not refresh. The sessions below are from the last successful check.') : t('Reconnect to check your saved learning.')
     : t('Some saved learning could not be checked. Retry before relying on this context.');
-  const contextCandidate = !owner || denied || checking || contextFailed || featured ? null
+  const contextCandidate = !owner || isolated || denied || checking || contextFailed || featured ? null
     : requestedLearning ? requested ? { kind: 'lesson', id: requested.id } : null
     : explicitNode && !selectedNode ? null
     : saved ? { kind: 'curriculum', id: saved.nodeId }
     : latest ? { kind: 'lesson', id: latest.id } : null;
+  function returnState(id, confirmed) {
+    const source = returningTeacher ? visit : model && selectedNode &&
+      { kind: 'curriculum', node: nodeId, featured: Boolean(featured) };
+    if (!owner || active.id !== workspaceId || !matchesExample(source, confirmed)) return null;
+    return { visitKey: rememberExample(account.id, workspaceId, role, id, source, returningTeacher ? visit.position : example) };
+  }
   function renderContext(attached, starting, contextChoice, included) {
+    if (returningTeacher && (!conversation || matchesExample(visit, attached))) {
+      return <div className="ask-source">
+        <ProductAction variant="quiet" to="/dashboard/growth" state={{ rehearsalKey: visitKey, returnConversation: conversation }}>
+          <ChevronLeft size={17} aria-hidden="true"/>{exampleCopy(locale)('Back to example')}
+        </ProductAction>
+      </div>;
+    }
+    if (visit?.featured && matchesExample(visit, attached)) {
+      return <div className="ask-source">
+        <ProductAction variant="quiet" to={examplePath('learn', visit.node, visit.position)}>
+          <ChevronLeft size={17} aria-hidden="true"/>{exampleCopy(locale)('Back to example')}
+        </ProductAction>
+      </div>;
+    }
     if (attached === null) return null;
     if (attached?.kind === 'career') {
       const teaching = role === 'teacher';
@@ -139,7 +168,9 @@ export default function AccountGuide() {
       </ProductPanel>;
     }
     const linkedKind = attached?.state === 'ready' && attached.kind === 'curriculum' && curriculumLinkKind(attached.id);
-    const view = attached?.state === 'ready'
+    const view = matchesExample(visit, attached)
+      ? { title: attached.title, to: examplePath('learn', visit.node, visit.position), label: exampleCopy(locale)('Back to example') }
+      : attached?.state === 'ready'
       ? { title: attached.title, to: '/dashboard/learn?' + new URLSearchParams({
         [attached.kind === 'lesson' ? 'session' : 'node']: attached.id,
       }), label: attached.kind === 'lesson' ? t('Open lesson') : linkedKind === 'chapter' ? curriculumCopy('Back to chapter')
@@ -194,10 +225,13 @@ export default function AccountGuide() {
     </ProductPanel>;
   }
   return <section lang={locale} className="v-page v-ask" aria-label={copy('Ask conversation')}>
-    <GuideConversations key={JSON.stringify([account.id, workspaceId])} uid={account.id} workspaceId={workspaceId}
+    <GuideConversations key={JSON.stringify([account.id, workspaceId, role, owner])} uid={account.id} workspaceId={workspaceId}
       contextBlocked={owner && (checking || contextFailed || denied || requestedLearning && !requested)}
       attachmentLabel={selectedNode?.kind === 'chapter' ? curriculumCopy('Use this chapter') : undefined}
-      example={model && (contextCandidate || featured) ? { model, setting: Number(example.setting), language: example.teach,
+      returnState={returnState}
+      example={returningTeacher && !conversation ? { model: visit.model, setting: Number(visit.position.setting),
+        language: visit.position.teach, localSubject: 'rehearsal:' + visit.model }
+        : !isolated && model && (contextCandidate || featured) ? { model, setting: Number(example.setting), language: example.teach,
         localSubject: featured?.nodeId } : null}
       locale={locale} contextCandidate={contextCandidate} renderContext={renderContext} unavailableCopy={messages.guide} />
   </section>;

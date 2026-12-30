@@ -9689,6 +9689,7 @@
         "frontend/src/lib/lessonProps.js",
         "frontend/src/lib/lessonQuestion.js",
         "frontend/src/lib/lessonReadingPosition.js",
+        "frontend/src/lib/lessonVisits.js",
         "frontend/src/lib/livingExamples.js",
         "frontend/src/lib/livingModels.js",
         "frontend/src/lib/mathExplorations.js",
@@ -9895,31 +9896,31 @@
         "frontend/src/components/dashboard/GuideConversations.jsx:118:9",
         "frontend/src/components/dashboard/GuideConversations.jsx:123:9",
         "frontend/src/components/dashboard/GuideConversations.jsx:124:20",
-        "frontend/src/components/dashboard/GuideConversations.jsx:328:34",
-        "frontend/src/components/dashboard/GuideConversations.jsx:345:22",
-        "frontend/src/components/dashboard/GuideConversations.jsx:351:42",
-        "frontend/src/components/dashboard/GuideConversations.jsx:355:25",
-        "frontend/src/components/dashboard/GuideConversations.jsx:360:9",
-        "frontend/src/components/dashboard/GuideConversations.jsx:369:9",
-        "frontend/src/components/dashboard/GuideConversations.jsx:370:9",
-        "frontend/src/components/dashboard/GuideConversations.jsx:384:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:385:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:386:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:394:72",
-        "frontend/src/components/dashboard/GuideConversations.jsx:404:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:414:17",
-        "frontend/src/components/dashboard/GuideConversations.jsx:424:34",
-        "frontend/src/components/dashboard/GuideConversations.jsx:426:59",
-        "frontend/src/components/dashboard/GuideConversations.jsx:435:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:438:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:464:31",
-        "frontend/src/components/dashboard/GuideConversations.jsx:465:30",
-        "frontend/src/components/dashboard/GuideConversations.jsx:468:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:484:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:509:35",
-        "frontend/src/components/dashboard/GuideConversations.jsx:512:27",
-        "frontend/src/components/dashboard/GuideConversations.jsx:513:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:521:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:330:34",
+        "frontend/src/components/dashboard/GuideConversations.jsx:347:22",
+        "frontend/src/components/dashboard/GuideConversations.jsx:353:42",
+        "frontend/src/components/dashboard/GuideConversations.jsx:357:25",
+        "frontend/src/components/dashboard/GuideConversations.jsx:362:9",
+        "frontend/src/components/dashboard/GuideConversations.jsx:371:9",
+        "frontend/src/components/dashboard/GuideConversations.jsx:372:9",
+        "frontend/src/components/dashboard/GuideConversations.jsx:386:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:387:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:388:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:396:72",
+        "frontend/src/components/dashboard/GuideConversations.jsx:406:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:416:17",
+        "frontend/src/components/dashboard/GuideConversations.jsx:426:34",
+        "frontend/src/components/dashboard/GuideConversations.jsx:428:59",
+        "frontend/src/components/dashboard/GuideConversations.jsx:437:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:440:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:466:31",
+        "frontend/src/components/dashboard/GuideConversations.jsx:467:30",
+        "frontend/src/components/dashboard/GuideConversations.jsx:470:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:486:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:511:35",
+        "frontend/src/components/dashboard/GuideConversations.jsx:514:27",
+        "frontend/src/components/dashboard/GuideConversations.jsx:515:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:523:11",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:86:16",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:90:7",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:95:33",
@@ -10061,11 +10062,13 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:122:11",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:137:11",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:159:21",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:189:25",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:128:9",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:135:9",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:151:11",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:166:11",
         "frontend/src/pages/dashboard/AccountGuide.jsx:190:21",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:220:25",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:221:21",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9"
       ],
@@ -22878,6 +22881,7 @@
         "frontend/src/lib/lessonProjection.js",
         "frontend/src/lib/lessonProps.js",
         "frontend/src/lib/lessonQuestion.js",
+        "frontend/src/lib/lessonVisits.js",
         "frontend/src/lib/livingExamples.js",
         "frontend/src/lib/livingModels.js",
         "frontend/src/lib/mathExplorations.js",
@@ -23098,13 +23102,14 @@
         "frontend/src/components/dashboard/ReadRecovery.jsx:20:10",
         "frontend/src/components/dashboard/ReadRecovery.jsx:62:32",
         "frontend/src/components/dashboard/ReadRecovery.jsx:64:5",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:34:20",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:47:10",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:51:7",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:67:9",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:76:9",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:81:7",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:86:5",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:35:20",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:48:10",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:55:7",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:78:9",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:87:9",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:92:7",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:97:5",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:99:16",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:102:10",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:103:5",
         "frontend/src/components/dashboard/WorkspaceAppLauncher.jsx:104:7",
@@ -23162,40 +23167,41 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:48:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:114:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:50:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:124:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:128:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:132:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:136:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:141:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:146:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:147:30",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:178:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:180:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:184:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:187:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:200:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:232:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:242:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:276:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:280:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:281:69",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:290:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:293:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:294:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:334:34",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:341:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:366:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:394:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:506:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:512:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:513:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:524:15",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:532:56",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:138:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:142:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:146:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:150:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:151:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:155:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:160:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:161:30",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:192:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:194:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:198:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:201:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:205:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:246:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:250:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:256:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:290:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:294:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:295:69",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:304:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:307:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:308:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:348:34",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:355:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:380:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:408:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:520:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:526:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:527:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:538:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:546:56",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9"
       ],
@@ -29380,6 +29386,7 @@
         "frontend/src/lib/lessonProps.js",
         "frontend/src/lib/lessonQuestion.js",
         "frontend/src/lib/lessonReadingPosition.js",
+        "frontend/src/lib/lessonVisits.js",
         "frontend/src/lib/livingExamples.js",
         "frontend/src/lib/livingModels.js",
         "frontend/src/lib/mathExplorations.js",
@@ -29795,13 +29802,14 @@
         "frontend/src/components/dashboard/TeacherLesson.jsx:45:5",
         "frontend/src/components/dashboard/TeacherLesson.jsx:49:5",
         "frontend/src/components/dashboard/TeacherLesson.jsx:51:16",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:34:20",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:47:10",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:51:7",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:67:9",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:76:9",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:81:7",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:86:5",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:35:20",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:48:10",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:55:7",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:78:9",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:87:9",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:92:7",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:97:5",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:99:16",
         "frontend/src/components/dashboard/TeachingSubjects.jsx:58:18",
         "frontend/src/components/dashboard/TeachingSubjects.jsx:62:15",
         "frontend/src/components/dashboard/TeachingSubjects.jsx:72:11",
@@ -29866,40 +29874,41 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:48:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:114:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:50:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:124:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:128:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:132:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:136:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:141:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:146:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:147:30",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:178:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:180:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:184:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:187:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:200:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:232:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:242:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:276:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:280:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:281:69",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:290:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:293:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:294:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:334:34",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:341:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:366:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:394:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:506:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:512:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:513:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:524:15",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:532:56",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:138:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:142:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:146:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:150:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:151:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:155:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:160:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:161:30",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:192:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:194:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:198:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:201:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:205:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:246:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:250:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:256:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:290:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:294:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:295:69",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:304:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:307:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:308:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:348:34",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:355:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:380:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:408:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:520:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:526:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:527:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:538:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:546:56",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
@@ -30103,6 +30112,7 @@
         "frontend/src/lib/lessonProps.js",
         "frontend/src/lib/lessonQuestion.js",
         "frontend/src/lib/lessonReadingPosition.js",
+        "frontend/src/lib/lessonVisits.js",
         "frontend/src/lib/livingExamples.js",
         "frontend/src/lib/livingModels.js",
         "frontend/src/lib/mathExplorations.js",
@@ -30518,13 +30528,14 @@
         "frontend/src/components/dashboard/TeacherLesson.jsx:45:5",
         "frontend/src/components/dashboard/TeacherLesson.jsx:49:5",
         "frontend/src/components/dashboard/TeacherLesson.jsx:51:16",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:34:20",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:47:10",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:51:7",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:67:9",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:76:9",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:81:7",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:86:5",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:35:20",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:48:10",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:55:7",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:78:9",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:87:9",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:92:7",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:97:5",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:99:16",
         "frontend/src/components/dashboard/TeachingSubjects.jsx:58:18",
         "frontend/src/components/dashboard/TeachingSubjects.jsx:62:15",
         "frontend/src/components/dashboard/TeachingSubjects.jsx:72:11",
@@ -30589,40 +30600,41 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:48:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:114:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:50:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:124:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:128:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:132:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:136:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:141:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:146:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:147:30",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:178:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:180:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:184:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:187:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:200:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:232:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:242:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:276:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:280:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:281:69",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:290:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:293:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:294:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:334:34",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:341:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:366:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:394:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:506:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:512:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:513:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:524:15",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:532:56",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:138:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:142:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:146:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:150:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:151:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:155:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:160:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:161:30",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:192:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:194:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:198:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:201:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:205:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:246:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:250:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:256:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:290:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:294:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:295:69",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:304:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:307:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:308:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:348:34",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:355:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:380:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:408:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:520:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:526:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:527:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:538:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:546:56",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
@@ -30826,6 +30838,7 @@
         "frontend/src/lib/lessonProps.js",
         "frontend/src/lib/lessonQuestion.js",
         "frontend/src/lib/lessonReadingPosition.js",
+        "frontend/src/lib/lessonVisits.js",
         "frontend/src/lib/livingExamples.js",
         "frontend/src/lib/livingModels.js",
         "frontend/src/lib/mathExplorations.js",
@@ -31244,13 +31257,14 @@
         "frontend/src/components/dashboard/TeacherLesson.jsx:45:5",
         "frontend/src/components/dashboard/TeacherLesson.jsx:49:5",
         "frontend/src/components/dashboard/TeacherLesson.jsx:51:16",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:34:20",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:47:10",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:51:7",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:67:9",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:76:9",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:81:7",
-        "frontend/src/components/dashboard/TeacherPractice.jsx:86:5",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:35:20",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:48:10",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:55:7",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:78:9",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:87:9",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:92:7",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:97:5",
+        "frontend/src/components/dashboard/TeacherPractice.jsx:99:16",
         "frontend/src/components/dashboard/TeachingSubjects.jsx:58:18",
         "frontend/src/components/dashboard/TeachingSubjects.jsx:62:15",
         "frontend/src/components/dashboard/TeachingSubjects.jsx:72:11",
@@ -31315,40 +31329,41 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:48:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:114:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:50:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:124:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:128:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:132:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:136:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:137:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:141:44",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:146:32",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:147:30",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:178:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:180:50",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:184:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:187:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:200:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:232:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:242:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:276:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:280:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:281:69",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:290:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:293:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:294:18",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:334:34",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:341:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:366:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:394:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:506:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:512:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:513:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:524:15",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:532:56",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:138:37",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:142:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:146:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:150:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:151:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:155:44",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:160:32",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:161:30",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:192:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:194:50",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:198:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:201:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:205:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:246:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:250:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:256:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:290:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:294:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:295:69",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:304:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:307:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:308:18",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:348:34",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:355:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:380:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:408:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:520:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:526:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:527:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:538:15",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:546:56",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
@@ -82534,9 +82549,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:328:34",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:330:34",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 328,
+      "line": 330,
       "column": 34,
       "tag": "GuideConversationTitle",
       "events": [
@@ -82568,9 +82583,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:345:22",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:347:22",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 345,
+      "line": 347,
       "column": 22,
       "tag": "ProductAction",
       "events": [
@@ -82604,9 +82619,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:351:42",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:353:42",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 351,
+      "line": 353,
       "column": 42,
       "tag": "ProductAction",
       "events": [
@@ -82640,9 +82655,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:355:25",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:357:25",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 355,
+      "line": 357,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -82677,9 +82692,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:360:9",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:362:9",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 360,
+      "line": 362,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -82707,9 +82722,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:369:9",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:371:9",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 369,
+      "line": 371,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -82743,9 +82758,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:370:9",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:372:9",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 370,
+      "line": 372,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -82780,9 +82795,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:384:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:386:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 384,
+      "line": 386,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -82816,9 +82831,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:385:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:387:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 385,
+      "line": 387,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -82846,9 +82861,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:386:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:388:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 386,
+      "line": 388,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -82876,9 +82891,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:394:72",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:396:72",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 394,
+      "line": 396,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -82912,9 +82927,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:404:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:406:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 404,
+      "line": 406,
       "column": 13,
       "tag": "input",
       "events": [
@@ -82951,9 +82966,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:414:17",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:416:17",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 414,
+      "line": 416,
       "column": 17,
       "tag": "GuideLanding",
       "events": [
@@ -82987,9 +83002,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:424:34",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:426:34",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 424,
+      "line": 426,
       "column": 34,
       "tag": "ProductAction",
       "events": [],
@@ -83016,9 +83031,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:426:59",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:428:59",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 426,
+      "line": 428,
       "column": 59,
       "tag": "ProductAction",
       "events": [
@@ -83052,9 +83067,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:435:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:437:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 435,
+      "line": 437,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -83088,9 +83103,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:438:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:440:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 438,
+      "line": 440,
       "column": 13,
       "tag": "LiveVoiceControls",
       "events": [
@@ -83124,9 +83139,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:464:31",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:466:31",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 464,
+      "line": 466,
       "column": 31,
       "tag": "ProductAction",
       "events": [],
@@ -83153,9 +83168,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:465:30",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:467:30",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 465,
+      "line": 467,
       "column": 30,
       "tag": "ProductAction",
       "events": [],
@@ -83182,9 +83197,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:468:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:470:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 468,
+      "line": 470,
       "column": 13,
       "tag": "GuideDraftComposer",
       "events": [
@@ -83220,9 +83235,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:484:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:486:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 484,
+      "line": 486,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -83256,9 +83271,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:509:35",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:511:35",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 509,
+      "line": 511,
       "column": 35,
       "tag": "ProductAction",
       "events": [],
@@ -83285,9 +83300,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:512:27",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:514:27",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 512,
+      "line": 514,
       "column": 27,
       "tag": "ProductAction",
       "events": [],
@@ -83314,9 +83329,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:513:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:515:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 513,
+      "line": 515,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -83343,9 +83358,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:521:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:523:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 521,
+      "line": 523,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -96973,9 +96988,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:34:20",
+      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:35:20",
       "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
-      "line": 34,
+      "line": 35,
       "column": 20,
       "tag": "LessonCheck",
       "events": [
@@ -97008,12 +97023,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:47:10",
+      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:48:10",
       "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
-      "line": 47,
+      "line": 48,
       "column": 10,
       "tag": "ExploreStage",
       "events": [
+        {
+          "event": "onAsk",
+          "expression": "{onQuestion && ((text, attach) => onQuestion({ kind: 'rehearsal', model, goal },\n      { frame: String(step), setting: String(frames[step].setting), teach: locale, transcript: state.transcript },\n      text, attach))}"
+        },
         {
           "event": "onBack",
           "expression": "{close}"
@@ -97023,9 +97042,12 @@
           "expression": "{update}"
         }
       ],
-      "calls": [],
+      "calls": [
+        "String",
+        "onQuestion"
+      ],
       "disabled": null,
-      "declarationSha256": "6e5ba9120cbca16b1f16fbd47d6f9125b8d0f60d18d2241e765c47357a376faf",
+      "declarationSha256": "a68b782d48ea1fe388cae8960757fe2d4c41b08973595dae7ee04757894b6d2d",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -97043,9 +97065,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:51:7",
+      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:55:7",
       "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
-      "line": 51,
+      "line": 55,
       "column": 7,
       "tag": "button",
       "events": [
@@ -97074,9 +97096,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:67:9",
+      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:78:9",
       "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
-      "line": 67,
+      "line": 78,
       "column": 9,
       "tag": "select",
       "events": [
@@ -97107,9 +97129,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:76:9",
+      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:87:9",
       "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
-      "line": 76,
+      "line": 87,
       "column": 9,
       "tag": "select",
       "events": [
@@ -97140,9 +97162,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:81:7",
+      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:92:7",
       "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
-      "line": 81,
+      "line": 92,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -97174,9 +97196,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:86:5",
+      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:97:5",
       "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
-      "line": 86,
+      "line": 97,
       "column": 5,
       "tag": "dialog",
       "events": [
@@ -97186,15 +97208,47 @@
         },
         {
           "event": "onClose",
-          "expression": "{() => setOpen(false)}"
+          "expression": "{() => { setOpen(false); setPosition(undefined); }}"
         }
       ],
       "calls": [
         "event.stopPropagation",
-        "setOpen"
+        "setOpen",
+        "setPosition"
       ],
       "disabled": null,
-      "declarationSha256": "b40429c361870d89ca4de1c6e4ec1d7750a14d88d918c647b26b2965a821f5ee",
+      "declarationSha256": "c067a33209353ead73759c3e4a3cca44ac070ab2f73e3b278e1b2b53b622dbea",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "classificationReason": "Personal Teacher Growth offers private authored practice and teach-back prompts. Nothing is graded, stored, shared with a class or used to rank a teacher.",
+      "followUp": [
+        "ROLE-10"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/TeacherPractice.jsx:99:16",
+      "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
+      "line": 99,
+      "column": 16,
+      "tag": "Rehearsal",
+      "events": [
+        {
+          "event": "onQuestion",
+          "expression": "{onQuestion}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "f3b550717f5013ab1e2e9e1ae7eefdff931f8d9c74a57fae0ae6764ff4768910",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -119252,9 +119306,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:48:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:50:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 48,
+      "line": 50,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -119289,9 +119343,50 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:114:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:124:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 114,
+      "line": 124,
+      "column": 7,
+      "tag": "TeacherPractice",
+      "events": [
+        {
+          "event": "onQuestion",
+          "expression": "{ask}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "802f78364b8839f3710abdc2d1012b49b93d794cd189c435e395f184529a200b",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals’ career goals, published track references, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction. Professional users can explicitly save a private version in their own personal workspace when the service supports it. Autosave updates only the draft.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/tracks",
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/self-reviews/versions",
+        "POST /api/workspaces/:workspaceId/career/self-reviews/versions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:128:9",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 128,
       "column": 9,
       "tag": "ReadRecovery",
       "events": [
@@ -119330,9 +119425,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:124:37",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:138:37",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 124,
+      "line": 138,
       "column": 37,
       "tag": "RetryRead",
       "events": [
@@ -119371,9 +119466,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:128:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:142:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 128,
+      "line": 142,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -119407,9 +119502,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:132:44",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:146:44",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 132,
+      "line": 146,
       "column": 44,
       "tag": "ProductAction",
       "events": [],
@@ -119443,9 +119538,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:136:32",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:150:32",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 136,
+      "line": 150,
       "column": 32,
       "tag": "ProductAction",
       "events": [],
@@ -119479,9 +119574,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:137:18",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:151:18",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 137,
+      "line": 151,
       "column": 18,
       "tag": "ProductAction",
       "events": [],
@@ -119515,9 +119610,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:141:44",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:155:44",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 141,
+      "line": 155,
       "column": 44,
       "tag": "ProductAction",
       "events": [],
@@ -119551,9 +119646,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:146:32",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:160:32",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 146,
+      "line": 160,
       "column": 32,
       "tag": "ProductAction",
       "events": [],
@@ -119587,9 +119682,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:147:30",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:161:30",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 147,
+      "line": 161,
       "column": 30,
       "tag": "ProductAction",
       "events": [],
@@ -119623,9 +119718,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:178:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:192:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 178,
+      "line": 192,
       "column": 7,
       "tag": "input",
       "events": [
@@ -119666,9 +119761,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:180:50",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:194:50",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 180,
+      "line": 194,
       "column": 50,
       "tag": "CareerTracks",
       "events": [
@@ -119707,9 +119802,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:184:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:198:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 184,
+      "line": 198,
       "column": 9,
       "tag": "input",
       "events": [
@@ -119750,9 +119845,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:187:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:201:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 187,
+      "line": 201,
       "column": 9,
       "tag": "input",
       "events": [
@@ -119793,9 +119888,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:205:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 191,
+      "line": 205,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -119836,9 +119931,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:200:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:214:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 200,
+      "line": 214,
       "column": 5,
       "tag": "ProductAction",
       "events": [],
@@ -119872,9 +119967,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:232:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:246:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 232,
+      "line": 246,
       "column": 5,
       "tag": "DirectionFields",
       "events": [
@@ -119915,9 +120010,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:250:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 236,
+      "line": 250,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -119951,9 +120046,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:242:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:256:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 242,
+      "line": 256,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -119992,9 +120087,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:276:10",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:290:10",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 276,
+      "line": 290,
       "column": 10,
       "tag": "form",
       "events": [
@@ -120033,9 +120128,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:280:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:294:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 280,
+      "line": 294,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -120069,9 +120164,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:281:69",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:295:69",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 281,
+      "line": 295,
       "column": 69,
       "tag": "button",
       "events": [
@@ -120116,9 +120211,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:290:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:304:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 290,
+      "line": 304,
       "column": 5,
       "tag": "DirectionFields",
       "events": [
@@ -120160,9 +120255,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:293:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:307:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 293,
+      "line": 307,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -120196,9 +120291,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:294:18",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:308:18",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 294,
+      "line": 308,
       "column": 18,
       "tag": "ProductAction",
       "events": [],
@@ -120232,9 +120327,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:334:34",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:348:34",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 334,
+      "line": 348,
       "column": 34,
       "tag": "ProductAction",
       "events": [],
@@ -120268,9 +120363,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:341:20",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:355:20",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 341,
+      "line": 355,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -120312,9 +120407,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:366:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:380:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 366,
+      "line": 380,
       "column": 7,
       "tag": "DirectionFields",
       "events": [
@@ -120355,9 +120450,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:394:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:408:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 394,
+      "line": 408,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -120396,9 +120491,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:506:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:520:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 506,
+      "line": 520,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -120439,9 +120534,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:512:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:526:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 512,
+      "line": 526,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -120480,9 +120575,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:513:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:527:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 513,
+      "line": 527,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -120523,9 +120618,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:524:15",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:538:15",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 524,
+      "line": 538,
       "column": 15,
       "tag": "summary",
       "events": [],
@@ -120559,9 +120654,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:532:56",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:546:56",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 532,
+      "line": 546,
       "column": 56,
       "tag": "ProductAction",
       "events": [
@@ -123551,9 +123646,70 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:122:11",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:128:9",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 122,
+      "line": 128,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/growth",
+      "disabled": null,
+      "declarationSha256": "c8683e4f7fbeaf81bd410d90f445de7cf9ab95dd8b9138ccdd122bb114f7c3f5",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Opens private server-rendered Guide conversations with verified lesson or curriculum context, an account-owned question draft and archive.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/history",
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/account/learning/curriculum/progress",
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:135:9",
+      "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
+      "line": 135,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "26a1510dd778bf3cac3ded2dda3482409bcf08086ed0e1fb8c2d1d70b6527699",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Opens private server-rendered Guide conversations with verified lesson or curriculum context, an account-owned question draft and archive.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/history",
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/account/learning/curriculum/progress",
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:151:11",
+      "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
+      "line": 151,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -123581,9 +123737,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:137:11",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:166:11",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 137,
+      "line": 166,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -123611,9 +123767,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:159:21",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:190:21",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 159,
+      "line": 190,
       "column": 21,
       "tag": "ProductAction",
       "events": [],
@@ -123641,9 +123797,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:189:25",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:220:25",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 189,
+      "line": 220,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -123676,9 +123832,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:190:21",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:221:21",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 190,
+      "line": 221,
       "column": 21,
       "tag": "ProductAction",
       "events": [],
@@ -263567,7 +263723,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "2b8e2fc8325d2e2671fe9595c5d4279c6061e70ebc6f8eff6b5e9aa07f1921f2"
+      "sourceSha256": "18dbecec9966a546692dafc53a3a86afff5d106455f8349cb5be16ae9f212766"
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
@@ -263855,7 +264011,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
-      "sourceSha256": "9b9e7434b53ad553b965d029a26b593a012c5ead8ce2969c2c275301171360fc"
+      "sourceSha256": "a4b0692260034e1e9fe29566678b2c673e7e91213c5ad07321fc6f3e1c50f2da"
     },
     {
       "file": "frontend/src/components/dashboard/TeacherPreparation.jsx",
@@ -265014,6 +265170,10 @@
       "sourceSha256": "f75ca2db75d165b35e3f225cc9119072994dea37e93287d15843d6252bd6e043"
     },
     {
+      "file": "frontend/src/lib/lessonVisits.js",
+      "sourceSha256": "72c271c0c9654e2df8cc3e8d015a3272242103db5b66e7057c1b74e511797455"
+    },
+    {
       "file": "frontend/src/lib/liveLesson.js",
       "sourceSha256": "15f526b61c535450560d2791386c0fdf25e066fbd45d7ec9b89fd87e423b2087"
     },
@@ -265427,7 +265587,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "sourceSha256": "e05e5f0ef68e41bc5322efe85a17e1e0fbf4e99bae0e46c9a8c18daf84f7d8c8"
+      "sourceSha256": "21f6aa06415795e67c9e679cff24a0f96aa8f55f99ba03271e5c0ab00de2d2ec"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
@@ -265435,7 +265595,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "sourceSha256": "257494ff2017f19e51be7460551e7446c0e0e72974d688a4d57afa2ba7d22b33"
+      "sourceSha256": "98e5f08d386e2df7f1b8c4285824aca254af9dffe2387c0cda8741c217bfcd4b"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearners.jsx",
@@ -265763,7 +265923,7 @@
     },
     {
       "file": "frontend/src/services/guideClient.js",
-      "sourceSha256": "872483ddf94984534d0076a9c9c0093396770b903310bf0ad1e1a618ff0ca837"
+      "sourceSha256": "66a6ba28363af7dedc7a2fde67fcac3ac1c25ebfd8cc5fe8b604962217cb9cb1"
     },
     {
       "file": "frontend/src/services/journeyEligibility.ts",
@@ -271686,12 +271846,12 @@
   "counts": {
     "routes": 84,
     "registeredEndpoints": 424,
-    "controlDeclarations": 5206,
-    "routeReachableDeclarations": 5145,
+    "controlDeclarations": 5210,
+    "routeReachableDeclarations": 5149,
     "controlFiles": 287,
     "states": {
-      "connected": 4968,
-      "preview": 124,
+      "connected": 4971,
+      "preview": 125,
       "missing": 50,
       "intentionally-unreleased": 64
     }

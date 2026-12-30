@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { forgetExample } from '@/lib/lessonVisits';
 import { BookOpenCheck } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
 import { exampleModels, exampleContent, exampleSubject } from '@/lib/chapterExamples';
@@ -13,8 +14,8 @@ for (const key of exampleModels) bySubject.get(exampleSubject(key)).push(key);
 
 // Personal rehearsal has no classroom, student record, lesson session or
 // assessment client. The attempt lives only as long as the open dialog.
-function Rehearsal({ model, language, goal, close }) {
-  const [state, setState] = useState({ frame: '0' });
+function Rehearsal({ model, language, goal, close, position, onQuestion }) {
+  const [state, setState] = useState(position ?? { frame: '0' });
   const [answer, setAnswer] = useState({ choice: null });
   const heading = useRef(null);
   const locale = state.teach ?? language;
@@ -46,16 +47,26 @@ function Rehearsal({ model, language, goal, close }) {
   </LessonCheck>;
   return <ExploreStage model={model} content={content} locale={locale} step={step} frames={frames}
     title={content.name} subject={t('Private practice')} heading={heading} state={state}
+    onAsk={onQuestion && ((text, attach) => onQuestion({ kind: 'rehearsal', model, goal },
+      { frame: String(step), setting: String(frames[step].setting), teach: locale, transcript: state.transcript },
+      text, attach))}
     onBack={close} onState={update} practice={practice} practiceComplete={correct}
     completion={state.check && correct &&
       <button type="button" className="lesson-next" onClick={close}>{t('Finish')}</button>}/>;
 }
 
-export default function TeacherPractice({ locale }) {
+export default function TeacherPractice({ locale, initial, returnKey, onQuestion }) {
   const dialog = useRef(null);
-  const [model, setModel] = useState('');
-  const [goal, setGoal] = useState('explain');
-  const [open, setOpen] = useState(false);
+  const [model, setModel] = useState(initial?.model ?? '');
+  const [goal, setGoal] = useState(initial?.goal ?? 'explain');
+  const [position, setPosition] = useState(initial?.position);
+  const [open, setOpen] = useState(Boolean(initial));
+  useEffect(() => {
+    if (position && !dialog.current.open) {
+      dialog.current.showModal();
+      forgetExample(returnKey);
+    }
+  }, [position, returnKey]);
   const t = lessonCopy(locale);
   const language = locale === 'hi' ? 1 : locale === 'bn' ? 2 : 0;
   return <section aria-label={t('Private practice')} className="grid gap-3">
@@ -84,8 +95,9 @@ export default function TeacherPractice({ locale }) {
       </ProductAction>
     </div>
     <dialog className="lesson-dialog" ref={dialog} aria-label={t('Private practice')}
-      onKeyDown={event => event.stopPropagation()} onClose={() => setOpen(false)}>
-      {open && <Rehearsal key={model} model={model} language={locale} goal={goal} close={() => dialog.current.close()}/>}
+      onKeyDown={event => event.stopPropagation()} onClose={() => { setOpen(false); setPosition(undefined); }}>
+      {open && <Rehearsal key={model} model={model} language={locale} goal={goal} position={position}
+        onQuestion={onQuestion} close={() => dialog.current.close()}/>}
     </dialog>
   </section>;
 }
