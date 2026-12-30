@@ -117,3 +117,72 @@ test('KAN-64 returning, reconnecting and restoring a frozen page recheck publica
   assert.equal(page.view.data, undefined);
   assert.equal(page.view.failed, true);
 });
+
+test('KAN-64 an open topic renews once at a time and drops the result on denial', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const page = harness(t);
+  await page.show();
+  await act(async () => page.calls[0].resolve(initial.data));
+  await act(async () => t.mock.timers.tick(29999));
+  assert.equal(page.calls.length, 1);
+  await act(async () => t.mock.timers.tick(1));
+  assert.equal(page.calls.length, 2);
+  assert.deepEqual(page.calls[1].value, selection);
+  assert.equal(page.view.data, initial.data);
+  await act(async () => page.calls[1].resolve({ title: 'New edition' }));
+  assert.equal(page.view.data.title, 'New edition');
+  await act(async () => t.mock.timers.tick(30000));
+  assert.equal(page.calls.length, 3);
+  await act(async () => page.calls[2].reject({ status: 403 }));
+  assert.equal(page.view.unavailable, true);
+  assert.equal(page.view.data, undefined);
+  await act(async () => t.mock.timers.tick(180000));
+  assert.equal(page.calls.length, 3);
+});
+
+test('KAN-64 hidden or replaced selections cancel pending checks and ignore late returns', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const page = harness(t);
+  await page.show();
+  await act(async () => page.calls[0].resolve(initial.data));
+  await act(async () => t.mock.timers.tick(30000));
+  assert.equal(page.calls.length, 2);
+  await page.visibility('hidden');
+  assert.equal(page.calls[1].signal.aborted, true);
+  await act(async () => page.calls[1].resolve({ title: 'Hidden' }));
+  await act(async () => t.mock.timers.tick(120000));
+  assert.equal(page.calls.length, 2);
+  await page.visibility('visible');
+  assert.equal(page.view, null);
+  await act(async () => page.calls[2].resolve(initial.data));
+  await act(async () => t.mock.timers.tick(30000));
+  await page.show({ selection: { ...selection, topicId: 'next' } });
+  assert.equal(page.calls[3].signal.aborted, true);
+  await act(async () => page.calls[3].resolve(initial.data));
+  assert.equal(page.view, null);
+  await act(async () => page.calls[4].resolve({ title: 'Next' }));
+  assert.equal(page.view.data.title, 'Next');
+});
+
+test('KAN-64 seeded material is renewed without an immediate duplicate or an unbounded wait', async t => {
+  const { watchPublishedRead } = await import('../src/lib/workspaceReturn.js');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+  t.after(() => { delete globalThis.document; });
+  const pending = Promise.withResolvers();
+  const signals = [], results = [];
+  const leave = watchPublishedRead(signal => { signals.push(signal); return pending.promise; },
+    data => results.push(data), error => results.push(error.name), initial);
+  assert.equal(signals.length, 0);
+  t.mock.timers.tick(30000);
+  assert.equal(signals.length, 1);
+  t.mock.timers.tick(20000);
+  assert.equal(signals[0].aborted, true);
+  pending.resolve(initial.data);
+  await pending.promise;
+  assert.deepEqual(results, ['TimeoutError']);
+  leave();
+  const stop = watchPublishedRead(() => assert.fail('failed seed retried'), null, null, { failed: true });
+  t.mock.timers.tick(60000);
+  stop();
+});

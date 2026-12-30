@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { ConnectedWorkspaceContext } from './workspaceContext.js';
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { onboardingLearningContext } from '@/lib/onboardingLearningContext';
@@ -17,8 +18,6 @@ import { watchWorkspaceReturn } from '@/lib/workspaceReturn';
  * to a browser-local store. Each device retains its live selection while
  * new sessions restore the last workspace confirmed by the server.
  */
-const ConnectedWorkspaceContext = createContext(null);
-
 const languageCodes = { English: 'en', Hindi: 'hi', Bengali: 'bn', বাংলা: 'bn' };
 
 export function accountLocale(account, preference) {

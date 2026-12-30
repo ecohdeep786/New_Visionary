@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
-import { watchWorkspaceReturn } from '../lib/workspaceReturn.js';
+import { watchPublishedRead, watchWorkspaceReturn } from '../lib/workspaceReturn.js';
 import { readFailure } from '../lib/readRecovery.js';
 import { useHydrated } from './useHydrated.js';
 
@@ -11,19 +11,15 @@ export function useCurriculumCatalog(client, { releaseId, topicId, query, after 
   const request = useMemo(() => ({ client, selection: { releaseId, topicId, query, after }, attempt }),
     [client, releaseId, topicId, query, after, attempt]);
   // The server response belongs only to the first hydration of this document.
-  const [seed] = useState(() => !hydrated && initial ? request : null);
-  const [read, setRead] = useState(() => seed && { request, view: initial });
-  useEffect(() => {
-    if (seed === request) return;
-    const controller = new AbortController();
-    request.client.curriculumCatalog(request.selection, controller.signal).then(data => {
-      if (!controller.signal.aborted) setRead({ request, view: { data } });
-    }, error => {
-      if (!controller.signal.aborted) setRead({ request, view: { failure: readFailure(error),
-        unavailable: [400, 401, 403, 404, 409].includes(error?.status), failed: true } });
-    });
-    return () => controller.abort();
-  }, [request, seed]);
+  const [seed] = useState(() => !hydrated && initial ? { request, view: initial } : null);
+  const [read, setRead] = useState(seed);
+  useEffect(() => watchPublishedRead(
+    signal => request.client.curriculumCatalog(request.selection, signal),
+    data => setRead({ request, view: { data } }),
+    error => setRead({ request, view: { failure: readFailure(error),
+      unavailable: [400, 401, 403, 404, 409].includes(error?.status), failed: true } }),
+    seed?.request === request ? seed.view : null,
+  ), [request, seed]);
   useEffect(() => watchWorkspaceReturn(reload), []);
 
   return { view: read?.request === request ? read.view : null, reload };
