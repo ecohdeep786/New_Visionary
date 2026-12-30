@@ -6,9 +6,9 @@ import { openLessonMic, recordedLessonTurn } from '../src/lib/lessonMicrophone.j
 
 // Run the real worklet against generated mono samples. No browser, media
 // device, network connection or recording is required.
-function fixture({ sampleRate = 48000, permission, load } = {}) {
+function fixture({ sampleRate = 48000, permission, load, onPause } = {}) {
   const abort = new AbortController();
-  const statuses = [], turns = [], failures = [];
+  const statuses = [], turns = [], failures = [], candidates = [];
   const document = new EventTarget();
   const environment = Object.assign(new EventTarget(), { document });
   const track = Object.assign(new EventTarget(), {
@@ -69,13 +69,14 @@ function fixture({ sampleRate = 48000, permission, load } = {}) {
     onStatus: status => statuses.push(status),
     onSpeech: () => calls.speech++,
     onFailure: reason => failures.push(reason),
-    onAudio: turn => turns.push(turn),
+    onPause,
+    onAudio(turn, candidate) { turns.push(turn); candidates.push(candidate); },
   });
   function hide() {
     document.hidden = true;
     document.dispatchEvent(new Event('visibilitychange'));
   }
-  return { open, calls, track, statuses, turns, failures, abort, hide, feed, processSamples, environment, node: () => node };
+  return { open, calls, track, statuses, turns, candidates, failures, abort, hide, feed, processSamples, environment, node: () => node };
 }
 
 function offlineFixture({ load, beforeRender } = {}) {
@@ -228,6 +229,59 @@ for (const sampleRate of [44100, 48000]) {
   });
 }
 
+test('a short pause offers the exact final samples without completing or detaching the turn', async () => {
+  const previews = [];
+  const mic = fixture({ sampleRate: 16000, onPause(audio) {
+    previews.push(structuredClone(audio, { transfer: [audio.buffer] }));
+    return 'pending';
+  } });
+  const control = await mic.open();
+  mic.feed(500, .2);
+  mic.feed(220);
+  assert.equal(previews.length, 0);
+  mic.feed(20);
+  assert.equal(previews.length, 1);
+  mic.feed(440);
+  assert.equal(mic.turns.length, 0);
+  assert.equal(mic.statuses.at(-1), 'hearing');
+  mic.feed(20);
+  assert.deepEqual(mic.turns, previews);
+  assert.deepEqual(mic.candidates, ['pending']);
+  control.close();
+});
+
+test('resumed speech invalidates a short pause and cannot trigger repeated recognition', async () => {
+  let attempts = 0;
+  const mic = fixture({ sampleRate: 16000, onPause: () => ++attempts });
+  const control = await mic.open();
+  for (const amplitude of [.2, .3, .6]) {
+    mic.feed(400, amplitude);
+    mic.feed(600);
+  }
+  assert.equal(mic.turns.length, 0);
+  mic.feed(100);
+  assert.equal(attempts, 1);
+  assert.deepEqual(mic.candidates, [undefined]);
+  assert.ok(mic.turns[0].some(sample => sample > .5));
+  control.close();
+});
+
+test('discarding an interrupted phrase drops the early reading before the next question', async () => {
+  let attempts = 0;
+  const mic = fixture({ onPause: () => ++attempts });
+  const control = await mic.open();
+  mic.feed(400, .5);
+  mic.feed(300);
+  control.discard();
+  mic.feed(800);
+  assert.equal(mic.turns.length, 0);
+  mic.feed(400, .2);
+  mic.feed(800);
+  assert.deepEqual(mic.candidates, [2]);
+  assert.ok(mic.turns[0].every(sample => Math.abs(sample) < .21));
+  control.close();
+});
+
 test('one continuous sound is capped at twelve seconds and needs silence before another turn', async () => {
   const mic = fixture();
   const control = await mic.open();
@@ -264,9 +318,12 @@ test('muting disables capture, discards speech in progress and starts with an em
 for (const [event, reason] of [['close'], ['abort'], ['hidden', 'hidden'], ['pagehide', 'hidden'],
   ['ended', 'missing'], ['mute', 'unavailable'], ['processorerror', 'unavailable']]) {
   test(event + ' releases tracks exactly once and never publishes a late turn', async () => {
-    const mic = fixture();
+    let attempted = 0;
+    const mic = fixture({ onPause: () => ++attempted });
     const control = await mic.open();
     mic.feed(250, .12);
+    mic.feed(300);
+    assert.equal(attempted, 1);
     const late = mic.node().port.onmessage;
     if (event === 'close') control.close();
     else if (event === 'abort') mic.abort.abort();
@@ -298,6 +355,23 @@ test('no request when already hidden or cancelled', async () => {
     assert.deepEqual(mic.failures, action === 'hide' ? ['hidden'] : []);
     control.close();
   }
+});
+
+test('the local processor can load during an explicit permission request without starting capture', async () => {
+  const permission = Promise.withResolvers();
+  let loaded = false;
+  const mic = fixture({ permission: stream => permission.promise.then(() => stream),
+    load: () => { loaded = true; } });
+  assert.equal(loaded, false);
+  const pending = mic.open();
+  await Promise.resolve();
+  assert.equal(loaded, true);
+  assert.equal(mic.node(), undefined);
+  assert.deepEqual(mic.statuses, []);
+  permission.resolve();
+  const control = await pending;
+  assert.deepEqual(mic.statuses, ['listening']);
+  control.close();
 });
 
 test('approval arriving after cancellation immediately releases the delayed microphone', async () => {

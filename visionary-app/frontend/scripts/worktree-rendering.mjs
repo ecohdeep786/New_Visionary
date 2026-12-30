@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { requestReference } from '../src/lib/requestReference.js';
 import { authLink, linkForDestination } from '../src/lib/authReturnTo.js';
 import { workspaceOpeningTitle, workspaceText } from '../src/lib/workspaceStrings.js';
+import { attachWorktreeVoice } from './worktree-voice.mjs';
 
 const require = createRequire(import.meta.url);
 // A cold Windows Cloud SDK invocation can take longer than a network request.
@@ -306,7 +307,15 @@ export function hostedRequestAllowed(req, pathname) {
   return selection === 'hosted' || ['GET', 'HEAD'].includes(req.method);
 }
 
-function productCloud(host) {
+async function openVoice(path, headers) {
+  // Use exactly the same private revision and invoker as the ticket request.
+  const target = new URL(path, revision);
+  if (target.origin !== revision || target.pathname !== path) throw Error('Unexpected voice route.');
+  return request(target, { method: 'GET', agent: false,
+    headers: { ...headers, 'x-serverless-authorization': await invoker() } });
+}
+
+function productCloud(host, voice) {
   return async (req, res, next) => {
     const headers = productHeaders(req, host);
     if (!headers) { res.writeHead(403, privateHeaders); return res.end(); }
@@ -336,6 +345,7 @@ function productCloud(host) {
         }
         if (response.headers['set-cookie']) output['set-cookie'] = response.headers['set-cookie'].filter(value =>
           /^__Host-visionary-(?:csrf|session|device)=/.test(value) && /;\s*Secure(?:;|$)/i.test(value));
+        voice?.remember(req, response, headers.cookie);
         res.writeHead(response.statusCode, output);
         response.on('error', () => res.destroy());
         response.pipe(res);
@@ -471,7 +481,9 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
     if (host) {
       // Never let an unhandled API request fall through to the local QA proxy.
       config.proxy = undefined;
-      server.middlewares.use(productCloud(host));
+      const voice = !compiled && server.httpServer
+        ? attachWorktreeVoice(server.httpServer, host, productHeaders, openVoice) : null;
+      server.middlewares.use(productCloud(host, voice));
     }
     const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
     const root = server.config.root;

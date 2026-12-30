@@ -39,25 +39,28 @@ test('new drafts distinguish text, live voice and a blocked context in every loc
           createElement(MemoryRouter, { initialEntries: ['/dashboard/ask?history=1'] }, createElement(Harness, { locale, contextBlocked }))));
       });
       assert.equal(landing.canSend, ask);
+      assert.equal(landing.canStartVoice, Boolean(ask && voice && !contextBlocked));
       assert.equal(Boolean(landing.availability), ask && !voice);
       assert.equal(Boolean(landing.draftNotice), !ask && !contextBlocked);
       if (landing.draftNotice) {
         notices.add(landing.draftNotice);
-        assert.equal(/live voice|लाइव आवाज़|লাইভ ভয়েস/.test(landing.draftNotice), !voice);
+        assert.match(landing.draftNotice, /live voice|लाइव आवाज़|লাইভ ভয়েস/);
       }
     }
   }
-  assert.equal(notices.size, 6);
+  assert.equal(notices.size, 3);
 });
 
-async function firstSave(t, initialRead) {
+async function firstSave(t, initialRead, voice = false) {
   const root = screenRoot(t);
   const cache = new QueryClient();
   globalThis.document = { getElementById: () => null };
   t.after(() => { cache.clear(); delete globalThis.document; });
   const account = { version: 1, uid: 'reader', workspaceId: 'personal' };
   const capabilities = ['ask', 'voice', 'tutor', 'practice', 'build'].map(capability =>
-    ({ capability, state: 'awaiting_model_runtime', adapterVersion: null }));
+    voice && ['ask', 'voice'].includes(capability)
+      ? { capability, state: 'ready', adapterVersion: 'v1' }
+      : { capability, state: 'awaiting_model_runtime', adapterVersion: null });
   const history = { items: [], nextCursor: null, capabilities };
   cache.setQueryData(guideHistoryKey('reader', 'personal', guideSelection(new URLSearchParams('history=1'))), history);
   const base = '/api/workspaces/personal/guide/conversations';
@@ -98,6 +101,17 @@ async function firstSave(t, initialRead) {
   await act(async () => root.render(createElement(QueryClientProvider, { client: cache },
     createElement(MemoryRouter, { initialEntries: ['/dashboard/ask?history=1'] }, createElement(Harness)))));
   const landing = () => findElement(tree, node => node.props?.onStart)?.props;
+  if (voice) {
+    assert.equal(landing().canStartVoice, true);
+    await act(async () => landing().onStart('', false));
+    assert.deepEqual(writes, [base]);
+    assert.deepEqual(confirmed, [[id, null]]);
+    assert.equal(search, '?conversation=' + id);
+    const controls = findElement(tree, node => node.props?.sessionId);
+    assert.equal(controls.props.sessionId, 'guide-' + id);
+    assert.equal(controls.props.enabled, true);
+    return;
+  }
   await act(async () => landing().setText(text));
   assert.equal(landing().canSend, false);
   assert.equal(landing().draftNotice, 'AI replies and live voice are unavailable. You can save a private draft.');
@@ -116,6 +130,9 @@ async function firstSave(t, initialRead) {
     },
   };
 }
+
+test('voice creates and reads back an owned empty conversation before consent without a draft, turn or mic request',
+  async t => firstSave(t, assert.fail, true));
 
 test('retrying a missing private draft confirms the original save without creating or writing again', async t => {
   const screen = await firstSave(t, () => null);

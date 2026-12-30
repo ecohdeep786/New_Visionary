@@ -6,16 +6,27 @@ const maxFrames = 12 * 50;
 // Commas in spoken questions can last over half a second. Never split
 // the premise from the question just to make the reply appear faster.
 const silenceFrames = 35;
+const earlyPauseFrames = 12;
 
-function activityDetector(start, complete) {
-  let frames, hearing, loud, quiet, waitForPause, noise;
+function activityDetector(start, complete, onPause) {
+  let frames, hearing, loud, quiet, waitForPause, noise, attempted, candidate;
   function reset() {
     frames = [];
-    hearing = waitForPause = false;
+    hearing = waitForPause = attempted = false;
+    candidate = undefined;
     loud = quiet = 0;
     noise = .003;
   }
   reset();
+
+  // Keep only the first 100 ms of a pause. A worker can take ownership of
+  // this copy without detaching the frames needed if speech continues.
+  function phrase() {
+    const count = frames.length - Math.max(0, quiet - 5);
+    const audio = new Float32Array(count * samples);
+    for (let i = 0; i < count; i++) audio.set(frames[i], i * samples);
+    return audio;
+  }
 
   function push(data) {
     const view = new DataView(data);
@@ -47,14 +58,19 @@ function activityDetector(start, complete) {
       }
       return;
     }
-    if (quiet < silenceFrames && frames.length < maxFrames) return;
+    if (!quiet) candidate = undefined;
+    if (quiet < silenceFrames && frames.length < maxFrames) {
+      if (onPause && !attempted && quiet === earlyPauseFrames && frames.length + silenceFrames - quiet <= maxFrames) {
+        attempted = true;
+        candidate = onPause(phrase());
+      }
+      return;
+    }
     const capped = frames.length >= maxFrames && quiet < silenceFrames;
-    const count = frames.length - Math.max(0, quiet - 5);
-    const audio = new Float32Array(count * samples);
-    for (let i = 0; i < count; i++) audio.set(frames[i], i * samples);
+    const audio = phrase(), match = candidate;
     reset();
     waitForPause = capped;
-    complete(audio);
+    complete(audio, match);
   }
   return { push, reset };
 }
@@ -112,7 +128,7 @@ export async function recordedLessonTurn(environment, audio, signal) {
 }
 
 export async function openLessonMic({
-  environment = window, signal, onStatus, onSpeech, onAudio, onFailure,
+  environment = window, signal, onStatus, onSpeech, onPause, onAudio, onFailure,
 }) {
   const { document, navigator, AudioContext, AudioWorkletNode } = environment;
   const lifetime = new AbortController();
@@ -124,10 +140,10 @@ export async function openLessonMic({
   const detector = activityDetector(() => {
     onStatus('hearing');
     if (active()) onSpeech();
-  }, audio => {
+  }, (audio, candidate) => {
     onStatus('listening');
-    if (active()) onAudio(audio);
-  });
+    if (active()) onAudio(audio, candidate);
+  }, onPause);
 
   function close() {
     if (closed) return;
@@ -156,7 +172,11 @@ export async function openLessonMic({
     for (const track of stream.getAudioTracks()) track.enabled = !muted;
     if (active()) onStatus('listening');
   }
-  const control = { close, setMuted };
+  function discard() {
+    detector.reset();
+    if (active()) onStatus('listening');
+  }
+  const control = { close, setMuted, discard };
   if (signal?.aborted) { close(); return control; }
   if (hidden()) { fail('hidden'); return control; }
   if (import.meta.env?.PROD || !navigator?.mediaDevices?.getUserMedia || !AudioContext || !AudioWorkletNode) {
@@ -189,9 +209,10 @@ export async function openLessonMic({
       }
       stream.addEventListener('inactive', missing, listeners);
     });
-    await Promise.race([cancelled, Promise.all([request, context.resume()])]);
-    if (closed) return control;
-    await Promise.race([cancelled, context.audioWorklet.addModule(captureModule)]);
+    // Opening the mic is an explicit gesture. Prepare the same-origin
+    // processor during permission UI, but only wire a granted, live stream.
+    const processor = Promise.resolve().then(() => !closed && context.audioWorklet.addModule(captureModule));
+    await Promise.race([cancelled, Promise.all([request, context.resume(), processor])]);
     if (closed) return control;
     if (hidden()) { fail('hidden'); return control; }
     input = context.createMediaStreamSource(stream);

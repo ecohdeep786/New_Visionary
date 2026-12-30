@@ -15,20 +15,24 @@ export class LiveVoiceAudio {
     this.resume = this.context.resume().catch(() => undefined);
   }
 
+  async preload() {
+    this.worklet ??= this.context.audioWorklet.addModule(captureModule);
+    await this.worklet;
+  }
+
   async capture() {
     const captureId = ++this.captureId;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false,
-    });
-    if (captureId !== this.captureId || this.closed) { stopTracks(stream); return false; }
-    this.stream = stream;
-    for (const track of stream.getAudioTracks()) track.addEventListener('ended', () => {
-      if (this.stream === stream) this.unavailable('microphone');
-    }, { once: true });
     try {
-      this.worklet ??= this.context.audioWorklet.addModule(captureModule);
-      await this.worklet;
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+      if (captureId !== this.captureId || this.closed) { stopTracks(stream); return false; }
+      this.stream = stream;
+      for (const track of stream.getAudioTracks()) track.addEventListener('ended', () => {
+        if (this.stream === stream) this.unavailable('microphone');
+      }, { once: true });
+      await this.preload();
       if (captureId !== this.captureId || this.closed) return false;
       this.input = this.context.createMediaStreamSource(stream);
       this.captureNode = new AudioWorkletNode(this.context, 'visionary-live-voice');
@@ -39,7 +43,9 @@ export class LiveVoiceAudio {
       this.captureNode.connect(this.context.destination);
       return true;
     } catch (error) {
-      if (this.stream === stream) this.stopCapture();
+      // A released press can settle after another press already owns the mic.
+      if (captureId !== this.captureId || this.closed) return false;
+      this.stopCapture();
       throw error;
     }
   }

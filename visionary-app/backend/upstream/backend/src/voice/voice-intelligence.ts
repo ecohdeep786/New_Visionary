@@ -30,10 +30,10 @@ export class VoiceIntelligence {
     }
   }
 
-  async status(): Promise<VoiceReadiness> {
+  async status(refresh = false): Promise<VoiceReadiness> {
     if (!this.enabled) return { state: 'awaiting_model_runtime', adapterVersion: null };
     if (!this.client) return { state: 'degraded', adapterVersion: null };
-    if (!this.probe || this.probe.expiresAt <= Date.now()) {
+    if (refresh || !this.probe || this.probe.expiresAt <= Date.now()) {
       const status = this.client.exchange('/ml/capabilities', 1800).then(value => {
         const adapterVersion = modelCapability(value, 'voice');
         return adapterVersion ? { state: 'ready' as const, adapterVersion }

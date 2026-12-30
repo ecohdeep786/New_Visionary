@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AudioLines, ArrowUp, ChevronLeft, Keyboard, Mic, MicOff, RotateCcw, Square, Volume2 } from 'lucide-react';
+import { AudioLines, ArrowUp, ChevronLeft, Keyboard, MessageCircle, Mic, MicOff, RotateCcw, Square, Volume2 } from 'lucide-react';
 import { lessonConversation } from '@/lib/lessonConversation';
 
 const states = {
@@ -63,9 +63,9 @@ export default function LiveLessonConversation({ model, content, frames, step, m
     current.current.stop();
     setTyping(true);
   }
-  function reviewDraft() {
+  function openAsk(question) {
     current.current.stop();
-    onAsk(state.heard, false);
+    onAsk(question, false);
   }
   const caption = state.audio === 'voice-unavailable' ? ' · Captions only' : '';
   const label = teacher ? 'Teacher AI' : 'Live AI';
@@ -106,8 +106,10 @@ export default function LiveLessonConversation({ model, content, frames, step, m
         {!typing && !micOn && !state.narrating && !state.choices &&
           <button type="button" onClick={() => current.current.turn({ example: true })}>Try a voice sample</button>}
         {state.canCorrect && !typing && !teacher && <button type="button" onClick={correct}>Correct</button>}
-        {!teacher && onAsk && state.error === 'outside' && state.heard && !value.trim() &&
-          <button type="button" onClick={reviewDraft}>Review in Ask</button>}
+        {!teacher && onAsk && !value.trim() && (state.error === 'outside' && state.heard
+          ? <button type="button" onClick={() => openAsk(state.heard)}>Review in Ask</button>
+          : !typing && !micOn && !state.narrating && !state.choices &&
+            <Control icon={MessageCircle} label="Open private Ask" onClick={() => openAsk('')}/>)}
         {!teacher && <Control icon={Keyboard} label="Type instead" aria-pressed={typing}
           onClick={() => { if (micOn) current.current.microphone(); setTyping(!typing); }}/>}
         {playing || state.narrating ? <Control icon={Square} label="Stop speaking" onClick={() => current.current.interrupt()}/> :

@@ -2,6 +2,8 @@ import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedbac
 import { useCallback, useContext, useRef, useState } from 'react';
 import { createLessonDraft, lessonTopic } from '@/services/lessonFromTopic';
 import ExampleLibrary, { InstructionExample } from './ExampleLibrary';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { rememberExample } from '@/lib/lessonVisits';
 import { exampleContent, teachingModel } from '@/lib/chapterExamples';
 import { studyArt } from '@/lib/studyArt';
 import LessonDraftList from './LessonDraftList';
@@ -45,10 +47,21 @@ function ReadNotice({ query, noun, t, item }) {
 
 export default function TeacherPreparation({ scope, classes, client, t, locale }) {
   const { personId, workspaceId } = scope;
+  const { active } = useWorkspace();
   const [params] = useSearchParams();
   const status = useContext(WorkspaceWriteContext);
   const { lesson, after } = preparationSelection(params);
   const navigate = useNavigate();
+  const privateTeacher = scope.role === 'teacher' && active?.isPersonal && active.role === 'OWNER' && active.id === workspaceId;
+  function privateAsk(model, setting) {
+    if (!privateTeacher) return;
+    // Only remember the authored example in this tab. Never attach class
+    // records, draft text, answers or a microphone to a private question.
+    const visitKey = rememberExample(personId, workspaceId, scope.role, null,
+      { kind: 'rehearsal', model, goal: 'explain' },
+      { frame: String(setting + 1), setting: String(setting), teach: locale });
+    if (visitKey) navigate('/dashboard/ask?history=1&rehearsal=1', { state: { visitKey } });
+  }
   const cache = useQueryClient();
   const create = useClassroomCommand();
   const topic = lessonTopic(params);
@@ -189,6 +202,7 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
       </>}
     </section>
     {!topic && !after && !creating && visible(list) && <ExampleLibrary locale={locale} teacher={t}
+      onPrivateAsk={privateTeacher && !create.busy && !title.trim() ? privateAsk : undefined}
       disabled={create.readOnly || create.busy || Boolean(title.trim())} onPick={key => {
         setEntry({ key: titleKey, title: exampleContent(key, locale).name });
         setCreating(true);

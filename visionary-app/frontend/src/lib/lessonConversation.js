@@ -10,7 +10,7 @@ import { openLessonMic } from './lessonMicrophone.js';
 export function lessonConversation({ lesson, update, move, environment = window,
   createEngine = lessonEngine, createMic = openLessonMic, createAudio = lessonTalkAudio, sample = lessonAudioSample }) {
   let model, modelTicket, request = 0, closed = false, busy = false, ready = false, mic, expiry;
-  let step = lesson.step, previous, previousIndex, confirmation, sampleSignal;
+  let step = lesson.step, previous, previousIndex, confirmation, sampleSignal, recognizing;
   let next = null, narrating = false, advanceTimer, question;
   // Measure only the fixed, public voice sample. No prompts, device readings
   // or performance events are sent or persisted.
@@ -50,8 +50,9 @@ export function lessonConversation({ lesson, update, move, environment = window,
     clearTimeout(advanceTimer);
     narrating = false;
   }
-  function interrupt() {
+  function interrupt(keepSpeech = false) {
     if (closed) return;
+    if (!keepSpeech) mic?.control?.discard?.();
     pause();
     audio.stop();
     show({});
@@ -73,7 +74,8 @@ export function lessonConversation({ lesson, update, move, environment = window,
     confirmation = null;
     audio.stop();
     endMic();
-    if (busy || !ready) {
+    if (busy || !ready || recognizing) {
+      recognizing = null;
       modelTicket = null;
       model?.dispose();
       model = null;
@@ -97,6 +99,10 @@ export function lessonConversation({ lesson, update, move, environment = window,
           ready = false;
           stop();
           show({ error: 'model' });
+        } else if (recognizing) {
+          // A short pause may be a comma. Hide even late progress from
+          // this request while the next turn waits for the worker.
+          return;
         } else if (busy && partial !== undefined) {
           // Unconfirmed words are caption-only. Only the final result can
           // reach the lesson or the measurement confirmation screen.
@@ -160,7 +166,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
     show({ heard: '', canCorrect: false, sampleTime: null });
     finish(feedback, 'guided');
   }
-  async function turn({ text, samples, example = false, checked = false }) {
+  async function turn({ text, samples, example = false, checked = false }, candidate) {
     if (!ready || busy || closed || (confirmation && !checked)) return;
     timing = example ? { start: now() } : null;
     const ticket = ++request;
@@ -171,6 +177,12 @@ export function lessonConversation({ lesson, update, move, environment = window,
     audio.stop();
     show({ status: 'thinking', heard: '', canCorrect: false, sampleTime: null, error: '', lines: [], method: '' });
     try {
+      // The engine accepts one request. After speech resumes or a typed
+      // interruption, drain the obsolete reading without using its result.
+      if (recognizing && recognizing !== candidate) {
+        await recognizing;
+        if (ticket !== request) return;
+      }
       if (example) {
         sampleSignal = new AbortController();
         show({ status: 'sample' });
@@ -179,7 +191,9 @@ export function lessonConversation({ lesson, update, move, environment = window,
         timing.decoded = now();
       }
       if (samples) {
-        const result = await model.hear(samples);
+        let result = candidate && await candidate;
+        if (ticket !== request) return;
+        result ??= await model.hear(samples);
         if (ticket !== request) return;
         if (timing) timing.recognized = now();
         text = verifySpokenText(result.transcript);
@@ -260,11 +274,19 @@ export function lessonConversation({ lesson, update, move, environment = window,
         stop();
         show({ error: reason });
       },
-      onSpeech: () => { if (mic === session && !busy) interrupt(); },
-      onAudio: samples => {
+      onSpeech: () => { if (mic === session && !busy) interrupt(true); },
+      // Classroom capture must close before any recognition starts.
+      onPause: lesson.teacher ? undefined : samples => {
+        if (mic !== session || busy || recognizing) return;
+        const pending = model.hear(samples).catch(() => null);
+        recognizing = pending;
+        void pending.then(() => { if (recognizing === pending) recognizing = null; });
+        return pending;
+      },
+      onAudio: (samples, candidate) => {
         if (mic !== session || busy) return;
         if (lesson.teacher) endMic();
-        void turn({ samples });
+        void turn({ samples }, candidate);
       },
     });
     if (mic !== session) session.control.close();

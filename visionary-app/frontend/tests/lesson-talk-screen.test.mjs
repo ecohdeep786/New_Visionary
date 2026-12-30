@@ -53,6 +53,31 @@ async function conversation(t, teacher, step = 2) {
   };
 }
 
+test('private Ask stops local speech without copying a turn, and stays off a classroom display', async t => {
+  const server = await screenServer({
+    'lib/lessonConversation.js': `export function lessonConversation({ update }) {
+      return { setStep() {}, dispose() {}, stop() { window.stopped = true; },
+        start() { update({ ready: true, lines: [], heard: 'Local turn', mic: 'off' }); } };
+    }`,
+  });
+  t.after(() => server.close());
+  globalThis.document = new EventTarget();
+  const root = screenRoot(t);
+  t.after(() => { delete globalThis.document; });
+  const { default: Live } = await server.ssrLoadModule('/src/components/dashboard/LiveLessonConversation.jsx');
+  let tree, opened;
+  function Harness({ teacher }) {
+    tree = Live({ teacher, onAsk: (...args) => { assert.ok(window.stopped); opened = args; } });
+    return null;
+  }
+  const open = () => findElement(tree, node => node.props?.label === 'Open private Ask');
+  await act(async () => root.render(h(Harness, { teacher: false })));
+  await act(async () => open().props.onClick());
+  assert.deepEqual(opened, ['', false]);
+  await act(async () => root.render(h(Harness, { teacher: true, key: 'shared' })));
+  assert.equal(open(), undefined);
+});
+
 test('class handoff keeps the suggested application visible and its answer hidden until reveal', async t => {
   const screen = await conversation(t, true);
   const application = lessonApplication('current', 'en');

@@ -26,7 +26,7 @@ export function InstructionExample({ editor, disabled, locale, t }) {
 }
 
 // The catalogue contains authored examples only. Opening it never reads or edits a draft.
-export default function ExampleLibrary({ locale, onPick, teacher, disabled, compact = false, initial, previewOnly = false, live }) {
+export default function ExampleLibrary({ locale, onPick, onPrivateAsk, teacher, disabled, compact = false, initial, previewOnly = false, live }) {
   const copy = exampleCopy(locale);
   const heading = copy(teacher ? 'Teaching examples' : 'Project ideas');
   const dialog = useRef(null);
@@ -136,6 +136,11 @@ export default function ExampleLibrary({ locale, onPick, teacher, disabled, comp
             <div className="example-use">
               {!live && <TeachingPresentation locale={locale} t={teacher} demonstration={model} initialSetting={setting} onSettingChange={adjust}
                 value={{ title: selected.name, instructions: selected.note, checks: [{ prompt: selected.question }] }}/>}
+              {teacher && !live && !compact && !previewOnly && onPrivateAsk &&
+                <ProductAction variant="quiet" onClick={() => {
+                  dialog.current.close();
+                  onPrivateAsk(model, setting);
+                }}>{copy('Open private Ask')}</ProductAction>}
               {!disabled && !previewOnly && <ProductAction variant="primary" onClick={() => {
                 dialog.current.close();
                 onPick(model, setting);

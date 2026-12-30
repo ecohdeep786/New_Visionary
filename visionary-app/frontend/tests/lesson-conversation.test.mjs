@@ -141,6 +141,100 @@ for (const teacher of [false, true]) test((teacher ? 'teacher' : 'student') + ' 
   }
 });
 
+for (const early of [false, true]) test('recognition finishing ' + (early ? 'before' : 'after') +
+  ' the final pause runs once and never leaks a partial caption', async t => {
+  const pending = Promise.withResolvers();
+  const c = classroom(t, { hear: () => pending.promise });
+  const mic = await c.startVoice();
+  mic.onSpeech();
+  const candidate = mic.onPause(samples());
+  assert.equal(c.recordings.length, 1);
+  const finish = () => pending.resolve({ transcript: 'Give me a hint' });
+  if (early) finish();
+  await settle();
+  assert.equal(c.state().busy, false);
+  assert.deepEqual(c.spoken, []);
+  assert.deepEqual(c.moves, []);
+  mic.onAudio(samples(), candidate);
+  if (!early) {
+    c.engines[0].progress('transcribing', 'Teach me');
+    finish();
+  }
+  await settle();
+  assert.ok(c.updates.every(state => state.heard !== 'Teach me'));
+  assert.deepEqual(c.spoken, [[c.content.hint]]);
+  assert.equal(c.recordings.length, 1);
+  assert.equal(c.state().busy, false);
+});
+
+test('an invalidated pause drains before the complete question touches the same worker', async t => {
+  const pending = Promise.withResolvers();
+  const first = samples(), full = samples();
+  const c = classroom(t, { hear: audio => audio === first ? pending.promise : { transcript: 'Give me a hint' } });
+  const mic = await c.startVoice();
+  mic.onSpeech();
+  mic.onPause(first);
+  mic.onAudio(full);
+  assert.equal(c.recordings.length, 1);
+  c.engines[0].progress('transcribing', 'Teach me');
+  pending.resolve({ transcript: 'Teach me' });
+  await settle();
+  assert.ok(c.updates.every(state => state.heard !== 'Teach me'));
+  assert.deepEqual(c.moves, []);
+  assert.equal(c.recordings[1], full);
+  assert.deepEqual(c.spoken, [[c.content.hint]]);
+  assert.equal(c.state().busy, false);
+});
+
+test('typing while a reading is pending never uses its words or runs two model requests', async t => {
+  const pending = Promise.withResolvers();
+  const c = classroom(t, { hear: () => pending.promise });
+  const mic = await c.startVoice();
+  mic.onPause(samples());
+  await c.session.microphone();
+  const answer = c.session.turn({ text: 'How does resistance affect current?' });
+  assert.equal(c.questions.length, 0);
+  c.engines[0].progress('transcribing', 'Teach me');
+  pending.resolve({ transcript: 'Teach me' });
+  await answer;
+  assert.equal(c.state().busy, false);
+  assert.ok(c.updates.every(state => state.heard !== 'Teach me'));
+  assert.deepEqual(c.questions.map(q => q.text), ['How does resistance affect current?']);
+});
+
+test('a failed early reading retries only with the confirmed audio', async t => {
+  const first = samples(), full = samples();
+  const c = classroom(t, { hear: audio => {
+    if (audio === first) throw Error('early failure');
+    return { transcript: 'Show me 6 volts' };
+  } });
+  const mic = await c.startVoice();
+  const candidate = mic.onPause(first);
+  await settle();
+  assert.equal(c.state().error, '');
+  mic.onAudio(full, candidate);
+  await settle();
+  assert.equal(c.recordings[1], full);
+  assert.equal(c.state().confirming, true);
+  assert.deepEqual(c.moves, []);
+});
+
+test('hiding before the end of speech terminates pending recognition and ignores late results', async t => {
+  const pending = Promise.withResolvers();
+  const c = classroom(t, { hear: () => pending.promise });
+  const mic = await c.startVoice();
+  const candidate = mic.onPause(samples());
+  mic.onFailure('hidden');
+  assert.ok(c.engines[0].disposed);
+  mic.onAudio(samples(), candidate);
+  pending.resolve({ transcript: 'Teach me' });
+  await settle();
+  assert.equal(c.state().busy, false);
+  assert.equal(c.state().error, 'hidden');
+  assert.deepEqual(c.moves, []);
+  assert.deepEqual(c.spoken, []);
+});
+
 test('interim speech cannot trigger a scene or a classroom caption', async t => {
   for (const teacher of [false, true]) {
     const pending = Promise.withResolvers();
@@ -204,6 +298,7 @@ test('teacher microphone closes before recognition and its transcript never appe
   const pending = Promise.withResolvers();
   const c = classroom(t, { teacher: true, hear: () => pending.promise });
   const mic = await c.startVoice();
+  assert.equal(mic.onPause, undefined);
   mic.onAudio(samples());
   assert.equal(mic.closed, true);
   assert.equal(mic.signal.aborted, true);

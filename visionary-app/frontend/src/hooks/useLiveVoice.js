@@ -127,6 +127,9 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
         else setFailure('reload');
         return;
       }
+      // Load only the processor after consent. Capture still requires a ready
+      // session, and in push-to-talk mode a separate press.
+      void active.audio.preload().catch(() => { if (stays()) stop('microphone'); });
       const ticket = await client.ticket(active.controller.signal);
       if (!stays()) return;
       const socket = client.socket(ticket);

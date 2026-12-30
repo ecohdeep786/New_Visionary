@@ -302,10 +302,11 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const historical = detail?.context?.historical || detail?.context?.kind === 'career' && detail.context.state === 'unavailable';
   const clipProps = detail?.voiceClips ? { detail, client, locale, ready: viewReady, onRead, draftPending } : null;
   const readOnly = detail?.conversation.archivedAt || historical || scope.before;
-  const showVoice = !voiceUnavailable || detail?.voiceClips?.state === 'ready' || detail?.voiceClips?.clip;
-  // Existing clip controls report their own live microphone status.
-  const draftNotice = liveList && ready && repliesUnavailable && privateDraftNotice(t, !showVoice);
-  const availability = liveList && ready && !readOnly && (repliesUnavailable || !showVoice) &&
+  // A saved clip does not imply a live speech adapter or a running Ask worker.
+  const liveVoice = !repliesUnavailable && !voiceUnavailable;
+  const showClips = detail?.voiceClips?.state === 'ready' || detail?.voiceClips?.clip;
+  const draftNotice = liveList && ready && repliesUnavailable && privateDraftNotice(t, !liveVoice);
+  const availability = liveList && ready && !readOnly && !liveVoice &&
     <div className="guide-account-summary v-ask-availability" data-voice-only={!repliesUnavailable || undefined}>
       {repliesUnavailable ? <p role="status">
         <Info size={17} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
@@ -418,6 +419,7 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
           text={question} setText={value => { setStartFailed(null); setQuestion(value); }}
           draftNotice={canStart && draftNotice} availability={canStart && !repliesUnavailable && availability}
           ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
+          canStartVoice={canStart && !readOnly && liveVoice}
           canSend={!repliesUnavailable && !readOnly} onStart={(text, send) => { void start(text, send); }} locale={locale} t={t} />}
         {id && !detail && ready && <ProductPanel className="guide-thread-unavailable" role="status">
           {conversationDenied || conversation.isError || conversation.isPaused
@@ -436,9 +438,11 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
             <RequestReference id={conversation.error?.requestId} locale={locale} />
             <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>
           </div>}
-          {!readOnly && showVoice &&
+          {!readOnly && liveVoice &&
             <LiveVoiceControls key={'guide-' + id} uid={uid} workspaceId={workspaceId} sessionId={'guide-' + id}
               locale={locale} enabled={viewReady} clipProps={clipProps} onTurn={() => { void conversation.refetch(); }} />}
+          {!readOnly && !liveVoice && showClips && clipProps &&
+            <GuideClipComposer key={'clip-' + id} {...clipProps} />}
           {!scope.before && clipProps && (detail.conversation.archivedAt || historical) && detail.voiceClips.clip &&
             <GuideClipComposer key={'archived-clip-' + id} {...clipProps} readOnly />}
           {['pending', 'running'].includes(detail.run?.status) && <p className="guide-run-status v-muted" role="status">

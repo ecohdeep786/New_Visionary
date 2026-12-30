@@ -5,6 +5,45 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 import { exampleModels } from '../src/lib/chapterExamples.js';
 
+test('KAN-71 only preparation can open a private question from an example, never a live class or draft picker', async t => {
+  const server = await screenServer({});
+  t.after(() => server.close());
+  const { default: ExampleLibrary } = await server.ssrLoadModule('/src/components/dashboard/ExampleLibrary.jsx');
+  const root = screenRoot(t);
+  const requests = [];
+  let tree, closed = false;
+  const previous = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = () => {};
+  t.after(() => {
+    if (previous) globalThis.requestAnimationFrame = previous;
+    else delete globalThis.requestAnimationFrame;
+  });
+  function Screen(props) {
+    tree = ExampleLibrary({ locale: 'en', teacher: text => text, onPick: assert.fail,
+      onPrivateAsk: (...args) => requests.push(args), ...props });
+    const dialog = findElement(tree, el => el.type === 'dialog');
+    dialog.ref.current = { showModal() {}, close() { closed = true; } };
+    return null;
+  }
+  const render = props => act(async () => root.render(h(Screen, props)));
+  const action = () => findElement(tree, el => el.props?.children === 'Open private Ask');
+  await render({});
+  const tile = findElement(tree, el => el.props?.['data-example'] === 'current');
+  await act(async () => tile.props.onClick());
+  assert.ok(action());
+  for (const props of [{ live: { audience: 'Class' } }, { compact: true }, { previewOnly: true }, { onPrivateAsk: undefined }]) {
+    await render(props);
+    assert.equal(action(), undefined);
+  }
+  assert.deepEqual(requests, []);
+  await render({});
+  await act(async () => action().props.onClick());
+  assert.ok(closed);
+  assert.equal(requests[0][0], 'current');
+  assert.equal(requests[0].length, 2);
+  assert.ok(Number.isInteger(requests[0][1]));
+});
+
 test('KAN-71 Teacher Ask restores only the selected step once and requires explicit attachment', async t => {
   const server = await screenServer({
     'components/dashboard/ExploreStage.jsx': 'export default props => { window.stage = props; return null; };',
