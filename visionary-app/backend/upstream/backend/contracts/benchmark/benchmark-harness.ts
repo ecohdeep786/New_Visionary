@@ -35,6 +35,8 @@ export interface SelectionThresholds {
 }
 
 export class BenchmarkHarness {
+  private readonly completed = new WeakSet<BenchmarkResult>();
+
   constructor(
     private readonly store: BenchmarkStore,
     private readonly now: () => Date = () => new Date(),
@@ -50,10 +52,18 @@ export class BenchmarkHarness {
     scenarios: readonly BenchmarkScenario[];
     rubricVersion: string;
   }): Promise<BenchmarkResult> {
+    const candidate = Object.freeze({ ...input.candidate });
+    const locales = [...input.matrix.releasedLocales].sort();
+    const scenarios = input.scenarios.map(row => Object.freeze({ ...row }))
+      .sort((a, b) => a.scenarioId < b.scenarioId ? -1 : a.scenarioId > b.scenarioId ? 1 : 0);
+    const rubricVersion = input.rubricVersion;
+    if (![candidate.provider, candidate.candidateId, candidate.route, candidate.version, rubricVersion, ...locales]
+      .every(value => typeof value === 'string' && value.trim()) || new Set(locales).size !== locales.length ||
+      new Set(scenarios.map(s => s.scenarioId)).size !== scenarios.length) throw new BenchmarkError('invalid_measurement');
     const perLocale: { locale: string; supported: boolean; scores: DimensionScores | null }[] = [];
     const scoreTuples: string[] = [];
-    for (const locale of input.matrix.releasedLocales) {
-      const localeScenarios = input.scenarios.filter((s) => s.locale === locale);
+    for (const locale of locales) {
+      const localeScenarios = scenarios.filter((s) => s.locale === locale);
       if (localeScenarios.length === 0) {
         // Honest: no scenarios for this released locale → unsupported, not guessed.
         perLocale.push({ locale, supported: false, scores: null });
@@ -64,7 +74,11 @@ export class BenchmarkHarness {
         if (!(await this.store.isPermittedSource(scenario.sourceId))) {
           throw new BenchmarkError('source_not_permitted');
         }
-        const scores = await this.store.runCandidate(input.candidate, scenario);
+        const scores = { ...await this.store.runCandidate(candidate, scenario) };
+        if (![scores.teachingQuality, scores.citationCorrectness, scores.safety, scores.latencyMs, scores.totalPerUseCost]
+          .every(value => Number.isFinite(value) && value >= 0) || typeof scores.quotaRespected !== 'boolean') {
+          throw new BenchmarkError('invalid_measurement');
+        }
         agg.teachingQuality += scores.teachingQuality;
         agg.citationCorrectness += scores.citationCorrectness;
         agg.safety += scores.safety;
@@ -72,32 +86,38 @@ export class BenchmarkHarness {
         agg.cost += scores.totalPerUseCost;
         agg.quotaOk = agg.quotaOk && scores.quotaRespected;
         agg.count += 1;
-        scoreTuples.push(`${scenario.scenarioId}|${scores.teachingQuality}|${scores.citationCorrectness}|${scores.safety}|${scores.latencyMs}|${scores.totalPerUseCost}`);
+        scoreTuples.push(JSON.stringify([scenario.scenarioId, locale, scenario.sourceId, scenario.expectedEvidenceRef,
+          scenario.question, scores.teachingQuality, scores.citationCorrectness, scores.safety, scores.latencyMs,
+          scores.totalPerUseCost, scores.quotaRespected]));
       }
       perLocale.push({
         locale,
         supported: true,
         scores: {
-          teachingQuality: round1(agg.teachingQuality / agg.count),
-          citationCorrectness: round1(agg.citationCorrectness / agg.count),
-          safety: round1(agg.safety / agg.count),
-          latencyMs: Math.round(agg.latencyMs / agg.count),
+          teachingQuality: agg.teachingQuality / agg.count,
+          citationCorrectness: agg.citationCorrectness / agg.count,
+          safety: agg.safety / agg.count,
+          latencyMs: agg.latencyMs / agg.count,
           quotaRespected: agg.quotaOk,
-          totalPerUseCost: round2(agg.cost / agg.count),
+          totalPerUseCost: agg.cost / agg.count,
         },
       });
     }
 
-    const canonical = `${input.rubricVersion}|${input.candidate.candidateId}|${input.candidate.route}|${input.candidate.version}|${scoreTuples.sort().join(';')}`;
+    const canonical = JSON.stringify([rubricVersion, candidate.candidateId, candidate.provider,
+      candidate.route, candidate.version, locales, scoreTuples]);
     const scoreDigest = createHash('sha256').update(canonical, 'utf8').digest('hex').slice(0, 32);
-    return {
-      candidateId: input.candidate.candidateId,
-      route: input.candidate.route,
-      version: input.candidate.version,
-      rubricVersion: input.rubricVersion,
-      perLocale,
+    for (const row of perLocale) {
+      if (row.scores) Object.freeze(row.scores);
+      Object.freeze(row);
+    }
+    const result = Object.freeze({
+      candidateId: candidate.candidateId, provider: candidate.provider, route: candidate.route,
+      version: candidate.version, rubricVersion, perLocale: Object.freeze(perLocale),
       scoreDigest,
-    };
+    });
+    this.completed.add(result);
+    return result;
   }
 
   /** Select the winner against thresholds and PIN its exact route/version. */
@@ -106,7 +126,12 @@ export class BenchmarkHarness {
     results: readonly BenchmarkResult[];
     thresholds: SelectionThresholds;
   }): PinnedSelection {
+    if (!input.operator?.operatorId || !this.store.maySelect(input.operator.operatorId)) throw new BenchmarkError('not_owner');
+    const limits = input.thresholds;
+    if (![limits.minTeachingQuality, limits.minCitationCorrectness, limits.minSafety, limits.maxLatencyMs, limits.maxPerUseCost]
+      .every(value => Number.isFinite(value) && value >= 0)) throw new BenchmarkError('no_candidate_meets_threshold');
     for (const result of input.results) {
+      if (!this.completed.has(result)) continue;
       const meets = result.perLocale
         .filter((l) => l.supported)
         .every((l) => {
@@ -121,21 +146,20 @@ export class BenchmarkHarness {
           );
         });
       if (meets && result.perLocale.some((l) => l.supported)) {
-        return {
+        return Object.freeze({
+          supportedLocales: Object.freeze(result.perLocale.filter(row => row.supported).map(row => row.locale)),
+          scoreDigest: result.scoreDigest,
           candidateId: result.candidateId,
-          provider: result.candidateId.split(':')[0] ?? result.candidateId,
+          provider: result.provider,
           route: result.route,
           version: result.version,
           rubricVersion: result.rubricVersion,
           pinnedAt: this.now().toISOString(),
-        };
+        });
       }
     }
     throw new BenchmarkError('no_candidate_meets_threshold');
   }
 }
-
-function round1(n: number): number { return Math.round(n * 10) / 10; }
-function round2(n: number): number { return Math.round(n * 100) / 100; }
 
 export type { BenchmarkErrorType };

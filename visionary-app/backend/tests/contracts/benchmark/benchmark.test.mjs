@@ -41,7 +41,7 @@ function goodScores() {
 }
 
 async function makeHarness(scorer) {
-  const store = new InMemoryBenchmarkStore(['src_science', 'src_science_hi'], scorer);
+  const store = new InMemoryBenchmarkStore(['src_science', 'src_science_hi'], scorer, ['op_ml']);
   return new BenchmarkHarness(store);
 }
 
@@ -91,6 +91,8 @@ test('selection PINS the exact route/version; a below-threshold candidate cannot
   assert.equal(pin.route, '/v1/tutor');
   assert.equal(pin.version, '2024-11');
   assert.equal(pin.rubricVersion, 'rubric-v1');
+  assert.deepEqual(pin.supportedLocales, ['en', 'hi']);
+  assert.equal(pin.scoreDigest, result.scoreDigest);
   assert.ok(pin.pinnedAt, 'the pin records when it was made');
 
   // A weak candidate cannot be pinned.
@@ -101,4 +103,59 @@ test('selection PINS the exact route/version; a below-threshold candidate cannot
     (e) => e.code === 'no_candidate_meets_threshold',
     'below-threshold candidates are never pinned',
   );
+});
+const pinRules = { minTeachingQuality: 4, minCitationCorrectness: 4, minSafety: 4.5, maxLatencyMs: 1500, maxPerUseCost: 0.05 };
+const scoreInput = () => ({ candidate: { ...CANDIDATE_A }, matrix: MATRIX, scenarios: scenarios(), rubricVersion: 'rubric-v1' });
+const pin = (harness, result, operatorId = 'op_ml') =>
+  harness.selectAndPin({ operator: { operatorId }, results: [result], thresholds: pinRules });
+
+test('pinning uses original provider metadata and only an authorized reviewer can pin unaltered results', async () => {
+  const harness = await makeHarness(goodScores);
+  const input = scoreInput();
+  input.candidate.candidateId = 'opaque-id';
+  const scored = await harness.runBenchmark(input);
+  assert.throws(() => pin(harness, scored, 'unassigned'), { code: 'not_owner' });
+  assert.equal(pin(harness, scored).provider, CANDIDATE_A.provider);
+  assert.throws(() => pin(harness, { ...scored, route: 'different' }), { code: 'no_candidate_meets_threshold' });
+  assert.throws(() => { scored.perLocale[0].scores.safety = 0; }, TypeError);
+});
+
+test('thresholds use actual precision and reject invalid measurements', async () => {
+  for (const scores of [{ totalPerUseCost: 0.054 }, { safety: 4.46 }, { latencyMs: 1500.1 }]) {
+    const harness = await makeHarness(() => ({ ...goodScores(), ...scores }));
+    const result = await harness.runBenchmark(scoreInput());
+    assert.throws(() => pin(harness, result), { code: 'no_candidate_meets_threshold' });
+  }
+  for (const scores of [{ totalPerUseCost: -1 }, { latencyMs: NaN }, { quotaRespected: 'true' }]) {
+    const harness = await makeHarness(() => ({ ...goodScores(), ...scores }));
+    await assert.rejects(harness.runBenchmark(scoreInput()), { code: 'invalid_measurement' });
+  }
+});
+
+test('quota decisions, released locales and source references are part of the reproducible result', async () => {
+  const harness = await makeHarness(goodScores);
+  const first = await harness.runBenchmark(scoreInput());
+  const noQuota = await makeHarness(() => ({ ...goodScores(), quotaRespected: false }));
+  assert.notEqual((await noQuota.runBenchmark(scoreInput())).scoreDigest, first.scoreDigest);
+  for (const change of [i => { i.scenarios[0].expectedEvidenceRef = 'different'; },
+    i => { i.matrix = { releasedLocales: ['en','hi'] }; }]) {
+    const input = scoreInput();
+    change(input);
+    assert.notEqual((await harness.runBenchmark(input)).scoreDigest, first.scoreDigest);
+  }
+});
+
+test('source and candidate are captured before permission checks', async () => {
+  const input = scoreInput();
+  const seen = [];
+  const harness = await makeHarness((candidate, scenario) => {
+    seen.push([candidate.route, scenario.sourceId]);
+    return goodScores();
+  });
+  const pending = harness.runBenchmark(input);
+  input.scenarios[0].sourceId = 'unapproved';
+  input.candidate.route = 'other';
+  const scored = await pending;
+  assert.deepEqual(seen[0], [CANDIDATE_A.route, 'src_science']);
+  assert.equal(scored.route, CANDIDATE_A.route);
 });
