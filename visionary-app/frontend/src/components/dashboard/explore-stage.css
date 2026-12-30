@@ -226,6 +226,16 @@
       &[aria-pressed="true"] { background:var(--ls-quiet); }
     }
   }
+  & .lesson-help {
+    display:grid; gap:.75rem; overflow-wrap:anywhere; min-width:0;
+    & > strong { color:var(--ls-muted); font-size:.9rem; font-weight:540; }
+    & [role=group] { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(11rem,100%),1fr)); gap:.375rem; }
+    & [role=group] button { text-align:start; justify-content:flex-start; background:var(--ls-quiet); padding:.5rem .75rem; border-radius:.875rem; }
+    & [role=group] [aria-pressed=true] { color:var(--ls-blue); box-shadow:inset 0 0 0 2px var(--ls-blue); }
+    & [role=status] { display:grid; gap:.625rem; }
+    & .lesson-help-actions { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; column-gap:.75rem; }
+    & .lesson-help-actions button { color:var(--ls-blue); }
+  }
   & .lesson-application {
     border-block:1px solid var(--ls-line); padding-block:.375rem;
     overflow-wrap:anywhere; min-width:0;

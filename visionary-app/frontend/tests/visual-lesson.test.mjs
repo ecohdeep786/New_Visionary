@@ -1,11 +1,63 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { exampleModels, exampleFor, exampleSettings, subjectExample } from '../src/lib/chapterExamples.js';
-import { lessonContent, lessonCopy, lessonFrames, lessonGuidance, lessonPosition, lessonRoute } from '../src/lib/visualLesson.js';
+import { lessonContent, lessonCopy, lessonFrames, lessonGuidance, lessonPosition, lessonQuestions, lessonRoute } from '../src/lib/visualLesson.js';
 import { drawLesson, initialCamera } from '../src/lib/lessonModels.js';
 import { placeLessonPins, projection } from '../src/lib/lessonProjection.js';
 import { exampleParams, examplePath, studyDestination, resolvedCurriculum } from '../src/lib/curriculumLinks.js';
-import { holdQuestion, takeQuestion, questionDictation } from '../src/lib/lessonQuestion.js';
+import { holdQuestion, takeQuestion, questionDictation, readLessonHelp } from '../src/lib/lessonQuestion.js';
+
+test('KAN-71 guided questions only use the displayed lesson, adjacent steps and an unsolved prediction', () => {
+  for (const lang of ['en', 'hi', 'bn']) {
+    for (const model of exampleModels) {
+      const content = lessonContent(model, lang);
+      const frames = lessonFrames(model, content, lang);
+      for (const frame of frames) {
+        const options = lessonQuestions(content, frames, frame);
+        assert.equal(options.length, 4);
+        for (const { prompt, lines } of options) {
+          if (lang !== 'en') assert.notEqual(lessonCopy(lang)(prompt), prompt);
+          assert.ok(lines.every(line => typeof line === 'string' && line.trim()), model);
+        }
+        assert.deepEqual(options[0].lines, [lessonGuidance(frames, frame)]);
+        assert.deepEqual(options[1].lines, [content.note]);
+        const start = Math.max(frame.setting, 1);
+        assert.deepEqual(options[2].lines, [frames[start].text, frames[start + 1].text]);
+        assert.deepEqual(options[3].lines, [content.question, content.hint]);
+      }
+    }
+  }
+});
+
+test('KAN-71 explicit read aloud cancels once and ignores callbacks after a change of question', () => {
+  const results = [];
+  const requests = [];
+  let cancels = 0;
+  const speech = {
+    speak: message => requests.push(message),
+    cancel() { cancels++; requests.at(-1).onerror(); },
+  };
+  const settings = { speech, Utterance: class { constructor(text) { this.text = text; } },
+    lines: ['First step.', 'Second step.'], locale: 'hi', finish: success => results.push(success) };
+  const stop = readLessonHelp(settings);
+  assert.equal(requests[0].lang, 'hi-IN');
+  assert.equal(requests[0].text, 'First step. Second step.');
+  stop();
+  stop();
+  requests[0].onend();
+  assert.deepEqual(results, []);
+  const done = readLessonHelp({ ...settings, locale: 'bn' });
+  assert.equal(requests[1].lang, 'bn-IN');
+  requests[1].onend();
+  requests[1].onerror();
+  done();
+  assert.deepEqual(results, [true]);
+  for (const unavailable of [null, { speaking: true }, { pending: true }, { speak() { throw Error(); } }]) {
+    readLessonHelp({ ...settings, speech: unavailable })();
+  }
+  assert.equal(cancels, 1);
+  assert.deepEqual(results, [true, false, false, false, false]);
+});
 
 test('question support comes from the selected lesson and reading, with a clearly labelled draft', () => {
   for (const locale of ['en','hi','bn']) {

@@ -27,6 +27,14 @@ const labels = {
   'Build': ['बनाएँ','তৈরি করো'],
   'Ask': ['पूछें','প্রশ্ন করো'],
   'From this lesson': ['इस पाठ से','এই পাঠ থেকে'],
+  'What happens here?': ['यहाँ क्या होता है?', 'এখানে কী হয়?'],
+  'What is the main idea?': ['मुख्य विचार क्या है?', 'মূল ধারণা কী?'],
+  'How do these steps compare?': ['इन चरणों में क्या अंतर है?', 'ধাপগুলোর মধ্যে কী পার্থক্য?'],
+  'What should I predict?': ['मुझे क्या अनुमान लगाना चाहिए?', 'কী অনুমান করব?'],
+  'Read aloud': ['पढ़कर सुनाएँ', 'পড়ে শোনান'],
+  'Stop reading': ['पढ़ना रोकें', 'পড়া থামান'],
+  'Audio unavailable. The explanation is shown above.':
+    ['ऑडियो उपलब्ध नहीं है। स्पष्टीकरण ऊपर दिया गया है।', 'অডিও পাওয়া যাচ্ছে না। ব্যাখ্যাটি উপরে দেওয়া আছে।'],
   'Attach this reading': ['यह परिणाम जोड़ें','এই ফলাফল যোগ করো'],
   'Dictate question': ['सवाल बोलें','প্রশ্ন বলো'],
   'Type your question here': ['यहाँ अपना सवाल लिखें','এখানে প্রশ্ন লেখো'],
@@ -299,6 +307,20 @@ export function lessonFrames(model,content,locale) {
 // Its reading is authored with the lesson and never depends on a typed draft.
 export function lessonGuidance(frames,frame) {
   return frames[frame.setting+1].text;
+}
+
+// Use the active model's authored text only. No draft, saved answer, personal
+// annotation or class information belongs in the prompts or spoken response.
+export function lessonQuestions(content, frames, frame) {
+  const current = frame.setting;
+  const other = current > 0 ? current - 1 : current + 1;
+  const readings = [other, current].sort((a,b) => a-b).map(i => frames[i+1].text);
+  return [
+    { prompt: 'What happens here?', lines: [lessonGuidance(frames, frame)] },
+    { prompt: 'What is the main idea?', lines: [content.note] },
+    { prompt: 'How do these steps compare?', lines: readings },
+    { prompt: 'What should I predict?', lines: [content.question, content.hint] },
+  ];
 }
 
 export function lessonPosition(frames,state) {

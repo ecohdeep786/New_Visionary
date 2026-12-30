@@ -1,8 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { NotebookPen, Bookmark, Captions, ChevronLeft, ChevronRight, Maximize, Mic, Minimize, PanelRight,
   Paperclip, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
-import { lessonCopy, lessonGuidance } from '@/lib/visualLesson';
-import { questionDictation } from '@/lib/lessonQuestion';
+import { lessonCopy, lessonGuidance, lessonQuestions } from '@/lib/visualLesson';
+import { questionDictation, readLessonHelp } from '@/lib/lessonQuestion';
 import LessonCanvas from './LessonCanvas';
 import LessonApplication from './LessonApplication';
 import './explore-stage.css';
@@ -57,6 +57,59 @@ function Question({locale,onAsk,pause,reading,guidance}) {
     </span>}
     <span role="status" className="sr-only">{failure?t('Type your question here'):listening?t('Listening…'):''}</span>
   </form>;
+}
+
+function SpokenHelp({ lines, locale, t }) {
+  const [status, setStatus] = useState('idle');
+  const cancel = useRef(null);
+  function stop() {
+    cancel.current?.();
+    setStatus('idle');
+  }
+  useEffect(() => {
+    function hide() { if (document.hidden) stop(); }
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      cancel.current?.();
+    };
+  }, []);
+  function read() {
+    setStatus('reading');
+    cancel.current = readLessonHelp({
+      speech: window.speechSynthesis, Utterance: window.SpeechSynthesisUtterance, lines, locale,
+      finish: ok => setStatus(ok ? 'idle' : 'failed'),
+    });
+  }
+  const active = status === 'reading';
+  return <>
+    <button type="button" className="lesson-speak" onClick={active ? stop : read}>
+      {active ? <VolumeX size={18} aria-hidden="true"/> : <Volume2 size={18} aria-hidden="true"/>}
+      {t(active ? 'Stop reading' : 'Read aloud')}
+    </button>
+    {status === 'failed' && <p role="status">{t('Audio unavailable. The explanation is shown above.')}</p>}
+  </>;
+}
+
+function LessonHelp({ content, frames, frame, locale, t, practice }) {
+  const [selected, select] = useState(0);
+  const options = lessonQuestions(content, frames, frame);
+  const current = options[selected];
+  return <div className="lesson-help">
+    <strong>{t('From this lesson')}</strong>
+    <div role="group" aria-label={t('From this lesson')}>
+      {options.map(({ prompt }, index) =>
+        <button key={prompt} type="button" aria-pressed={selected === index}
+          onClick={() => select(index)}>{t(prompt)}</button>)}
+    </div>
+    <div role="status" aria-atomic="true">
+      {current.lines.map((line, i) => <p key={i}>{line}</p>)}
+    </div>
+    <div className="lesson-help-actions">
+      <SpokenHelp key={locale + selected} lines={current.lines} locale={locale} t={t}/>
+      {selected === 3 && <button type="button" onClick={practice}>{t('Try a question')}</button>}
+    </div>
+  </div>;
 }
 
 function Transcript({frames,step,select,t}) {
@@ -141,7 +194,8 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
     if(startPlaying.current && !stage.current?.closest('[data-motion="reduced"]') &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) play(true);
   },[]);
-  const [cc,captions]=useState(!teacher && !live && !reading), [narrate,speak]=useState(false);
+  const personalModel=!teacher && !live && !reading;
+  const [cc,captions]=useState(personalModel), [narrate,speak]=useState(false);
   const [full,expand]=useState(false), [index,showIndex]=useState(false), [explain,showExplanation]=useState(false);
   const stage=useRef(null), progress=useRef(null);
   const canContinue=Boolean((last || checking) && completion);
@@ -161,7 +215,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
     resize.observe(next.parentElement);
     return ()=>resize.disconnect();
   },[canContinue,teacher,live,checking,locale,model]);
-  const explanation=useRef(null), check=useRef(null);
+  const explanation=useRef(null), check=useRef(null), explainButton=useRef(null);
   const choices=useRef(null), steps=useRef(null);
   useEffect(()=>{
     // Playback, a teacher or a pin can advance a lesson without focus moving.
@@ -207,6 +261,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
   const failed=usePlayback({playing:running,play,step,frame,advance:()=>move(step+1,true),locale,narrate,mute:speak,progress});
   function toggle() {
     if(following) return;
+    showExplanation(false); showIndex(false);
     if(running) pause();
     else {
       if(last) move(0);
@@ -226,6 +281,10 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
       catch {expand(true);}
     }
   }
+  function closeHelp() {
+    showExplanation(false);
+    explainButton.current?.focus();
+  }
   function tab(show) {
     showExplanation(false); showIndex(false);
     onState({transcript:show?'1':undefined,check:undefined});
@@ -242,7 +301,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
       if(event.target.closest('input,textarea,select') || event.altKey || event.metaKey || event.ctrlKey) return;
       if(event.key==='Escape' && (index || explain || (full && !document.fullscreenElement))) {
         event.preventDefault(); event.stopPropagation();
-        if(index) showIndex(false); else if(explain) showExplanation(false); else expand(false);
+        if(index) showIndex(false); else if(explain) closeHelp(); else expand(false);
       }
       if(checking || event.defaultPrevented) return;
       if(event.key==='ArrowLeft' || event.key==='ArrowRight') {
@@ -308,13 +367,16 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
         </nav>
         {explain && <aside ref={explanation} tabIndex={-1} className="lesson-explanation" aria-label={t('Re-explain')}>
           <header><h2>{t('Re-explain')}</h2>
-            <Tool icon={X} name={t('Close')} onClick={()=>showExplanation(false)}/></header>
-          <p>{lessonGuidance(frames,frame)}</p>
-          {!teacher && !live && !reading && <LessonApplication key={model} model={model} locale={locale}/>}
+            <Tool icon={X} name={t('Close')} onClick={closeHelp}/></header>
+          {personalModel ? <>
+            <LessonHelp key={model + step} content={content} frames={frames} frame={frame}
+              locale={locale} t={t} practice={()=>practiceMode(true)}/>
+            <LessonApplication key={model} model={model} locale={locale}/>
+          </> : <p>{lessonGuidance(frames,frame)}</p>}
           <div className="lesson-compare">{content.settings.map((value,n)=>
             <button key={value} type="button" aria-pressed={setting===n} onClick={()=>move(n+1)}>
               <strong>{value}</strong><span>{content.results[n]}</span></button>)}</div>
-          <p>{reading?content.why:content.hint}</p>
+          {!personalModel && <p>{reading?content.why:content.hint}</p>}
         </aside>}
       </div>
       <div className="lesson-playback">
@@ -326,12 +388,12 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
             <Tool icon={running?Pause:last?RotateCcw:Play} solid={running || !last} name={t(running?'Pause':'Play')} onClick={toggle}/>}
           <Tool icon={ChevronRight} name={t('Next step')} disabled={last} onClick={()=>move(step+1)}/>
           {!following && <Tool icon={narrate?Volume2:VolumeX} name={t('Narration')} aria-pressed={narrate}
-            onClick={()=>{speak(!narrate);if(!narrate) play(true);}}/>}
+            onClick={()=>{speak(!narrate);if(!narrate) {showExplanation(false);showIndex(false);play(true);}}}/>}
         </div>
       </div>
     </>}
     <footer className="lesson-actions">
-      {!checking && <button type="button" aria-pressed={explain}
+      {!checking && <button type="button" aria-pressed={explain} ref={explainButton}
         onClick={()=>{pause();showIndex(false);showExplanation(!explain);}}>{t('Re-explain')}</button>}
       {!checking && <button type="button" onClick={()=>practiceMode(true)}>{t(teacher?'Ask the class':'Practice')}</button>}
       {tools}
