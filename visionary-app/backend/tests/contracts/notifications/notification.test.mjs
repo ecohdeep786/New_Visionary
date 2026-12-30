@@ -48,7 +48,6 @@ function deliver(svc, overrides = {}) {
     owner: OWNER,
     channel: 'in_app',
     subject: 'Weekly progress ready',
-    publicToken: 'tok_opaque_123',
     currentHour: 12,
     ...overrides,
   });
@@ -112,7 +111,7 @@ test('no private data in public links: the link carries the opaque token only', 
   const { svc } = await makeService();
   const notification = await deliver(svc, { subject: 'Progress report for Ananya — internal detail' });
   const link = svc.publicLink(notification, 'https://visionary.example');
-  assert.equal(link, 'https://visionary.example/n/tok_opaque_123', 'opaque token only');
+  assert.equal(link, 'https://visionary.example/n/' + notification.publicToken, 'opaque token only');
   assert.equal(link.includes('Ananya'), false, 'no subject text');
   assert.equal(link.includes(OWNER.uid), false, 'no uid');
 });
@@ -125,4 +124,97 @@ test('the email recipient is the SERVER-DERIVED verified address; owner-only acc
   await assert.rejects(() => svc.markRead('n1', STRANGER), (e) => e.code === 'not_owner');
   await assert.rejects(() => svc.retry('n1', STRANGER, { currentHour: 12, maxAttempts: 3 }), (e) => e.code === 'not_owner');
   await assert.rejects(() => svc.markRead('n_ghost', OWNER), (e) => e.code === 'unknown_notification');
+});
+
+const RETRY = { currentHour: 12, maxAttempts: 3 };
+const OTHER_WORKSPACE = { ...OWNER, workspaceId: 'ws_other' };
+
+test('concurrent delivery claims one owner, workspace and payload per ID', async () => {
+  const { store, svc } = await makeService();
+  const second = new NotificationService(store);
+  const results = await Promise.allSettled([deliver(svc), deliver(second, { owner: STRANGER })]);
+  assert.equal(results[0].status, 'fulfilled');
+  assert.equal(results[1].reason?.code, 'not_owner');
+  for (const owner of [STRANGER, OTHER_WORKSPACE]) {
+    await assert.rejects(deliver(second, { owner }), { code: 'not_owner' });
+    assert.deepEqual(await store.notificationsFor(owner), []);
+  }
+  for (const changes of [{ subject: 'different' }, { channel: 'email' }]) {
+    await assert.rejects(deliver(svc, changes), { code: 'notification_conflict' });
+  }
+  assert.deepEqual(await store.notificationsFor(OWNER), [results[0].value]);
+});
+
+test('concurrent reads, retries and duplicate deliveries retain read state and a single successful retry', async () => {
+  const { store, svc } = await makeService();
+  const second = new NotificationService(store);
+  const first = await deliver(svc, { providerFails: true });
+  await Promise.all([svc.markRead('n1', OWNER), second.retry('n1', OWNER, RETRY),
+    deliver(second), svc.retry('n1', OWNER, RETRY)]);
+  const expected = { ...first, read: true, state: 'delivered', attempts: 2 };
+  assert.deepEqual(await second.retry('n1', OWNER, { ...RETRY, providerFails: true }), expected);
+  assert.deepEqual(await store.notificationsFor(OWNER), [expected]);
+});
+
+test('preference scope includes the workspace and suppression is terminal', async () => {
+  const { store, svc } = await makeService({ email: { enabled: false } });
+  store.seedPreference(OTHER_WORKSPACE, { channel: 'email', enabled: true, ...NO_QUIET });
+  const denied = await deliver(svc, { channel: 'email' });
+  assert.equal(denied.state, 'suppressed');
+  store.seedPreference(OWNER, { channel: 'email', enabled: true, ...NO_QUIET });
+  assert.deepEqual(await svc.retry('n1', OWNER, RETRY), denied);
+  assert.equal((await deliver(svc, { owner: OTHER_WORKSPACE, notificationId: 'n2', channel: 'email' })).state, 'delivered');
+});
+
+for (const change of ['revoked', 'replaced', 'reverified', 'opted out']) {
+  test('deferred email remains private after the verified address or preference changes (' + change + ')', async () => {
+    const { store, svc } = await makeService({ email: { quietHoursStart: 22, quietHoursEnd: 7 } });
+    const first = await deliver(svc, { channel: 'email', currentHour: 23 });
+    assert.equal(first.state, 'deferred');
+    if (change === 'opted out') store.seedPreference(OWNER, { channel: 'email', enabled: false, ...NO_QUIET });
+    else {
+      store.seedVerifiedEmail(OWNER.uid, change === 'replaced' ? 'new@verified.example' : undefined);
+      if (change === 'reverified') store.seedVerifiedEmail(OWNER.uid, 'learner@verified.example');
+    }
+    const retried = await svc.retry('n1', OWNER, RETRY);
+    assert.equal(retried.state, 'suppressed');
+    assert.doesNotMatch(JSON.stringify(retried), /@/);
+  });
+}
+
+test('no email delivery without both an enabled preference and a verified address', async () => {
+  const { store, svc } = await makeService();
+  const noPreference = await deliver(svc, { channel: 'email', owner: OTHER_WORKSPACE });
+  assert.equal(noPreference.state, 'suppressed');
+  store.seedVerifiedEmail(OWNER.uid, undefined);
+  const noAddress = await deliver(svc, { notificationId: 'n2', channel: 'email', email: 'payload@example.test' });
+  assert.equal(noAddress.state, 'suppressed');
+});
+
+test('verified email retry checks its bound and preserves the address and delivery state privately', async () => {
+  const { svc, store } = await makeService();
+  const failed = await deliver(svc, { channel: 'email', providerFails: true });
+  assert.equal(failed.state, 'failed');
+  for (const maxAttempts of [NaN, Infinity, 1.5]) {
+    await assert.rejects(svc.retry('n1', OWNER, { ...RETRY, maxAttempts }), { code: 'retry_bound_exceeded' });
+  }
+  await assert.rejects(svc.retry('n1', OTHER_WORKSPACE, RETRY), { code: 'not_owner' });
+  const verified = await svc.retry('n1', OWNER, RETRY);
+  assert.deepEqual(verified, { ...failed, attempts: 2, state: 'delivered' });
+  verified.owner.uid = STRANGER.uid;
+  verified.read = true;
+  assert.deepEqual(await store.notificationsFor(OWNER), [{ ...failed, attempts: 2, state: 'delivered' }]);
+});
+
+test('public links never use a supplied private token, URL suffix or credentials', async () => {
+  const { svc } = await makeService();
+  const origin = 'https://visionary.example';
+  const first = await deliver(svc, { publicToken: 'private@example.test?uid=learner' });
+  assert.match(svc.publicLink(first, origin), /^https:\/\/visionary\.example\/n\/[a-zA-Z0-9_-]{32,}$/);
+  for (const publicToken of [OWNER.uid, '../secret', 'private@example.test', 'x?email=private', 'x#private']) {
+    assert.throws(() => svc.publicLink({ ...first, publicToken }, origin), { code: 'invalid_notification_link' });
+  }
+  for (const base of ['javascript:alert(1)', 'https://private@visionary.example', origin + '/user', origin + '?uid=private', origin + '#private']) {
+    assert.throws(() => svc.publicLink(first, base), { code: 'invalid_notification_link' });
+  }
 });

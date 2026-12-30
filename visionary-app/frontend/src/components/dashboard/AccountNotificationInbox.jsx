@@ -32,12 +32,18 @@ function Inbox({ context: { locale, personId } }) {
   const [search] = useSearchParams();
   const selection = inboxSelection(search);
   const client = useMemo(() => accountUpdatesClient(personId, () => firebaseAuth.currentProfile()?.id), [personId]);
+  // All and Unread have separate list keys but share one saved position.
+  // A previous list's revision cannot seed the next position write.
   const query = useQuery({ queryKey: inboxKey(personId, selection),
+    staleTime: 0, gcTime: 0,
     queryFn: privateRead(updatesAccessLost, ({ signal }) => client.inbox(selection, signal)), retry: false, retryOnMount: false,
     refetchInterval: current => current.state.error ? false : 15000,
     refetchOnWindowFocus: current => !current.state.error });
   const t = accountUpdatesCopy(locale);
-  const data = updatesAccessLost(query.error) ? null : query.data;
+  // The first server-rendered list may outlive its observer. On re-entry
+  // wait for the new revision without interrupting subsequent background reads.
+  const entering = !query.isFetchedAfterMount && (query.isFetching || query.isPaused);
+  const data = entering || updatesAccessLost(query.error) ? null : query.data;
   return <div className="v-page v-inbox-page grid gap-5" lang={locale}>
     <header><h1 className="v-title">{t('Notifications')}</h1></header>
     {data ? <InboxView key={JSON.stringify(data.page)} {...{ client, data, t, locale, personId }} />

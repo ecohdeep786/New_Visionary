@@ -27918,16 +27918,16 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:118:67",
         "frontend/src/components/dashboard/AccountGuardian.jsx:125:9",
         "frontend/src/components/dashboard/AccountGuardian.jsx:133:35",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:44:41",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:51:27",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:76:42",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:27",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:92:44",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:94:5",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:107:13",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:111:29",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:117:27",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:118:21",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:50:41",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:57:27",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:42",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:88:27",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:98:44",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:100:5",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:113:13",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:117:29",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:123:27",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:124:21",
         "frontend/src/components/dashboard/AccountOrganization.jsx:50:15",
         "frontend/src/components/dashboard/AccountOrganization.jsx:83:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:92:43",
@@ -28344,16 +28344,16 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:118:67",
         "frontend/src/components/dashboard/AccountGuardian.jsx:125:9",
         "frontend/src/components/dashboard/AccountGuardian.jsx:133:35",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:44:41",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:51:27",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:76:42",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:27",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:92:44",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:94:5",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:107:13",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:111:29",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:117:27",
-        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:118:21",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:50:41",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:57:27",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:42",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:88:27",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:98:44",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:100:5",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:113:13",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:117:29",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:123:27",
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx:124:21",
         "frontend/src/components/dashboard/AccountOrganization.jsx:50:15",
         "frontend/src/components/dashboard/AccountOrganization.jsx:83:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:92:43",
@@ -40001,9 +40001,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:44:41",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:50:41",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 44,
+      "line": 50,
       "column": 41,
       "tag": "ReadRecovery",
       "events": [
@@ -40039,9 +40039,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:51:27",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:57:27",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 51,
+      "line": 57,
       "column": 27,
       "tag": "RetryRead",
       "events": [
@@ -40077,9 +40077,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:76:42",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:42",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 76,
+      "line": 82,
       "column": 42,
       "tag": "ProductAction",
       "events": [],
@@ -40108,9 +40108,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:27",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:88:27",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 82,
+      "line": 88,
       "column": 27,
       "tag": "ProductAction",
       "events": [
@@ -40148,9 +40148,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:92:44",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:98:44",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 92,
+      "line": 98,
       "column": 44,
       "tag": "ProductAction",
       "events": [
@@ -40184,9 +40184,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:94:5",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:100:5",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 94,
+      "line": 100,
       "column": 5,
       "tag": "div",
       "events": [
@@ -40220,9 +40220,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:107:13",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:113:13",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 107,
+      "line": 113,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -40259,9 +40259,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:111:29",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:117:29",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 111,
+      "line": 117,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -40297,9 +40297,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:117:27",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:123:27",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 117,
+      "line": 123,
       "column": 27,
       "tag": "ProductAction",
       "events": [],
@@ -40328,9 +40328,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:118:21",
+      "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:124:21",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "line": 118,
+      "line": 124,
       "column": 21,
       "tag": "ProductAction",
       "events": [],
@@ -262123,7 +262123,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
-      "sourceSha256": "1970dcee78672aefe0210194e7cb2597554bae172a5c807d1dbd8cb4a88aea32"
+      "sourceSha256": "a9e5ccbf05654ea6b46bf57452097ba6d59bf3d8e88d9943698872b5ec867982"
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
@@ -264591,7 +264591,7 @@
     },
     {
       "file": "frontend/src/services/accountUpdatesClient.js",
-      "sourceSha256": "4566e763fe47c3f2c21d868609b6f31799cb739266735c420c80951917399958"
+      "sourceSha256": "b867cb5128e17a852c0be85f7cc2e1449bb1a82236d35539de94d60702768783"
     },
     {
       "file": "frontend/src/services/assignmentMaterials.js",

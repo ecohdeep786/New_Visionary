@@ -50,8 +50,8 @@ export function validSupportIntake(value) {
 
 export const hasSupportIntake = intake => Boolean(intake && (intake.value.subject || intake.value.body || intake.value.category !== 'account'));
 const intakeRecord = draft => count(draft?.revision) && validSupportIntake(draft.value);
-const malformed = () => Object.assign(new Error('The account response could not be confirmed.'), { status: 503 });
-const unavailable = () => Object.assign(new Error('This account record is unavailable.'), { status: 404 });
+const malformed = () => Object.assign(Error('Unconfirmed account response.'), { status: 503 });
+const unavailable = () => Object.assign(Error('Account record unavailable.'), { status: 404 });
 function segment(value) {
   if (!id(value)) throw unavailable();
   return value;
@@ -77,7 +77,8 @@ export function accountUpdatesClient(uid, currentAccount, request = transport) {
       ...(body !== undefined && { method: 'POST', body: { version: 1, ...body } }) });
     signal?.throwIfAborted();
     guard();
-    if (result?.version !== 1 || result.uid !== uid) throw malformed();
+    if (result?.version !== 1) throw malformed();
+    if (result.uid !== uid) throw unavailable();
     return result;
   }
   async function write(path, body, expectedId, requiresId = true) {
@@ -95,10 +96,14 @@ export function accountUpdatesClient(uid, currentAccount, request = transport) {
       return result;
     },
     async inbox(selection, signal) {
+      const requested = selection.filter;
       const result = await send(updatesURL('notifications', selection), signal);
+      const mode = result.page?.filter;
       if (!summary(result) || !listed(result.items, notificationItem) || !optionalId(result.next) ||
-          !filter(result.page?.filter) || !optionalId(result.page.after) ||
+          !filter(mode) || !optionalId(result.page.after) ||
           !savedPosition(result.saved, view => filter(view.filter) && optionalId(view.after))) throw malformed();
+      // A stale response must not present an All page under the Unread filter.
+      if (requested && requested !== mode || mode === 'unread' && result.items.some(item => item.readAt)) throw unavailable();
       return result;
     },
     mark: (value, commandId) => write('notifications/' + segment(value) + '/read', { commandId }, value),

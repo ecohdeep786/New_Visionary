@@ -56,6 +56,9 @@ export class NotificationError extends Error {
     public readonly code:
       | 'not_owner'
       | 'unknown_notification'
+      | 'notification_conflict'
+      | 'invalid_notification_link'
+      | 'invalid_notification'
       | 'retry_bound_exceeded'
   ) {
     super(code);

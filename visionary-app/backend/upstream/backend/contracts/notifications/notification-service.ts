@@ -16,13 +16,18 @@
 //      no subject (privacy-safe public surface).
 //   7. emailRecipient: the recipient is the account's SERVER-DERIVED verified
 //      email — never an address from the payload.
+import { randomUUID } from 'node:crypto';
 import type {
   AppNotification,
+  Channel,
+  DeliveryPreference,
   NotificationError as NotificationErrorType,
   NotificationOwner,
 } from './notification-types';
 import { NotificationError } from './notification-types';
 import type { NotificationStore } from './notification-lookups';
+
+const publicTokenPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 
 export class NotificationService {
   constructor(private readonly store: NotificationStore) {}
@@ -33,64 +38,60 @@ export class NotificationService {
     owner: NotificationOwner;
     channel: 'in_app' | 'email';
     subject: string;
-    publicToken: string;
     /** The owner's current local hour (0-23) for quiet-window evaluation. */
     currentHour: number;
     /** Simulated provider failure for retry testing (integration fault). */
     providerFails?: boolean;
   }): Promise<AppNotification> {
-    // Idempotent replay: the same notificationId converges to one row.
-    const existing = await this.store.byNotificationId(input.notificationId);
-    if (existing) return existing;
-
-    const preference = await this.store.preferenceFor(input.owner, input.channel);
-    const attempts = 1;
-    let state: AppNotification['state'] = 'delivered';
-    if (preference && !preference.enabled) state = 'suppressed';
-    else if (preference && inQuietWindow(input.currentHour, preference)) state = 'deferred';
-    else if (input.providerFails) state = 'failed';
-
-    const notification: AppNotification = {
-      notificationId: input.notificationId,
-      owner: { ...input.owner },
-      channel: input.channel,
-      subject: input.subject,
-      publicToken: input.publicToken,
-      read: false,
-      state,
-      attempts,
-      createdAt: new Date().toISOString(),
-    };
-    await this.store.saveNotification(notification);
-    return notification;
+    const { notificationId, channel, subject } = input;
+    const owner = { uid: input.owner?.uid, workspaceId: input.owner?.workspaceId };
+    if ((channel !== 'in_app' && channel !== 'email') || typeof subject !== 'string' || !subject.trim()) {
+      throw new NotificationError('invalid_notification');
+    }
+    return this.store.transition(notificationId, owner, channel, (existing, preference, verified) => {
+      if (existing) {
+        if (existing.channel !== channel || existing.subject !== subject) throw new NotificationError('notification_conflict');
+        return existing;
+      }
+      return {
+        notificationId, owner, channel, subject, publicToken: randomUUID(), read: false, attempts: 1,
+        state: deliveryState(channel, preference, verified, input), createdAt: new Date().toISOString(),
+      };
+    });
   }
 
   /** Retry a deferred/failed delivery; bounded attempts, honest failure. */
   async retry(notificationId: string, owner: NotificationOwner, options: { currentHour: number; maxAttempts: number; providerFails?: boolean }): Promise<AppNotification> {
-    const notification = await this.getOwned(notificationId, owner);
-    if (notification.attempts + 1 > options.maxAttempts) throw new NotificationError('retry_bound_exceeded');
-    const preference = await this.store.preferenceFor(owner, notification.channel);
-    let state: AppNotification['state'] = 'delivered';
-    if (preference && !preference.enabled) state = 'suppressed';
-    else if (preference && inQuietWindow(options.currentHour, preference)) state = 'deferred';
-    else if (options.providerFails) state = 'failed';
-    const updated: AppNotification = { ...notification, state, attempts: notification.attempts + 1 };
-    await this.store.saveNotification(updated);
-    return updated;
+    return this.store.transition(notificationId, owner, undefined, (notification, preference, verified) => {
+      if (!notification) throw new NotificationError('unknown_notification');
+      if (notification.state !== 'failed' && notification.state !== 'deferred') return notification;
+      if (!Number.isSafeInteger(options.maxAttempts) || notification.attempts >= options.maxAttempts) {
+        throw new NotificationError('retry_bound_exceeded');
+      }
+      const state = deliveryState(notification.channel, preference, verified, options);
+      return { ...notification, state, attempts: notification.attempts + 1 };
+    });
   }
 
   /** Durable read transition (owner-only; idempotent). */
   async markRead(notificationId: string, owner: NotificationOwner): Promise<AppNotification> {
-    const notification = await this.getOwned(notificationId, owner);
-    if (notification.read) return notification;
-    const updated = { ...notification, read: true };
-    await this.store.saveNotification(updated);
-    return updated;
+    return this.store.transition(notificationId, owner, undefined, notification => {
+      if (!notification) throw new NotificationError('unknown_notification');
+      return { ...notification, read: true };
+    });
   }
 
   /** The privacy-safe public link: opaque token only, nothing private. */
   publicLink(notification: AppNotification, baseUrl: string): string {
-    return `${baseUrl}/n/${notification.publicToken}`;
+    const token = notification.publicToken;
+    let base: URL;
+    try { base = new URL(baseUrl); } catch { throw new NotificationError('invalid_notification_link'); }
+    if (base.protocol !== 'https:' || (baseUrl !== base.origin && baseUrl !== base.origin + '/') ||
+        typeof token !== 'string' || !publicTokenPattern.test(token) ||
+        [notification.owner.uid, notification.owner.workspaceId, notification.notificationId, notification.subject].includes(token)) {
+      throw new NotificationError('invalid_notification_link');
+    }
+    return `${base.origin}/n/${token}`;
   }
 
   /** The approved email recipient: the SERVER-DERIVED verified address. */
@@ -99,15 +100,16 @@ export class NotificationService {
     if (!email) throw new NotificationError('unknown_notification');
     return email;
   }
+}
 
-  private async getOwned(notificationId: string, owner: NotificationOwner): Promise<AppNotification> {
-    const notification = await this.store.byNotificationId(notificationId);
-    if (!notification) throw new NotificationError('unknown_notification');
-    if (notification.owner.uid !== owner.uid || notification.owner.workspaceId !== owner.workspaceId) {
-      throw new NotificationError('not_owner');
-    }
-    return notification;
+function deliveryState(channel: Channel, preference: DeliveryPreference | undefined, verified: boolean,
+  options: { currentHour: number; providerFails?: boolean }): AppNotification['state'] {
+  if ((preference && preference.enabled !== true) || (channel === 'email' && (!verified || !preference))) return 'suppressed';
+  if (!Number.isInteger(options.currentHour) || options.currentHour < 0 || options.currentHour > 23) {
+    throw new NotificationError('invalid_notification');
   }
+  if (preference && inQuietWindow(options.currentHour, preference)) return 'deferred';
+  return options.providerFails ? 'failed' : 'delivered';
 }
 
 function inQuietWindow(hour: number, preference: { quietHoursStart: number; quietHoursEnd: number }): boolean {

@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { accountUpdatesClient, inboxKey, updatesAccessLost } from '../src/services/accountUpdatesClient.js';
+import { act, createElement as h } from 'react';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { screenRoot, screenServer } from './helpers/reactScreen.mjs';
+
+const uid = 'student';
+const through = crypto.randomUUID();
+const unread = { filter: 'unread', after: null };
+const createdAt = '2026-12-30T03:00:00.000Z';
+const item = { id: through, workspaceId: 'personal', kind: 'classwork_graded', className: 'Test class',
+  assignmentTitle: 'Test assignment', createdAt, readAt: null,
+  href: '/dashboard/class/' + crypto.randomUUID() + '?assignment=' + crypto.randomUUID() +
+    '&submission=' + crypto.randomUUID() + '&step=review' };
+const page = { version: 1, uid, through, unread: 1, page: unread, next: null, items: [item],
+  saved: { revision: 1, position: { ...unread, scrollTop: 0 } } };
+
+test('KAN-113 an unread request refuses a stale All page and records already read elsewhere', async () => {
+  let reply = page;
+  const client = accountUpdatesClient(uid, () => uid, async () => reply);
+  assert.deepEqual(await client.inbox(unread), page);
+  reply = { ...page, page: { ...unread, filter: 'all' } };
+  await assert.rejects(client.inbox(unread), updatesAccessLost);
+  reply = { ...page, items: [{ ...item, readAt: createdAt }] };
+  await assert.rejects(client.inbox(unread), updatesAccessLost);
+  reply = { ...reply, page: { ...unread, filter: 'all' } };
+  assert.equal((await client.inbox(reply.page)).items.length, 1);
+});
+
+test('KAN-113 a wrong owner reply hides cached inbox and bell data, including after account change', async () => {
+  let active = uid;
+  const client = accountUpdatesClient(uid, () => active, async () => ({ ...page, uid: 'different' }));
+  await assert.rejects(client.summary(), updatesAccessLost);
+  await assert.rejects(client.inbox(unread), updatesAccessLost);
+  const switched = accountUpdatesClient(uid, () => active, async () => { active = 'other'; return page; });
+  await assert.rejects(switched.inbox(unread), updatesAccessLost);
+});
+
+test('KAN-113 returning to All after Unread reads a fresh position under the dashboard cache policy', async t => {
+  const server = await screenServer({
+    'hooks/useWorkspace.js': 'export const useWorkspace=()=>({ctx:{locale:"en",personId:"student"}});',
+    'api/firebase/authAdapter.js': 'export const firebaseAuth={currentProfile:() => ({id:"student"})};',
+    'api/firebase/authTransport.js': 'export const createAuthTransport=()=>path=>window.inboxRead(path);',
+    'hooks/useCareerAction.js': 'export const useCareerAction=()=>({});',
+    'components/dashboard/ReadRecovery.jsx': 'export default ()=>null;export const RetryRead=()=>null;',
+  });
+  t.after(() => server.close());
+  const { default: Notifications } = await server.ssrLoadModule('/src/components/dashboard/AccountNotificationInbox.jsx');
+  const cache = new QueryClient({ defaultOptions: { queries: { staleTime: 300000, gcTime: 600000 } } });
+  // Dashboard hydration can retain the first list even after its last observer
+  // leaves. Its position revision is no longer current after another filter.
+  const all = { ...unread, filter: 'all' };
+  cache.setQueryData(inboxKey(uid, all), { ...page, page: all, saved: { ...page.saved, revision: 0 } });
+  const root = screenRoot(t);
+  t.after(() => cache.clear());
+  const reads = [];
+  window.inboxRead = async path => {
+    const filter = new URL(path, 'https://example.test').searchParams.get('filter');
+    reads.push(filter);
+    return { ...page, page: { filter, after: null }, saved: { ...page.saved, revision: reads.length } };
+  };
+  let navigate;
+  const rendered = [];
+  function Capture() {
+    navigate = useNavigate();
+    const inbox = Notifications();
+    const tree = inbox.type(inbox.props);
+    const view = tree.props.children.find(child => child?.props?.data);
+    if (view) rendered.push(view.props.data.saved.revision);
+    return null;
+  }
+  await act(async () => root.render(h(QueryClientProvider, { client: cache },
+    h(MemoryRouter, { initialEntries: ['/?filter=all'] }, h(Capture)))));
+  await act(async () => navigate('/?filter=unread'));
+  await act(async () => navigate('/?filter=all'));
+  assert.deepEqual(reads, ['all', 'unread', 'all']);
+  assert.ok(!rendered.includes(0), 'the stale revision cannot mount the position writer');
+});
