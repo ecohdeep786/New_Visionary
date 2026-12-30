@@ -150,6 +150,7 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
             } else setPhase('listening');
           } else if (event.kind === 'position') {
             const latest = confirmedVoiceTurn(event.turn);
+            active.audio.position(latest);
             const previous = cache.getQueryData(key)?.turn;
             cache.setQueryData(key, current => current && { ...current, turn: latest });
             if (latest && (previous?.id !== latest.id || previous.status !== latest.status)) onSaved.current?.(latest);

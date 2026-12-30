@@ -264499,7 +264499,7 @@
     },
     {
       "file": "frontend/src/hooks/useLiveVoice.js",
-      "sourceSha256": "7dcb111302b88db5e383e21bae257143f108f3309836317af499e89e3e7f93ef"
+      "sourceSha256": "f2f2e6ebd6a89701b436cd4ef3bc4eff76973f080e8926919956ca277e474c3f"
     },
     {
       "file": "frontend/src/hooks/useOrganizationPeople.js",
@@ -265823,7 +265823,7 @@
     },
     {
       "file": "frontend/src/services/liveVoiceAudio.js",
-      "sourceSha256": "335c99e5fa14b3e3fb408e3c22bb9a57b9d00d236275a5ccf6f97aeaffb952a1"
+      "sourceSha256": "c9f39e0d5d54e444e2c0b6eeb89eb4f5b2293856cda605c5770762cb384f058d"
     },
     {
       "file": "frontend/src/services/liveVoiceClient.js",
