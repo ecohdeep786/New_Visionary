@@ -36,10 +36,10 @@ function verify(condition, message) {
   if (!condition) throw Error(message);
 }
 
-async function identity() {
+export async function identity() {
   const windows = process.platform === 'win32';
   const { stdout } = await promisify(execFile)(windows ? process.env.ComSpec : 'gcloud',
-    windows ? ['/d', '/s', '/c', 'gcloud.cmd auth print-identity-token --quiet'] : ['auth', 'print-identity-token', '--quiet'],
+    windows ? ['/d', '/s', '/c', 'gcloud.cmd auth print-identity-token --quiet --project=visionary-product-dev-174851'] : ['auth', 'print-identity-token', '--quiet', '--project=visionary-product-dev-174851'],
     { timeout: windows ? 60000 : 15000, maxBuffer: 32768, windowsHide: true,
       env: { ...process.env, CLOUDSDK_CORE_DISABLE_FILE_LOGGING: 'true' } });
   const token = stdout.trim();

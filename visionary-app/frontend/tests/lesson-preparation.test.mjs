@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
 import { lessonEvidence } from '../src/lib/lessonIntelligence.js';
-import { prepareLesson } from '../src/lib/lessonPreparation.js';
+import { prepareLesson, prepareDialogue } from '../src/lib/lessonPreparation.js';
 
 const unit = n => Array.from({ length: 384 }, (_, i) => Number(i === n));
 function example(teacher = false) {
@@ -60,11 +60,40 @@ test('wrong identity, revision, digest or invalid and unnormalized vectors canno
 
 // Run the actual worker and engine in-process with deterministic embedding
 // outputs. No network request, worker thread or machine model is needed.
-async function session(t, { dev = true, teacher = false, loading, speech } = {}) {
+function plan(teacher) {
+  const {body} = example(teacher);
+  const { version, model, role, digest } = body;
+  return { version, model, role, digest, adapterVersion: 'smollm2-135m-q8-dialogue-v1',
+    order: teacher ? [4, 3, 1, 2, 0] : [3, 0, 2, 1, 4] };
+}
+test('dialogue validates the exact role, catalog and eligible teaching moves', async () => {
+  for (const teacher of [true, false]) {
+    const { origin, params } = example(teacher);
+    const body = plan(teacher);
+    const read = change => prepareDialogue('current', teacher, params, new AbortController().signal,
+      { location: { origin }, fetch: async (url, options) => {
+        assert.equal(url, '/__visionary/lesson/dialogue');
+        assert.deepEqual(JSON.parse(options.body), { version: 1, model:'current', role: body.role });
+        return Response.json({ ...body, ...change });
+      } });
+    assert.deepEqual(await read({}), body.order);
+    for (const change of [{ order: [1,2] }, { order: [0,1,2,3,5] }, { order: [3,3,1,0,4] },
+      { order: plan(!teacher).order }, { extra: 'test' }, { role: 'other' }, { digest: '0'.repeat(64) }]) {
+      assert.equal(await read(change), null);
+    }
+  }
+});
+
+async function session(t, { dev = true, teacher = false, loading, speech, dialogue } = {}) {
   const { lesson, params, body, origin } = example(teacher);
   const fetched = Promise.withResolvers(), response = Promise.withResolvers(), installed = Promise.withResolvers();
   const sends = [], embeds = [], calls = [], progress = [];
+  const planned = Promise.withResolvers(), dialogues = [];
   globalThis.window = { location: { origin }, fetch(url, options) {
+    if (url === '/__visionary/lesson/dialogue') {
+      dialogues.push(options);
+      return dialogue ? dialogue.promise : Promise.resolve(new Response('', { status: 503 }));
+    }
     calls.push({ url, options });
     fetched.resolve(options.signal);
     return response.promise;
@@ -74,6 +103,7 @@ async function session(t, { dev = true, teacher = false, loading, speech } = {})
       sends.push(data.action);
       self.onmessage({ data });
       if (data.action === 'prepared') installed.resolve();
+      if (data.action === 'dialogue') planned.resolve();
     },
     terminate() {},
   };
@@ -109,9 +139,29 @@ async function session(t, { dev = true, teacher = false, loading, speech } = {})
   await import(files[1]);
   const engine = lessonEngine(lesson, state => progress.push(state), () => worker);
   t.after(() => engine.dispose());
-  return { engine, embeds, calls, sends, params, progress, fetched: fetched.promise, installed: installed.promise,
+  return { engine, embeds, calls, sends, params, progress, dialogues, planned: planned.promise,
+    fetched: fetched.promise, installed: installed.promise,
     deliver: (reply = Response.json(body)) => response.resolve(reply) };
 }
+
+for (const teacher of [false, true]) test('hosted dialogue follows the last passage without question disclosure, teacher=' + teacher,
+  { timeout: 10000 }, async t => {
+    const dialogue = Promise.withResolvers();
+    const s = await session(t, { teacher, dialogue });
+    await s.engine.open();
+    dialogue.resolve(Response.json(plan(teacher)));
+    await s.planned;
+    assert.equal(s.dialogues.length, 1);
+    assert.deepEqual(JSON.parse(s.dialogues[0].body), { version:1, model:'current', role: teacher ? 'teacher' : 'student' });
+    const first = await s.engine.ask('Explain it another way', 2, teacher ? 0 : 5);
+    assert.deepEqual(first, { index: teacher ? 4 : 3, method:'dialogue', hosted:true });
+    const second = await s.engine.ask('Why?', 2, first.index);
+    assert.deepEqual(second, { index: teacher ? 3 : 0, method:'dialogue', hosted:true });
+    assert.equal(s.dialogues.length, 1);
+    assert.equal(s.calls.length, 1);
+    assert.equal(s.embeds.length, 1);
+    assert.equal((await s.engine.ask('What happens at 9 V and 2 amperes?', 2, second.index)).index, null);
+  });
 
 test('speech loads alongside lesson indexing and one pending load serves the first voice turn', { timeout: 5000 }, async t => {
   const loading = Promise.withResolvers(), speech = Promise.withResolvers(), started = Promise.withResolvers();
@@ -180,6 +230,7 @@ test('disposing aborts preparation and ignores an eventual response', async t =>
   const signal = await s.fetched;
   s.engine.dispose();
   assert.equal(signal.aborted, true);
+  assert.equal(s.dialogues[0].signal.aborted, true);
   s.deliver();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(s.sends, ['open']);
@@ -200,4 +251,5 @@ test('outside development there is no preparation request', async t => {
   await assert.rejects(s.engine.open(), /open/);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(s.calls, []);
+  assert.deepEqual(s.dialogues, []);
 });

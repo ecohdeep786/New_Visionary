@@ -1,35 +1,48 @@
-# Private dev lesson preparation
+# Private dev lesson preparation and dialogue
 
-The Student Learn and Teacher Teach dialogs can use hosted MiniLM inference for Visionary's English examples. Each role has a separate, serial CPU process and a bounded in-memory cache. Teacher documents exclude the student solution row. This service cannot accept questions, audio, learner IDs, grades or classroom state. It does not drain the persisted Guide or Tutor queues.
+Student Learn and Teacher Teach can use two private Cloud Run services for authored English examples on the paired dev hosts. Speech recognition, question matching and playback stay on the device. Microphone access requires a user action.
 
-## Data flow
+## Request and privacy boundaries
 
-1. Opening Live AI or Teacher AI starts local speech recognition preparation and local indexing. The browser does not request microphone access until a user selects the voice control.
-2. The paired dev server checks the browser origin, device and session against the private dev revision. It calls the IAM-protected service with a separate identity and only version, example key and role.
-3. The host embeds the role's authored documents. The browser verifies the version, role, lesson, digest and vector dimensions before using a response. It scores questions and speaks the selected explanation locally. A late response can affect only future turns in the same open session.
-4. Unavailable or mismatched results leave local inference in place. The source indicator appears only for a model-selected answer. Direct lesson commands have no cloud indicator.
+The browser posts only version, example key and role in the body. The paired relay checks origin, device, session and role against the private product revision. For dialogue it rechecks the same account before returning the plan. Model services receive no cookies, account IDs, learner questions, audio, transcripts, grades or classroom state.
+
+- `/v1/prepare` runs MiniLM on the gateway in separate CPU workers per role. Teacher evidence excludes the student solution. The browser checks the role, lesson, adapter, SHA-256 digest of the title and evidence, and one normalized 384-dimensional vector per row.
+- `/v1/dialogue` adds a relay-generated UUID, issue time and tutor audience. The private tutor uses SmolLM2-135M-Instruct Q8 to select up to two opening moves from authored passages. Students start with a scene. Teachers start with a hint or idea followed by a scene. Remaining scenes and cues follow without duplicates. The browser accepts only eligible indices for the matching role and digest. No free-form generated text reaches the lesson.
+
+Dialogue runs expire after 12 seconds. The gateway and tutor each track up to 256 unexpired run IDs and four pending requests per process. A repeated ID returns 409 within that process and an expired request returns 400. Restarting or replacing a process loses its replay history. This path neither persists jobs nor consumes the durable Guide or Tutor queues.
 
 ## Verify from visionary-app
 
-Use the pinned assets from `frontend/scripts/prepare-lesson-ai.mjs` and install the locked dependencies in this directory with `npm ci --ignore-scripts`.
+Use Node 24, the pinned assets from `frontend/scripts/prepare-lesson-ai.mjs` and the locked dependencies installed with `npm ci --ignore-scripts` in `ml/lesson-host`. Run the following from `visionary-app`.
 
 ```powershell
 node --import ./scripts/test-without-listeners.mjs frontend/scripts/prepare-lesson-ai.mjs --check
-node --import ./scripts/test-without-listeners.mjs --test --test-concurrency=1 ml/lesson-host/lesson-host.test.mjs ml/lesson-host/benchmark.test.mjs frontend/tests/worktree-lesson-model.test.mjs frontend/tests/lesson-preparation.test.mjs
+node --import ./scripts/test-without-listeners.mjs --test --test-concurrency=1 ml/lesson-host/lesson-host.test.mjs ml/lesson-host/dialogue.test.mjs ml/lesson-host/benchmark.test.mjs ml/lesson-host/dialogue-benchmark.test.mjs frontend/tests/worktree-lesson-model.test.mjs frontend/tests/lesson-preparation.test.mjs
 $staged = node --import ./scripts/test-without-listeners.mjs ml/lesson-host/stage.mjs
 node --import ./scripts/test-without-listeners.mjs ml/lesson-host/check.mjs $staged
+node --import ./scripts/test-without-listeners.mjs ml/lesson-host/check-tutor.mjs $staged
 ```
 
-The optional live diagnostic requires an existing gcloud identity authorized to invoke the private dev service. It sends twelve fixed lesson requests. All synthetic questions and similarity scoring stay local.
+The optional live diagnostics need an existing gcloud identity authorized to invoke the dev gateway. They target only that gateway.
 
 ```powershell
 node --import ./scripts/test-without-listeners.mjs ml/lesson-host/benchmark.mjs --dev
+node --import ./scripts/test-without-listeners.mjs ml/lesson-host/dialogue-benchmark.mjs --dev
 ```
 
-## Deployment boundary
+Preparation measures 12 first and repeat requests with synthetic questions scored locally. Dialogue verifies six role-specific plans across `current`, `plates` and `frog`, plus one duplicate and one expired run. Timings include transport and decoding and may include cached results. These checks cannot establish cold-start latency, durable replay protection, teaching quality or release readiness.
 
-Only submit the allowlisted temporary directory printed by `stage.mjs` to regional Cloud Build using this folder's `cloudbuild.yaml`. Staging verifies the pinned MiniLM assets and generates both catalogs. The image build includes a native inference test.
+## Deployment and rollback
 
-The first dev deployment used project `visionary-product-dev-174851`, region `asia-south1`, service `visionary-dev-lesson-model`, build `bb8c18ec-5909-4914-bd3b-1f3c743fb48c` and revision `visionary-dev-lesson-model-00001-29n`. Its image digest is `sha256:188cd5a704c0149b6077b1bcc69c53eaf5c346baf3aac7e7bba23e892709e433`. Keep IAM invocation required, the dedicated runtime identity without data roles, scale to zero and a maximum of one instance. Never use the shared staging service or the production project as the deployment target for this worker.
+Use only `visionary-product-dev-174851` in `asia-south1`. Submit only the temporary directory printed by `stage.mjs` to regional Cloud Build with this folder's `cloudbuild.yaml`. Staging verifies both sets of pinned model files and generates both catalogs. The image build repeats both native inference checks.
 
-To roll back a later deployment, restore the previous verified revision on this dedicated service. To disable the integration, remove the paired dev middleware registration in `frontend/scripts/worktree-rendering.mjs` and restart the paired server. Verify local fallback in both roles before retiring the dedicated service. Neither operation requires a database migration or a conversation-store change.
+| Dev deployment | Verified identifier |
+| --- | --- |
+| Build | `bb783c89-a7fc-49f1-8fab-0271098e2138` |
+| Shared image | `sha256:fc6673bf854c7b6a6d743f997daafceb53d8a3205fe1a32b7af3cd8f7a88dfbd` |
+| Gateway | `visionary-dev-lesson-model-00002-qem` |
+| Private tutor | `visionary-dev-tutor-00002-8cm` |
+
+Require IAM invocation on both services. Grant tutor invocation only to the gateway service account. Configure the tutor's custom audience to match the service ID token exactly, `https://visionary-dev-tutor-911732943361.asia-south1.run.app`. The dialogue payload audience is separately fixed to `visionary-dev-tutor`. Keep dedicated runtime identities without data roles, scale to zero and a maximum of one instance per service. Do not deploy to shared staging or production.
+
+For rollback, route gateway traffic back to `visionary-dev-lesson-model-00001-29n`. That revision supports MiniLM preparation only. Verify local dialogue fallback for both roles. To disable both hosted paths, remove the dev middleware registration in `frontend/scripts/worktree-rendering.mjs`, restart the paired server and verify local lesson behavior on both portals before retiring the services. No database migration or conversation-store change is needed.

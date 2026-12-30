@@ -81,7 +81,9 @@ test('private Ask stops local speech without copying a turn, and stays off a cla
 test('a hosted label belongs only to a matched answer, while voice stays on the device', async t => {
   const server = await screenServer({
     'lib/lessonEngine.js': `export function lessonEngine() {
-      return { open() {}, ask: () => ({ index: 2, method: 'semantic', hosted: window.hosted }), dispose() {} };
+      return { open() {}, ask: text => text === 'Explain it another way' ?
+        ({ index: 3, method: 'dialogue', hosted: true }) :
+        ({ index: 2, method: 'semantic', hosted: window.hosted }), dispose() {} };
     }
     export async function loadLessonSample() { return null; }
     export function lessonAudioSample() { throw Error('unexpected sample'); }`,
@@ -122,6 +124,11 @@ test('a hosted label belongs only to a matched answer, while voice stays on the 
   await submit('How does resistance affect current?');
   assert.match(html(), /Lesson prepared in the cloud/);
   assert.doesNotMatch(html(), /Semantic match|Language model|lesson index/);
+  await act(async () => findElement(tree, node => node.props?.label === 'Type instead').props.onClick());
+  await act(async () => findElement(tree, node => node.props?.children === 'Another way').props.onClick());
+  assert.match(html(), /Cloud tutor/);
+  assert.ok(html().includes(frames[3].text));
+  await act(async () => findElement(tree, node => node.props?.label === 'Type instead').props.onClick());
   await submit('Give me a hint');
   assert.ok(html().includes(content.hint));
   assert.doesNotMatch(html(), /Lesson prepared|Lesson control/);

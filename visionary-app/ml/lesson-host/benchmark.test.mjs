@@ -13,7 +13,7 @@ const headers = { 'content-type': 'application/json', 'cache-control': 'private,
 test('the development transport matches the paired bridge and sends only the role and catalog key', async () => {
   const source = await readFile(new URL('../../frontend/scripts/worktree-lesson-model.mjs', import.meta.url), 'utf8');
   const prepare = devClient('synthetic', async (url, options) => {
-    assert.equal(url, source.match(/const endpoint = '([^']+)'/)[1]);
+    assert.equal(url, source.match(/const modelOrigin = '([^']+)'/)[1] + '/v1/prepare');
     assert.equal(new URL(url).protocol, 'https:');
     assert.equal(options.method, 'POST');
     assert.equal(options.redirect, 'error');

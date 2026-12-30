@@ -1,6 +1,7 @@
 const languages = { en: 'en-IN', hi: 'hi-IN', bn: 'bn-IN' };
 const questionLimit = 3500;
 const micLimitMs = 20000;
+const startLimitMs = 2500;
 
 // One explicit turn at a time. Audio and transcripts stay in memory.
 export function lessonTalkAudio({ locale, environment = globalThis, onState, onQuestion, playClips }) {
@@ -9,6 +10,8 @@ export function lessonTalkAudio({ locale, environment = globalThis, onState, onQ
   let active = null;
   let disposed = false;
   let state = 'idle';
+  // Only read the fixed manifest here. Playback still needs an explicit turn.
+  const cancelWarmup = playClips?.warm?.();
 
   function report(next) {
     if (disposed || next === state) return;
@@ -70,16 +73,28 @@ export function lessonTalkAudio({ locale, environment = globalThis, onState, onQ
     }
   }
 
+  function started(turn) {
+    if (active !== turn || turn.started) return;
+    turn.started = true;
+    clock.clearTimeout(turn.timeout);
+    turn.timeout = clock.setTimeout(() => finish(turn, 'voice-unavailable', true), 45000);
+    report('speaking');
+  }
+
   function recordings(lines) {
     const controller = new AbortController();
     const turn = { interrupt: () => controller.abort() };
+    const failed = () => {
+      if (active !== turn) return;
+      // A second clip failing must never replay the first line.
+      if (turn.started) finish(turn, 'voice-unavailable', true);
+      else speak(lines, true);
+    };
     active = turn;
+    turn.timeout = clock.setTimeout(() => { if (!turn.started) failed(); }, startLimitMs);
     report('loading');
-    turn.timeout = clock.setTimeout(() => finish(turn, 'voice-unavailable', true), 45000);
-    playClips(lines, controller.signal, () => { if (active === turn) report('speaking'); })
-      .then(() => finish(turn, 'idle'), () => {
-        if (active === turn) speak(lines, true);
-      });
+    if (active === turn) playClips(lines, controller.signal, () => started(turn))
+      .then(() => finish(turn, 'idle'), failed);
   }
 
   function speak(lines, nativeOnly = false) {
@@ -109,10 +124,14 @@ export function lessonTalkAudio({ locale, environment = globalThis, onState, onQ
         },
       };
       active = turn;
+      turn.timeout = clock.setTimeout(() => {
+        if (!turn.started) finish(turn, 'voice-unavailable', true);
+      }, startLimitMs);
+      item.onstart = () => started(turn);
       item.onend = () => finish(turn, 'idle');
       item.onerror = () => finish(turn, 'voice-unavailable');
-      speech.speak(item);
-      if (active === turn) report('speaking');
+      report('loading');
+      if (active === turn) speech.speak(item);
     } catch {
       release(false);
       report('voice-unavailable');
@@ -126,6 +145,7 @@ export function lessonTalkAudio({ locale, environment = globalThis, onState, onQ
 
   function dispose() {
     disposed = true;
+    cancelWarmup?.();
     release(true);
   }
 

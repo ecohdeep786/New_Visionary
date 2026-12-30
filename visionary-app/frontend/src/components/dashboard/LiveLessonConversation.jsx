@@ -70,6 +70,7 @@ export default function LiveLessonConversation({ model, content, frames, step, m
   const caption = state.audio === 'voice-unavailable' ? ' · Captions only' : '';
   const label = teacher ? 'Teacher AI' : 'Live AI';
   const timing = state.sampleTime;
+  const sampleFollowUp = Boolean(timing && !timing.followUp && state.method && state.method !== 'guided');
   return <section className="lesson-talk" aria-label={label}>
     <div className="lesson-turn" role="status" aria-atomic="true" ref={heading} tabIndex={-1}>
       <span><AudioLines size={17} aria-hidden="true"/>{label} · {mode}{caption}</span>
@@ -79,7 +80,8 @@ export default function LiveLessonConversation({ model, content, frames, step, m
         <p>{teacher ? 'Lead a demo or ask for a cue. The mic stops after one question.' :
           'Say “Teach me” or ask a question. Interrupt anytime.'}</p>}
       {state.method && state.method !== 'guided' && <small>
-        {state.hosted ? 'Lesson prepared in the cloud' : 'Lesson prepared on this device'}
+        {state.method === 'dialogue' && state.hosted ? 'Cloud tutor' :
+          state.hosted ? 'Lesson prepared in the cloud' : 'Lesson prepared on this device'}
       </small>}
     </div>
     {!teacher && state.choices && <div className="lesson-talk-choices" role="group" aria-label="Ungraded · Nothing is saved">
@@ -100,12 +102,18 @@ export default function LiveLessonConversation({ model, content, frames, step, m
             aria-label="Ask about this step" placeholder="Ask about this step"/>
           <Control icon={ArrowUp} label="Ask question" type="submit" disabled={!value.trim()}/>
         </form>}
-        {!state.narrating && !state.choices && (!typing || state.canResume) &&
+        {!sampleFollowUp && !state.narrating && !state.choices && !state.canResume && !typing && state.lines.length > 0 && state.method !== 'guided' &&
+          <button type="button" onClick={() => current.current.turn({ text: 'Explain it another way' })}>
+            Another way
+          </button>}
+        {!state.narrating && !state.choices && (state.canResume || !typing && (sampleFollowUp || !state.lines.length || state.method === 'guided')) &&
           <button type="button" onClick={() => current.current.turn({ text: state.canResume ? 'Continue' : 'Teach me' })}>
             {state.canResume ? 'Continue lesson' : teacher ? 'Lead a demo' : 'Teach me'}
           </button>}
         {!typing && !micOn && !state.narrating && !state.choices &&
-          <button type="button" onClick={() => current.current.turn({ example: true })}>Try a voice sample</button>}
+          <button type="button" onClick={() => current.current.turn({ example: true, followUp: sampleFollowUp })}>
+            {sampleFollowUp ? 'Try a voice follow-up' : 'Try a voice sample'}
+          </button>}
         {state.canCorrect && !typing && !teacher && <button type="button" onClick={correct}>Correct</button>}
         {!teacher && onAsk && !value.trim() && (state.error === 'outside' && state.heard
           ? <button type="button" onClick={() => openAsk(state.heard)}>Review in Ask</button>

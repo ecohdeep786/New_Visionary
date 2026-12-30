@@ -79,31 +79,51 @@ function stopTracks(stream) {
   for (const track of stream?.getTracks() ?? []) track.stop();
 }
 
-// Route the optional recorded lesson question through the same capture
-// worklet and pause detector as speech. Render to an offline destination:
-// no device permission, audible loopback or recording of the user.
-export async function recordedLessonTurn(environment, audio, signal) {
-  signal.throwIfAborted();
-  const count = Math.ceil(audio.duration * 50) + silenceFrames + 2;
+// At 16 kHz liveVoiceWorklet.js emits one little-endian PCM16 value per
+// input sample. Reproduce that packing for the already decoded mono clip
+// if the offline graph stalls, including the final partial frame and pause.
+function packRecordedTurn(channel, count, signal) {
+  let phrase;
+  const detector = activityDetector(() => {}, part => { phrase = part; });
+  const packet = new DataView(new ArrayBuffer(samples * 2));
+  for (let frame = 0; frame < count && !phrase; frame++) {
+    signal.throwIfAborted();
+    for (let i = 0; i < samples; i++) {
+      const value = Math.max(-1, Math.min(1, channel[frame * samples + i] ?? 0));
+      packet.setInt16(i * 2, Math.round(value * (value < 0 ? 32768 : 32767)), true);
+    }
+    detector.push(packet.buffer);
+  }
+  if (!phrase) throw Error('sample');
+  return phrase;
+}
+
+async function offlineCapture(environment, audio, count, signal) {
   const context = new environment.OfflineAudioContext(1, count * samples, 16000);
-  await context.audioWorklet.addModule(captureModule);
-  signal.throwIfAborted();
-  const input = context.createBufferSource();
-  // An ended source provides *no channels* to the processor. Explicitly
-  // keep the mono channel alive for the detector's trailing pause.
-  const padded = context.createBuffer(1, count * samples, 16000);
-  padded.copyToChannel(audio.getChannelData(0), 0);
-  input.buffer = padded;
-  const node = new environment.AudioWorkletNode(context, 'visionary-live-voice');
-  let received = 0, phrase, timer;
-  const detector = activityDetector(() => {}, part => { phrase ??= part; });
+  let input, node;
   const done = Promise.withResolvers();
+  const cancel = () => done.reject(signal.reason);
   const fail = () => done.reject(Error('sample'));
+  // addModule has no cancellation API. If the deadline wins, a later
+  // resolution must never allocate a node or start a second capture.
+  const timer = setTimeout(() => done.resolve(null), 300);
+  signal.addEventListener('abort', cancel, { once: true });
   try {
-    signal.addEventListener('abort', fail, { once: true });
+    const loaded = await Promise.race([context.audioWorklet.addModule(captureModule).then(() => true), done.promise]);
+    signal.throwIfAborted();
+    if (!loaded) return null;
+    input = context.createBufferSource();
+    // An ended source provides no channels to the processor. Explicitly
+    // keep the mono channel alive for the detector's trailing pause.
+    const padded = context.createBuffer(1, count * samples, 16000);
+    padded.copyToChannel(audio.getChannelData(0), 0);
+    input.buffer = padded;
+    node = new environment.AudioWorkletNode(context, 'visionary-live-voice');
+    let received = 0, phrase;
+    const detector = activityDetector(() => {}, part => { phrase ??= part; });
     node.addEventListener('processorerror', fail);
-    timer = setTimeout(fail, 10000);
     node.port.onmessage = ({ data }) => {
+      if (signal.aborted) return;
       if (!(data instanceof ArrayBuffer) || data.byteLength !== samples * 2) return fail();
       detector.push(data);
       if (++received === count) {
@@ -118,13 +138,27 @@ export async function recordedLessonTurn(environment, audio, signal) {
     return await done.promise;
   } finally {
     clearTimeout(timer);
-    signal.removeEventListener('abort', fail);
-    node.removeEventListener('processorerror', fail);
-    node.port.onmessage = null;
-    node.port.close();
-    input.disconnect();
-    node.disconnect();
+    signal.removeEventListener('abort', cancel);
+    if (node) {
+      node.removeEventListener('processorerror', fail);
+      node.port.onmessage = null;
+      node.port.close();
+      node.disconnect();
+    }
+    input?.disconnect();
   }
+}
+
+// Only the optional recorded question takes this offline path. The actual
+// microphone always requires the live capture worklet and device permission.
+export async function recordedLessonTurn(environment, audio, signal) {
+  signal.throwIfAborted();
+  if (audio.sampleRate !== 16000 || audio.numberOfChannels !== 1 ||
+      !Number.isSafeInteger(audio.length) || audio.length < 1 || audio.length > 15 * 16000) throw Error('sample');
+  const count = Math.ceil(audio.length / samples) + silenceFrames + 2;
+  const turn = await offlineCapture(environment, audio, count, signal);
+  signal.throwIfAborted();
+  return turn ?? packRecordedTurn(audio.getChannelData(0), count, signal);
 }
 
 export async function openLessonMic({

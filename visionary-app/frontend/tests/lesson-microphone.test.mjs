@@ -83,6 +83,7 @@ function offlineFixture({ load, beforeRender } = {}) {
   const mic = fixture({ sampleRate: 16000, load });
   const { environment, abort, calls } = mic;
   const audioBuffer = data => ({
+    numberOfChannels: 1, sampleRate: 16000, length: data.length,
     duration: data.length / 16000,
     getChannelData(channel) { assert.equal(channel, 0); return data; },
     copyToChannel(source, channel) { this.getChannelData(channel).set(source); },
@@ -163,6 +164,90 @@ test('silence or an isolated click cannot become a recorded lesson question', as
     assert.equal(clip.calls.requests.length, 0);
     assert.equal(clip.node().port.closed, true);
     assert.equal(clip.calls.disconnected, 2);
+  }
+});
+
+// A simulated worklet stall must settle before the next event-loop turn
+// once we advance the deadline. Do not wait on real wall-clock timers.
+const settled = pending => Promise.race([pending, new Promise((_, reject) => {
+  setImmediate(() => reject(Error('Still waiting for the worklet.')));
+})]);
+
+test('a stalled offline module yields the exact real worklet phrase with no late capture', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const input = new Float32Array(28713);
+  input.set(tone(9100, 1.3), 3200);
+  input.set(tone(6813, .3), 21900);
+  const reference = offlineFixture();
+  const expected = await reference.render(input);
+  assert.equal(reference.node().port.closed, true);
+  const loading = Promise.withResolvers();
+  const clip = offlineFixture({ load: () => loading.promise });
+  const pending = clip.render(input);
+  t.mock.timers.tick(300);
+  assert.deepEqual(await settled(pending), expected);
+  assert.equal(clip.calls.requests.length, 0);
+  loading.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(clip.node(), undefined);
+});
+
+test('a stalled render shares the module deadline, closes its ports and ignores late packets', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const input = tone(6501);
+  const expected = await offlineFixture().render(input);
+  const loaded = Promise.withResolvers(), started = Promise.withResolvers(), resume = Promise.withResolvers();
+  const clip = offlineFixture({ load: () => loaded.promise,
+    beforeRender: () => { started.resolve(); return resume.promise; } });
+  const pending = clip.render(input);
+  t.mock.timers.tick(220);
+  loaded.resolve();
+  await started.promise;
+  t.mock.timers.tick(80);
+  assert.deepEqual(await settled(pending), expected);
+  assert.equal(clip.node().port.onmessage, null);
+  assert.equal(clip.node().port.closed, true);
+  assert.equal(clip.calls.disconnected, 2);
+  resume.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(clip.calls.requests.length, 0);
+});
+
+test('the offline fallback detects silence and ignores a late module rejection', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const loading = Promise.withResolvers();
+  const clip = offlineFixture({ load: () => loading.promise });
+  const input = new Float32Array(9000);
+  input.set(tone(320), 3200);
+  const pending = clip.render(input);
+  t.mock.timers.tick(300);
+  await assert.rejects(settled(pending), /sample/);
+  loading.reject(Error('Module ended late.'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(clip.node(), undefined);
+  assert.equal(clip.calls.requests.length, 0);
+});
+
+test('offline capture rejects invalid or oversized decoded data before loading a worklet', async () => {
+  const clip = offlineFixture();
+  const audio = { numberOfChannels: 1, sampleRate: 16000, length: 8000 };
+  for (const invalid of [{ numberOfChannels: 2 }, { sampleRate: 48000 }, { length: 0 }, { length: 240001 }]) {
+    await assert.rejects(recordedLessonTurn(clip.environment, { ...audio, ...invalid }, clip.abort.signal), /sample/);
+  }
+  assert.equal(clip.calls.offline.length, 0);
+  assert.equal(clip.calls.requests.length, 0);
+});
+
+test('cancelling a stalled module wins immediately even on the fallback deadline', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const elapsed of [0, 300]) {
+    const clip = offlineFixture({ load: () => new Promise(() => {}) });
+    const pending = clip.render(tone(8000));
+    t.mock.timers.tick(elapsed);
+    clip.abort.abort();
+    await assert.rejects(settled(pending), { name: 'AbortError' });
+    assert.equal(clip.node(), undefined);
+    assert.equal(clip.calls.requests.length, 0);
   }
 });
 

@@ -9,21 +9,40 @@ function normalized(row) {
 
 // The server independently reconstructs the public English example. Only
 // the local comparison sees the title, evidence and expected digest.
-export async function prepareLesson(model, teacher, { title, rows }, signal, environment = window) {
+async function requestLesson(model, teacher, { title, rows }, signal, environment, dialogue) {
   const role = teacher ? 'teacher' : 'student';
   if (environment.location?.origin !== origins[role] || !exampleModels.includes(model) || !rows.length) return null;
   signal.throwIfAborted();
-  const response = await environment.fetch('/__visionary/lesson/prepare', {
+  const response = await environment.fetch(dialogue ? '/__visionary/lesson/dialogue' : '/__visionary/lesson/prepare', {
     method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error', referrerPolicy: 'origin',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: 1, model, role }), signal,
   });
   if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('content-type') ?? '')) return null;
   const result = await response.json();
-  if (result?.version !== 1 || result.model !== model || result.role !== role || result.adapterVersion !== 'minilm-l6-q8-v1' ||
-      !Array.isArray(result.vectors) || result.vectors.length !== rows.length || !result.vectors.every(normalized)) return null;
+  if (result?.version !== 1 || result.model !== model || result.role !== role || Object.keys(result).length !== 6) return null;
   const bytes = new TextEncoder().encode(JSON.stringify([title, rows]));
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   const digest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
   signal.throwIfAborted();
-  return result.digest === digest ? result.vectors : null;
+  if (result.digest !== digest) return null;
+  if (!dialogue) {
+    return result.adapterVersion === 'minilm-l6-q8-v1' && Array.isArray(result.vectors) &&
+      result.vectors.length === rows.length && result.vectors.every(normalized) ? result.vectors : null;
+  }
+  const { order } = result;
+  const eligible = rows.map((row, i) => ['explain', 'idea', 'hint'].includes(row.kind) ? i : -1).filter(i => i >= 0);
+  if (result.adapterVersion !== 'smollm2-135m-q8-dialogue-v1' || !Array.isArray(order) ||
+      order.length !== eligible.length || order.length < 2 || new Set(order).size !== eligible.length ||
+      !order.every(i => eligible.includes(i))) return null;
+  if (teacher && (!['idea','hint'].includes(rows[order[0]].kind) || rows[order[1]].kind !== 'explain')) return null;
+  if (!teacher && rows[order[0]].kind !== 'explain') return null;
+  return order;
+}
+
+export function prepareLesson(model, teacher, params, signal, environment = window) {
+  return requestLesson(model, teacher, params, signal, environment, false);
+}
+
+export function prepareDialogue(model, teacher, params, signal, environment = window) {
+  return requestLesson(model, teacher, params, signal, environment, true);
 }

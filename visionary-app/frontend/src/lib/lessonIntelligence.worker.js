@@ -1,6 +1,6 @@
 import { followUpQuery, rankEvidence, verifySpokenText } from './lessonIntelligence.js';
 
-// Only public lesson embeddings can be supplied by the dev service.
+// Only public lesson embeddings and verified row orders come from dev.
 // Speech, question embeddings and follow-ups stay in this browser worker.
 const base = self.location.origin + '/lesson-ai.local/';
 const settings = { device: 'wasm', dtype: 'q8', local_files_only: true };
@@ -112,6 +112,14 @@ async function ask({ id, text, step, previous, teacher }) {
   if (!question || !indexSource?.vectors) return { index: null };
   progress(id, 'thinking');
   const follow = followUpQuery(question, previous, evidence, step);
+  const order = indexSource.order;
+  if (follow && order) {
+    // A short follow-up refers to the last authorized explanation. The
+    // worker selects a different passage without transcribing it again.
+    const cursor = order.indexOf(follow.index);
+    const index = order[(cursor + 1) % order.length];
+    if (index !== follow.index) return { index, method: 'dialogue', hosted: true };
+  }
   const [input] = await embed([follow ? follow.text : question]);
   // Pin the origin at scoring time, even if preparation finishes while
   // the on-device language model is choosing between close matches.
@@ -120,6 +128,13 @@ async function ask({ id, text, step, previous, teacher }) {
   const candidates = rankEvidence(scores, step, previous, evidence, question, follow);
   if (!candidates.length) return { index: null };
   if (candidates.length > 1) {
+    // Avoid cold-loading a second 137 MB model when a validated teaching
+    // sequence can break a near tie. Never override a measurement filter.
+    if (order) {
+      const index = order.find(i => candidates.some(candidate => candidate.index === i));
+      if (index !== undefined) return { index, method: 'dialogue', hosted: true };
+      return { index: candidates[0].index, method: 'semantic', hosted };
+    }
     try {
       const prompt = follow ? follow.text + '\nFollow up: ' + question : question;
       const index = await plan(id, prompt, candidates, teacher);
@@ -154,8 +169,12 @@ async function run(request) {
 }
 
 self.onmessage = ({ data }) => {
+  if (data.action === 'dialogue') {
+    if (indexSource?.id === data.id) indexSource.order = data.order;
+    return;
+  }
   if (data.action === 'prepared') {
-    if (indexSource?.id === data.id) indexSource = { id: data.id, vectors: data.vectors, hosted: true };
+    if (indexSource?.id === data.id) indexSource = { ...indexSource, vectors: data.vectors, hosted: true };
     return;
   }
   chain = chain.then(() => run(data));

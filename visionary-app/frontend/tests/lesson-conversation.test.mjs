@@ -561,6 +561,27 @@ test('the recorded example uses only the lesson question and needs no microphone
   assert.equal(c.state().busy, false);
 });
 
+for (const teacher of [true, false]) test('a second recorded question uses fresh recognition in the same session, teacher=' + teacher, async t => {
+  const c = classroom(t, { teacher, ask: text => text.startsWith('Can you') ?
+    { index: 1, method: 'dialogue', hosted: true } : { index: 2, method: 'semantic', hosted: true } });
+  await c.session.start();
+  await c.session.turn({ example: true, followUp: true });
+  assert.equal(c.recordings.length, 0);
+  c.phrases.push('How does resistance affect current?', 'Can you explain it another way?');
+  await c.session.turn({ example: true });
+  assert.equal(c.state().sampleTime.followUp, false);
+  await c.session.turn({ example: true, followUp: true });
+  assert.equal(c.state().sampleTime.followUp, true);
+  assert.deepEqual(c.samplesRequested.map(x => x.question), [c.content.question, 'Can you explain it another way?']);
+  assert.equal(c.recordings.length, 2);
+  assert.equal(c.state().method, 'dialogue');
+  assert.deepEqual(c.moves, [2, 1]);
+  assert.deepEqual(c.microphones, []);
+  assert.equal(c.engines.length, 1);
+  await c.session.turn({ example: true, followUp: true });
+  assert.equal(c.recordings.length, 2);
+});
+
 test('stop cancels an in-flight sample before any audio reaches the model', async t => {
   const pending = Promise.withResolvers();
   const c = classroom(t, { sample: () => pending.promise });

@@ -1,5 +1,6 @@
 import { lessonEvidence } from './lessonIntelligence.js';
 import { recordedLessonTurn } from './lessonMicrophone.js';
+import { lessonClipId } from './lessonClips.js';
 
 function startWorker() {
   // Request the source module only in Vite dev. A statically bundled worker
@@ -53,7 +54,12 @@ export function lessonEngine(lesson, onProgress, factory = startWorker) {
     preparation?.abort();
     preparation = new AbortController();
     const signal = AbortSignal.any([preparation.signal, AbortSignal.timeout(15000)]);
-    const { prepareLesson } = await import('./lessonPreparation.js');
+    const { prepareLesson, prepareDialogue } = await import('./lessonPreparation.js');
+    // Prepare the same public branches for every session on this example.
+    // No voice, transcript, answer, selected scene or follow-up is sent.
+    void prepareDialogue(lesson.model, lesson.teacher, params, signal).then(order => {
+      if (order && !signal.aborted) worker.postMessage({ action: 'dialogue', id, order });
+    }).catch(() => {});
     const vectors = await prepareLesson(lesson.model, lesson.teacher, params, signal);
     if (vectors && !signal.aborted) worker.postMessage({ action: 'prepared', id, vectors });
   }
@@ -90,12 +96,8 @@ export async function loadLessonSample(environment, question, signal) {
   signal.throwIfAborted();
   const options = { credentials: 'omit', redirect: 'error', signal };
   const path = '/lesson-audio.local/en/';
-  const index = await environment.fetch(path + 'index.json', options);
-  if (!index.ok) throw Error('sample');
-  const data = await index.json();
+  const id = await lessonClipId(environment, question, signal);
   signal.throwIfAborted();
-  const id = data.version === 1 && data.locale === 'en' && Array.isArray(data.lines) ? data.lines.indexOf(question) : -1;
-  if (id < 0 || id >= 5000) throw Error('sample');
   const file = await environment.fetch(path + id + '.wav', options);
   if (!file.ok) throw Error('sample');
   const buffer = await file.arrayBuffer();

@@ -8,12 +8,12 @@ const result = (transcript, isFinal = true) => ({
 });
 
 // Exercise the controller against browser events without accessing a microphone.
-function device(locale = 'en', voices = [voice('en-IN')]) {
+function device(locale = 'en', voices = [voice('en-IN')], playClips) {
   const states = [], questions = [], sessions = [], spoken = [], timers = new Map();
   const speech = {
     speaking: false, pending: false, cancelled: 0,
     getVoices: () => voices,
-    speak(item) { this.speaking = true; spoken.push(item); },
+    speak(item) { this.speaking = true; spoken.push(item); item.onstart?.(); },
     cancel() { this.speaking = false; this.cancelled++; spoken.at(-1)?.onerror?.(); },
   };
   const environment = {
@@ -28,7 +28,7 @@ function device(locale = 'en', voices = [voice('en-IN')]) {
     clearTimeout(callback) { timers.delete(callback); },
   };
   const audio = lessonTalkAudio({
-    locale, environment, onState: state => states.push(state), onQuestion: text => questions.push(text),
+    locale, environment, playClips, onState: state => states.push(state), onQuestion: text => questions.push(text),
   });
   return { audio, states, questions, sessions, spoken, speech, timers, environment };
 }
@@ -132,6 +132,70 @@ test('answers prefer the matching local voice in each lesson language', () => {
     audio.stop();
     assert.equal(speech.cancelled, 0);
   }
+});
+
+test('native speech reports playback only after start and times out if merely queued', () => {
+  const { audio, speech, states, timers } = device();
+  let queued;
+  speech.speak = item => { queued = item; };
+  audio.speak(['Waiting']);
+  assert.deepEqual(states, ['loading']);
+  const [[timeout, delay]] = timers;
+  assert.ok(delay > 0 && delay <= 3000);
+  timeout();
+  queued.onstart();
+  queued.onend();
+  assert.equal(speech.cancelled, 1);
+  assert.deepEqual(states, ['loading', 'voice-unavailable']);
+  assert.equal(timers.size, 0);
+});
+
+test('a delayed startup timer cannot cancel audio that already began', () => {
+  const { audio, speech, states, timers } = device();
+  let queued;
+  speech.speak = item => { queued = item; };
+  audio.speak(['One']);
+  const [[timeout]] = timers;
+  queued.onstart();
+  timeout();
+  assert.deepEqual(states, ['loading', 'speaking']);
+  assert.equal(speech.cancelled, 0);
+  queued.onend();
+  assert.equal(timers.size, 0);
+});
+
+test('a stalled recording switches once to local speech and ignores late events', async () => {
+  const pending = Promise.withResolvers();
+  let clip;
+  const { audio, spoken, states, timers } = device('en', undefined, (lines, signal, playing) => {
+    clip = { signal, playing };
+    return pending.promise;
+  });
+  audio.speak(['One']);
+  const [[timeout]] = timers;
+  timeout();
+  assert.ok(clip.signal.aborted);
+  assert.equal(spoken.length, 1);
+  assert.equal(spoken[0].voice.localService, true);
+  clip.playing();
+  pending.reject(Error('late clip'));
+  await Promise.resolve();
+  assert.equal(spoken.length, 1);
+  assert.deepEqual(states, ['loading', 'speaking']);
+  spoken[0].onend();
+  assert.equal(timers.size, 0);
+});
+
+test('a partially played comparison is not repeated through native fallback', async () => {
+  const { audio, spoken, states, timers } = device('en', undefined, async (lines, signal, playing) => {
+    playing();
+    throw Error('second clip unavailable');
+  });
+  audio.speak(['One', 'Two']);
+  await Promise.resolve();
+  assert.deepEqual(states, ['loading', 'speaking', 'voice-unavailable']);
+  assert.equal(spoken.length, 0);
+  assert.equal(timers.size, 0);
 });
 
 test('no default, network, partial language match or unrelated busy voice may be used', () => {

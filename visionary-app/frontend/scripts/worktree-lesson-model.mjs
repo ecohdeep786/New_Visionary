@@ -1,11 +1,14 @@
 // Private development only. The account check and model call have disjoint
 // headers. No session, user-provided question or transcript goes to inference.
+import { randomUUID } from 'node:crypto';
 import { exampleModels } from '../src/lib/chapterExamples.js';
 
 const models = new Set(exampleModels);
 const roles = new Map([['student.localhost:5197', 'student'], ['teacher.localhost:5198', 'teacher']]);
 const route = '/__visionary/lesson/prepare';
-const endpoint = 'https://visionary-dev-lesson-model-911732943361.asia-south1.run.app/v1/prepare';
+const dialogueRoute = '/__visionary/lesson/dialogue';
+const modelOrigin = 'https://visionary-dev-lesson-model-911732943361.asia-south1.run.app';
+const runLifetime = 12000;
 const jsonType = /^application\/json(?:\s*;\s*charset=utf-8)?$/i;
 const responseHeaders = { 'content-type': 'application/json', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' };
 let pending = 0;
@@ -63,13 +66,29 @@ function validOutput(value, input) {
     && value.vectors.every(unitVector);
 }
 
-export function worktreeLessonModel({ host, productHeaders, revision, invoker, fetch = globalThis.fetch, timeoutMs = 12000 }) {
+function fresh(issuedAt) {
+  const age = Date.now() - issuedAt;
+  return age >= 0 && age < runLifetime;
+}
+
+function validDialogue(value, request) {
+  return value?.version === 1 && value.role === request.role && value.model === request.model
+    && value.runId === request.runId && value.audience === request.audience && value.issuedAt === request.issuedAt
+    && fresh(request.issuedAt) && Object.keys(value).length === 9 && value.adapterVersion === 'smollm2-135m-q8-dialogue-v1'
+    && typeof value.digest === 'string' && /^[a-f0-9]{64}$/.test(value.digest)
+    && Array.isArray(value.order) && value.order.length >= 2 && value.order.length <= 10
+    && new Set(value.order).size === value.order.length
+    && value.order.every(index => Number.isInteger(index) && index >= 0 && index < 10);
+}
+
+export function worktreeLessonModel({ host, productHeaders, revision, invoker, fetch = globalThis.fetch, timeoutMs = runLifetime }) {
   const role = roles.get(host);
   if (!role || !/^https:\/\/[a-z0-9-]{1,40}---visionary-staging-x37rmldtdq-el\.a\.run\.app$/.test(revision)) {
     throw Error('Use a paired local host and a private development revision.');
   }
 
-  async function prepare(req, cookie, signal) {
+  async function prepare(req, cookie, signal, dialogue) {
+    const started = Date.now();
     let input;
     try {
       // Leave the HTTP socket open for a controlled error on oversized input.
@@ -85,29 +104,50 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     signal.throwIfAborted();
     const options = { cache: 'no-store', credentials: 'omit', redirect: 'error', signal };
     const agent = req.headers['user-agent'];
-    const check = await fetch(revision + '/api/auth/me?passive=1', {
-      ...options, method: 'GET', headers: { accept: 'application/json', cookie, 'x-serverless-authorization': token,
-        ...(agent && { 'user-agent': agent }) },
-    });
-    if (check.status === 401 || check.status === 403) {
-      await check.body?.cancel();
-      return [check.status];
+    async function account() {
+      signal.throwIfAborted();
+      const check = await fetch(revision + '/api/auth/me?passive=1', {
+        ...options, method: 'GET', headers: { accept: 'application/json', cookie, 'x-serverless-authorization': token,
+          ...(agent && { 'user-agent': agent }) },
+      });
+      if (check.status === 401 || check.status === 403) {
+        await check.body?.cancel();
+        return { denied: check.status };
+      }
+      const profile = await checkedJson(check, 65536, signal);
+      if (typeof profile?.id !== 'string' || !profile.id || profile.onboarding_complete !== true
+          || profile.identity !== role) return { denied: 403 };
+      return { id: profile.id };
     }
-    const profile = await checkedJson(check, 65536, signal);
-    if (typeof profile?.id !== 'string' || !profile.id || profile.onboarding_complete !== true
-        || profile.identity !== role) return [403];
+    const before = await account();
+    if (before.denied) return [before.denied];
     signal.throwIfAborted();
-    const response = await fetch(endpoint, {
+    if (dialogue && !fresh(started)) return [503];
+    const lesson = { version: 1, model: input.model, role };
+    // The browser cannot choose or reuse a run. Keep the account identifier
+    // inside the relay and send only the lesson and a fresh run binding.
+    const request = dialogue ? { ...lesson, runId: randomUUID(), issuedAt: Date.now(), audience: 'visionary-dev-tutor' } : lesson;
+    const response = await fetch(modelOrigin + (dialogue ? '/v1/dialogue' : '/v1/prepare'), {
       ...options, method: 'POST', headers: { 'content-type': 'application/json', 'x-serverless-authorization': token },
-      body: JSON.stringify({ version: 1, model: input.model, role }),
+      body: JSON.stringify(request),
     });
-    const output = await checkedJson(response, 128 * 1024, signal);
-    return validOutput(output, input) ? [200, output] : [503];
+    const output = await checkedJson(response, dialogue ? 4096 : 128 * 1024, signal);
+    if (!dialogue) return validOutput(output, input) ? [200, output] : [503];
+    if (!validDialogue(output, request) || !fresh(started)) return [503];
+    const after = await account();
+    if (after.denied) return [after.denied];
+    if (before.id !== after.id) return [403];
+    signal.throwIfAborted();
+    if (!fresh(started) || !fresh(request.issuedAt)) return [503];
+    const { digest, adapterVersion, order } = output;
+    return [200, { ...lesson, digest, adapterVersion, order }];
   }
 
   return async function prepareLesson(req, res, next) {
-    if (req.url.split('?', 1)[0] !== route) return next();
-    if (req.url !== route) return reply(res, 400);
+    const path = req.url.split('?', 1)[0];
+    const dialogue = path === dialogueRoute;
+    if (!dialogue && path !== route) return next();
+    if (req.url !== path) return reply(res, 400);
     if (req.method !== 'POST') return reply(res, 405);
     const headers = productHeaders(req, host);
     if (!headers || req.headers.origin !== 'http://' + host) return reply(res, 403);
@@ -119,7 +159,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     pending++;
     const controller = new AbortController();
     const stop = () => controller.abort();
-    const timeout = setTimeout(stop, timeoutMs);
+    const timeout = setTimeout(stop, dialogue ? Math.min(timeoutMs, runLifetime) : timeoutMs);
     req.once('aborted', stop);
     res.once('close', stop);
     try {
@@ -127,7 +167,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
       // The shared invoker may still be starting. Do not let it hold a browser
       // request past the deadline, or begin an upstream call after cancellation.
       const stopped = new Promise(resolve => signal.addEventListener('abort', () => resolve([503]), { once: true }));
-      const result = await Promise.race([prepare(req, cookie, signal), stopped]);
+      const result = await Promise.race([prepare(req, cookie, signal, dialogue), stopped]);
       reply(res, ...result);
     } catch {
       reply(res, 503);

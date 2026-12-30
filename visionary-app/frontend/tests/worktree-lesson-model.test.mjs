@@ -10,6 +10,9 @@ const teacher = 'teacher.localhost:5198';
 const revision = 'https://worktree-test---visionary-staging-x37rmldtdq-el.a.run.app';
 const endpoint = 'https://visionary-dev-lesson-model-911732943361.asia-south1.run.app/v1/prepare';
 const path = '/__visionary/lesson/prepare';
+const dialoguePath = '/__visionary/lesson/dialogue';
+const dialogueEndpoint = 'https://visionary-dev-lesson-model-911732943361.asia-south1.run.app/v1/dialogue';
+const plan = { digest: 'a'.repeat(64), adapterVersion: 'smollm2-135m-q8-dialogue-v1', order: [0, 4, 2] };
 const session = '__Host-visionary-session=fixture; __Host-visionary-device=device';
 const body = { version: 1, model: 'current', role: 'student' };
 const vector = [1, ...Array(383).fill(0)];
@@ -25,7 +28,7 @@ function setup({ host = student, verify = () => json(profile), infer = () => jso
     fetch: async (url, options) => {
       calls.push({ url: String(url), ...options });
       if (String(url) === revision + '/api/auth/me?passive=1') return verify(options);
-      if (String(url) === endpoint) return infer(options);
+      if (String(url) === endpoint || String(url) === dialogueEndpoint) return infer(options);
       throw Error('Unexpected destination.');
     }, ...overrides,
   });
@@ -45,6 +48,142 @@ function setup({ host = student, verify = () => json(profile), infer = () => jso
   }
   return { calls, send };
 }
+
+function dialogue(overrides = {}) {
+  const { calls, send } = setup({ infer: options => json({ ...JSON.parse(options.body), ...plan }), ...overrides });
+  return { calls, send: input => send({ url: dialoguePath, ...input }) };
+}
+
+test('dialogue binds a fresh server run between two passive account checks and returns only the teaching order', async () => {
+  const runs = new Set();
+  for (const [host, role] of [[student, 'student'], [teacher, 'teacher']]) {
+    const { calls, send } = dialogue({ host, verify: () => json({ ...profile, identity: role }) });
+    const value = { ...body, role };
+    const start = Date.now();
+    const result = await send({ value });
+    assert.equal(result.status, 200);
+    assert.match(result.fields['cache-control'], /no-store/);
+    assert.deepEqual(result.data, { ...value, ...plan });
+    assert.deepEqual(calls.map(c => c.url), [revision + '/api/auth/me?passive=1', dialogueEndpoint, revision + '/api/auth/me?passive=1']);
+    const [before, model, after] = calls;
+    for (const read of [before, after]) {
+      assert.equal(read.method, 'GET');
+      assert.equal(read.headers.cookie, session);
+      assert.equal(read.headers['x-serverless-authorization'], auth['x-serverless-authorization']);
+    }
+    assert.equal(model.method, 'POST');
+    assert.deepEqual(model.headers, { ...auth, 'content-type': 'application/json' });
+    assert.equal(model.redirect, 'error');
+    assert.equal(model.credentials, 'omit');
+    assert.equal(model.cache, 'no-store');
+    const sent = JSON.parse(model.body);
+    const { runId, issuedAt } = sent;
+    assert.match(runId, /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+    assert.ok(Number.isSafeInteger(issuedAt) && issuedAt >= start && issuedAt <= Date.now());
+    assert.deepEqual(sent, { ...value, runId, issuedAt, audience: 'visionary-dev-tutor' });
+    runs.add(runId);
+  }
+  assert.equal(runs.size, 2);
+});
+
+test('dialogue rejects untrusted browser input before any upstream read', async () => {
+  const { calls, send } = dialogue();
+  for (const input of [
+    { method: 'GET' }, { url: dialoguePath + '?q=private' }, { headers: { origin: undefined } },
+    { headers: { host: teacher } }, { headers: { cookie: '' } }, { headers: { 'content-type': 'text/plain' } },
+    ...[{ runId: 'browser' }, { issuedAt: 1 }, { audience: 'visionary-dev-tutor' }, { question: 'private' },
+      { model: 'unlisted' }, { role: 'teacher' }, { version: 2 }].map(extra => ({ value: { ...body, ...extra } })),
+  ]) {
+    const result = await send(input);
+    assert.ok(result.status >= 400 && result.status < 500);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('dialogue denies a revoked, changed, incomplete or unavailable account on either check', async () => {
+  for (const [failure, status] of [
+    [() => json({}, 401), 401], [() => json({}, 403), 403], [() => json({}, 503), 503],
+    [() => json({ ...profile, identity: 'teacher' }), 403], [() => json({ ...profile, onboarding_complete: false }), 403],
+  ]) {
+    for (const failAt of [1, 2]) {
+      let checks = 0;
+      const { calls, send } = dialogue({ verify: () => ++checks === failAt ? failure() : json(profile) });
+      const result = await send();
+      assert.equal(result.status, status);
+      assert.equal(calls.length, failAt === 1 ? 1 : 3);
+      assert.doesNotMatch(JSON.stringify(result.data), /private|order|digest|runId/);
+    }
+  }
+  let checks = 0;
+  const changed = dialogue({ verify: () => json({ ...profile, id: ++checks === 1 ? 'first' : 'second' }) });
+  assert.equal((await changed.send()).status, 403);
+  assert.equal(changed.calls.length, 3);
+});
+
+test('dialogue rejects stale or mismatched source, run, version, order, size or unrelated fields', async () => {
+  const invalid = [
+    { version: 2 }, { model: 'frog' }, { role: 'teacher' }, { audience: 'other' }, { runId: 'old' },
+    { issuedAt: 0 }, { issuedAt: Date.now() + 60000 }, { adapterVersion: 'wrong' }, { digest: 'Z'.repeat(64) },
+    { digest: ['a'.repeat(64)] }, { transcript: 'private' }, { order: undefined }, { order: [1] }, { order: [0, 0] },
+    { order: [-1, 1] }, { order: [1, 10] }, { order: ['0', 1] }, { order: [0, 1.2] }, { order: Array(11).fill(0) },
+    { order: '0,1' }, { order: [null, 1] },
+  ];
+  for (const extra of invalid) {
+    const { calls, send } = dialogue({ infer: opts => json({ ...JSON.parse(opts.body), ...plan, ...extra }) });
+    const res = await send();
+    assert.equal(res.status, 503, JSON.stringify(extra));
+    assert.equal(calls.length, 2);
+    assert.doesNotMatch(JSON.stringify(res.data), /private|order|digest|runId/);
+  }
+  const large = dialogue({ infer: opts => new Response(' '.repeat(8192) + JSON.stringify({ ...JSON.parse(opts.body), ...plan }),
+    { headers: { 'content-type': 'application/json' } }) });
+  assert.equal((await large.send()).status, 503);
+  let saved;
+  const replay = dialogue({ infer: opts => json(saved ??= { ...JSON.parse(opts.body), ...plan }) });
+  assert.equal((await replay.send()).status, 200);
+  assert.equal((await replay.send()).status, 503);
+});
+
+test('dialogue checks actual age both after inference and after final account verification', async t => {
+  let now = 100000;
+  t.mock.method(Date, 'now', () => now);
+  for (const elapsed of [-1, 12001]) {
+    for (const onFinalCheck of [false, true]) {
+      let checks = 0;
+      const { send, calls } = dialogue({
+        verify: () => {
+          if (++checks === 2 && onFinalCheck) now += elapsed;
+          return json(profile);
+        },
+        infer: opts => {
+          if (!onFinalCheck) now += elapsed;
+          return json({ ...JSON.parse(opts.body), ...plan });
+        },
+      });
+      assert.equal((await send()).status, 503);
+      assert.equal(calls.length, onFinalCheck ? 3 : 2);
+    }
+  }
+});
+
+test('disconnect during dialogue aborts inference and cannot trigger a late account check', async () => {
+  const response = new EventEmitter();
+  const waiting = Promise.withResolvers();
+  const running = once(response, 'running');
+  const { send, calls } = dialogue({ infer: opts => {
+    response.emit('running');
+    return waiting.promise.then(() => json({ ...JSON.parse(opts.body), ...plan }));
+  } });
+  const pending = send({ response });
+  await Promise.race([running, pending.then(() => assert.fail('Missing dialogue inference.'))]);
+  response.emit('close');
+  const result = await pending;
+  assert.equal(calls[1].signal.aborted, true);
+  waiting.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 2);
+  assert.doesNotMatch(JSON.stringify(result.data), /order|digest|runId/);
+});
 
 test('both roles verify a matching session then send only an authored key and role', async () => {
   for (const [host, role] of [[student, 'student'], [teacher, 'teacher']]) {

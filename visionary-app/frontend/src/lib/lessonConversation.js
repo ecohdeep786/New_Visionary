@@ -11,10 +11,11 @@ export function lessonConversation({ lesson, update, move, environment = window,
   createEngine = lessonEngine, createMic = openLessonMic, createAudio = lessonTalkAudio, sample = lessonAudioSample }) {
   let model, modelTicket, request = 0, closed = false, busy = false, ready = false, mic, expiry;
   let step = lesson.step, previous, previousIndex, confirmation, sampleSignal, recognizing;
-  let recording, preload;
+  const followUpLine = 'Can you explain it another way?';
+  let recording, followUpRecording, preload;
   function clearRecording() {
     preload?.abort();
-    recording = preload = undefined;
+    recording = followUpRecording = preload = undefined;
   }
   let next = null, narrating = false, advanceTimer, question;
   // Measure only the fixed, public voice sample. No prompts, device readings
@@ -41,10 +42,10 @@ export function lessonConversation({ lesson, update, move, environment = window,
       }
       if (value === 'voice-unavailable') pause();
       if (timing?.answer != null && value === 'speaking') {
-        const { start, decoded, recognized, answer } = timing;
+        const { start, decoded, recognized, answer, followUp } = timing;
         const end = now();
         timing = null;
-        show({ audio: value, sampleTime: { total: end - start, capture: decoded - start,
+        show({ audio: value, sampleTime: { followUp, total: end - start, capture: decoded - start,
           speech: recognized - decoded, response: answer - recognized, playback: end - answer } });
       } else {
         if (value === 'voice-unavailable') timing = null;
@@ -181,9 +182,10 @@ export function lessonConversation({ lesson, update, move, environment = window,
     show({ heard: '', canCorrect: false, sampleTime: null });
     finish(feedback, 'guided');
   }
-  async function turn({ text, samples, example = false, checked = false }, candidate) {
+  async function turn({ text, samples, example = false, followUp = false, checked = false }, candidate) {
     if (!ready || busy || closed || (confirmation && !checked)) return;
-    timing = example ? { start: now() } : null;
+    if (followUp && (!example || !state.sampleTime || state.sampleTime.followUp || previousIndex === undefined)) return;
+    timing = example ? { start: now(), followUp } : null;
     const ticket = ++request;
     busy = true;
     confirmation = null;
@@ -207,8 +209,9 @@ export function lessonConversation({ lesson, update, move, environment = window,
           controller.signal.addEventListener('abort', () => reject(Error('sample')), { once: true }));
         const timeout = setTimeout(() => controller.abort(), 8000);
         try {
-          samples = await Promise.race([cancelled,
-            sample(environment, lesson.content.question, controller.signal, undefined, recording)]);
+          samples = await Promise.race([cancelled, sample(environment,
+            followUp ? followUpLine : lesson.content.question, controller.signal, undefined,
+            followUp ? followUpRecording : recording)]);
         } catch {
           if (ticket !== request) return;
           clearRecording();
@@ -223,6 +226,10 @@ export function lessonConversation({ lesson, update, move, environment = window,
         }
         if (ticket !== request) return;
         timing.decoded = now();
+        if (!followUp && preload && !followUpRecording) {
+          const signal = AbortSignal.any([preload.signal, AbortSignal.timeout(8000)]);
+          followUpRecording = loadLessonSample(environment, followUpLine, signal).catch(() => null);
+        }
       }
       if (samples) {
         let result = candidate && await candidate;

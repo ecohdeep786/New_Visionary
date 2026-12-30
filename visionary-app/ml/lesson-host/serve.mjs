@@ -2,6 +2,7 @@ import { fork } from 'node:child_process';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { validRequest } from './contract.mjs';
+import { audience, dispatchDialogue, runOnce, validRun } from './dialogue.mjs';
 
 export function tutor(role, root) {
   const worker = fork(new URL('./worker.mjs', import.meta.url), [role, root], { windowsHide: true });
@@ -49,14 +50,15 @@ export function tutor(role, root) {
   };
 }
 
-export async function handle(req, res, tutors) {
+export async function handle(req, res, tutors, dialogue) {
   function send(status, data = {}) {
     if (res.destroyed || res.writableEnded) return;
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff' });
     res.end(JSON.stringify(data));
   }
-  if (req.method !== 'POST' || req.url !== '/v1/prepare') return send(404);
+  const conversation = req.url === '/v1/dialogue' && dialogue;
+  if (req.method !== 'POST' || (!conversation && (!tutors || req.url !== '/v1/prepare'))) return send(404);
   if (req.headers['content-type'] !== 'application/json' || req.headers['content-encoding']) return send(415);
   let input;
   try {
@@ -64,11 +66,18 @@ export async function handle(req, res, tutors) {
     const chunks = [];
     for await (const chunk of req) {
       size += chunk.length;
-      if (size > 192) return send(413);
+      if (size > (conversation ? 320 : 192)) return send(413);
       chunks.push(chunk);
     }
     input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch { return send(400); }
+  if (conversation) {
+    if (!validRun(input)) return send(400);
+    const timer = setTimeout(() => send(503), 11000);
+    try { return send(200, await dialogue(input)); }
+    catch (error) { return send(error.code === 'duplicate' ? 409 : 503); }
+    finally { clearTimeout(timer); }
+  }
   if (!validRequest(input)) return send(400);
   const deadline = setTimeout(() => send(503), 5000);
   try {
@@ -80,18 +89,22 @@ export async function handle(req, res, tutors) {
 
 // Run only as the named, IAM-protected Cloud Run development service.
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  if (process.env.K_SERVICE !== 'visionary-dev-lesson-model' ||
+  const isTutor = process.env.K_SERVICE === audience;
+  if ((!isTutor && process.env.K_SERVICE !== 'visionary-dev-lesson-model') ||
       process.env.VISIONARY_DEV_PROJECT !== 'visionary-product-dev-174851' || !process.env.K_REVISION)
     throw Error('Development Cloud Run only');
-  const tutors = { student: tutor('student', '/srv'), teacher: tutor('teacher', '/srv') };
-  await Promise.all(Object.values(tutors).map(t => t.ready));
+  const tutors = isTutor ? null : { student: tutor('student', '/srv'), teacher: tutor('teacher', '/srv') };
+  const planner = isTutor ? await (await import('./tutor.mjs')).openTutor('/srv') : null;
+  const dialogue = runOnce(isTutor ? planner.run : dispatchDialogue);
+  await Promise.all(Object.values(tutors ?? {}).map(t => t.ready));
   const server = createServer({ requestTimeout: 8000, headersTimeout: 5000, maxHeaderSize: 16384 },
-    (req, res) => { void handle(req, res, tutors).catch(() => res.destroy()); });
+    (req, res) => { void handle(req, res, tutors, dialogue).catch(() => res.destroy()); });
   server.listen(Number(process.env.PORT), '0.0.0.0');
   const shutdown = () => {
     server.close();
-    for (const t of Object.values(tutors)) t.close();
+    for (const t of Object.values(tutors ?? {})) t.close();
+    if (planner) server.once('close', () => { void planner.close(); });
   };
   process.once('SIGTERM', shutdown);
-  setInterval(() => { if (Object.values(tutors).some(t => !t.healthy())) shutdown(); }, 3000).unref();
+  if (tutors) setInterval(() => { if (Object.values(tutors).some(t => !t.healthy())) shutdown(); }, 3000).unref();
 }

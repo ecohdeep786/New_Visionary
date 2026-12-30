@@ -194,7 +194,13 @@ test('the recorded sample fetches only a numbered local clip without credentials
   const env = {
     async fetch(url, options) {
       calls.push(url);
-      assert.deepEqual(options, { credentials: 'omit', redirect: 'error', signal: abort.signal });
+      assert.equal(options.credentials, 'omit');
+      assert.equal(options.redirect, 'error');
+      if (url.endsWith('index.json')) {
+        assert.equal(options.referrerPolicy, 'no-referrer');
+        assert.equal(options.cache, 'no-store');
+        assert.notEqual(options.signal, abort.signal);
+      } else assert.equal(options.signal, abort.signal);
       return { ok: true, async json() { return { version: 1, locale: 'en', lines: ['other', content.question] }; },
         async arrayBuffer() { return new ArrayBuffer(10); } };
     },
@@ -211,7 +217,7 @@ test('the recorded sample fetches only a numbered local clip without credentials
   assert.deepEqual(await lessonAudioSample(env, content.question, abort.signal, capture), Float32Array.of(0, .25));
   assert.deepEqual(calls, ['/lesson-audio.local/en/index.json', '/lesson-audio.local/en/1.wav']);
   await assert.rejects(lessonAudioSample(env, 'never forward this', abort.signal), /sample/);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 2);
   abort.abort();
   await assert.rejects(lessonAudioSample(env, content.question, abort.signal), { name: 'AbortError' });
 });

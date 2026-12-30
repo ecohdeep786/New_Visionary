@@ -118,7 +118,8 @@ const answers = [...new Set([...original, ...exampleModels.flatMap(feedback),
   'Which observation changed your mind? Explain it in your own words.',
 ])];
 const applications = exampleModels.map(model => lessonApplication(model, 'en')).filter(Boolean);
-const all = [...new Set([...answers, ...applications.map(task => task.choices[task.correct])])];
+const withChoices = [...new Set([...answers, ...applications.map(task => task.choices[task.correct])])];
+const all = [...withChoices, 'Can you explain it another way?'];
 const manifest = lines => JSON.stringify({ version: 1, locale: 'en', lines }) + '\n';
 const existing = new Set(readdirSync(output));
 const matches = lines => existing.size === lines.length + 1 && existing.has('index.json')
@@ -132,13 +133,22 @@ async function append(previous, next, reading = line => line) {
     throw Error('Index changed during rendering. Preserving it.');
   }
   writeFileSync(index + '.tmp', manifest(next), { flag: 'wx' });
-  renameSync(index + '.tmp', index);
+  // Windows may still be reading the old manifest as the last clip is
+  // created. Keep the old file valid until the atomic rename succeeds.
+  for (let attempt = 0; ; attempt++) {
+    try { renameSync(index + '.tmp', index); break; }
+    catch (error) {
+      if (!['EPERM','EBUSY'].includes(error.code) || attempt >= 5) throw error;
+      await new Promise(resolve => setTimeout(resolve, 100 * (attempt + 1)));
+      if (readFileSync(index, 'utf8') !== manifest(previous)) throw Error('Index changed during rendering.');
+    }
+  }
 }
 
 if (matches(all)) {
   console.log('Local English pack already prepared:', all.length);
 } else {
-  const previous = matches(answers) ? answers : original;
+  const previous = matches(withChoices) ? withChoices : matches(answers) ? answers : original;
   if (existing.size === 0) {
     await render(first, 0);
     writeFileSync(index, manifest(first), { flag: 'wx' });
