@@ -1,8 +1,12 @@
 import { sameCurriculum, validCurriculumMaterial } from '../services/classroomCurriculum.js';
 
-const denied = error => [401, 403, 409].includes(error?.status) || error?.code === 'workspace_unavailable';
+export const denied = error => [401, 403, 409].includes(error?.status) || error?.code === 'workspace_unavailable';
 const clean = text => typeof text === 'string' ? text.trim() : '';
 const topicKey = ref => JSON.stringify([ref.releaseId, ref.topicId]);
+
+export function lessonRetryAt({ classes, insights, rows }, lessons, links, data) {
+  return Math.max(data?.retryAt || 0, ...[classes, insights, lessons, links, ...rows].map(q => q?.error?.retryAt || 0));
+}
 
 // Use the verified classroom list for labels. Class counts come from a
 // complete detail page or the per-class insight, never a truncated page.
@@ -41,7 +45,7 @@ export async function readTeachingLinks(client, { rooms, classAfter, preparation
     } catch (error) {
       signal.throwIfAborted();
       if (denied(error)) { revoked = error; throw error; }
-      if (error?.status === 429) retryAt = error.retryAt || Date.now() + 30_000;
+      retryAt = Math.max(retryAt, error?.retryAt || (error?.status === 429 ? Date.now() + 30_000 : 0));
       partial = failed = true;
       return null;
     }

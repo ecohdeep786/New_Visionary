@@ -6,7 +6,7 @@ import { TeachingLine } from './TeachingSubjects';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
-import ReadRecovery from './ReadRecovery';
+import ReadRecovery, { RetryRead } from './ReadRecovery';
 import { useCurriculumCatalog } from '@/hooks/useCurriculumCatalog';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
@@ -161,7 +161,7 @@ function TopicList({ teaching, topics, go, releaseId, browse, t }) {
         <div>
           <h3 dir="auto">{group.subject}</h3>
           {group.book !== group.subject && <p className="v-muted" dir="auto">{group.book}</p>}
-          {teaching && <TeachingLine locale={teaching.locale}
+          {teaching && !teaching.pending && !teaching.failed && <TeachingLine locale={teaching.locale}
             subject={teaching.subjects.find(row => row.release?.id === releaseId && row.title === group.subject) ||
               { title: group.subject, topicCount: 0, inLibrary: true }} />}
         </div>
@@ -227,7 +227,8 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
   const draftId = teaching?.drafts.get(JSON.stringify([releaseId, topicId]));
   const text = teaching && subjectCopy(teaching.locale);
   const lookup = teaching?.pending ? 'loading' : teaching?.failed ? 'failed' : teaching?.partial ? 'limited' : null;
-  const lookupStatus = lookup && <p className="v-muted" role="status">{text(lookup)}</p>;
+  const lookupStatus = lookup && <p className="v-muted" role="status">{text(lookup)} {lookup === 'failed' && teaching.retry &&
+    <RetryRead locale={teaching.locale} error={teaching} onRetry={teaching.retry} label={text('retry')} />}</p>;
   const root = [releaseId, topicId, after].every(value => !value);
 
   function go(next) {
@@ -261,7 +262,7 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
             title={catalog.material.topic.title} subject={catalog.material.topic.subject}
             source={catalog.material.source.officialUrl}/>}
           {lookupStatus}
-          {!teaching?.pending && <ProductAction variant="primary"
+          {!teaching?.pending && !teaching?.failed && <ProductAction variant="primary"
             to={draftId ? preparationLink(draftId) : '/dashboard/prepare?' + curriculumCatalogParams({releaseId,topicId})}>
             {t(draftId ? 'Edit lesson' : 'Plan a lesson')}<ChevronRight size={17} aria-hidden="true" />
           </ProductAction>}

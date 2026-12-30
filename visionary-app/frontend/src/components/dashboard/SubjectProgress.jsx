@@ -51,6 +51,6 @@ export function TeachingTopicProgress({ teaching, releaseId, topic }) {
   const text = subjectCopy(locale);
   const state = topics.get(JSON.stringify([releaseId, topic.id]));
   const label = state === 'assigned' ? 'assigned' : state === 'draft' ? 'drafted' : 'start';
-  return <ProgressLine name={topic.title} locale={locale} quiet={!state} label={text(label)}
+  return <ProgressLine name={topic.title} locale={locale} quiet={!state} label={(state || !(failed || pending)) && text(label)}
     value={state === 'assigned' ? 2 : state ? 1 : 0} max={state || !(pending || partial || failed) ? 2 : undefined} />;
 }

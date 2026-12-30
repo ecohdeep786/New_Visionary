@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readTeachingLinks, teachingClasses, teachingSubjects } from '../src/lib/teachingSubjects.js';
+import { lessonRetryAt, readTeachingLinks, teachingClasses, teachingSubjects } from '../src/lib/teachingSubjects.js';
 
 const room = { classId: 'c', name: 'Class 9', subject: 'Maths' };
 const published = { assignmentId: 'a', version: 2 };
@@ -20,6 +20,28 @@ const client = {
   classLibrary: async () => ({ classId: 'c', items: [{ ...published, curriculum: material }], nextAfter: null }),
 };
 const inputs = { rooms: classes, preparations: { items: [draft], nextAfter: null } };
+
+test('KAN-64 library retry respects the latest class, draft and linked lesson cooldown', () => {
+  const read = retryAt => ({ error: { status: 503, retryAt } });
+  const home = { classes: read(11), insights: read(18), rows: [read(31), {}] };
+  assert.equal(lessonRetryAt(home, read(22), read(1), { retryAt: 16 }), 31);
+  assert.equal(lessonRetryAt(home, read(38)), 38);
+  assert.equal(lessonRetryAt(home, {}, read(40)), 40);
+  assert.equal(lessonRetryAt(home, {}, null, { retryAt: 46 }), 46);
+  assert.equal(lessonRetryAt({ classes: {}, insights: {}, rows: [] }, {}), 0);
+});
+
+test('KAN-64 a temporarily unavailable preparation can be retried without inventing a new draft', async () => {
+  const interrupted = await readTeachingLinks({ ...client, preparation: async () => {
+    throw { status: 503, retryAt: Date.now() + 5000 };
+  } }, inputs, new AbortController().signal);
+  assert.equal(interrupted.failed, true);
+  assert.ok(interrupted.retryAt > Date.now());
+  assert.equal(teachingSubjects(classes, [], interrupted).drafts.size, 0);
+  const fresh = await readTeachingLinks(client, inputs, new AbortController().signal);
+  assert.equal(fresh.failed, false);
+  assert.equal(teachingSubjects(classes, [], fresh).drafts.get('["board-1","t"]'), draft.id);
+});
 const run = (api = client, input = inputs) => readTeachingLinks(api, input, new AbortController().signal);
 
 test('Assignments take precedence over draft links without inflating per-release topic counts', async () => {
