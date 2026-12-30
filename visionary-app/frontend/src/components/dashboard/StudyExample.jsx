@@ -21,7 +21,7 @@ export function ExampleFigure({ model, content, setting, onSelect }) {
         <legend>{content.input}</legend>
         <div className="example-switch">
           {content.settings.map((label, index) =>
-      <button type="button" key={label} aria-pressed={index === setting} onClick={() => onSelect(index)}>{label}</button>)}
+            <button type="button" key={label} aria-pressed={index === setting} onClick={() => onSelect(index)}>{label}</button>)}
         </div>
       </fieldset>
       <output aria-live="polite" aria-atomic="true">{content.results[setting]}</output>

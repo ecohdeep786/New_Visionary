@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Plus, MessagesSquare, NotebookPen, ChevronRight } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,6 +24,7 @@ import CareerPortfolio from '@/components/dashboard/CareerPortfolio';
 import CareerTracks from '@/components/dashboard/CareerTracks';
 import WorkspaceRecordIndex from '@/components/dashboard/WorkspaceRecordIndex';
 import { privateRead } from '@/lib/privateRead';
+const TeacherPractice = lazy(() => import('@/components/dashboard/TeacherPractice'));
 const labels = { direction: 'Goal', evidence: 'Evidence', review: 'Self-review', portfolio: 'Portfolio' };
 const normalize = value => ({ ...value, title: value.title.trim(), category: value.category.trim(), skill: value.skill.trim() });
 const bytes = value => new TextEncoder().encode(value).length;
@@ -108,6 +109,7 @@ function CareerPage({ context: { personId, workspaceId, locale, role }, active, 
       <h1 className="v-title">{t(growth ? 'Professional growth' : 'Career')}</h1>
       <p className="v-muted">{t('Personal goals and projects stay private when you join or leave a company.')}</p>
     </header>
+    {teaching && visible && !readOnly && <Suspense fallback={null}><TeacherPractice locale={locale} /></Suspense>}
     {!visible ? (current.error || offline
       ? <ReadRecovery error={current.error} offline={offline} item={Boolean(id || direction)}
         title={teaching || id || direction ? t('Your career work could not be checked.') : recoveryText(locale, 'career')}

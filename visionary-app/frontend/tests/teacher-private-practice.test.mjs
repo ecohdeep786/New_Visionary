@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { act, createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
+import { exampleModels } from '../src/lib/chapterExamples.js';
+
+test('KAN-160 personal growth requires a teacher in the owner workspace and resets for another account', async t => {
+  const server = await screenServer({
+    'hooks/useWorkspace.js': 'export const useWorkspace = () => globalThis.growthScope;',
+    'api/firebase/authAdapter.js': 'export const firebaseAuth = { currentProfile: () => null };',
+    'api/firebase/authTransport.js': 'export const createAuthTransport = () => () => { throw Error("unexpected transport"); };',
+  });
+  t.after(() => { delete globalThis.growthScope; return server.close(); });
+  const { default: Career } = await server.ssrLoadModule('/src/pages/dashboard/AccountCareer.jsx');
+  function view(role, owner, personal, personId = 'account', workspaceId = 'home') {
+    globalThis.growthScope = { ctx: { locale: 'en', role, personId, workspaceId },
+      active: { id: workspaceId, isPersonal: personal, role: owner ? 'OWNER' : 'MEMBER' } };
+    return Career({ growth: true });
+  }
+  const member = view('teacher', false, true);
+  const organization = view('teacher', true, false);
+  for (const blocked of [member, organization]) {
+    assert.equal(blocked.type, 'div');
+    assert.ok(findElement(blocked, el => el.props?.to === '/dashboard/workspaces'));
+  }
+  assert.equal(view('professional', true, true).props.teaching, false);
+  const page = view('teacher', true, true);
+  assert.equal(page.props.teaching, true);
+  assert.notEqual(page.key, view('teacher', true, true, 'other').key);
+  assert.notEqual(page.key, view('teacher', true, true, 'account', 'other').key);
+});
+
+test('KAN-160 authored rehearsal covers every example and clears answers between sessions', async t => {
+  const server = await screenServer({
+    'components/dashboard/ExploreStage.jsx': 'export default props => { window.stage = props; return null; };',
+  });
+  t.after(() => server.close());
+  const { default: TeacherPractice } = await server.ssrLoadModule('/src/components/dashboard/TeacherPractice.jsx');
+  for (const locale of ['en', 'hi', 'bn']) {
+    const markup = renderToStaticMarkup(h(TeacherPractice, { locale }));
+    for (const key of exampleModels) assert.ok(markup.includes('value="' + key + '"'), key);
+    assert.equal(markup.match(/<optgroup /g).length, 14);
+    assert.match(markup, /disabled=""/);
+    assert.doesNotMatch(markup, /<form|<textarea|<input|\[object Object\]|undefined/);
+  }
+  const root = screenRoot(t);
+  let tree;
+  const dialog = () => findElement(tree, el => el.type === 'dialog').props;
+  const start = () => findElement(tree, el => el.props?.['aria-haspopup'] === 'dialog').props;
+  function Screen() {
+    tree = TeacherPractice({ locale: 'en' });
+    findElement(tree, el => el.type === 'dialog').ref.current = { showModal() {}, close() { dialog().onClose(); } };
+    return dialog().children;
+  }
+  await act(async () => root.render(h(Screen)));
+  const select = value => findElement(tree, el => el.type === 'select' && el.props.value === value).props;
+  await act(async () => select('').onChange({ target: { value: 'current' } }));
+  await act(async () => select('explain').onChange({ target: { value: 'mistake' } }));
+  assert.equal(start().disabled, false);
+  await act(async () => start().onClick());
+  const exercise = () => window.stage.practice.props;
+  const html = () => renderToStaticMarkup(window.stage.practice);
+  assert.equal(window.stage.model, 'current');
+  for (const key of ['live', 'onAsk', 'teacher', 'savePlace', 'tools']) assert.equal(window.stage[key], undefined);
+  assert.equal(exercise().record, undefined);
+  await act(async () => window.stage.onState({ check: '1' }));
+  assert.doesNotMatch(html(), /Teach it back|Save this self-check|That’s right/);
+  await act(async () => exercise().onAnswer({ choice: 0, answered: true }));
+  assert.match(html(), /Hint/);
+  assert.doesNotMatch(html(), /Teach it back/);
+  await act(async () => exercise().onReview(1));
+  assert.equal(window.stage.step, 2);
+  assert.equal(window.stage.state.check, undefined);
+  await act(async () => window.stage.onState({ check: '1' }));
+  await act(async () => exercise().onAnswer({ choice: 2, answered: true }));
+  assert.match(html(), /Choose a wrong answer/);
+  assert.match(html(), /A heated seat/);
+  assert.match(html(), /Nothing is saved/);
+  await act(async () => window.stage.onState({ teach: 'bn' }));
+  assert.match(html(), /নিজের মতো করে শেখান/);
+  await act(async () => window.stage.onBack());
+  assert.equal(dialog().children, false);
+  await act(async () => start().onClick());
+  assert.equal(window.stage.step, 0);
+  assert.equal(window.stage.locale, 'en');
+  assert.equal(exercise().answer.choice, null);
+  assert.doesNotMatch(html(), /Teach it back/);
+});

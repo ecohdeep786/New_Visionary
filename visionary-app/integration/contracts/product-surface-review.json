@@ -2086,6 +2086,13 @@
       "reason": "Interactive local projection of authored examples. During a live classroom lesson the teacher shares camera and step changes through the classroom socket. Student adjustments stay private.",
       "followUp": ["SCOPE-03", "SCOPE-04", "DATA-01", "SYNC-02"]
     },
+    "frontend/src/components/dashboard/TeacherPractice.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Personal Teacher Growth offers private authored practice and teach-back prompts. Nothing is graded, stored, shared with a class or used to rank a teacher.",
+      "followUp": ["ROLE-10"]
+    },
     "frontend/src/components/dashboard/TeacherLesson.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",

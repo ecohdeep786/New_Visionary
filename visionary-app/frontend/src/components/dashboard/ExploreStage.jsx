@@ -141,7 +141,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
     if(startPlaying.current && !stage.current?.closest('[data-motion="reduced"]') &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) play(true);
   },[]);
-  const [cc,captions]=useState(false), [narrate,speak]=useState(false);
+  const [cc,captions]=useState(!teacher && !live && !reading), [narrate,speak]=useState(false);
   const [full,expand]=useState(false), [index,showIndex]=useState(false), [explain,showExplanation]=useState(false);
   const stage=useRef(null), progress=useRef(null);
   const canContinue=Boolean((last || checking) && completion);
