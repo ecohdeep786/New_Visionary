@@ -88,6 +88,16 @@ export class GuideService {
     private readonly learningAccess: LearningWorkspaceAccess, private readonly curriculum: PersonalCurriculumService,
     private readonly config: ConfigService, private readonly accounts?: FirebaseProductService) {}
 
+  async requireStudentOwner(actor: Actor) {
+    const profile = await this.accounts?.me(actor.uid);
+    if (profile?.identity !== 'student' || profile.onboarding_complete !== true) throw unavailable();
+    await this.scoped(actor, async tx => {
+      const member = await tx.$queryRaw<{id: string}[]>`
+        SELECT id FROM workspaces WHERE id=${actor.workspaceId} AND uid=${actor.uid}`;
+      if (member.length !== 1) throw unavailable();
+    });
+  }
+
   private async mentoringKind(actor: Actor) {
     return careerMentoringEnabled(this.config) && this.accounts ? careerKindForProfile(await this.accounts.me(actor.uid)) : null;
   }

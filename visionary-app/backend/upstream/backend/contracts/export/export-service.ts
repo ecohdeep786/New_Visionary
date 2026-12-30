@@ -33,10 +33,6 @@ import type {
 import { ExportError } from './export-types';
 import type { ExportStore } from './export-lookups';
 
-function clone<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
 function hash(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
@@ -64,15 +60,9 @@ export class ExportService {
     if (!revision) throw new ExportError('revision_not_saved');
     if (revision.owner.uid !== owner.uid) throw new ExportError('not_owner');
     if (revision.owner.workspaceId !== owner.workspaceId) throw new ExportError('workspace_mismatch');
-    // Then the ATOMIC command claim: unseen claims; same-hash replays return
-    // the committed artifact; a different payload under the same key refuses.
-    const payloadHash = hash(`export|${commandKey}|${revisionId}|${format}`);
-    const claim = await this.store.claimCommand(commandKey, payloadHash);
-    if (claim.state === 'changed') throw new ExportError('command_changed');
-    if (claim.state === 'existing' && claim.resultRef) {
-      const existing = await this.store.artifact(claim.resultRef);
-      if (existing) return existing;
-    }
+    const payloadHash = hash(JSON.stringify([
+      owner.uid, owner.workspaceId, revision.projectId, revisionId, format, revision.contentMd,
+    ]));
     const body = renderExport(revision.contentMd, format);
     const artifact: ExportArtifact = {
       exportId: `exp_${randomUUID()}`,
@@ -85,9 +75,10 @@ export class ExportService {
       status: 'ready',
       createdAt: new Date().toISOString(),
     };
-    await this.store.saveArtifact(artifact);
-    await this.store.recordCommand(commandKey, payloadHash, artifact.exportId);
-    return artifact;
+    const exportId = await this.store.commitExport(commandKey, payloadHash, artifact);
+    if (exportId === null) throw new ExportError('command_changed');
+    // Replays must pass the same owner and revocation checks as ordinary reads.
+    return this.readExport(owner, exportId);
   }
 
   /** Owner-gateway read of a private export (revoked exports refuse). */

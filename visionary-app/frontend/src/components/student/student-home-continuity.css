@@ -1,0 +1,92 @@
+.visionary-workspace[data-role="student"] #main .v-page.sp-home {
+  & .sp-subjects .course-progress-empty { display: none; }
+  & .sp-subjects .course-progress { max-width: 12rem; }
+  & .sp-subjects .sp-subject-card {
+    --home-art-size: clamp(3rem, 5.1cqi, 4rem);
+    border-radius: .875rem;
+    gap: .875rem;
+    align-items: center;
+  }
+  & .sp-subject-grid .sp-subject-name { overflow-wrap: anywhere; line-height: 1.35; }
+  & .sp-subject-grid .sp-subject-chevron { display: none; }
+  & .sp-home-collections {
+    display: grid;
+    min-width: 0;
+    &:empty { display: none; }
+  }
+  & .home-collection {
+    min-width: 0;
+    border-top: 1px solid var(--v-divider);
+    & > summary {
+      display: flex;
+      align-items: center;
+      gap: .875rem;
+      min-height: 3.875rem;
+      padding-block: .625rem;
+      list-style: none;
+      cursor: pointer;
+      color: var(--v-text);
+      font-size: 1.0625rem;
+      font-weight: 550;
+      overflow-wrap: anywhere;
+      &::-webkit-details-marker { display: none; }
+      & > svg { flex: none; color: var(--v-muted); }
+      & > span:first-of-type { flex: 1; }
+      &:focus-visible { outline: 2px solid var(--v-action); outline-offset: 2px; border-radius: .625rem; }
+      &:active { color: var(--v-action-on-soft); }
+      @media (hover: hover) { &:hover, &:hover > svg { color: var(--v-action-on-soft); } }
+    }
+    & .home-collection-count {
+      min-inline-size: 1.625rem;
+      padding: .1875rem .5rem;
+      text-align: center;
+      background: var(--v-soft);
+      border-radius: 1rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--v-muted);
+      font-size: .9375rem;
+      font-weight: 500;
+    }
+    & .home-collection-body { min-width: 0; padding-block: 0 1rem; }
+    & .hw-updates, & .sp-group { margin: 0; }
+    & .sp-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+    & .sp-recent-card { padding-inline: 0; background: transparent; }
+    & .sp-section-link { padding-inline-start: 0; }
+    &[open] > summary > .home-collection-chevron { transform: rotate(90deg); }
+    @media (prefers-reduced-motion: no-preference) {
+      & .home-collection-chevron { transition: transform 160ms var(--ease-out-apple); }
+    }
+  }
+
+  @container student-home (min-width: 58rem) {
+    & .sp-subject-grid:has(> li:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+  }
+  /* Keep duplicates distinguishable. The full library retains all chapter
+     totals, while this shelf prioritizes position and the destination. */
+  & .sp-subject-copy:not([data-distinct]) .course-progress:has(.course-progress-empty) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @container student-home (min-width: 21rem) and (max-width: 36rem) {
+    & .sp-subject-grid {
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 1rem .875rem;
+    }
+    & .sp-subject-grid .sp-subject-card { --home-art-size: 2.5rem; gap: .625rem; }
+    & .sp-subject-grid .sp-subject-copy:not([data-distinct]) .course-progress-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  @container student-home (max-width: 36rem) {
+    & .sp-subject-card { --home-art-size: 2.875rem; }
+    & .sp-subject-grid .sp-subject-copy { gap: .125rem; }
+    & .sp-home-header .home-heading { flex-flow: row wrap; align-items: baseline; column-gap: .875rem; }
+  }
+}

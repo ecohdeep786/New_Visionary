@@ -1712,7 +1712,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "reason": "Searches private conversation history, restores the selected page and confirms reading position. In paired dev, saves explicitly selected lesson exchanges as editable private drafts with title and revision readback.",
       "followUp": [
         "SYNC-02"
       ],
@@ -1720,6 +1720,8 @@
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ]
@@ -2043,8 +2045,14 @@
       "state": "connected",
       "execution": "server",
       "reason": "The classroom owner starts or stops a transient 3D lesson. Active members can follow the authenticated socket, explore privately and rejoin. Only the model, frame and camera are synchronized within the relay process. A learner can save that public scene on this device for later review in the same authorized classroom. Answers stay private.",
-      "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/classes/:classId"]
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId"
+      ]
     },
     "frontend/src/components/dashboard/ExampleLibrary.jsx": {
       "profile": "local-domain-workflow",
@@ -2063,21 +2071,96 @@
       "state": "preview",
       "execution": "browser-local",
       "reason": "Shows local lesson playback and transcript, opt-in device narration and dictation, and navigation to a private question draft. No automatic submission.",
-      "followUp": ["SCOPE-03", "SCOPE-04", "DATA-01", "SYNC-02"]
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/LiveLessonConversation.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "English development lessons use local speech, hosted public lesson plans and optional quota-limited teaching cues. No work is submitted and no assessment state is recorded.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17",
+        "AI-18"
+      ]
+    },
+    "frontend/src/components/dashboard/PrivateLessonAsk.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "English speech stays local. Only authored examples use hosted preparation or provider cues. Owners can explicitly copy the displayed question and reply to Guide. Reopening a matching saved draft restores a public lesson passage. Native reply workers remain separate.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17",
+        "AI-01",
+        "AI-03"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonTalk.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Retrieves short explanations from the current authored example, with optional device speech and no saving. Class presentations keep personal questions off screen.",
+      "followUp": [
+        "LEARN-05",
+        "AI-17"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonApplication.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Authored real-world predictions and hints use transient choices. No conversation, assessment or device record is created.",
+      "followUp": [
+        "LEARN-07"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonCheck.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "An ungraded lesson check offers correction and review at the selected model step. Only the Student context supplies optional device recording.",
+      "followUp": [
+        "LEARN-07"
+      ]
     },
     "frontend/src/components/dashboard/LessonCanvas.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
       "reason": "Interactive local projection of authored examples. During a live classroom lesson the teacher shares camera and step changes through the classroom socket. Student adjustments stay private.",
-      "followUp": ["SCOPE-03", "SCOPE-04", "DATA-01", "SYNC-02"]
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/TeacherPractice.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Personal Teacher Growth offers private authored practice and teach-back prompts. Nothing is graded, stored, shared with a class or used to rank a teacher.",
+      "followUp": [
+        "ROLE-10"
+      ]
     },
     "frontend/src/components/dashboard/TeacherLesson.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
       "reason": "On-screen curriculum presentation and answer reveal for the teacher, without saved attempts or broadcasts.",
-      "followUp": ["SCOPE-03", "SCOPE-04", "DATA-01", "SYNC-02"]
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
     },
     "frontend/src/components/dashboard/StudyExample.jsx": {
       "profile": "local-domain-workflow",
@@ -3098,7 +3181,11 @@
       "state": "connected",
       "execution": "server",
       "reason": "The teacher reviews the names and count of selected requests. The server verifies ownership and every selected ID together. Unselected requests and later arrivals stay pending.",
-      "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/classes/:classId/join-requests",
         "POST /api/workspaces/:workspaceId/classes/:classId/join-requests"
@@ -3883,6 +3970,123 @@
       "reason": "Renders provided lesson-preparation drafts and links to their separately authorized preparation routes. It performs no independent server mutation.",
       "followUp": [
         "SCOPE-06"
+      ]
+    },
+    "frontend/src/components/dashboard/HomeCollection.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Opens the saved classroom or personal learning item from the student dashboard.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/LessonFeature.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Uses the active curriculum and saved lesson links to open study and practice.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/TopicPractice.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Runs a topic exercise and stores the learner’s answers on this device.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/TopicPracticeHistory.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Opens and reviews attempts scoped to the current student and workspace.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/AskAnswer.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Renders model text, Markdown and math and copies selected responses or code on demand.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/BuildConversation.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Updates device-scoped drafts and checks isolated previews. Verified files can be explicitly saved to Projects without the private thread.",
+      "followUp": [
+        "AI-01",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/guide/agent",
+        "GET /api/workspaces/:workspaceId/guide/sandbox"
+      ]
+    },
+    "frontend/src/components/student/GuidedStudy.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Presents a lesson, its current example, interactive controls and local dialogue with optional Live help.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/StudentAsk.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Saves private device history and cancels or retries model replies. Opening Build passes a tab-local reference.",
+      "followUp": [
+        "AI-01",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/guide/agent"
+      ]
+    },
+    "frontend/src/components/student/StudentBuilder.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Opens an existing guided app, its preview and saved work or the conversational project workspace.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/StudentLive.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Routes finalized speech and text to the active surface, manages microphone, mute and playback, and interrupts pending work.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/student/TopicFinder.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Searches available curriculum and opens a selected topic in the student workspace.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
       ]
     }
   },
@@ -5374,6 +5578,30 @@
         "GET /api/workspaces/:workspaceId/apps/items/:itemId/media/:fileId",
         "GET /api/workspaces/:workspaceId/apps/directory",
         "POST /api/workspaces/:workspaceId/apps/items/:itemId/responder-link"
+      ]
+    },
+    {
+      "id": "student-ask-build",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/ask",
+        "/dashboard/build"
+      ],
+      "files": [
+        "frontend/src/components/student/StudentAsk.jsx",
+        "frontend/src/components/student/BuildConversation.jsx",
+        "frontend/src/services/studentAgent.js",
+        "backend/upstream/backend/src/guide/guide.controller.ts"
+      ],
+      "reason": "Student Ask and Build use the authenticated Guide route. The model requires a separate server credential. Browser execution covers local HTML, CSS and JavaScript projects. Hosted model operation is unverified.",
+      "followUp": [
+        "AI-01",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/guide/agent",
+        "GET /api/workspaces/:workspaceId/guide/sandbox"
       ]
     }
   ],

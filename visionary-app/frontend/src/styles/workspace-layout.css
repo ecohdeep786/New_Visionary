@@ -4,6 +4,8 @@
    expand past the library frame. Reading columns keep their own measure. */
 .visionary-workspace.workspace-shell {
   --page-standard: 82.5rem;
+  --v-feature-radius: clamp(1.25rem, 2.2vw, 1.75rem);
+  --v-divider: color-mix(in srgb, var(--v-text) 12%, transparent);
   --page-frame: var(--page-standard);
   --page-gutter: clamp(1rem, 3vw, 2rem);
   --page-start: clamp(1.25rem, 2.5vw, 2rem);
@@ -16,7 +18,10 @@
   display: flex;
   flex-direction: column;
 }
-#main > .workspace-surface:has(> .v-apps-editor-page:not(.v-notes-page, .v-messages-page)) {
+/* Editors and the interactive lesson use the entire available stage.
+   A reading or subject index keeps the standard centered page. */
+#main > .workspace-surface:has(> .v-apps-editor-page:not(.v-notes-page, .v-messages-page)),
+#main > .workspace-surface:has(> .v-learn-page > .lesson-stage) {
   --page-frame: 100%;
 }
 
@@ -28,6 +33,10 @@
   margin-inline: auto !important;
   padding: var(--page-start) var(--page-gutter) var(--page-end) !important;
   min-width: 0;
+}
+/* Learn already has an outer page. Avoid a second, narrower library frame. */
+.visionary-workspace.workspace-shell[data-role="student"] #main .v-learn-page > .personal-curriculum {
+  max-inline-size: none;
 }
 .visionary-workspace.workspace-shell #main .v-page.v-ask .v-ask-header {
   padding-inline: max(var(--page-gutter), calc((100% - var(--page-standard)) / 2 + var(--page-gutter))) !important;

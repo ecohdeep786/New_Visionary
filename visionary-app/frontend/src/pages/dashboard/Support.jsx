@@ -14,7 +14,7 @@ export default function Support(){
  const first=t.roles[ctx.role]||t.roles.student;
  const cards=[[...first,starts[ctx.role]||starts.student],...t.common.map((card,index)=>[...card,commonPaths[index]])];
  return <div className="v-page v-support-page" lang={locale}>
-  <WorkspaceIntro title={t.title} description={t.intro}/>
+  <WorkspaceIntro title={t.title}/>
   <section className="v-card v-support-start">
     <StudyArt activity={ctx.role==='teacher'?'prepare':'library'} />
     <h2 className="text-lg font-medium">{cards[0][0]}</h2><p className="v-muted mt-3">{cards[0][1]}</p><Link className="v-button mt-4" to={cards[0][3]}>{cards[0][2]}<ArrowUpRight size={16} aria-hidden="true"/></Link></section>

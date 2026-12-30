@@ -8,6 +8,25 @@ const parse = term => parseFileSearch(term, ['pdf', 'text']);
 const folder = { kind: 'folder', id: crypto.randomUUID(), shared: true, name: 'Physics', parentNames: ['Unit 3'] };
 const create = request => createWorkspaceFilesClient({ workspaceId: 'class', getAccountId: () => 'learner', request });
 
+test('KAN-59 file lists reject identifiers that only stringify as UUIDs', async () => {
+  const invalid = { ...folder, id: [folder.id] };
+  await assert.rejects(create(async () => ({ items: [invalid], usage: {} })).list({}), /Invalid file/);
+  await assert.rejects(create(async () => ({ folder, items: [invalid] })).children(folder.id), /Invalid file/);
+});
+
+test('KAN-59 detail and archive reads must match the requested item and folder', async () => {
+  const other = { ...folder, id: crypto.randomUUID() };
+  const wrong = create(async () => ({ item: other, folder: other, items: [] }));
+  await assert.rejects(wrong.detail(folder.id), /Invalid file/);
+  await assert.rejects(wrong.children(folder.id), /Invalid folder/);
+  for (const bad of [{ ...folder, kind: 'file' }, { ...folder, id: [folder.id] }]) {
+    await assert.rejects(create(async () => ({ folder: bad, items: [] })).children(folder.id), /Invalid/);
+  }
+  const valid = create(async () => ({ item: folder, folder, items: [other] }));
+  assert.equal((await valid.detail(folder.id.toUpperCase())).item.id, folder.id);
+  assert.equal((await valid.children(folder.id)).items[0].id, other.id);
+});
+
 test('structured search combines phrase, title, scope, owner, creator, sharing, date and starred filters', () => {
   assert.deepEqual(parse('owner:ANA@example.test creator:me from:ana@example.test to:me type:text is:starred in:shared title:"Unit 3" after:2024-02-01 before:2024-03-01 "light waves"'), {
     filters: { q: 'light waves', type: 'text', title: 'Unit 3', owner: null, view: 'shared', folder: null, star: '1',
@@ -68,6 +87,17 @@ test('versioned search sends filters in a request body and validates the authori
   assert.equal(requests[2].url, '/workspaces/class/files?view=home&q=physics');
   await assert.rejects(create(() => ({ searchVersion: 1, items: [{ ...folder, parentNames: [42] }], usage: {} }))
     .list({ paths: true }), /Invalid folder/);
+});
+
+test('KAN-58 a temporary storage failure keeps its retry status without broadening private search', async () => {
+  const paths = [];
+  const failure = Object.assign(Error('Temporary failure'), { status: 503, code: 'files_unavailable' });
+  const client = create(async (url, options) => {
+    paths.push([url, options.method]);
+    throw failure;
+  });
+  await assert.rejects(client.list({ recursive: true, parentId: folder.id }), err => err === failure);
+  assert.deepEqual(paths, [['/workspaces/class/files/search', 'POST']]);
 });
 
 test('a legacy server, unavailable route or unversioned response never falls back to a broader list', async () => {

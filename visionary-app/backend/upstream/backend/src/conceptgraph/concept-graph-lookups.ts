@@ -138,11 +138,11 @@ export class InMemoryConceptGraphStore implements ConceptGraphStore {
   }
 
   async saveExamView(view: ExamView): Promise<void> {
-    this.exams.push(view);
+    this.exams.push(structuredClone(view));
   }
 
   async examViews(): Promise<ExamView[]> {
-    return this.exams;
+    return structuredClone(this.exams);
   }
 
   async saveGap(entry: GapQueueEntry): Promise<void> {

@@ -32,6 +32,7 @@ export interface PrivacyActor {
 export interface SignedLink {
   token: string;
   ownerUid: string;
+  workspaceId: string;
   resourceRef: string;
   expiresAt: number;
 }

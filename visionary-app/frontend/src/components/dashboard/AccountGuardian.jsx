@@ -19,6 +19,7 @@ import { guardianAccessLost, guardianClient, guardianKey, guardianRoute, guardia
 import GuardianConnections, { displayDate } from './GuardianConnections';
 import GuardianReports from './GuardianReports';
 import './guardian-workspace.css';
+import './role-detail.css';
 import { privateRead } from '@/lib/privateRead';
 const headings = { links: 'Connections', children: 'Your children', reports: 'Their learning, in context', notifications: 'Family updates' };
 const descriptions = { links: 'Manage who can see your fixed learning reports.', children: 'Reports shared through a verified connection.',
@@ -110,10 +111,12 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
   const recoveryTitle = connections ? t(denied ? 'This sharing request is unavailable' : 'Couldn’t check your connections')
     : recoveryText(locale, mode === 'notifications' ? 'notifications' : 'sharing');
   return <div className={connections ? 'v-page v-guardian-flow v-connections-page' : 'v-page v-guardian-flow grid min-w-0 gap-4'}
+    data-children={mode === 'children' || undefined}
     lang={connections || mode === 'notifications' ? locale : 'en'}>
     <header className="grid gap-2">
       <h1 className="v-title">{t(headings[mode])}</h1>
-      {!connections && descriptions[mode] && <p className="v-muted">{t(descriptions[mode])}</p>}
+      {!connections && descriptions[mode] && (mode !== 'children' || Boolean(data?.list?.items.length)) &&
+        <p className="v-muted">{t(descriptions[mode])}</p>}
       {mode === 'reports' && <ProductAction variant="quiet" className="justify-self-start" to={guardianRoute('children')}>View children</ProductAction>}
       {mode === 'links' && account.account_features?.admission && <ProductAction variant="quiet" className="justify-self-start"
         to="/onboarding/verification">{t('Verify a student account')}</ProductAction>}

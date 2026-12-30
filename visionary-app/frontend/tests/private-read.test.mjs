@@ -9,6 +9,55 @@ import { updatesAccessLost } from '../src/services/accountUpdatesClient.js';
 import { organizationNotificationUnavailable } from '../src/services/organizationNotificationsClient.js';
 
 const problem = status => Object.assign(Error('Read failed'), { status });
+test('KAN-119 changed-account lesson reads cannot restore a previous page or draft after an outage', async t => {
+  const { createQueryClient } = await import('../src/lib/queryClientSetup.js');
+  const { preparationListKey, preparationKey } = await import('../src/services/classroomClient.js');
+  const cache = createQueryClient();
+  t.after(() => cache.clear());
+  const other = preparationKey('teacher', 'another', 'lesson');
+  const unrelated = ['account', 'teacher', 'another-feature', 'school'];
+  cache.setQueryData(other, 'Separate');
+  cache.setQueryData(unrelated, 'Separate');
+  const list = preparationListKey('teacher', 'school', null);
+  const page = preparationListKey('teacher', 'school', 'page-two');
+  const lesson = preparationKey('teacher', 'school', 'lesson');
+  for (const queryKey of [list, lesson]) {
+    for (const key of [list, page, lesson]) cache.setQueryData(key, 'Old');
+    let reply = problem(409);
+    const reader = new QueryObserver(cache, { queryKey, enabled: false, retry: false,
+      queryFn: async () => { if (reply instanceof Error) throw reply; return reply; } });
+    const stop = reader.subscribe(() => {});
+    assert.equal((await reader.refetch()).data, undefined);
+    for (const key of [list, page, lesson]) assert.equal(cache.getQueryData(key), undefined);
+    assert.equal(cache.getQueryData(other), 'Separate');
+    assert.equal(cache.getQueryData(unrelated), 'Separate');
+    reply = problem(503);
+    assert.equal((await reader.refetch()).data, undefined);
+    reply = 'Authorized';
+    assert.equal((await reader.refetch()).data, 'Authorized');
+    stop();
+  }
+});
+
+test('KAN-119 a late draft response cannot undo a denied list refresh', async t => {
+  const { createQueryClient } = await import('../src/lib/queryClientSetup.js');
+  const { preparationListKey, preparationKey } = await import('../src/services/classroomClient.js');
+  const cache = createQueryClient();
+  t.after(() => cache.clear());
+  const detail = preparationKey('teacher', 'school', 'lesson');
+  cache.setQueryData(detail, 'Before');
+  const pending = Promise.withResolvers();
+  const read = cache.fetchQuery({ queryKey: detail, staleTime: 0, queryFn: () => pending.promise });
+  const cancelled = assert.rejects(read);
+  await assert.rejects(cache.fetchQuery({ queryKey: preparationListKey('teacher', 'school', null),
+    queryFn: async () => { throw problem(409); }, retry: false }));
+  pending.resolve('Too late');
+  await cancelled;
+  assert.equal(cache.getQueryData(detail), undefined);
+  assert.equal(cache.getQueryState(detail).fetchStatus, 'idle');
+  assert.equal(cache.getQueryState(detail).error.status, 409);
+});
+
 test('dashboard query defaults forget revoked results even without a feature wrapper', async t => {
   const { createQueryClient } = await import('../src/lib/queryClientSetup.js');
   const { resetQueryCache, setQueryClient } = await import('../src/lib/query-client.js');

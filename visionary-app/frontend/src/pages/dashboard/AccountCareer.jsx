@@ -1,7 +1,10 @@
-import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Plus, MessagesSquare, NotebookPen, ChevronRight } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { holdQuestion } from '@/lib/lessonQuestion';
+import { readExample, rememberExample } from '@/lib/lessonVisits';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import '@/components/dashboard/role-detail.css';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
 import { useCareerAction } from '@/hooks/useCareerAction';
@@ -24,6 +27,7 @@ import CareerPortfolio from '@/components/dashboard/CareerPortfolio';
 import CareerTracks from '@/components/dashboard/CareerTracks';
 import WorkspaceRecordIndex from '@/components/dashboard/WorkspaceRecordIndex';
 import { privateRead } from '@/lib/privateRead';
+const TeacherPractice = lazy(() => import('@/components/dashboard/TeacherPractice'));
 const labels = { direction: 'Goal', evidence: 'Evidence', review: 'Self-review', portfolio: 'Portfolio' };
 const normalize = value => ({ ...value, title: value.title.trim(), category: value.category.trim(), skill: value.skill.trim() });
 const bytes = value => new TextEncoder().encode(value).length;
@@ -54,6 +58,15 @@ export default function AccountCareer({ growth = false }) {
 function CareerPage({ context: { personId, workspaceId, locale, role }, active, growth, teaching }) {
   const t = careerCopy(locale, teaching);
   const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const { rehearsalKey: returnKey, returnConversation = null } = useLocation().state ?? {};
+  const visit = teaching && active.id === workspaceId &&
+    readExample(returnKey, personId, workspaceId, role, returnConversation);
+  function ask(source, options, text, attach) {
+    const visitKey = rememberExample(personId, workspaceId, role, null, source, options);
+    const lessonKey = text && holdQuestion(personId, workspaceId, 'rehearsal:' + source.model, text, attach);
+    navigate('/dashboard/ask?history=1&rehearsal=1', { state: { lessonKey, visitKey } });
+  }
   const selection = careerSelection(search);
   const { goal: id, page, direction, directionAfter } = selection;
   const step = selection.step ?? (growth && !teaching ? 'review' : null);
@@ -78,6 +91,10 @@ function CareerPage({ context: { personId, workspaceId, locale, role }, active, 
   const visible = current.error && careerAccessLost(current.error) ? null : current.data;
   const goal = visible?.goals.selected;
   const directions = visible?.goals.directions;
+  // A first goal already has its own form. Show the index when there is
+  // something to return to, including drafts and earlier pages.
+  const hasIndex = Boolean(visible && (goal || visible.goals.items.length || visible.goals.next || page ||
+    directions?.items.length || directions?.next || direction || directionAfter));
   const catalogue = visible?.catalogue;
   const openedStep = visible?.step;
   const openedGoal = goal?.id;
@@ -108,21 +125,24 @@ function CareerPage({ context: { personId, workspaceId, locale, role }, active, 
       <h1 className="v-title">{t(growth ? 'Professional growth' : 'Career')}</h1>
       <p className="v-muted">{t('Personal goals and projects stay private when you join or leave a company.')}</p>
     </header>
+    {teaching && visible && !readOnly && active.id === workspaceId && <Suspense fallback={null}>
+      <TeacherPractice locale={locale} initial={visit?.kind === 'rehearsal' ? visit : null}
+        returnKey={returnKey} onQuestion={ask} />
+    </Suspense>}
     {!visible ? (current.error || offline
       ? <ReadRecovery error={current.error} offline={offline} item={Boolean(id || direction)}
         title={teaching || id || direction ? t('Your career work could not be checked.') : recoveryText(locale, 'career')}
         busy={current.isFetching} onRetry={refresh}
         alternative={id || direction || page || directionAfter ? { to: path, label: t('Career goals') }
           : !teaching ? { to: '/dashboard/learn', label: workspaceText(locale, 'learn') } : undefined} />
-      : <WorkspaceSkeleton label={t('Opening your career workspace…')} />) : <div className="v-record-workspace">
+      : <WorkspaceSkeleton label={t('Opening your career workspace…')} />) : <div className="v-record-workspace" data-first-goal={!hasIndex || undefined}>
       {readOnly && <div className="v-notice grid gap-2 lg:col-span-2">
         <p role="status">{t(writeStatus === 'offline' ? 'You are offline. Reconnect to save changes to your goals.'
           : writeStatus === 'retry' ? 'Your saved goals could not be checked. Try again before editing.'
           : 'Checking your saved goals…')}</p>
         {writeStatus === 'retry' && <RetryRead className="justify-self-start" locale={locale} error={current.error} onRetry={refresh} label={t('Try again')} />}
       </div>}
-      {(!teaching || visible.goals.items.length > 0 || visible.goals.next || page || directions?.items.length > 0 ||
-        directions?.next || direction || directionAfter) && <WorkspaceRecordIndex title={t('Career goals')} selected={creating ? 'new' : direction || goal?.id}>
+      {hasIndex && <WorkspaceRecordIndex title={t('Career goals')} selected={creating ? 'new' : direction || goal?.id}>
         <ProductAction className="justify-self-start v-record-new" variant="quiet" disabled={readOnly} to={path + '?new=1'}>
           <Plus size={16} strokeWidth={1.75} aria-hidden="true" />{t('New goal')}
         </ProductAction>

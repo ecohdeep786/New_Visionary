@@ -8,6 +8,12 @@ import type {
   ToolExecution,
   ToolSpec,
 } from './airaflow-types';
+import { AiraFlowError, validUsageCost } from './airaflow-types';
+
+interface RunStep {
+  runId: string;
+  stepId: string;
+}
 
 /** The server-recorded current versions (the authority for drift checks). */
 export interface CurrentVersions {
@@ -16,6 +22,10 @@ export interface CurrentVersions {
 }
 
 export interface AiraFlowStore {
+  // All services sharing this store must coordinate writes to the same run.
+  // A stop takes only the short commit lock, never the tool execution lock.
+  exclusive<T>(runId: string, scope: 'execution' | 'commit', work: () => Promise<T>): Promise<T>;
+
   // Typed allowlisted tool registry (server-owned).
   registerTool(spec: ToolSpec): Promise<void>;
   tool(toolName: string): Promise<ToolSpec | undefined>;
@@ -25,7 +35,7 @@ export interface AiraFlowStore {
   capabilityGranted(owner: FlowOwner, capability: string): Promise<boolean>;
 
   // Measured usage ledger (atomic debit; the authority for measured usage).
-  tryConsumeUsage(owner: FlowOwner, cost: number): Promise<boolean>;
+  tryConsumeUsage(owner: FlowOwner, cost: number, execution?: RunStep): Promise<boolean>;
   usageDebited(owner: FlowOwner): Promise<number>;
 
   // Exactly-once product side effects (atomic with execution at integration).
@@ -39,7 +49,7 @@ export interface AiraFlowStore {
   executeTool(toolName: string, params: Record<string, unknown>): Promise<ToolExecution>;
 
   // Flow persistence + append-only checkpoints (restart resumes from the last).
-  insertFlow(flow: AiraFlow): Promise<void>;
+  insertFlow(flow: AiraFlow): Promise<AiraFlow>;
   saveFlow(flow: AiraFlow): Promise<void>;
   flow(runId: string): Promise<AiraFlow | undefined>;
   appendCheckpoint(flow: AiraFlow): Promise<string>;
@@ -53,10 +63,28 @@ function cloneFlow(flow: AiraFlow): AiraFlow {
 
 /** Contract-true in-memory store; every seam fails closed. */
 export class InMemoryAiraFlowStore implements AiraFlowStore {
+  private readonly queues = new Map<string, Promise<void>>();
+
+  async exclusive<T>(runId: string, scope: 'execution' | 'commit', work: () => Promise<T>): Promise<T> {
+    const key = scope + ':' + runId;
+    const previous = this.queues.get(key);
+    let release: () => void;
+    const next = new Promise<void>(resolve => { release = resolve; });
+    this.queues.set(key, next);
+    try {
+      await previous;
+      return await work();
+    } finally {
+      if (this.queues.get(key) === next) this.queues.delete(key);
+      release();
+    }
+  }
+
   private tools = new Map<string, ToolSpec>();
   private capabilities = new Set<string>();
   private usageBalances = new Map<string, number>();
   private usageDebitedTotal = new Map<string, number>();
+  private runUsage = new Map<string, { total: number; attempts: Map<string, number> }>();
   private effectAttempts = new Map<string, number>();
   private effectsApplied = new Map<string, number>();
   private flows = new Map<string, AiraFlow>();
@@ -80,6 +108,7 @@ export class InMemoryAiraFlowStore implements AiraFlowStore {
   }
 
   async registerTool(spec: ToolSpec): Promise<void> {
+    if (!validUsageCost(spec.usageCost)) throw new AiraFlowError('schema_invalid');
     this.tools.set(spec.tool, { ...spec, requiredParams: [...spec.requiredParams] });
   }
 
@@ -96,12 +125,23 @@ export class InMemoryAiraFlowStore implements AiraFlowStore {
     return this.capabilities.has(`${owner.uid}|${owner.workspaceId}|${capability}`);
   }
 
-  async tryConsumeUsage(owner: FlowOwner, cost: number): Promise<boolean> {
+  async tryConsumeUsage(owner: FlowOwner, cost: number, execution?: RunStep): Promise<boolean> {
+    if (!validUsageCost(cost)) return false;
     const key = `${owner.uid}|${owner.workspaceId}`;
     const balance = this.usageBalances.get(key) ?? 0;
-    if (balance < cost) return false;
+    const total = (this.usageDebitedTotal.get(key) ?? 0) + cost;
+    if (!Number.isFinite(balance) || balance < cost || !Number.isFinite(total)) return false;
+    // A restored snapshot cannot undo an actual provider attempt. Record
+    // both projections within the same debit, including zero-cost calls.
+    if (execution) {
+      const { runId, stepId } = execution;
+      const usage = this.runUsage.get(runId) ?? { total: 0, attempts: new Map<string, number>() };
+      usage.total += cost;
+      usage.attempts.set(stepId, (usage.attempts.get(stepId) ?? 0) + 1);
+      this.runUsage.set(runId, usage);
+    }
     this.usageBalances.set(key, balance - cost);
-    this.usageDebitedTotal.set(key, (this.usageDebitedTotal.get(key) ?? 0) + cost);
+    this.usageDebitedTotal.set(key, total);
     return true;
   }
 
@@ -136,8 +176,14 @@ export class InMemoryAiraFlowStore implements AiraFlowStore {
     return { outcome: 'succeeded', detail: 'ok', effect: 'none' };
   }
 
-  async insertFlow(flow: AiraFlow): Promise<void> {
-    this.flows.set(flow.runId, cloneFlow(flow));
+  async insertFlow(flow: AiraFlow): Promise<AiraFlow> {
+    // Reserve the run and first checkpoint together, before either can be replaced.
+    if (this.flows.has(flow.runId)) throw new AiraFlowError('run_already_exists');
+    const initial = cloneFlow(flow);
+    initial.checkpoints = [`${flow.runId}_chk1`];
+    this.flows.set(flow.runId, initial);
+    this.checkpoints.set(flow.runId, [cloneFlow(initial)]);
+    return cloneFlow(initial);
   }
 
   async saveFlow(flow: AiraFlow): Promise<void> {
@@ -146,13 +192,27 @@ export class InMemoryAiraFlowStore implements AiraFlowStore {
 
   async flow(runId: string): Promise<AiraFlow | undefined> {
     const found = this.flows.get(runId);
-    return found ? cloneFlow(found) : undefined;
+    return found ? this.withLedger(found) : undefined;
+  }
+
+  private withLedger(snapshot: AiraFlow): AiraFlow {
+    const flow = cloneFlow(snapshot);
+    const usage = this.runUsage.get(flow.runId);
+    if (usage) {
+      flow.measuredUsage = usage.total;
+      for (const step of flow.steps) step.attempt = usage.attempts.get(step.stepId) ?? 0;
+    }
+    const list = this.checkpoints.get(flow.runId);
+    if (list?.length) flow.checkpoints = [...list[list.length - 1].checkpoints];
+    return flow;
   }
 
   async appendCheckpoint(flow: AiraFlow): Promise<string> {
-    const checkpointId = `${flow.runId}_chk${flow.checkpoints.length + 1}`;
     const list = this.checkpoints.get(flow.runId) ?? [];
-    list.push(cloneFlow(flow));
+    const checkpointId = `${flow.runId}_chk${list.length + 1}`;
+    const snapshot = this.withLedger(flow);
+    snapshot.checkpoints = [...snapshot.checkpoints, checkpointId];
+    list.push(snapshot);
     this.checkpoints.set(flow.runId, list);
     return checkpointId;
   }
@@ -160,6 +220,6 @@ export class InMemoryAiraFlowStore implements AiraFlowStore {
   async restoreLatestCheckpoint(runId: string): Promise<AiraFlow | undefined> {
     const list = this.checkpoints.get(runId);
     if (!list || list.length === 0) return undefined;
-    return cloneFlow(list[list.length - 1]);
+    return this.withLedger(list[list.length - 1]);
   }
 }

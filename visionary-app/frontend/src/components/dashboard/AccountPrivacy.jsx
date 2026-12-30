@@ -20,8 +20,9 @@ export default function AccountPrivacy() {
         <p className="v-muted mt-3">{t('Personal questions, notes and project drafts stay private. Family billing does not grant guardian access. Organization access is limited to the work explicitly assigned or shared.')}</p>
         <Link className="v-button mt-5" to="/dashboard/connections">{t('Open connections')}</Link></section>
     </div>
+    <ConnectedConsents key={'consents-' + account.id} accountId={account.id} />
     {(account.account_features?.privacy_exports || account.account_features?.privacy_deletions) &&
       <PrivacyRequests key={account.id} uid={account.id} features={account.account_features} locale={locale} />}
-    <ConnectedConsents key={'consents-' + account.id} accountId={account.id} /><ApprovedPrivacyPolicy accountId={account.id} />
+    <ApprovedPrivacyPolicy accountId={account.id} locale={locale} />
   </div>;
 }

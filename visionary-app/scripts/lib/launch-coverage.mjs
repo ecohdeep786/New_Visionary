@@ -15,7 +15,7 @@ const sharedSetupSources = {
 };
 const reviewedSources = {
   ...sharedSetupSources,
-  'integration/contracts/product-surface-review.json': '196b486a82dde99792c096235bc23dd2811beacb090157cf6a23c2f5bbe1ba10',
+  'integration/contracts/product-surface-review.json': '6afd871ba06ee1998272836b7e2be15e8725d922c7aabccfadbd43c7d94fdc0a',
   'frontend/src/domain/workspace.ts': 'cd820b052fc31c17c1f86f2c0919d259cb2b6019f0517f8d9f5100ca9eddb87d',
   'frontend/tests/curriculum-category-acceptance.test.mjs': 'd9859e80b220efe3d85346f612757865870957d30aa2a0337aa7574b0eef36ff',
   'frontend/src/lib/onboardingLearningContext.js': '75fc286f81fd12f03f76be7ce1b2c6f79e964ec58e479b7cf0aa8a9fea0c4b80',

@@ -217,7 +217,7 @@ function ChapterNavigation(props) {
   </nav>;
 }
 
-export default function PersonalCurriculum({ accountId, workspaceId, locale, children: studyEntry }) {
+export default function PersonalCurriculum({ accountId, workspaceId, locale, lab, children: studyEntry }) {
   const t = personalCurriculumCopy(locale);
   const queryClient = useQueryClient();
   const client = useMemo(() => createPersonalCurriculum(() => firebaseAuth.currentProfile()?.id), []);
@@ -553,7 +553,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale, chi
     accountId, workspaceId, outline: data, filter, locale, description: outlineDetails, saved, refresh: query.refetch, position,
   };
   const showSubject = selected?.kind === 'subject';
-  const featured = showSubject && subjectExample(data,nodeId);
+  const featured = showSubject && subjectExample(data,nodeId,lab);
   const canExplore = featured || learnable.includes(selected?.kind);
   const model = canExplore && (featured?.model || exampleFor(title, studyArt({ subject: trail[0].title })));
   if (canExplore && params.get('explore') === '1') {

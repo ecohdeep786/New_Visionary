@@ -38,7 +38,7 @@ export class ProfessionalService {
   private async requireCompanyAffiliation(companyId: string, principal: ProOwner): Promise<void> {
     // SERVER-DERIVED membership: an actor may only act on a company it
     // belongs to (never a caller claim).
-    if (!(await this.store.companyMemberOf(companyId, principal.uid))) {
+    if (!(await this.store.companyRole(companyId, principal))) {
       throw new ProfessionalError('sponsor_only');
     }
   }
@@ -46,8 +46,7 @@ export class ProfessionalService {
   private async requireCompanyPrincipal(companyId: string, principal: ProOwner): Promise<void> {
     // Only the COMPANY-SIDE principal sponsors and views (the employee
     // affiliation above is not enough for company-authority actions).
-    await this.requireCompanyAffiliation(companyId, principal);
-    if (!principal.uid.startsWith('company_')) throw new ProfessionalError('sponsor_only');
+    if (await this.store.companyRole(companyId, principal) !== 'principal') throw new ProfessionalError('sponsor_only');
   }
 
   /** Add a PERSONAL professional record (owner scope only). */
@@ -77,6 +76,7 @@ export class ProfessionalService {
     // Definition validation FIRST (a malformed request is a malformed request
     // regardless of authority), then the company-affiliation authorization.
     if (!companyId || !kind || !value) throw new ProfessionalError('profile_definition_invalid');
+    owner = { ...owner };
     await this.requireCompanyAffiliation(companyId, owner);
     const lowered = `${kind} ${value}`.toLowerCase();
     if (PERSONAL_LEARNING_HINTS.some((h) => lowered.includes(h))) {
@@ -98,8 +98,10 @@ export class ProfessionalService {
 
   /** Read one record (owner only; uniform denial otherwise). */
   async readRecord(owner: ProOwner, recordId: string): Promise<ProRecord> {
+    const { uid, workspaceId } = owner;
+    if (!uid?.trim() || !workspaceId?.trim()) throw new ProfessionalError('not_owner');
     const record = await this.store.record(recordId);
-    if (!record || record.ownerUid !== owner.uid || record.workspaceId !== owner.workspaceId) {
+    if (!record || record.ownerUid !== uid || record.workspaceId !== workspaceId) {
       throw new ProfessionalError('not_owner');
     }
     return record;
@@ -112,6 +114,7 @@ export class ProfessionalService {
     memberUid: string,
     tier: string,
   ): Promise<Sponsorship> {
+    sponsor = { ...sponsor };
     await this.requireCompanyPrincipal(companyId, sponsor);
     if (!companyId || !memberUid || !tier) throw new ProfessionalError('profile_definition_invalid');
     const sponsorship: Sponsorship = {
@@ -122,7 +125,7 @@ export class ProfessionalService {
       sponsoredBy: sponsor.uid,
       grantsPersonalLearningAccess: false,
     };
-    await this.store.saveSponsorship(sponsorship);
+    await this.store.saveSponsorship(sponsorship, sponsor);
     return sponsorship;
   }
 
@@ -134,24 +137,32 @@ export class ProfessionalService {
     itemRef: string,
     purpose: string,
   ): Promise<ShareGrant> {
-    if (!companyId || !itemRef || !purpose) throw new ProfessionalError('profile_definition_invalid');
+    if (!['project', 'portfolio'].includes(itemType) ||
+      ![companyId, itemRef, purpose].every(value => typeof value === 'string' && value.trim())) {
+      throw new ProfessionalError('profile_definition_invalid');
+    }
+    const { uid, workspaceId } = owner;
+    const actual = await this.store.itemOwner(itemType, itemRef);
+    if (!actual || actual.uid !== uid || actual.workspaceId !== workspaceId) throw new ProfessionalError('not_owner');
     const share: ShareGrant = {
       shareId: `shr_${randomUUID()}`,
-      ownerUid: owner.uid,
+      ownerUid: uid,
+      workspaceId,
       companyId,
       itemType,
       itemRef,
       purpose,
       revoked: false,
     };
-    await this.store.saveShare(share);
+    await this.store.saveShare(share, actual.revision);
     return share;
   }
 
   /** Revoke one share (owner only). */
   async revokeShare(owner: ProOwner, shareId: string): Promise<void> {
+    owner = { ...owner };
     const share = await this.store.share(shareId);
-    if (!share || share.ownerUid !== owner.uid) throw new ProfessionalError('not_owner');
+    if (!share || share.ownerUid !== owner.uid || share.workspaceId !== owner.workspaceId) throw new ProfessionalError('not_owner');
     await this.store.saveShare({ ...share, revoked: true });
   }
 
@@ -160,11 +171,12 @@ export class ProfessionalService {
    * granted items ONLY. Personal learning is structurally absent.
    */
   async companyView(companyPrincipal: ProOwner, companyId: string, memberUid: string) {
+    companyPrincipal = { ...companyPrincipal };
     await this.requireCompanyPrincipal(companyId, companyPrincipal);
     const companyRecords = (await this.store.records(memberUid, 'company')).filter(
       (r) => r.companyId === companyId,
     );
-    const grants = (await this.store.shares(companyId, memberUid)).filter((s) => !s.revoked);
+    const grants = await this.store.activeShares(companyId, memberUid, companyPrincipal);
     return {
       memberUid,
       companyRecords,

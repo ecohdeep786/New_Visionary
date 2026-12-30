@@ -23,6 +23,9 @@ import '@/styles/billing.css';
 const money = amount => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(amount / 100);
 const names = { start: 'Start (Free)', personal: 'Personal', family: 'Family' };
 const invalidAccount = error => [401, 403, 404, 409, 410].includes(error.status);
+const payerInvoice = (row, uid, mode) => row?.uid === uid && row.mode === mode &&
+  (row.billingAccountId === undefined || row.billingAccountId === uid) &&
+  typeof row.id === 'string' && /^inv_[A-Za-z0-9]{1,80}$/.test(row.id);
 const disabledMode = error => error?.status === 503 &&
   /^(Test|Live) billing is not configured\. Please retry later\.$/.exec(error.message)?.[1].toLowerCase();
 const features = { start: ['Learning & saved activities', 'Your own learning space'], personal: ['Personal learning & projects', 'Higher guided access · fair use applies'], family: ['Personal benefits for six accounts', 'Private learning for every member'] };
@@ -168,18 +171,53 @@ export default function ConnectedBilling({ profile }) {
     const next = new URLSearchParams(search); next.delete('plan'); next.delete('billing'); setSearch(next, { replace: true });
   }, [selected, blocksSelection, search, setSearch, t]);
   const surface = connectedSurfaceCopy(locale);
-  const paymentsOff = failure?.disabled;
+  const confirmed = Boolean(uid && data?.uid === uid && data.mode === mode.current);
+  // Only a recognized merchant configuration failure can confirm an account
+  // without a catalog. Invoice reads clear transient errors, not this state.
+  const savedOnly = confirmed && !catalog;
+  const paymentsOff = savedOnly || failure?.disabled;
+  const invoices = confirmed ? data.invoices.filter(row => payerInvoice(row, uid, data.mode) &&
+    typeof row.number === 'string' && typeof row.status === 'string' && Number.isSafeInteger(row.amount) &&
+    (row.paidAt === null || (typeof row.paidAt === 'string' && Number.isFinite(Date.parse(row.paidAt)))) && Object.hasOwn(names, row.plan)) : [];
+  function viewInvoice(event, id) {
+    invoiceTrigger.current = event.currentTarget;
+    return action(t('Loading invoice…'), async () => {
+      check();
+      const value = await client.invoice(id);
+      check();
+      if (!payerInvoice(value, uid, data.mode) || value.id !== id) {
+        throw Object.assign(new Error(t('Billing could not be read safely. Please reload.')), { status: 409 });
+      }
+      setReceipt(value);
+    });
+  }
+  const invoiceList = <section className="v-card billing-invoices" id="plan-invoices">
+    <h2 className="flex items-center gap-2 text-lg font-medium"><FileText size={18} aria-hidden="true" />{t('Invoices')}</h2>
+    <p className="v-muted mt-2">{live ? t('Receipts · Latest 50 · Not tax invoices') : t('Test receipts · Latest 50 · Not tax invoices')}</p>
+    {invoices.length ? invoices.map(invoice => <div className="v-list-row flex-wrap gap-3" key={invoice.id}>
+      <div><p className="text-sm">{names[invoice.plan]} · {invoice.number}</p>
+        <p className="v-muted mt-1">{Number.isFinite(Date.parse(invoice.paidAt ?? invoice.issuedAt)) && <>{date(invoice.paidAt ?? invoice.issuedAt)} · </>}{invoice.status.replaceAll('_', ' ')}</p></div>
+      <div className="flex items-center gap-4"><span>{money(invoice.amount)}</span>
+        <button className="v-button" disabled={!!busy} onClick={event => viewInvoice(event, invoice.id)}>{t('View invoice')}</button>
+      </div>
+    </div>) : <p className="v-muted mt-5">{t('Your receipts will appear here after a confirmed payment.')}</p>}
+  </section>;
+  const invoiceDialog = receipt && payerInvoice(receipt, uid, data?.mode) && invoices.some(row => row.id === receipt.id) &&
+    <BillingInvoice key={receipt.id} receipt={receipt} onClose={() => setReceipt(null)} returnFocus={invoiceTrigger} />;
   const error = !failure ? '' : failure.status === 401 ? t('Your session ended. Sign in again; your saved payments are kept.')
     : paymentsOff ? surface('Plan payments are not switched on here yet. Your learning is unaffected.')
       : failure.status === 429 ? recoveryText(locale, 'pause') : t('Payment status is unavailable. Refresh before trying again.');
-  if (!profile || !data || !catalog) return <div lang={locale} className="v-page billing-page" data-font-surface="product">
+  if (!confirmed || !catalog) return <div lang={locale} className="v-page billing-page" data-font-surface="product">
     <header className="billing-heading"><div><h1 className="v-title">{workspaceText(locale, 'plans')}</h1></div></header>
-    {paymentsOff && data && data.uid === uid && <section id="plan-current" className="v-card">
+    {savedOnly && <section id="plan-current" className="v-card">
       <p className="v-muted">{t('Current plan')}</p>
       <h2 className="mt-2 text-3xl font-medium">{names[data.plan]}</h2>
       {!live && <p className="v-muted mt-2">{t('Test mode · No real charges')}</p>}
     </section>}
-    {!error ? <WorkspaceSkeleton label={t(profile ? 'Loading your saved plan and payment history…' : 'Loading your account…')} /> :
+    {savedOnly && invoices.length > 0 && invoiceList}
+    {savedOnly && invoiceDialog}
+    {savedOnly && failure && !failure.disabled && <p role="alert">{t('Payment status is unavailable. Refresh before trying again.')}</p>}
+    {!error && !savedOnly ? <WorkspaceSkeleton label={t(profile ? 'Loading your saved plan and payment history…' : 'Loading your account…')} /> :
       <ReadRecovery icon={CreditCard} blocked={paymentsOff} error={failure} busy={Boolean(busy)}
         title={paymentsOff ? surface('Payments unavailable') : recoveryText(locale, 'plans')}
         detail={paymentsOff ? surface('You can still use your learning tools.') : undefined}
@@ -213,10 +251,26 @@ export default function ConnectedBilling({ profile }) {
       {sub?.cancelAtPeriodEnd && <p className="v-muted mt-4">{t('Renewal is off. Paid access continues until {date}. You can choose a new plan after this one ends.', { date: date(sub.paidThrough) })}</p>}
       {data.pending && <div className="v-notice mt-5"><p>{data.pending.state === 'reconciling' || data.pending.state === 'creating' ? t('Your saved payment is being reconciled. No second subscription will be created.') : data.pending.recoverable ? t('Your saved payment is not yet confirmed. Review the saved checkout to continue.') : t('Your saved payment is awaiting payment confirmation. Refresh its status, or contact Support if it needs attention.')}</p>{data.pending.recoverable && <button className="v-button mt-3" disabled={!!busy} onClick={() => { setInterval(data.pending.interval); setSelected(data.pending.plan); setAgreed(false); }}>{t('Review saved checkout')}</button>}<details className="billing-details"><summary>{t('Payment reference')}</summary><p className="break-all">{data.pending.id}</p></details></div>}
     </section>
-    <section className="billing-options" id="plan-compare" aria-label={t('Choose a plan')}><div className="mb-5 flex flex-wrap items-center justify-between gap-4"><h2 className="text-xl font-medium">Made for your next step</h2><div className="flex rounded-full border p-1" role="group" aria-label={t('Billing period')}>{['monthly', 'annual'].map(value => <button type="button" className={`min-h-11 rounded-full px-5 text-sm ${interval === value ? 'bg-[#eef5ff] text-[var(--v-action-on-soft)]' : ''}`} aria-pressed={interval === value} disabled={!!busy} onClick={() => setInterval(value)} key={value}>{value === 'annual' ? t('Yearly · Save 17%') : t('Monthly')}</button>)}</div></div>
-      <div className="billing-plan-grid">{catalog.plans.map(plan => <section className={`v-card billing-plan ${plan.id === 'personal' ? 'billing-plan-featured' : ''}`} key={plan.id}><span className="billing-plan-kicker">{plan.id === 'start' ? 'THE ESSENTIALS' : plan.id === 'personal' ? 'YOUR OWN PACE' : 'BETTER TOGETHER'}</span><h3 className="text-xl font-medium">{plan.name}</h3><p className="my-4 text-3xl font-medium">{money(plan[interval])}<span className="text-sm font-normal text-[#6e6e73]">{plan[interval] ? ` / ${t(interval === 'annual' ? 'year' : 'month')}` : ''}</span></p>{interval === 'annual' && plan.annual > 0 && <p className="v-muted">{money(plan.annual / 12)}/{t('month')} equivalent</p>}<ul className="my-6 space-y-3 text-sm">{features[plan.id].map(feature => <li className="flex gap-2" key={feature}><Check size={16} className="shrink-0 text-[#137333]" />{t(feature)}</li>)}</ul>{plan.id === 'start' ? <p className="v-muted mt-auto">{data.plan === 'start' ? t('Current plan · Free') : t('Available after your paid period ends')}</p> : <button className="v-button mt-auto" disabled={!!reviewDisabled} onClick={() => { command.current = null; setSelected(plan.id); setAgreed(false); setError(''); }}>{data.plan === plan.id ? t('Current plan') : hasSubscription || data.family.member ? t('Unavailable') : t('Choose {name}', { name: plan.name })}</button>}</section>)}</div>
+    <section className="billing-options" id="plan-compare" aria-label={t('Choose a plan')}><div className="mb-5 flex flex-wrap items-center justify-between gap-4"><h2 className="text-xl font-medium">{settingsCopy('Compare plans')}</h2><div className="flex rounded-full border p-1" role="group" aria-label={t('Billing period')}>{['monthly', 'annual'].map(value => <button type="button" className={`min-h-11 rounded-full px-5 text-sm ${interval === value ? 'bg-[#eef5ff] text-[var(--v-action-on-soft)]' : ''}`} aria-pressed={interval === value} disabled={!!busy} onClick={() => setInterval(value)} key={value}>{value === 'annual' ? t('Yearly · Save 17%') : t('Monthly')}</button>)}</div></div>
+      <div className="billing-plan-grid">{catalog.plans.map(plan => <section
+        className={`v-card billing-plan ${plan.id === 'personal' ? 'billing-plan-featured' : ''}`} key={plan.id}>
+        <h3 className="text-xl font-medium">{plan.name}</h3>
+        <p className="my-4 text-3xl font-medium">{money(plan[interval])}
+          <span className="text-sm font-normal v-muted">{plan[interval] ? ` / ${t(interval === 'annual' ? 'year' : 'month')}` : ''}</span>
+        </p>
+        {interval === 'annual' && plan.annual > 0 &&
+          <p className="v-muted">{t('Equivalent to {amount} per month', { amount: money(plan.annual / 12) })}</p>}
+        <ul className="my-6 space-y-3 text-sm">{features[plan.id].map(feature => <li className="flex gap-2" key={feature}>
+          <Check size={16} className="shrink-0" aria-hidden="true" />{t(feature)}
+        </li>)}</ul>
+        {plan.id === 'start' ? <p className="v-muted mt-auto">{data.plan === 'start' ? t('Current plan · Free') : t('Available after your paid period ends')}</p>
+          : <button className="v-button mt-auto" disabled={!!reviewDisabled}
+              onClick={() => { command.current = null; setSelected(plan.id); setAgreed(false); setFailure(null); }}>
+              {data.plan === plan.id ? t('Current plan') : hasSubscription || data.family.member ? t('Unavailable') : t('Choose {name}', { name: plan.name })}
+            </button>}
+      </section>)}</div>
       {(hasSubscription || data.family.member) && <p className="v-muted mt-4">{data.family.member ? t('Your Family owner manages this plan.') : t('Manage your current subscription above before choosing another.')}</p>}
-      <div className="billing-plan-footer"><span>{t('One account. Every signed-in device.')}</span><Link to="/contact">{t('For your institution')} <span aria-hidden="true">↗</span></Link></div>
+      <div className="billing-plan-footer"><Link to="/contact">{t('For your institution')} <span aria-hidden="true">↗</span></Link></div>
       {!live && <details className="billing-details"><summary>{t('Plan & test details')}</summary><p>{t('Use Razorpay test details only. Subscriptions and receipts are for testing; no real money or tax is collected. Guided AI usage is not connected to a production meter. Plans do not grant classroom, employer or guardian permissions.')}</p></details>}
     </section>
     {(data.family.owner || data.family.member) && <section className="v-card" id="plan-family"><h2 className="flex items-center gap-2 text-lg font-medium"><Users size={20} />{t('Family billing')}</h2><p className="v-muted mt-2">{t('Six places including the owner. Membership shares benefits, never private conversations or reports.')}</p>{data.family.member ? <button className="v-button mt-4" disabled={!!busy} onClick={() => action(t('Leaving family…'), async () => { apply(await client.leave()); setNotice(t('You left the billing family. Your saved activity is kept.')); })}>{t('Leave billing family')}</button> : <>
@@ -226,9 +280,9 @@ export default function ConnectedBilling({ profile }) {
       {data.family.members.map(member => <div className="v-list-row" key={member.uid}><span className="min-w-0 break-all text-sm">{member.email}</span><button className="v-button" disabled={!!busy} onClick={() => action(t('Removing member…'), async () => apply(await client.remove({ memberUid: member.uid })))}>{t('Remove member')}</button></div>)}
       {data.family.invitations.map(invite => <div className="v-list-row" key={invite.id}><span className="min-w-0 break-all text-sm">{invite.email} · {t('Pending')}</span><button className="v-button" disabled={!!busy} onClick={() => action(t('Revoking invitation…'), async () => apply(await client.remove({ invitationId: invite.id })))}>{t('Revoke invitation')}</button></div>)}
     </>}</section>}
-    <section className="v-card billing-invoices" id="plan-invoices"><h2 className="flex items-center gap-2 text-lg font-medium"><FileText size={18} aria-hidden="true" />{t('Invoices')}</h2><p className="v-muted mt-2">{live ? t('Receipts · Latest 50 · Not tax invoices') : t('Test receipts · Latest 50 · Not tax invoices')}</p>{data.invoices.length ? data.invoices.map(invoice => <div className="v-list-row flex-wrap gap-3" key={invoice.id}><div><p className="text-sm">{names[invoice.plan]} · {invoice.number}</p><p className="v-muted mt-1">{date(invoice.paidAt)} · {invoice.status.replaceAll('_', ' ')}</p></div><div className="flex items-center gap-4"><span>{money(invoice.amount)}</span><button className="v-button" disabled={!!busy} onClick={event => { invoiceTrigger.current = event.currentTarget; void action(t('Loading invoice…'), async () => { const value = await client.invoice(invoice.id); check(); setReceipt(value); }); }}>{t('View invoice')}</button></div></div>) : <p className="v-muted mt-5">{t('Your receipts will appear here after a confirmed payment.')}</p>}</section>
+    {invoiceList}
     <Dialog open={!!selected && !!chosen && !blocksSelection} onOpenChange={open => { if (!open) closeReview(); }}><DialogContent lang={locale} data-billing-review="true" className="billing-review max-h-[90dvh] overflow-y-auto"><DialogTitle>{t('Review {plan}', { plan: chosen?.name })}</DialogTitle><DialogDescription className="break-all">{t('For {email}', { email: profile.email })}</DialogDescription><p className="text-3xl font-medium">{money(chosen?.[interval] || 0)}<span className="text-sm font-normal"> / {t(interval === 'annual' ? 'year' : 'month')}</span></p><div className="billing-review-facts"><p>{interval === 'annual' ? t('Billed yearly in one payment.') : t('Billed monthly.')}</p><p>{t('Auto-renews · Cancel renewal anytime')}</p></div><details className="billing-details"><summary>{t('Renewal details')}</summary><p>{t('Starts after payment verification. Renews automatically for up to 10 years unless cancelled. Keep access through your confirmed paid period after cancelling renewal.')}</p></details>{!live && <p className="billing-test-note">{t('Test checkout · No real charges. Use test card, bank or UPI details only.')}</p>}<label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={agreed} disabled={!!busy} onChange={event => setAgreed(event.target.checked)} /><span>{t(live ? 'I agree to a recurring subscription of {amount} per {unit}.' : 'I agree to a recurring test subscription of {amount} per {unit}.', { amount: money(chosen?.[interval] || 0), unit: t(interval === 'annual' ? 'year' : 'month') })} <Link to="/terms" target="_blank" rel="noreferrer" className="underline">{t('Review the service terms')}</Link></span></label>{error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}<button className="v-button primary" disabled={!agreed || !!reviewDisabled} onClick={pay}><CreditCard size={18} />{busy || t('Continue to secure checkout')}</button><button className="v-button" disabled={!!busy} onClick={closeReview}>{t('Back to plans')}</button></DialogContent></Dialog>
     <Dialog open={cancel} onOpenChange={setCancel}><DialogContent><DialogTitle>{data.plan === 'start' ? t('Cancel unfinished subscription?') : t('Cancel automatic renewal?')}</DialogTitle><DialogDescription>{data.plan === 'start' ? t('We will ask Razorpay to close this unfinished subscription. If payment has already completed, refresh to see the confirmed period.') : t('Your paid access remains until {date}. Saved learning is kept. Razorpay will stop future renewals once it confirms cancellation.', { date: date(sub?.paidThrough) })}</DialogDescription><button className="v-button primary" disabled={!!busy} onClick={() => action(t('Confirming cancellation…'), async () => { apply(await client.cancel({ subscriptionId: sub.id, revision: data.revision })); setCancel(false); command.current = null; setNotice(t('Razorpay confirmed the cancellation request. Review the renewal status above.')); })}>{t('Confirm cancellation')}</button><button className="v-button" disabled={!!busy} onClick={() => setCancel(false)}>{t('Keep subscription')}</button>{error && <p role="alert" className="text-sm text-[#b3261e]">{error}</p>}</DialogContent></Dialog>
-    <BillingInvoice key={receipt?.id || 'closed'} receipt={receipt} onClose={() => setReceipt(null)} returnFocus={invoiceTrigger} />
+    {invoiceDialog}
   </div>;
 }

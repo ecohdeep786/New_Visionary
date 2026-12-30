@@ -426,6 +426,11 @@
   }
 }
 
+/* A directory already has a gap below its heading. */
+#main .v-class-directory-content .v-class-memberships .v-class-index > .v-class-tasks:has(.v-class-link > .class-banner) {
+  margin-top: 0;
+  gap: var(--space-group, 1.25rem);
+}
 /* Keep class artwork with the same membership as directory views reflow. */
 #main .v-class-memberships :is(.v-class-index,.v-class-directory-list) > .v-class-tasks:has(.study-art,.v-class-link > .class-banner) {
   display: grid;

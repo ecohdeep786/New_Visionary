@@ -100,12 +100,12 @@
     }
     & .v-learn-page > .v-learning-options { margin-block-start: 0; }
     & :is(.v-workspace-intro,.v-project-heading,.v-class-hub-heading,.v-preparation-heading,
-          .v-saved-learning-heading,.v-inbox-head,.billing-heading,.settings-heading) {
+          .v-saved-learning-heading,.billing-heading,.settings-heading) {
       gap: var(--space-inline) var(--space-group);
       min-inline-size: 0;
     }
     & :is(.v-workspace-intro-actions,.v-product-state-actions,.v-classroom-actions,
-          .v-inbox-actions,.v-trust-actions,.settings-form-actions,.v-study-actions) {
+          .v-trust-actions,.settings-form-actions,.v-study-actions) {
       gap: var(--space-field) var(--space-inline);
       flex-wrap: wrap;
     }
@@ -141,7 +141,7 @@
         & .v-action-link { justify-self: end; text-align: end; overflow-wrap: anywhere; }
         & svg { flex: none; }
       }
-      & :is(.sp-subjects,.teaching-subjects) .course-progress { max-width: none; }
+      & .teaching-subjects .course-progress { max-width: none; }
       & .sp-home-lower :is(.sp-class-list,.sp-recent) { margin-block-start: 0; }
       & .hw-updates > h2 { margin-block-end: var(--space-heading); }
 
@@ -297,13 +297,13 @@
     }
     & :is(.v-record-page,.v-connections-page,.privacy-center,.v-trust,.v-inbox-page,
           .v-support-page,.billing-page,.learner-index,.teacher-insights) {
-      & :is(.v-record-workspace,.v-career-form,.v-inbox-toolbar,.billing-review-facts,.billing-plan-grid,
+      & :is(.v-record-workspace,.v-career-form,.billing-review-facts,.billing-plan-grid,
             .v-support-topics,.v-trust-actions,.v-connections-share) {
         row-gap: var(--space-group);
       }
-      & :is(.v-inbox-row,.v-list-row) { padding-block: var(--space-row); }
+      & .v-list-row { padding-block: var(--space-row); }
       & .v-enrollments tbody tr { padding-block: var(--space-inline); }
-      & :is(.v-inbox-copy,.v-career-form label,.v-connection-state,.billing-details) { row-gap: var(--space-field); }
+      & :is(.v-career-form label,.v-connection-state,.billing-details) { row-gap: var(--space-field); }
       & :is(.v-support-start,.billing-plan,.billing-review,.v-connection-state) {
         padding: var(--space-panel);
       }

@@ -35,6 +35,56 @@ function fixture(path, options = {}) {
   return {calls, transport};
 }
 
+test('a paired lesson read has one fresh timeout retry within the original deadline', async t => {
+  const { readLessonOutline } = await import('../src/services/personalCurriculum.js');
+  const timeout = new DOMException('Stalled', 'TimeoutError');
+  let clock = 0;
+  t.mock.method(performance, 'now', () => clock);
+  const limits = [], signals = [];
+  t.mock.method(AbortSignal, 'timeout', ms => {
+    limits.push(ms);
+    return new AbortController().signal;
+  });
+  const opts = { beforeSend() {}, accountId: 'student', signal: new AbortController().signal };
+  const read = () => readLessonOutline((url, options) => {
+    assert.equal(url, '/node');
+    assert.equal(options.accountId, 'student');
+    signals.push(options.signal);
+    if (signals.length === 1) { clock += 12100; throw timeout; }
+    return 'fresh';
+  }, '/node', opts, true);
+  assert.equal(await read(), 'fresh');
+  assert.notEqual(signals[0], signals[1]);
+  assert.deepEqual(limits, [12000, 7900]);
+  let attempts = 0;
+  await assert.rejects(readLessonOutline(() => { attempts++; clock += 20000; throw timeout; }, '/node', opts, true), timeout);
+  assert.equal(attempts, 1);
+});
+
+test('lesson checks stop on denial, cancellation, identity changes or a second timeout', async () => {
+  const { readLessonOutline } = await import('../src/services/personalCurriculum.js');
+  const timeout = new DOMException('Stalled', 'TimeoutError');
+  for (const [error, paired, expected] of [[timeout, false, 1], [timeout, true, 2],
+    [Error('Invalid response'), true, 1], ...[401, 403, 404, 409, 503].map(status =>
+      [Object.assign(Error('Refused'), { status }), true, 1])]) {
+    let calls = 0;
+    await assert.rejects(readLessonOutline(() => { calls++; throw error; }, '/node',
+      { beforeSend() {} }, paired), e => e === error);
+    assert.equal(calls, expected);
+  }
+  for (const switchAccount of [true, false]) {
+    const controller = new AbortController();
+    let calls = 0;
+    await assert.rejects(readLessonOutline(() => {
+      calls++;
+      if (!switchAccount) controller.abort();
+      throw timeout;
+    }, '/node', { signal: controller.signal, beforeSend() { if (switchAccount && calls) throw Error('Account changed'); } },
+    true), switchAccount ? /Account changed/ : /abort/i);
+    assert.equal(calls, 1);
+  }
+});
+
 test('overview uses only account/workspace context and returns verified official subjects', async () => {
   const {calls, transport} = fixture();
   const client = createPersonalCurriculum(() => 'u1', transport);

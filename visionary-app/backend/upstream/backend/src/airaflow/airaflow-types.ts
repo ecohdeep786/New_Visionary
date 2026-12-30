@@ -55,6 +55,10 @@ export interface ToolSpec {
   usageCost: number;
 }
 
+export function validUsageCost(cost: number): boolean {
+  return Number.isFinite(cost) && cost >= 0;
+}
+
 /** Versions pinned immutably at flow start (no silent version drift). */
 export interface PinnedVersions {
   sourceRevision: string;
@@ -117,6 +121,7 @@ export class AiraFlowError extends Error {
   constructor(
     public readonly code:
       | 'not_owner'
+      | 'run_already_exists'
       | 'unknown_step'
       | 'flow_not_active'
       | 'tool_not_allowlisted'

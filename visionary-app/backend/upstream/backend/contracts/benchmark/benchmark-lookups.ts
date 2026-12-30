@@ -4,6 +4,7 @@
 import type { BenchmarkCandidate, BenchmarkScenario, DimensionScores } from './benchmark-types';
 
 export interface BenchmarkStore {
+  maySelect(operatorId: string): boolean;
   /** True only when the source is a permitted benchmark source. */
   isPermittedSource(sourceId: string): Promise<boolean>;
   /** Run one candidate against one scenario (the live-API adapter at integration). */
@@ -15,7 +16,15 @@ export class InMemoryBenchmarkStore implements BenchmarkStore {
   constructor(
     private readonly permittedSources: readonly string[],
     private readonly runner: (candidate: BenchmarkCandidate, scenario: BenchmarkScenario) => DimensionScores,
-  ) {}
+    private readonly operators: readonly string[] = [],
+  ) {
+    this.permittedSources = [...permittedSources];
+    this.operators = [...operators];
+  }
+
+  maySelect(operatorId: string): boolean {
+    return Boolean(operatorId?.trim() && this.operators.includes(operatorId));
+  }
 
   async isPermittedSource(sourceId: string): Promise<boolean> {
     return this.permittedSources.includes(sourceId);

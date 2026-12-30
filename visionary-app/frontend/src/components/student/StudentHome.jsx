@@ -5,16 +5,18 @@ import { useSubjectProgress } from '@/hooks/useSubjectProgress';
 import { subjectCopy } from '@/lib/subjectCopy';
 import { SubjectProgress } from '@/components/dashboard/SubjectProgress';
 import { HomeUpdates, HomeSearch } from '@/components/dashboard/HomeWorkspace';
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { onlineManager } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, ChevronRight, CircleAlert, ClipboardList, CloudOff, FilePenLine, History, MessageCircle, SquareTerminal } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronRight, CircleAlert, ClipboardList, CloudOff, FilePenLine, GraduationCap, History, MessageCircle, Play, SquareTerminal } from 'lucide-react';
+import HomeCollection from '@/components/dashboard/HomeCollection';
 import LessonArtwork from '@/components/dashboard/LessonArtwork';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import SubjectGlyph from '@/components/ui/SubjectGlyph';
 import StudyArt from '@/components/ui/StudyArt';
 import { HomeClassArtwork, HomeReadingArtwork, HomeSubjectArtwork } from './HomeArtwork';
 import HomeFeedback from './HomeFeedback';
+import LessonFeature from '@/components/dashboard/LessonFeature';
 import ReadingPlaceHelp from '@/components/dashboard/ReadingPlaceHelp';
 import { needsReadingSupport } from '@/services/personalCurriculum';
 import ProductAction from '@/components/ui/ProductAction';
@@ -46,6 +48,10 @@ import { dateLocale } from '@/lib/datetime';
 import { currentPlanDeferralLabel } from '@/lib/homeEngagement';
 import { classroomHomeKinds } from '@/services/continuityClient';
 import { activeClasswork, classroomLink } from '@/services/classroomClient';
+import { readLessonEvidence } from '@/lib/lessonEvidence';
+import { examplePath } from '@/lib/curriculumLinks';
+import { studyArt } from '@/lib/studyArt';
+import './student-home-continuity.css';
 
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
@@ -101,6 +107,44 @@ function HomeState({ tone = 'info', message, referenceId, locale, actions }) {
       {actions && <div className="sp-state-actions">{actions}</div>}
     </div>
   </div>;
+}
+
+// The saved curriculum reading is authoritative. A lesson on this device
+// can refine its destination only for this account, release and chapter.
+function SavedReading({ accountId, workspaceId, edition, reading, subject, position, locale }) {
+  const [scene, setScene] = useState(null);
+  const { title, nodeId, trail, updatedAt } = reading;
+  const chapter = trail[2].title;
+  const t = connectedSurfaceCopy(locale);
+  const to = '/dashboard/learn?' + new URLSearchParams({ node: nodeId });
+  useEffect(() => {
+    const saved = readLessonEvidence(accountId, workspaceId, nodeId);
+    if (!edition || saved.version !== edition || !saved.model || saved.model === 'reading') return;
+    let active = true;
+    // Keep the authored lesson catalogue off the initial Home loading path.
+    void import('@/lib/chapterExamples').then(({ exampleFor, exampleContent, exampleSettings }) => {
+      if (!active || exampleFor(title, studyArt({ subject: subject.title })) !== saved.model) return;
+      const teach = saved.locale || locale;
+      const total = exampleContent(saved.model, teach).settings.length + 2;
+      if (!Number.isInteger(saved.step) || saved.step < 0 || saved.step >= total) return;
+      const setting = saved.step ? Math.min(saved.step - 1, total - 3) : exampleSettings(saved.model);
+      setScene({ to: examplePath('learn', nodeId, { teach, frame: String(saved.step) }),
+        number: saved.step + 1, total, model: saved.model, setting });
+    }).catch(() => { /* The confirmed reading remains usable without the scene bundle. */ });
+    return () => { active = false; };
+  }, [accountId, workspaceId, edition, nodeId, title, subject.title, locale]);
+  const location = scene ? t('Step {number} of {total}', scene)
+    : position ? subjectCopy(locale)('chapter', position) : savedRecency(locale, t, updatedAt);
+  const label = <>
+    <span className="sr-only">{t('Continue learning')} · </span>
+    <bdi>{subject.title}</bdi>{title !== chapter && <> · <bdi>{title}</bdi></>}{location && <span>{' · ' + location}</span>}
+  </>;
+  return <LessonFeature id="home-next-step" reading={reading} model={scene?.model} setting={scene?.setting}
+    label={label} title={chapter} lang={subject.source?.medium} to={scene?.to || to}>
+    {scene && <Play size={16} strokeWidth={1.5} fill="currentColor" aria-hidden="true" />}
+    {personalCurriculumCopy(locale)('Continue')}
+    {!scene && <ArrowRight size={17} aria-hidden="true" />}
+  </LessonFeature>;
 }
 
 export default function StudentHome({ account, active, locale, recommendation, setupContext = [] }) {
@@ -271,7 +315,8 @@ export default function StudentHome({ account, active, locale, recommendation, s
     : tasks;
   const dueShown = remainingTasks.slice(0, 2);
   const showPracticeRow = showPractice && todayPriority?.kind !== 'practice';
-  const showDue = Boolean(remainingTasks.length || showPracticeRow || practiceUnavailable || partialDue);
+  const dueRows = remainingTasks.length > 0 || showPracticeRow;
+  const showDue = Boolean(dueRows || practiceUnavailable || (!recommendation.disabled && partialDue));
 
   /* ── Your subjects ───────────────────────────────────────────────────── */
   const subjectDenied = unavailable(subjectsQuery.error);
@@ -305,7 +350,17 @@ export default function StudentHome({ account, active, locale, recommendation, s
   const readingHelp = needsReadingSupport(place.error);
   const recentReadings = readingDenied || readingHelp ? [] : [place.data?.progress, ...(place.data?.previous || [])].filter(Boolean);
   const readingStale = !readingDenied && (place.isError || place.isPaused);
-  const showRecent = recentReadings.length > 0 || readingStale;
+  const current = savedPlaces?.progress;
+  const edition = subjectData?.release?.manifestDigest;
+  const currentSubject = recommendation.disabled && online && subjectsQuery.isSuccess && !subjectStale &&
+    !readingStale && !readingHelp && !readingDenied && current && edition &&
+    savedPlaces.uid === account.id && savedPlaces.workspaceId === active.id &&
+    subjectData.uid === account.id && subjectData.workspaceId === active.id &&
+    current.trail?.[2]?.title && current.trail.at(-1).id === current.nodeId &&
+    subjectList.find(item => item.id === current.trail[0].id);
+  const featuredNode = currentSubject ? current.nodeId : null;
+  const recent = recentReadings.filter(item => item.nodeId !== featuredNode);
+  const showRecent = recent.length > 0 || readingStale || readingHelp;
 
   /* ── Render ──────────────────────────────────────────────────────────── */
   function renderContinue() {
@@ -388,54 +443,13 @@ export default function StudentHome({ account, active, locale, recommendation, s
     </section>;
   }
 
-  return <div className="v-page sp-home" lang={locale}>
-    <header className="sp-home-header">
-      <HomeHeading locale={locale}>
-        <h1 className="sp-home-title">{workspaceText(locale, 'home')}</h1>
-      </HomeHeading>
-      <HomeSearch work={work} classrooms={classroom.classes.isSuccess && !classroom.paused ? classRows : []}
-        subjects={subjectsQuery.isSuccess ? subjectList : []} readings={place.isSuccess ? recentReadings : []} />
-    </header>
-
-    {!recommendation.disabled && (todayPriority ? renderToday() : renderContinue())}
-
-    {reminderSaved && <p role="status" className="v-muted">{home('Removed from today’s plan')}</p>}
-    {deferral.notice && <div role="alert" className="sp-state" data-tone="error">
-      <span className="sp-state-icon" aria-hidden="true"><CircleAlert size={20} strokeWidth={1.75} /></span>
-      <div className="sp-state-copy">
-        <p>{deferral.notice}</p>
-        <RequestReference id={deferral.requestId} locale={locale} />
-        {unconfirmedReminder && <div className="sp-state-actions">
-          <ProductAction variant="quiet" disabled={!online} busy={deferral.pending} onClick={() => defer(unconfirmedReminder)}>{t('Try again')}</ProductAction>
-        </div>}
-      </div>
-    </div>}
-
-    {planReminders.length > 0 && <section className="sp-section sp-plan" aria-labelledby="sp-plan-title">
-      <div className="sp-section-head"><h2 id="sp-plan-title" className="sp-section-title">{home('Today’s plan')}</h2></div>
-      <ul className="sp-group">
-        {planReminders.map(item => <li key={item.route} className="sp-row">
-          <span className="sp-row-glyph" aria-hidden="true"><BookOpen size={20} strokeWidth={1.75} /></span>
-          <div className="sp-row-main">
-            <p className="sp-row-title">{item.title}</p>
-            <p className="sp-row-meta">{item.subtitle}</p>
-          </div>
-          <ProductAction variant="quiet" disabled={deferralDisabled}
-            aria-label={currentPlanDeferralLabel(locale) + ' · ' + item.title}
-            onClick={() => defer(item.reminder)}>{currentPlanDeferralLabel(locale)}</ProductAction>
-        </li>)}
-      </ul>
-    </section>}
-
-    {recommendation.disabled && online && classroom.classes.isSuccess && !classroom.paused &&
-      <HomeFeedback items={feedbackItems} locale={locale} />}
-    {showDue && <section className="sp-section sp-due" aria-labelledby="student-due-title">
-      <div className="sp-section-head">
+  const dueSection = showDue && <section className="sp-section sp-due" aria-labelledby="student-due-title">
+      {(dueRows || !recommendation.disabled) && <div className="sp-section-head">
         <h2 id="student-due-title" className="sp-section-title">{classes(dueShown.length && dueShown.every(item => !item.dueDate) && !showPracticeRow ? 'Assignments' : 'Due next')}</h2>
         {(tasks.length > 0 || partialDue) && <Link className="sp-section-link" to="/dashboard/classes">
           {classes('All classes')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
         </Link>}
-      </div>
+      </div>}
       {(dueShown.length > 0 || showPracticeRow) && <ul className="sp-group">
         {dueShown.map(item => {
           const status = item.state === 'draft' ? classes('Draft saved') : item.state === 'returned' ? classes('Returned for revision') : null;
@@ -466,19 +480,65 @@ export default function StudentHome({ account, active, locale, recommendation, s
           </Link>
         </li>}
       </ul>}
-      {partialDue && <HomeState tone="info" message={classes('Open each class to check for more work.')} locale={locale} />}
+      {partialDue && !recommendation.disabled && <HomeState tone="info" message={classes('Open each class to check for more work.')} locale={locale} />}
       {practiceUnavailable && <ReadRecovery title={t('Your unfinished practice could not be checked.')}
         error={practice.error} offline={!online || practice.isPaused} busy={practice.isFetching}
         onRetry={() => practice.refetch()} alternative={{ to: '/dashboard/learn', label: t('Browse curriculum') }} />}
+    </section>;
+
+  return <div className="v-page sp-home" lang={locale}>
+    <header className="sp-home-header">
+      <HomeHeading locale={locale}>
+        <h1 className="sp-home-title">{workspaceText(locale, 'home')}</h1>
+      </HomeHeading>
+      <HomeSearch work={work} classrooms={classroom.classes.isSuccess && !classroom.paused ? classRows : []}
+        subjects={subjectsQuery.isSuccess ? subjectList : []} readings={place.isSuccess ? recentReadings : []} />
+    </header>
+
+    {!recommendation.disabled && (todayPriority ? renderToday() : renderContinue())}
+    {currentSubject && <SavedReading
+      key={JSON.stringify([account.id, active.id, edition, current.nodeId, current.updatedAt, locale])}
+      accountId={account.id} workspaceId={active.id} edition={edition} reading={current}
+      subject={currentSubject} position={progress.positions?.get(currentSubject.id)} locale={locale} />}
+
+    {reminderSaved && <p role="status" className="v-muted">{home('Removed from today’s plan')}</p>}
+    {deferral.notice && <div role="alert" className="sp-state" data-tone="error">
+      <span className="sp-state-icon" aria-hidden="true"><CircleAlert size={20} strokeWidth={1.75} /></span>
+      <div className="sp-state-copy">
+        <p>{deferral.notice}</p>
+        <RequestReference id={deferral.requestId} locale={locale} />
+        {unconfirmedReminder && <div className="sp-state-actions">
+          <ProductAction variant="quiet" disabled={!online} busy={deferral.pending} onClick={() => defer(unconfirmedReminder)}>{t('Try again')}</ProductAction>
+        </div>}
+      </div>
+    </div>}
+
+    {planReminders.length > 0 && <section className="sp-section sp-plan" aria-labelledby="sp-plan-title">
+      <div className="sp-section-head"><h2 id="sp-plan-title" className="sp-section-title">{home('Today’s plan')}</h2></div>
+      <ul className="sp-group">
+        {planReminders.map(item => <li key={item.route} className="sp-row">
+          <span className="sp-row-glyph" aria-hidden="true"><BookOpen size={20} strokeWidth={1.75} /></span>
+          <div className="sp-row-main">
+            <p className="sp-row-title">{item.title}</p>
+            <p className="sp-row-meta">{item.subtitle}</p>
+          </div>
+          <ProductAction variant="quiet" disabled={deferralDisabled}
+            aria-label={currentPlanDeferralLabel(locale) + ' · ' + item.title}
+            onClick={() => defer(item.reminder)}>{currentPlanDeferralLabel(locale)}</ProductAction>
+        </li>)}
+      </ul>
     </section>}
+
+    {dueSection}
 
     <section className="sp-section sp-subjects" aria-labelledby="student-subjects-title">
       <div className="sp-section-head">
         <div className="sp-section-heading">
           <h2 id="student-subjects-title" className="sp-section-title">{t('Your subjects')}</h2>
-          {subjectContext && <p className="sp-section-caption">{subjectContext}</p>}
+          {subjectContext && <span className="sr-only" id="home-subject-context">{subjectContext}</span>}
         </div>
-        <Link className="sp-section-link" to="/dashboard/learn">
+        <Link className="sp-section-link" to="/dashboard/learn" title={subjectContext || undefined}
+          aria-describedby={subjectContext ? 'home-subject-context' : undefined}>
           {subjectList.length > 1 ? subjectCopy(locale)('all', { max: subjectList.length }) : subjectCopy(locale)('learn')}
           <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
         </Link>
@@ -500,7 +560,7 @@ export default function StudentHome({ account, active, locale, recommendation, s
                     <Link className="sp-subject-card"
                       to={'/dashboard/learn?' + new URLSearchParams({ node: item.id })}>
                       <HomeSubjectArtwork subject={item} />
-                      <span className="sp-subject-copy">
+                      <span className="sp-subject-copy" data-distinct={repeatedTitles.has(item.title) || undefined}>
                         <span className="sp-subject-title-row">
                           <span className="sp-subject-name" dir="auto" lang={item.source?.medium || undefined}>{item.title}</span>
                           <ChevronRight className="sp-subject-chevron" size={18} strokeWidth={1.9} aria-hidden="true" />
@@ -525,14 +585,11 @@ export default function StudentHome({ account, active, locale, recommendation, s
           onRetry={() => subjectsQuery.refetch()} label={t('Try again')} />} />}
     </section>
 
-    {(showClasses || showRecent) && <div className="sp-home-lower">
-      {showClasses && <section className="sp-section sp-classes" aria-labelledby="student-classes-title">
-        <div className="sp-section-head">
-          <h2 id="student-classes-title" className="sp-section-title">{primary('Your classes')}</h2>
-          {!showInvite && !classFailed && !classPaused && <Link className="sp-section-link" to="/dashboard/classes">
-            {primary('All classes')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
-          </Link>}
-        </div>
+    <div className="sp-home-collections">
+      {recommendation.disabled && online && classroom.classes.isSuccess && !classroom.paused &&
+        <HomeFeedback items={feedbackItems} locale={locale} />}
+      {showClasses && <HomeCollection title={primary('Your classes')} icon={GraduationCap}
+        reveal={classFailed || classPaused || pendingClasses.length > 0 || classRows.some(row => row.failed)}>
         {showInvite && <div className="sp-first-class">
           <span className="sp-row-meta">{classes('Enter the 8-digit code from your teacher.')}</span>
           <WorkspaceInvite scope={classScope} directory secondary />
@@ -577,17 +634,14 @@ export default function StudentHome({ account, active, locale, recommendation, s
           error={classroom.classes.error} blocked={classDenied} offline={!online || classPaused}
           busy={classroom.classes.isFetching || classroom.pending} onRetry={() => classroom.refetch()}
           alternative={{ to: '/dashboard/learn', label: t('Browse curriculum') }} />}
-      </section>}
+        {!showInvite && !classFailed && !classPaused && <Link className="sp-section-link" to="/dashboard/classes">
+          {primary('All classes')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
+        </Link>}
+      </HomeCollection>}
 
-      {showRecent && <section className="sp-section sp-recent-section" aria-labelledby="home-recent-title">
-        <div className="sp-section-head">
-          <h2 id="home-recent-title" className="sp-section-title">{t('Recent learning')}</h2>
-          <Link className="sp-section-link" to="/dashboard/progress">
-            {t('Saved learning')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
-          </Link>
-        </div>
-        {recentReadings.length > 0 && <ul className="sp-recent">
-          {recentReadings.map(saved => <li key={saved.nodeId}>
+      {showRecent && <HomeCollection title={t('Recent learning')} icon={History} reveal={readingStale || readingHelp}>
+        {recent.length > 0 && <ul className="sp-recent">
+          {recent.map(saved => <li key={saved.nodeId}>
             <Link className="sp-recent-card" to={'/dashboard/learn?' + new URLSearchParams({ node: saved.nodeId })}>
               <HomeReadingArtwork reading={saved} />
               <span className="sp-recent-copy">
@@ -609,8 +663,11 @@ export default function StudentHome({ account, active, locale, recommendation, s
           referenceId={place.error?.requestId} locale={locale}
           actions={online && <RetryRead variant="quiet" error={place.error} locale={locale} busy={place.isFetching}
             onRetry={() => place.refetch()} label={t('Refresh reading')} />} />}
-      </section>}
-    </div>}
-    <HomeUpdates work={work} />
+        <Link className="sp-section-link" to="/dashboard/progress">
+          {t('Saved learning')}<ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
+        </Link>
+      </HomeCollection>}
+      <HomeUpdates work={work} />
+    </div>
   </div>;
 }

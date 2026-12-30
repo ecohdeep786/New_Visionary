@@ -15,20 +15,24 @@ export class LiveVoiceAudio {
     this.resume = this.context.resume().catch(() => undefined);
   }
 
+  async preload() {
+    this.worklet ??= this.context.audioWorklet.addModule(captureModule);
+    await this.worklet;
+  }
+
   async capture() {
     const captureId = ++this.captureId;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: false,
-    });
-    if (captureId !== this.captureId || this.closed) { stopTracks(stream); return false; }
-    this.stream = stream;
-    for (const track of stream.getAudioTracks()) track.addEventListener('ended', () => {
-      if (this.stream === stream) this.unavailable('microphone');
-    }, { once: true });
     try {
-      this.worklet ??= this.context.audioWorklet.addModule(captureModule);
-      await this.worklet;
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+      if (captureId !== this.captureId || this.closed) { stopTracks(stream); return false; }
+      this.stream = stream;
+      for (const track of stream.getAudioTracks()) track.addEventListener('ended', () => {
+        if (this.stream === stream) this.unavailable('microphone');
+      }, { once: true });
+      await this.preload();
       if (captureId !== this.captureId || this.closed) return false;
       this.input = this.context.createMediaStreamSource(stream);
       this.captureNode = new AudioWorkletNode(this.context, 'visionary-live-voice');
@@ -39,7 +43,9 @@ export class LiveVoiceAudio {
       this.captureNode.connect(this.context.destination);
       return true;
     } catch (error) {
-      if (this.stream === stream) this.stopCapture();
+      // A released press can settle after another press already owns the mic.
+      if (captureId !== this.captureId || this.closed) return false;
+      this.stopCapture();
       throw error;
     }
   }
@@ -59,13 +65,27 @@ export class LiveVoiceAudio {
     this.captureNode = null;
   }
 
-  play(id, segment, pcm) {
+  // The server reports a position before sending samples. Only a new speaking
+  // position may start playback. An interrupt or ack leaves the last position
+  // in place so delayed samples and duplicate reports cannot restart it.
+  position(turn) {
     if (this.closed) return;
-    if (!this.playback || this.playback.id !== id || this.playback.segment !== segment) {
+    if (turn?.status !== 'speaking') {
+      this.lastPosition = null;
       this.stopPlayback();
-      this.playback = { id, segment, ended: false };
+      return;
     }
-    if (this.playback.ended || typeof pcm !== 'string' || !pcm || pcm.length > 8536) return;
+    const { id, segment } = turn;
+    if (this.lastPosition?.id === id && segment <= this.lastPosition.segment) return;
+    this.stopPlayback();
+    this.lastPosition = { id, segment };
+    this.playback = { id, segment, ended: false, started: false };
+  }
+
+  play(id, segment, pcm) {
+    const playback = this.playback;
+    if (this.closed || !playback || playback.id !== id || playback.segment !== segment || playback.ended) return;
+    if (typeof pcm !== 'string' || !pcm || pcm.length > 8536) return;
     const bytes = Uint8Array.from(atob(pcm), value => value.charCodeAt(0));
     if (!bytes.length || bytes.length > 6400 || bytes.length % 2) throw Error('Invalid voice audio.');
     const data = new DataView(bytes.buffer);
@@ -79,11 +99,12 @@ export class LiveVoiceAudio {
     this.nextStart = start + audio.duration;
     this.sources.add(source);
     source.onended = () => {
-      this.sources.delete(source);
+      if (!this.sources.delete(source) || this.playback !== playback) return;
       source.disconnect();
       this.ack();
     };
     source.start(start);
+    playback.started = true;
   }
 
   finish(id, segment) {
@@ -94,7 +115,7 @@ export class LiveVoiceAudio {
 
   ack() {
     const playback = this.playback;
-    if (playback?.ended && !this.sources.size) {
+    if (playback?.started && playback.ended && !this.sources.size) {
       this.playback = null;
       this.send({ kind: 'ack', id: playback.id, segment: playback.segment });
     }

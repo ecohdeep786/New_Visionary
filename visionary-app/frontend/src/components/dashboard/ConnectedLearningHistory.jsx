@@ -34,11 +34,14 @@ function ReadingRow({ place, current, t, formatter }) {
     <Link to={'/dashboard/learn?' + new URLSearchParams({ node: place.nodeId })}>
       <CourseArtwork title={place.title} subject={subject} />
       <span className="v-progress-item">
-        <span className="v-muted">{t(current ? 'Saved place' : 'Curriculum reading')}{subject && <> · {subject}</>}</span>
-        <span data-type="item">{place.title}</span>
+        <span className="v-muted" dir="auto">{subject || t(current ? 'Saved place' : 'Curriculum reading')}</span>
+        <span data-type="item" dir="auto">{place.title}</span>
         <time className="v-muted" dateTime={place.updatedAt}>{formatter.format(new Date(place.updatedAt))}</time>
       </span>
-      <ChevronRight size={20} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+      <span className={current ? 'progress-continue' : undefined}>
+        {current && <span>{t('Continue learning')}</span>}
+        <ChevronRight size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+      </span>
     </Link>
   </li>;
 }

@@ -32,7 +32,7 @@
   & :is(.v-record-index,.v-support-page,.v-inbox-page,.v-project-heading,.v-classroom,.v-record-page,.settings-page) :is(.v-button,.v-action-link) { min-height: 44px; }
   & .v-page :is(.v-field,textarea,select):focus-visible { outline: 3px solid var(--v-action); outline-offset: 2px; }
   & .v-page :is(.v-product-panel,.v-classroom-card,.v-card) { min-width: 0; }
-  & .v-page :is(.v-class-filters,.v-classroom-fields,.v-record-workspace,.v-classroom-form,.v-inbox-panel) :is(label,legend) {
+  & .v-page :is(.v-class-filters,.v-classroom-fields,.v-record-workspace,.v-classroom-form) :is(label,legend) {
     line-height: 1.45;
     min-width: 0;
   }
@@ -201,33 +201,15 @@
   & .v-progress-sources .v-evidence-source-notes summary { min-height: 44px; }
   & .v-progress-sources > .v-product-action { padding-inline: 0; }
   & .v-progress-history .v-progress-reading .v-progress-item { display: grid; gap: .5rem; text-align: left; }
-  & .v-inbox-page .v-inbox-panel { padding: var(--journey-inset) !important; }
-  & .v-inbox-page .v-inbox-copy { gap: .5rem; }
-  & .v-inbox-page .v-inbox-copy .v-inbox-title {
-    line-height: 1.3 !important; font-size: 1.125rem !important; text-wrap: pretty;
-    overflow-wrap: anywhere; margin: 0;
-  }
-  & .v-inbox-page .v-inbox-pagination:empty { display: none; }
-  & .v-inbox-page .v-inbox-row { padding-block: 1rem; }
-  & .v-inbox-page .v-inbox-mark { align-self: start; }
-  & .v-inbox-page .v-inbox-toolbar { padding-bottom: .25rem; }
   & .billing-page .billing-state:has(> .v-product-state) { background: var(--collection-surface); border-radius: 1.25rem; }
   & .billing-page .billing-state .v-product-state { background: transparent !important; padding: .625rem; }
   & .billing-page .v-product-state-icon { color: var(--v-action); }
-  & .v-page .v-inbox-actions .v-product-action { margin: 0; padding: .5rem .75rem !important; }
-  & .v-page .v-inbox-actions .v-product-action:first-child { background: color-mix(in srgb, var(--v-action) 10%, var(--journey-paper)); }
 
   @container (max-width: 28rem) {
     & .teacher-insights .teaching-counts { grid-template-columns: minmax(0,1fr); }
     & .teacher-insights .teaching-counts > div { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
   }
   @container (max-width: 38rem) {
-    & .v-inbox-page .v-inbox-head { grid-template-columns: auto minmax(0,1fr); gap: .5rem .875rem; }
-    & .v-inbox-page .v-inbox-date { grid-column: 2; justify-self: start; }
-    & .v-inbox-page .v-inbox-actions { padding: 0; gap: .375rem .75rem; }
-    & .v-inbox-page .v-inbox-panel .v-inbox-toolbar { gap: .5rem 1rem; }
-    & .v-inbox-page .v-inbox-toolbar > .v-product-action:last-child { margin-inline: 0; }
-    & .v-inbox-page .v-inbox-copy { gap: .375rem; }
     & .teacher-insights .teaching-counts { gap: .875rem; }
     & .teaching-counts dt { flex-direction: column; align-items: flex-start; gap: .5rem; }
     & .teaching-counts > div { padding: 1rem; gap: .75rem; }
@@ -418,10 +400,6 @@
     & .v-class-main .v-gradebook .v-class-filters .v-classroom-fields { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); }
     & .teacher-insights .teaching-counts dt { align-items: flex-start; }
     & :is(.v-project-heading, .settings-heading, .v-class-summary) > :is(h1,h2) { text-wrap: pretty; }
-    & .v-inbox-page .v-inbox-mark { width: 2.25rem; height: 2.25rem; }
-    & .v-inbox-page .v-inbox-actions .v-product-action { padding-inline: .625rem !important; }
-    & .v-inbox-page .v-inbox-actions { column-gap: .125rem; }
-    & .v-inbox-page .v-inbox-copy h2 { font-size: 1.0625rem !important; }
   }
 }
 

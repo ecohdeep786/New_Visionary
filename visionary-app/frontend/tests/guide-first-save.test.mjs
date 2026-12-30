@@ -39,32 +39,36 @@ test('new drafts distinguish text, live voice and a blocked context in every loc
           createElement(MemoryRouter, { initialEntries: ['/dashboard/ask?history=1'] }, createElement(Harness, { locale, contextBlocked }))));
       });
       assert.equal(landing.canSend, ask);
+      assert.equal(landing.canStartVoice, Boolean(ask && voice && !contextBlocked));
       assert.equal(Boolean(landing.availability), ask && !voice);
       assert.equal(Boolean(landing.draftNotice), !ask && !contextBlocked);
       if (landing.draftNotice) {
         notices.add(landing.draftNotice);
-        assert.equal(/live voice|लाइव आवाज़|লাইভ ভয়েস/.test(landing.draftNotice), !voice);
+        assert.match(landing.draftNotice, /live voice|लाइव आवाज़|লাইভ ভয়েস/);
       }
     }
   }
-  assert.equal(notices.size, 6);
+  assert.equal(notices.size, 3);
 });
 
-async function firstSave(t, initialRead) {
+async function firstSave(t, initialRead, voice = false) {
   const root = screenRoot(t);
   const cache = new QueryClient();
   globalThis.document = { getElementById: () => null };
   t.after(() => { cache.clear(); delete globalThis.document; });
   const account = { version: 1, uid: 'reader', workspaceId: 'personal' };
   const capabilities = ['ask', 'voice', 'tutor', 'practice', 'build'].map(capability =>
-    ({ capability, state: 'awaiting_model_runtime', adapterVersion: null }));
+    voice && ['ask', 'voice'].includes(capability)
+      ? { capability, state: 'ready', adapterVersion: 'v1' }
+      : { capability, state: 'awaiting_model_runtime', adapterVersion: null });
   const history = { items: [], nextCursor: null, capabilities };
   cache.setQueryData(guideHistoryKey('reader', 'personal', guideSelection(new URLSearchParams('history=1'))), history);
   const base = '/api/workspaces/personal/guide/conversations';
   const writes = [];
   const updatedAt = '2026-11-01T12:00:00Z';
   const text = 'How many cells?';
-  let id, draft = null, tree, search;
+  let id, draft = null, tree, search, returnKey;
+  const confirmed = [];
   const saved = { text, revision: 1, selectionStart: text.length, selectionEnd: text.length, scrollTop: 0, updatedAt };
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === '/api/auth/csrf') return Response.json({ token: 'csrf' });
@@ -84,13 +88,30 @@ async function firstSave(t, initialRead) {
       conversation: { id, hasContext: false, createdAt: updatedAt, updatedAt, archivedAt: null } });
   });
   function Harness() {
-    search = useLocation().search;
-    tree = GuideConversations({ ...account, locale: 'en', renderContext: () => null });
+    const location = useLocation();
+    search = location.search;
+    returnKey = location.state?.visitKey;
+    tree = GuideConversations({ ...account, locale: 'en', renderContext: () => null,
+      returnState: (conversation, context) => {
+        confirmed.push([conversation, context]);
+        return { visitKey: 'opaque' };
+      } });
     return null;
   }
   await act(async () => root.render(createElement(QueryClientProvider, { client: cache },
     createElement(MemoryRouter, { initialEntries: ['/dashboard/ask?history=1'] }, createElement(Harness)))));
   const landing = () => findElement(tree, node => node.props?.onStart)?.props;
+  if (voice) {
+    assert.equal(landing().canStartVoice, true);
+    await act(async () => landing().onStart('', false));
+    assert.deepEqual(writes, [base]);
+    assert.deepEqual(confirmed, [[id, null]]);
+    assert.equal(search, '?conversation=' + id);
+    const controls = findElement(tree, node => node.props?.sessionId);
+    assert.equal(controls.props.sessionId, 'guide-' + id);
+    assert.equal(controls.props.enabled, true);
+    return;
+  }
   await act(async () => landing().setText(text));
   assert.equal(landing().canSend, false);
   assert.equal(landing().draftNotice, 'AI replies and live voice are unavailable. You can save a private draft.');
@@ -99,25 +120,32 @@ async function firstSave(t, initialRead) {
   assert.equal(search, '?history=1');
   assert.equal(landing().text, text);
   assert.equal(landing().startFailed.text, text);
+  assert.deepEqual(confirmed, []);
   return {
     async retry(latest) {
       draft = latest(saved);
       await act(async () => landing().onStart(text, false));
       assert.deepEqual(writes, [base, base + '/' + id + '/draft']);
-      return { search, landing: landing(), id };
+      return { search, landing: landing(), id, returnKey, confirmed };
     },
   };
 }
 
+test('voice creates and reads back an owned empty conversation before consent without a draft, turn or mic request',
+  async t => firstSave(t, assert.fail, true));
+
 test('retrying a missing private draft confirms the original save without creating or writing again', async t => {
   const screen = await firstSave(t, () => null);
-  const { search, id } = await screen.retry(saved => saved);
+  const { search, id, returnKey, confirmed } = await screen.retry(saved => saved);
   assert.equal(search, '?conversation=' + id);
+  assert.equal(returnKey, 'opaque');
+  assert.deepEqual(confirmed, [[id, null]]);
 });
 
 test('a matching question at a newer revision stays unconfirmed and retry preserves a subsequent deletion', async t => {
   const screen = await firstSave(t, saved => ({ ...saved, revision: 2 }));
-  const { search, landing } = await screen.retry(saved => ({ ...saved, text: '', selectionStart: 0, selectionEnd: 0, revision: 3 }));
+  const { search, landing, confirmed } = await screen.retry(saved => ({ ...saved, text: '', selectionStart: 0, selectionEnd: 0, revision: 3 }));
+  assert.deepEqual(confirmed, []);
   assert.equal(search, '?history=1');
   assert.equal(landing.text, 'How many cells?');
 });
@@ -163,8 +191,31 @@ async function conversationReadback(t) {
   assert.equal(client, titleControl.props.client);
   const readBack = () => client.detail(id, new AbortController().signal).then(onRead);
   return { cache, key, earlier, unrelated, before, composer, shows, flush, readBack, onRead,
+    controls: () => findElement(tree, node => node.props?.sessionId === 'guide-' + id),
     respond(code, data) { status = code; next = data; } };
 }
+
+test('Guide keeps the same keyed clip owner through Ask and voice outages', async t => {
+  const { cache, key, before, flush, controls } = await conversationReadback(t);
+  const clips = { state: 'ready', adapterVersion: 'review', clip: null };
+  await act(async () => { cache.setQueryData(key, { ...before, voiceClips: clips }); });
+  let first;
+  for (const [ask, voice] of [[true, true], [false, true], [true, false], [false, false], [true, true]]) {
+    const capabilities = Object.entries({ ask, voice }).map(([capability, up]) => ({
+      capability, state: up ? 'ready' : 'degraded', adapterVersion: up ? 'test' : null,
+    }));
+    await act(async () => { cache.setQueriesData({ queryKey: ['account', 'reader', 'guide-history', 'personal'] },
+      data => ({ ...data, capabilities })); });
+    await flush();
+    const current = controls();
+    assert.ok(current);
+    first ??= current;
+    assert.equal(current.key, first.key);
+    assert.equal(current.type, first.type);
+    assert.equal(current.props.available, ask && voice);
+    assert.equal(current.props.clipProps.ready, true);
+  }
+});
 
 for (const pending of [false, true]) test('a late action cannot restore a transcript across a ' +
     (pending ? 'pending' : 'completed') + ' conversation refresh', async t => {

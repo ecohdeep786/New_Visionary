@@ -22,8 +22,10 @@ const STRANGER = { uid: 'uid_stranger', workspaceId: 'ws_personal' };
 async function makeService() {
   const store = new InMemoryProfessionalStore();
   const service = new ProfessionalService(store);
-  await store.recordCompanyMember('company_acme', MEMBER.uid);
-  await store.recordCompanyMember('company_acme', COMPANY_PRINCIPAL.uid);
+  await store.recordCompanyMember('company_acme', MEMBER.uid, MEMBER.workspaceId);
+  await store.recordCompanyMember('company_acme', COMPANY_PRINCIPAL.uid, COMPANY_PRINCIPAL.workspaceId, 'principal');
+  store.setItemOwner('portfolio', 'portfolio_orbits_v3', MEMBER);
+  store.setItemOwner('project', 'proj_build_1', MEMBER);
   return { store, service };
 }
 
@@ -110,6 +112,63 @@ test('EMPLOYER ACCESS BOUNDARY: the company view never includes personal learnin
     () => service.companyView(MEMBER, 'company_acme', MEMBER.uid),
     (e) => e.code === 'sponsor_only',
   );
+});
+
+test('a company-looking UID and the correct principal in the wrong workspace both lack company authority', async () => {
+  const { service, store } = await makeService();
+  const employee = { uid: 'company_employee', workspaceId: 'personal' };
+  await store.recordCompanyMember('company_acme', employee.uid, employee.workspaceId);
+  for (const actor of [employee, { ...COMPANY_PRINCIPAL, workspaceId: 'wrong' }]) {
+    await assert.rejects(service.companyView(actor, 'company_acme', MEMBER.uid), { code: 'sponsor_only' });
+    await assert.rejects(service.sponsorMembership(actor, 'company_acme', MEMBER.uid, 'pro'), { code: 'sponsor_only' });
+  }
+});
+
+test('shares check the actual item, type and owner workspace rather than accepting a supplied reference', async () => {
+  const { service } = await makeService();
+  for (const [actor, kind, ref] of [
+    [MEMBER, 'portfolio', 'unknown'], [MEMBER, 'portfolio', 'proj_build_1'],
+    [STRANGER, 'project', 'proj_build_1'], [{ ...MEMBER, workspaceId: 'other' }, 'project', 'proj_build_1'],
+  ]) await assert.rejects(service.shareToCompany(actor, 'company_acme', kind, ref, 'review'), { code: 'not_owner' });
+  const share = await service.shareToCompany(MEMBER, 'company_acme', 'project', 'proj_build_1', 'review');
+  await assert.rejects(service.revokeShare({ ...MEMBER, workspaceId: 'other' }, share.shareId), { code: 'not_owner' });
+});
+
+test('restoring item ownership cannot revive earlier company grants', async () => {
+  const { service, store } = await makeService();
+  await service.shareToCompany(MEMBER, 'company_acme', 'project', 'proj_build_1', 'review');
+  store.setItemOwner('project', 'proj_build_1', STRANGER);
+  store.setItemOwner('project', 'proj_build_1', MEMBER);
+  assert.deepEqual((await service.companyView(COMPANY_PRINCIPAL, 'company_acme', MEMBER.uid)).sharedItems, []);
+});
+
+test('a pending private read cannot acquire authority from a later account or workspace switch', async () => {
+  const { service } = await makeService();
+  const record = await service.addPersonalRecord(MEMBER, 'goal', 'private');
+  for (const actor of [{ ...STRANGER }, { ...MEMBER, workspaceId: 'wrong' }]) {
+    const pending = service.readRecord(actor, record.recordId);
+    Object.assign(actor, MEMBER);
+    await assert.rejects(pending, { code: 'not_owner' });
+  }
+});
+
+test('company authority is checked again when the sponsorship is committed', async () => {
+  const { service, store } = await makeService();
+  const pending = service.sponsorMembership(COMPANY_PRINCIPAL, 'company_acme', MEMBER.uid, 'pro');
+  await store.recordCompanyMember('company_acme', COMPANY_PRINCIPAL.uid, COMPANY_PRINCIPAL.workspaceId, 'member');
+  await assert.rejects(pending, { code: 'sponsor_only' });
+  assert.equal(await store.sponsorship('company_acme', MEMBER.uid), undefined);
+});
+
+test('a pending share is invalid after transfer even if ownership changes back before commit', async () => {
+  const { service, store } = await makeService();
+  const pending = service.shareToCompany(MEMBER, 'company_acme', 'project', 'proj_build_1', 'review');
+  store.setItemOwner('project', 'proj_build_1', STRANGER);
+  store.setItemOwner('project', 'proj_build_1', MEMBER);
+  await assert.rejects(pending, { code: 'not_owner' });
+  assert.deepEqual((await service.companyView(COMPANY_PRINCIPAL, 'company_acme', MEMBER.uid)).sharedItems, []);
+  await service.shareToCompany(MEMBER, 'company_acme', 'project', 'proj_build_1', 'review');
+  assert.equal((await service.companyView(COMPANY_PRINCIPAL, 'company_acme', MEMBER.uid)).sharedItems.length, 1);
 });
 
 test('invalid definitions refuse; foreign-workspace reads deny uniformly', async () => {

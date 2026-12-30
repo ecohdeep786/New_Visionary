@@ -377,8 +377,9 @@ test('the paired entry names the route before JS loads with no request or sessio
         const { html, status } = await coldPage(port, path + '?draft=confidential', renderer, { full: true });
         assert.equal(status, 200);
         assert.ok(html.includes('<h1>' + workspaceOpeningTitle(locale, path) + '</h1>'), page + ':' + locale);
-        assert.match(html, /<main class="dev-opening" aria-busy="true"[\s\S]+aria-hidden="true"[\s\S]+<\/main>[\s\S]+<div id="root"><\/div>/);
-        assert.doesNotMatch(html, /confidential|fixture|animation:/);
+        assert.match(html, /<main class="dev-opening" aria-busy="true"[\s\S]+<\/main>[\s\S]+class="launch-brand"[^>]+aria-hidden="true"[\s\S]+<div id="root"><\/div>/);
+        assert.doesNotMatch(html, /confidential|fixture|favicon.svg">Visionary|#e8f1ef/);
+        assert.match(html, /prefers-reduced-motion:no-preference\)\{\s*@keyframes launch-spin/);
       }
     }
     for (const status of [302, 403, 503]) {

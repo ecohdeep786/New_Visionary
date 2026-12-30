@@ -58,6 +58,7 @@ export interface DimensionScores {
 /** The benchmark result for one candidate across the matrix. */
 export interface BenchmarkResult {
   candidateId: string;
+  provider: string;
   route: string;
   version: string;
   rubricVersion: string;
@@ -68,6 +69,8 @@ export interface BenchmarkResult {
 
 /** The pinned selection. */
 export interface PinnedSelection {
+  supportedLocales: readonly string[];
+  scoreDigest: string;
   candidateId: string;
   provider: string;
   route: string;
@@ -82,6 +85,7 @@ export class BenchmarkError extends Error {
       | 'not_owner'
       | 'source_not_permitted'
       | 'locale_not_released'
+      | 'invalid_measurement'
       | 'no_candidate_meets_threshold'
   ) {
     super(code);

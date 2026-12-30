@@ -231,6 +231,30 @@ test('retry a server run after losing the reservation or settlement response wit
   assert.equal((await store.ledgerFor(OWNER)).length, 3);
 });
 
+test('a disabled attempt budget cannot reserve tokens and a zero tool budget still permits a plain response', async () => {
+  const { store, svc } = await makeService(100);
+  await assert.rejects(svc.reserve(OWNER, 25, { ...BOUNDS, maxAttempts: 0 }), { code: 'bound_exceeded' });
+  assert.throws(() => svc.ensureWithinBound('unrecognized', 0, BOUNDS), { code: 'bound_exceeded' });
+  assert.equal(store.balanceOf(OWNER), 100);
+  assert.deepEqual(await store.ledgerFor(OWNER), []);
+  await svc.reserve(OWNER, 25, { ...BOUNDS, maxAttempts: 1, maxToolLoops: 0 });
+  assert.equal(store.balanceOf(OWNER), 75);
+});
+
+test('the local adapter applies the same run and workspace lengths as the durable ledger before reserving', async () => {
+  const { store, svc } = await makeService(100);
+  for (const actor of [{ ...OWNER, uid: 'a'.repeat(129) }, { ...OWNER, workspaceId: 'a'.repeat(161) }]) {
+    await assert.rejects(svc.reserve(actor, 10, BOUNDS), { code: 'not_owner' });
+  }
+  await assert.rejects(svc.reserve(OWNER, 10, BOUNDS, 'a'.repeat(161)), { code: 'run_conflict' });
+  assert.equal(store.balanceOf(OWNER), 100);
+  assert.deepEqual(await store.ledgerFor(OWNER), []);
+  const first = await svc.reserve(OWNER, 10, BOUNDS, 'a'.repeat(160));
+  const again = await svc.reserve(OWNER, 10, BOUNDS, 'a'.repeat(160));
+  assert.equal(first.reservationId, again.reservationId);
+  assert.equal(store.balanceOf(OWNER), 90);
+});
+
 test('read each quota cap once before comparing the request', async () => {
   const { store, svc } = await makeService(1000);
   let reads = 0;

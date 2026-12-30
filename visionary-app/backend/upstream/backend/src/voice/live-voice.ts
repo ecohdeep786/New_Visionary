@@ -15,6 +15,7 @@ export class LiveVoice {
   private model?: WebSocket;
   private turn: VoiceTurn | null = null;
   private playback: Playback | null = null;
+  private interrupting: Pick<Playback, 'id' | 'segment'> | null = null;
   private ready = false;
   private talk = false;
   private capturePackets = 0;
@@ -24,6 +25,8 @@ export class LiveVoice {
   private polling = false;
   private pulseAt = 0;
   private interval?: ReturnType<typeof setInterval>;
+  private answerTimer?: ReturnType<typeof setTimeout>;
+  private earlyChecks = 0;
   private deadline?: ReturnType<typeof setTimeout>;
   private unwatch?: () => void;
 
@@ -77,6 +80,7 @@ export class LiveVoice {
     if (this.abort.signal.aborted) return;
     this.abort.abort();
     clearInterval(this.interval);
+    clearTimeout(this.answerTimer);
     clearTimeout(this.deadline);
     this.unwatch?.();
     this.model?.terminate();
@@ -118,9 +122,25 @@ export class LiveVoice {
           this.pulseAt = Date.now() + 3800;
           this.browser.ping();
         }
-        await this.advance();
+        if (!this.answerTimer) await this.advance();
       } finally { this.polling = false; }
     });
+  }
+
+  // Avoid waiting for the next 2.3 s heartbeat to play a short reply.
+  // Serialize reads with the turn queue, and fall back to the existing
+  // cadence after three checks. No additional idle polling or worker sends.
+  private checkSoon(turn: VoiceTurn) {
+    if (turn.status !== 'thinking' || this.answerTimer || this.abort.signal.aborted) return;
+    const delay = [300, 550, 850][this.earlyChecks];
+    if (!delay) return;
+    this.earlyChecks++;
+    this.answerTimer = setTimeout(() => {
+      this.enqueue(async () => {
+        this.answerTimer = undefined;
+        if (this.turn === turn) await this.advance();
+      });
+    }, delay);
   }
 
   private report() {
@@ -144,14 +164,28 @@ export class LiveVoice {
     this.model.send(message, { binary: true });
   }
 
+  private interrupted(turn: VoiceTurn) {
+    return this.interrupting?.id === turn.id && this.interrupting.segment === turn.segment;
+  }
+
   private interrupt() {
+    // A position is reported before the next answer lookup finishes. Accept
+    // interruption during that gap as well as while samples are playing.
+    const turn = this.turn;
+    if (turn?.status !== 'speaking' || this.interrupted(turn)) return;
+    const target = { id: turn.id, segment: turn.segment };
+    this.interrupting = target;
     const track = this.playback;
-    if (!track) return;
     this.playback = null;
     this.output({ kind: 'stop_audio' });
-    this.command({ kind: 'interrupt', id: track.id, segment: track.segment });
+    if (track) this.command({ kind: 'interrupt', id: track.id, segment: track.segment });
     this.enqueue(async () => {
-      await this.save(turn => turn?.id === track.id ? { ...turn, status: 'interrupted' } : turn);
+      try {
+        await this.save(current => current?.id === target.id && current.segment === target.segment &&
+          current.status === 'speaking' ? { ...current, status: 'interrupted' } : current);
+      } finally {
+        if (this.interrupting === target) this.interrupting = null;
+      }
     });
   }
 
@@ -216,7 +250,7 @@ export class LiveVoice {
 
   private async advance() {
     const turn = this.turn;
-    if (!turn || this.playback || this.abort.signal.aborted) return;
+    if (!turn || this.playback || this.abort.signal.aborted || this.interrupted(turn)) return;
     if (turn.status === 'pending') {
       try {
         await this.authorized();
@@ -224,6 +258,8 @@ export class LiveVoice {
         if (current?.id !== turn.id || current.status !== 'pending' || current.retryCommandId !== turn.retryCommandId) return;
         await this.topics.send(this.lease, current);
         await this.save(current => current?.id === turn.id ? { ...current, status: 'thinking' } : current);
+        this.earlyChecks = 0;
+        if (this.turn?.id === turn.id) this.checkSoon(this.turn);
       } catch {
         await this.save(current => current?.id === turn.id ? { ...current, status: 'failed' } : current);
       }
@@ -231,15 +267,23 @@ export class LiveVoice {
     }
     if (turn.status !== 'thinking' && turn.status !== 'speaking') return;
     const answer = await this.topics.answer(this.lease, turn.id, turn.segment);
-    if (answer.status === 'waiting') return;
+    if (this.abort.signal.aborted || this.interrupted(turn)) return;
+    if (answer.status === 'waiting') return this.checkSoon(turn);
+    const matches = (current: VoiceTurn | null) => current?.id === turn.id && current.segment === turn.segment &&
+      current.status === turn.status;
     if (answer.status === 'failed') {
-      await this.save(current => current?.id === turn.id ? { ...current, status: 'failed', runFailed: true } : current);
+      await this.save(current => matches(current) ? { ...current, status: 'failed', runFailed: true } : current);
       return;
     }
     const text = answer.segments[turn.segment];
+    if (text) {
+      await this.authorized();
+      if (this.abort.signal.aborted || this.interrupted(turn)) return;
+    }
     const status = text ? 'speaking' : 'finished';
-    await this.save(current => current?.id === turn.id ? { ...current, status, input: null } : current);
-    if (text && !this.abort.signal.aborted) {
+    await this.save(current => matches(current) ? { ...current, status, input: null } : current);
+    if (text && !this.abort.signal.aborted && !this.interrupted(turn) && this.turn?.id === turn.id &&
+        this.turn.segment === turn.segment && this.turn.status === 'speaking') {
       this.playback = { id: turn.id, segment: turn.segment, audioBytes: 0, ended: false };
       this.command({ kind: 'speak', id: turn.id, segment: turn.segment, text });
     }

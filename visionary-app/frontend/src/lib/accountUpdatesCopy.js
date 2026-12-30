@@ -25,6 +25,8 @@ const labels = {
   'No notifications yet.': ['अभी कोई सूचना नहीं है।', 'এখনও কোনো বিজ্ঞপ্তি নেই।'],
   'You have no unread notifications.': ['आपकी सभी सूचनाएँ पढ़ी गई हैं।', 'আপনার কোনো অপঠিত বিজ্ঞপ্তি নেই।'],
   'Latest notifications': ['हाल की सूचनाएँ', 'সাম্প্রতিক বিজ্ঞপ্তি'],
+  '1 earlier update': ['1 पिछला अपडेट', 'আগের ১টি আপডেট'],
+  '{count} earlier updates': ['{count} पिछले अपडेट', 'আগের {count}টি আপডেট'],
   'Older notifications': ['पुरानी सूचनाएँ', 'পুরোনো বিজ্ঞপ্তি'],
   'This workspace is unavailable.': ['यह कार्यक्षेत्र उपलब्ध नहीं है।', 'এই কর্মক্ষেত্রটি উপলভ্য নেই।'],
   'Checking your account…': ['आपका खाता जाँचा जा रहा है…', 'আপনার অ্যাকাউন্ট যাচাই হচ্ছে…'],

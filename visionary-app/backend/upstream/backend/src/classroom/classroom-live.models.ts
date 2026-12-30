@@ -29,6 +29,6 @@ export const liveFrameCounts: Readonly<Record<string, number>> = Object.freeze({
   society: 6, solution: 6, southasia: 6, space: 6, spectrum: 6, staffing: 6,
   stand: 6, strata: 6, structural: 6, studio: 6, stupa: 6, supply: 6,
   tangent: 6, thirdlevel: 6, tigerking: 6, tigers: 6, torque: 6, tracks: 6,
-  trade: 6, traditions: 6, transport: 6, variation: 6, vector: 6, waves: 6,
+  trade: 6, traditions: 6, transport: 6, trolley: 6, variation: 6, vector: 6, waves: 6,
   wellbeing: 6,
 });

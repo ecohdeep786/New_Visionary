@@ -125,7 +125,7 @@ try {
   });
   const workspacePrefs = workspacePath(id) + '/preferences';
   await serverPage(first, settingsPath);
-  await browserPatch(first, prefs, () => page.getByLabel('Choose workspace', { exact: true }).selectOption(id),
+  await browserPatch(first, prefs, () => page.getByLabel('Default Workspace', { exact: true }).selectOption(id),
     payload => payload?.lastWorkspaceId === id);
   await page.waitForFunction(expected => document.querySelector('#settings-default-workspace')?.value === expected, id);
   await page.getByLabel('Display density', { exact: true }).waitFor();
@@ -139,7 +139,7 @@ try {
   assert.deepEqual(draft.draft, { density: 'compact', digest: 'weekly' });
 
   await serverPage(second, settingsPath);
-  assert.equal(await second.page.getByLabel('Choose workspace', { exact: true }).inputValue(), id);
+  assert.equal(await second.page.getByLabel('Default Workspace', { exact: true }).inputValue(), id);
   assert.equal(await second.page.getByLabel('Display density', { exact: true }).inputValue(), 'compact');
   assert.equal(await second.page.getByLabel('Digest schedule', { exact: true }).inputValue(), 'weekly');
   const applied = await browserPatch(second, workspacePrefs, () => second.page.getByRole('button', { name: 'Apply workspace changes' }).click());
@@ -161,7 +161,7 @@ try {
   await api(first, workspacePrefs, { status: 404 });
   assert.equal((await api(first, prefs)).lastWorkspaceId, null);
   await serverPage(second, settingsPath);
-  assert.equal(await second.page.getByLabel('Choose workspace', { exact: true }).inputValue(), personal);
+  assert.equal(await second.page.getByLabel('Default Workspace', { exact: true }).inputValue(), personal);
   mark('Revoking the selected membership removed access and restarted the account in its personal workspace.');
 
   const build = await api(first, workspacePath(personal) + '/projects', { method: 'POST', status: 201,

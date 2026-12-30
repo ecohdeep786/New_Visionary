@@ -50,11 +50,13 @@ export class MediaDeliveryGate {
     private readonly store: MediaLookup,
     options: { now?: () => Date } = {},
   ) {
-    this.now = options.now ? () => options.now().toISOString() : () => new Date().toISOString();
+    const now = options.now ?? (() => new Date());
+    this.now = () => now().toISOString();
   }
 
   /** Returns the blocking reason when the node itself is not deliverable. */
   private nodeBlockReason(node: SourceMediaFacts): DeliveryBlockReason | undefined {
+    if (typeof node.nodeVersion !== 'string' || !node.nodeVersion.trim()) return 'version_mismatch';
     if (!node.eligibleForDelivery) return 'not_published';
     if (node.sourceRelease !== 'released') return 'source_not_released';
     return undefined;
@@ -109,6 +111,9 @@ export class MediaDeliveryGate {
   async evaluateClaim(claim: MediaClaim): Promise<ClaimMediaEvaluation> {
     const node = await this.store.byNode(claim.nodeKey);
     if (!node) return { nodeKey: claim.nodeKey, mediaKey: claim.mediaKey, proved: false, status: 'unknown_node' };
+    if (claim.nodeVersion !== node.nodeVersion) {
+      return { nodeKey: claim.nodeKey, mediaKey: claim.mediaKey, proved: false, status: 'blocked', reason: 'version_mismatch' };
+    }
     const media = node.media.find((m) => m.mediaKey === claim.mediaKey);
     if (!media) return { nodeKey: claim.nodeKey, mediaKey: claim.mediaKey, proved: false, status: 'unknown_media' };
     const verdict = this.itemVerdict(node, media);

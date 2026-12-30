@@ -3,6 +3,9 @@ import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { accountContact } from '@/lib/accountContact';
 import { Suspense, memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useWorkspaceLive } from '@/hooks/useWorkspaceLive';
+import { StudentLiveProvider } from '@/components/student/StudentLive';
+import { StudyMemory } from '@/components/student/StudyMemory';
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
@@ -199,6 +202,13 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   </>;
 }
 
+function StudentWorkspaceLive({ accountId, workspaceId, locale, children }) {
+  const onTurn = useWorkspaceLive({ accountId, workspaceId, locale });
+  return <StudentLiveProvider locale={locale} onTurn={onTurn}>
+    <StudyMemory>{children}</StudyMemory>
+  </StudentLiveProvider>;
+}
+
 function ConnectedWorkspaceShell() {
   const { user } = useAuth();
   const connected = useConnectedWorkspace();
@@ -285,11 +295,14 @@ function ConnectedWorkspaceShell() {
   }, []);
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 1200px)');
-    setSidebarExpanded(wide.matches);
-    const adapt = event => setSidebarExpanded(event.matches);
+    // Study and teaching start with the same labeled rail as the lesson.
+    // More still expands the full directory, including on wide screens.
+    const useDirectory = role !== 'student' && role !== 'teacher';
+    setSidebarExpanded(useDirectory && wide.matches);
+    const adapt = event => setSidebarExpanded(useDirectory && event.matches);
     wide.addEventListener('change', adapt);
     return () => wide.removeEventListener('change', adapt);
-  }, []);
+  }, [role]);
   /* Route-change focus management, as in the approved shell: after moving
    * between workspace rooms, keyboard and screen-reader focus lands on the
    * main landmark (unless a dialog owns it). */
@@ -310,7 +323,7 @@ function ConnectedWorkspaceShell() {
   const tier = connected.presentation?.tier || 'higher';
   const appFeedback = useRef(null);
   function shellFor(mainNode, feedback = undefined) {
-    return <ThemeColorProvider accent={preferences.accent}>
+    const workspace = <ThemeColorProvider accent={preferences.accent}>
       <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'}
         {...appearance} data-accent={preferences.accent ?? undefined} data-density={density || undefined}
         data-motion={preferences.reducedMotion ? 'reduced' : undefined}
@@ -326,11 +339,17 @@ function ConnectedWorkspaceShell() {
         </div>}
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="hidden h-full md:block"><DashboardSidebar expanded={sidebarExpanded} onExpand={expandSidebar} /></div>
-          <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto px-2 pb-2 pt-2 sm:px-3 sm:pb-3 sm:pt-3">{mainNode}</main>
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto px-2 pb-2 pt-2 sm:px-3 sm:pb-3 sm:pt-3">
+            {mainNode}
+          </main>
         </div>
         <MobileWorkspaceNavigation activeId={active?.id} locale={locale} role={role} tier={tier} />
       </div>
     </ThemeColorProvider>;
+    if (role !== 'student' || !user?.id || !active?.isPersonal || active.role !== 'OWNER' ||
+        status !== 'ready' || connected.selectionLost) return workspace;
+    return <StudentWorkspaceLive key={JSON.stringify([user.id, active.id])} locale={locale}
+      accountId={user.id} workspaceId={active.id}>{workspace}</StudentWorkspaceLive>;
   }
   const recoveryCopy = privacyCopy(locale);
   function unavailable(message, onRetry) {
@@ -342,7 +361,9 @@ function ConnectedWorkspaceShell() {
         alternative={{ to: '/contact', label: recoveryText(locale, 'support') }} />
     </div>);
   }
-  const openingTitle = workspaceOpeningTitle(locale, destination || location.pathname);
+  const openingTitle = role === 'student' && /^\/dashboard\/ask\/?$/.test(destination || location.pathname)
+    && new URLSearchParams(location.search).get('drafts') !== '1'
+    ? t('ask') : workspaceOpeningTitle(locale, destination || location.pathname);
   if (status === 'loading') {
     return shellFor(<div className="workspace-surface min-h-full overflow-hidden"><WorkspaceOpening locale={locale} title={openingTitle || "Visionary"} note={t("openingWorkspace")} /></div>);
   }

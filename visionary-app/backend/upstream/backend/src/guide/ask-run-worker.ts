@@ -111,14 +111,27 @@ export class AskRunWorker {
   }
 
   async probe(signal?: AbortSignal) {
+    if (signal?.aborted) return null;
+    // Compare the row version across the network call, without holding a
+    // transaction open. Use the database clock so overlapping workers agree.
+    const [before] = await this.transaction(tx => tx.$queryRaw<{ started: string; revision: string | null }[]>`
+      SELECT clock_timestamp()::text AS started,
+        (SELECT xmin::text FROM guide_ask_worker_health WHERE id) AS revision`);
+    if (signal?.aborted) return null;
     const version = await this.adapter.capability(signal).catch(() => null);
-    if (!version) return null;
-    await this.transaction(async tx => {
-      await tx.$executeRaw`INSERT INTO guide_ask_worker_health (id, adapter_version, checked_at)
-        VALUES (true,${version},clock_timestamp())
-        ON CONFLICT (id) DO UPDATE SET adapter_version=EXCLUDED.adapter_version, checked_at=EXCLUDED.checked_at`;
+    if (signal?.aborted) return null;
+    const published = await this.transaction(async tx => {
+      if (signal?.aborted) return 0;
+      // An expired row also fences a delayed success from a probe started
+      // before this outage. Only a fresh check may restore availability.
+      return tx.$executeRaw`INSERT INTO guide_ask_worker_health AS h (id, adapter_version, checked_at)
+        VALUES (true, ${version ?? 'offline'},
+          CASE WHEN ${version}::text IS NULL THEN 'epoch'::timestamptz ELSE ${before.started}::timestamptz END)
+        ON CONFLICT (id) DO UPDATE SET adapter_version=EXCLUDED.adapter_version, checked_at=EXCLUDED.checked_at
+        WHERE h.xmin::text = ${before.revision}::text
+          OR (h.checked_at <> 'epoch'::timestamptz AND h.checked_at < ${before.started}::timestamptz)`;
     });
-    return version;
+    return published === 1 ? version : null;
   }
 
   private async terminal(tx: Tx, id: string, state: 'completed' | 'failed' | 'cancelled') {

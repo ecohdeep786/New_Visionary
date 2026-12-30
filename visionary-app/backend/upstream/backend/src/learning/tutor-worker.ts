@@ -37,12 +37,36 @@ export class TutorWorker {
   }
 
   async probe(signal?: AbortSignal) {
-    const adapterVersion = await this.adapter.capability(signal).catch(() => null);
-    if (adapterVersion && !tutorVersion.test(adapterVersion)) return null;
-    // Confirm the same collection-group query used to dispatch real jobs before advertising readiness.
-    await this.due(1).get();
-    await this.db.doc(tutorWorkerHealthPath).set({ adapterVersion, checkedAt: this.now() });
-    return adapterVersion;
+    if (signal?.aborted) return null;
+    const health = this.db.doc(tutorWorkerHealthPath);
+    // Use the database clock across worker instances. Never hold the health
+    // document lock over a provider or collection-group request.
+    const initial = await health.get();
+    const started = initial.readTime;
+    if (signal?.aborted) return null;
+    const version = await this.adapter.capability(signal).catch(() => null);
+    if (signal?.aborted) return null;
+    const publish = (adapterVersion: string | null) => this.db.runTransaction(async tx => {
+      const current = await tx.get(health);
+      if (signal?.aborted) return null;
+      const newer = current.data()?.probeStartedAt;
+      if (newer && (newer.seconds > started.seconds ||
+          newer.seconds === started.seconds && newer.nanoseconds >= started.nanoseconds)) return null;
+      // A concurrent legacy worker has no start stamp. Do not overwrite
+      // its result with a response based on the previous document.
+      if (!newer && current.updateTime && !current.updateTime.isEqual(initial.updateTime)) return null;
+      const checkedAt = started.toMillis();
+      const fresh = current.readTime.toMillis() - checkedAt < 90_000 ? adapterVersion : null;
+      tx.set(health, { adapterVersion: fresh, checkedAt, probeStartedAt: started });
+      return fresh;
+    });
+    try {
+      await this.due(1).get();
+    } catch (error) {
+      await publish(null);
+      throw error;
+    }
+    return publish(typeof version === 'string' && tutorVersion.test(version) ? version : null);
   }
 
   async runOne(version: string | null, signal?: AbortSignal) {

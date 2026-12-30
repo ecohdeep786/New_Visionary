@@ -8,6 +8,7 @@ const labels = {
   updates: ['Recent updates', 'हाल के अपडेट', 'সাম্প্রতিক আপডেট'],
   shared: ['Shared with me', 'मेरे साथ शेयर किया गया', 'আমার সাথে শেয়ার করা হয়েছে'],
   checkStorage: ['Checking storage…', 'स्टोरेज जाँच रहे हैं…', 'স্টোরেজ দেখা হচ্ছে…'],
+  closeSearch: ['Close search', 'खोज बंद करें', 'অনুসন্ধান বন্ধ করুন'],
   search: ['Search your workspace', 'अपने कार्यक्षेत्र में खोजें', 'আপনার কর্মক্ষেত্রে খুঁজুন'],
   prompt: ['Search files, apps and classes', 'फ़ाइलें, ऐप और कक्षाएँ खोजें', 'ফাইল, অ্যাপ ও ক্লাস খুঁজুন'],
   results: ['Search results', 'खोज के नतीजे', 'অনুসন্ধানের ফলাফল'],

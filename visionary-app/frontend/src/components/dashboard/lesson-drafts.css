@@ -21,7 +21,27 @@
     & h2 { margin: 0; }
     & a { display: inline-flex; align-items: center; gap: .25rem; min-block-size: 44px; }
   }
-  & .v-preparation-list .drafts-heading {
+  & .v-prepare-page .v-preparation-list {
+    row-gap: var(--space-section, 1.75rem);
+    & > .v-preparation-heading { border: none; padding-bottom: 0; }
+    & > form.v-lesson-create {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: end;
+      padding: clamp(1.125rem, 2.5cqi, 1.75rem);
+      border: 0;
+      border-radius: var(--v-radius-panel, 20px);
+      background: var(--v-soft);
+      gap: .875rem;
+      & .v-lesson-field { display: grid; gap: .5rem; min-width: 0; }
+      & button { margin: 0; }
+      & > .drafts-privacy { grid-column: 1 / -1; }
+      @container (max-width: 40rem) {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+        & .v-lesson-field { grid-column: 1 / -1; }
+        & > button:only-of-type { grid-column: 1 / -1; width: 100%; }
+      }
+    }
     & .drafts-privacy {
       display: flex;
       gap: .375rem;
@@ -41,8 +61,8 @@
       display: grid;
       align-items: center;
       grid-template-columns: auto minmax(0,1fr) auto;
-      gap: var(--space-group);
-      padding: var(--space-row) 0;
+      gap: var(--space-group, 1rem);
+      padding: var(--space-row, .875rem) 0;
       margin-inline: 0;
       min-inline-size: 0;
       border-radius: 1rem;
@@ -69,7 +89,7 @@
   }
   @media (max-width: 40rem) {
     & :is(.teaching-plans,.v-preparation-list) .lesson-draft-list .v-preparation-row {
-      column-gap: var(--space-inline);
+      column-gap: var(--space-inline, .875rem);
       padding-inline: 0;
     }
   }

@@ -290,19 +290,6 @@ body:has(.visionary-workspace, [data-font-surface="product"]) {
 
 @layer product-typography {
   body:has(.visionary-workspace, [data-font-surface="product"]) {
-    & .visionary-workspace[data-role="student"] .workspace-surface .v-inbox-copy .v-inbox-title {
-      font-size: 1rem !important;
-      line-height: 1.35 !important;
-      font-weight: 500 !important;
-      letter-spacing: -.008em !important;
-    }
-    & .visionary-workspace[data-role="student"] .workspace-surface .v-inbox-row[data-unread] .v-inbox-copy .v-inbox-title {
-      font-weight: 600 !important;
-    }
-    & .visionary-workspace[data-role="student"] .workspace-surface .v-inbox-toolbar .v-view-switcher .v-product-action[aria-current="page"] {
-      font-weight: 600 !important;
-    }
-    & .visionary-workspace[data-role="student"] .workspace-surface .v-inbox-actions .v-product-action,
     & .visionary-workspace[data-role="student"] .workspace-surface .guide-account-history-list .v-product-action,
     & .visionary-workspace[data-role="student"] .workspace-surface .v-ask-management > .v-product-action {
       font-size: .9375rem !important;
@@ -324,7 +311,7 @@ body:has(.visionary-workspace, [data-font-surface="product"]) {
   body:has(.visionary-workspace, [data-font-surface="product"]) {
 
 
-    & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h2, [data-type="section"]),
+    & .visionary-workspace[data-role="student"] .workspace-surface .v-page:not(:where(.v-learning-evidence,.account-preferences,.privacy-center,.v-support-page,.billing-page)) :is(h2, [data-type="section"]),
     & .visionary-workspace[data-role="student"] .workspace-surface .sp-section-title {
       font-size: 1.75rem !important;      /* 28 */
       line-height: 1.2 !important;
@@ -602,7 +589,7 @@ body:has(.visionary-workspace, [data-font-surface="product"]) {
       }
 
 
-      & .visionary-workspace[data-role="student"] .workspace-surface .v-page :is(h2, [data-type="section"]),
+      & .visionary-workspace[data-role="student"] .workspace-surface .v-page:not(:where(.v-learning-evidence,.account-preferences,.privacy-center,.v-support-page,.billing-page)) :is(h2, [data-type="section"]),
       & .visionary-workspace[data-role="student"] .workspace-surface .sp-section-title {
         font-size: 1.5rem !important;     /* 24 */
         line-height: 1.25 !important;

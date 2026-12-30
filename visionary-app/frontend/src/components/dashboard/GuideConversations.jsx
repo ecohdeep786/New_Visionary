@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager, useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { exampleContent, exampleSettings } from '@/lib/chapterExamples';
@@ -14,6 +14,7 @@ import { guideAccessLost, guideClient, guideConversationKey, guideHistoryFilters
 import { useGuideReadingPosition, useSaveGuideView } from '@/hooks/useGuideView';
 import GuideDraftComposer from '@/components/dashboard/GuideDraftComposer';
 import { firstQuestion, questionAttempt } from '@/lib/firstQuestion';
+import { lessonNotebook } from '@/lib/privateLessonNotes';
 import GuideLanding from '@/components/dashboard/GuideLanding';
 import LiveVoiceControls from '@/components/dashboard/LiveVoiceControls';
 import GuideClipComposer from '@/components/dashboard/GuideClipComposer';
@@ -30,6 +31,7 @@ import RequestReference from '@/components/ui/RequestReference';
 import './ask-room.css';
 import { privateRead } from '@/lib/privateRead';
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
+const PrivateLessonAsk = import.meta.env.DEV ? lazy(() => import('./PrivateLessonAsk')) : null;
 const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
@@ -129,7 +131,7 @@ function GuideHistoryFilters({ scope, ready, t, apply }) {
   </details>;
 }
 
-export default function GuideConversations({ uid, workspaceId, locale, attachmentLabel, example, contextCandidate, contextBlocked, renderContext, unavailableCopy }) {
+export default function GuideConversations({ uid, workspaceId, locale, privateRole, linkedExample, attachmentLabel, example, contextCandidate, contextBlocked, renderContext, unavailableCopy, returnState }) {
   const [params] = useSearchParams();
   const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
   const requested = guideSelection(params);
@@ -145,6 +147,15 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
       ['pending', 'running'].includes(query.state.data?.run?.status) ||
       ['queued', 'running'].includes(query.state.data?.voiceClips?.clip?.status) ? 2500 : 30000 });
   const cache = useQueryClient();
+  const copyToGuide = useCallback(title => {
+    const save = lessonNotebook(title);
+    return async (exchange, authorized, signal) => {
+      const savedId = await save(source, exchange, authorized, signal);
+      void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
+      void cache.invalidateQueries({ queryKey: ['account', uid, 'continuity-next', workspaceId] });
+      return savedId;
+    };
+  }, [cache, source, uid, workspaceId]);
   // Action confirmations read outside React Query. A denial invalidates every page of this thread.
   const confirmations = useMemo(() => new WeakMap(), []);
   const client = useMemo(() => ({
@@ -185,18 +196,23 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const [searchView, setSearchView] = useState(null);
   const reading = useGuideReadingPosition(scope, liveList?.view?.position, Boolean(liveList), Boolean(detail));
   const view = useSaveGuideView(client, liveList?.view, searchView ?? reading.position, ready && !scope.resume &&
-    (Boolean(searchView) || !history.isFetching && !scope.learning && !params.has('curriculum') &&
+    !params.has('rehearsal') && (Boolean(searchView) || !history.isFetching && !scope.learning && !params.has('curriculum') &&
       (!id || Boolean(detail) && conversation.isSuccess && !conversation.isPaused)));
   const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeStyle: 'short' });
   useEffect(() => () => createAbort.current?.abort(), []);
   const resolvedPath = guidePath(scope);
+  // Pin the initial empty composer before a private save can refresh the
+  // list. Auto-resuming the new first item would hide an unsaved question.
+  const pinComposer = import.meta.env.DEV && privateRole && locale === 'en' && ready && !params.size &&
+    liveList?.items.length === 0 && liveList.capabilities.some(entry =>
+      entry.capability === 'ask' && ['awaiting_model_runtime', 'degraded'].includes(entry.state));
   useEffect(() => {
     // Opening history on a new account must enable filters even before its first saved view.
-    if (!requested.resume || !liveList || (!browsing && !id && !liveList.view?.revision)) return;
+    if (!requested.resume || !liveList || (!pinComposer && !browsing && !id && !liveList.view?.revision)) return;
     const next = guideSelection(new URLSearchParams(resolvedPath.split('?')[1]));
     cache.setQueryData(guideHistoryKey(uid, workspaceId, next), liveList);
     nav(resolvedPath, { replace: true });
-  }, [browsing, cache, id, liveList, nav, requested.resume, resolvedPath, uid, workspaceId]);
+  }, [browsing, cache, id, liveList, nav, pinComposer, requested.resume, resolvedPath, uid, workspaceId]);
   useEffect(() => {
     if (!view.settled || !searchView) return;
     const { q, filter, archived } = searchView;
@@ -282,7 +298,9 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
       setAttachedExample(null);
       setBrowsing(false);
       focusDraft.current = send ? null : attempt.conversationId;
-      nav(guidePath({ id: attempt.conversationId }));
+      nav(guidePath({ id: attempt.conversationId }), {
+        state: returnState?.(attempt.conversationId, created.context),
+      });
     } catch (error) {
       if (controller.signal.aborted) return;
       if (!attempt.created && [400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;
@@ -300,10 +318,10 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const historical = detail?.context?.historical || detail?.context?.kind === 'career' && detail.context.state === 'unavailable';
   const clipProps = detail?.voiceClips ? { detail, client, locale, ready: viewReady, onRead, draftPending } : null;
   const readOnly = detail?.conversation.archivedAt || historical || scope.before;
-  const showVoice = !voiceUnavailable || detail?.voiceClips?.state === 'ready' || detail?.voiceClips?.clip;
-  // Existing clip controls report their own live microphone status.
-  const draftNotice = liveList && ready && repliesUnavailable && privateDraftNotice(t, !showVoice);
-  const availability = liveList && ready && !readOnly && (repliesUnavailable || !showVoice) &&
+  // A saved clip does not imply a live speech adapter or a running Ask worker.
+  const liveVoice = !repliesUnavailable && !voiceUnavailable;
+  const draftNotice = liveList && ready && repliesUnavailable && privateDraftNotice(t, !liveVoice);
+  const availability = liveList && ready && !readOnly && !liveVoice &&
     <div className="guide-account-summary v-ask-availability" data-voice-only={!repliesUnavailable || undefined}>
       {repliesUnavailable ? <p role="status">
         <Info size={17} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
@@ -336,6 +354,19 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
   const showHistory = Boolean(liveList && browsing);
   const historyAction = t(showHistory ? 'Back to drafts' : 'Drafts');
   const askView = !id ? 'start' : detail?.turns?.length ? 'thread' : 'compose';
+  // A verified link can select an example. Draft text and history stay separate.
+  const privateLesson = import.meta.env.DEV && privateRole && locale === 'en' && canStart &&
+    liveList && ['awaiting_model_runtime', 'degraded'].includes(ask?.state) &&
+    !readOnly && !browsing && !starting && !startFailed && !attachedExample &&
+    !scope.archived && !scope.search && !scope.after && scope.filter === 'all';
+  const offerLesson = privateLesson && !id &&
+    (linkedExample ? includeLesson && !hasDraft && !lessonKey && example?.model === linkedExample :
+      (!params.size || (params.size === 1 && params.get('history') === '1')) && !(contextCandidate && includeLesson));
+  // contextCandidate describes the latest Learn position, which may belong
+  // to an unrelated lesson. Only the opened thread's own context applies.
+  const reopenLesson = privateLesson && id && viewReady && detail?.draft?.text && !detail.run &&
+    !detail.turns.length && !detail.context && !contextBlocked && !scope.learning &&
+    params.size === 1 && params.get('conversation') === id;
   return <>
     <header className="v-ask-header" data-list={hasHistory || undefined}>
       <div className="v-ask-heading">
@@ -411,11 +442,17 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
               }} />
             <span className="sr-only" id="guide-choice-label">{attachmentLabel || t('Use this lesson')}</span>
           </span>, includeLesson)}
+        {offerLesson && <Suspense fallback={null}>
+          <PrivateLessonAsk key={linkedExample || 'fresh'} uid={uid} role={privateRole} linkedExample={linkedExample}
+            copyToGuide={copyToGuide} allowOpen={!hasDraft} />
+        </Suspense>}
         {!id && <GuideLanding example={includeLesson && canStart ? example : null}
           reading={attachedExample} setReading={value => { setStartFailed(null); setAttachedExample(value); }}
           text={question} setText={value => { setStartFailed(null); setQuestion(value); }}
-          draftNotice={canStart && draftNotice} availability={canStart && !repliesUnavailable && availability}
+          draftNotice={offerLesson ? 'Saved drafts stay private and do not receive replies.' : canStart && draftNotice}
+          availability={canStart && !repliesUnavailable && availability}
           ready={ready} blocked={!canStart} starting={starting} startFailed={startFailed}
+          canStartVoice={canStart && !readOnly && liveVoice}
           canSend={!repliesUnavailable && !readOnly} onStart={(text, send) => { void start(text, send); }} locale={locale} t={t} />}
         {id && !detail && ready && <ProductPanel className="guide-thread-unavailable" role="status">
           {conversationDenied || conversation.isError || conversation.isPaused
@@ -429,13 +466,18 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
           {detail.conversation.title && detail.conversation.title !== detail.context?.title &&
             <h2 className="v-ask-topic guide-thread-title">{detail.conversation.title}</h2>}
           {renderContext(detail.context)}
+          {reopenLesson && <Suspense fallback={null}>
+            <PrivateLessonAsk key={id + '-' + detail.draft.revision} uid={uid} role={privateRole}
+              savedTitle={detail.conversation.title} savedText={detail.draft.text} copyToGuide={copyToGuide} allowOpen />
+          </Suspense>}
           {conversation.isError && online && <div className="v-ask-warning" role="alert">
             <p>{t('The conversation could not be opened. Try again to confirm it.')}</p>
             <RequestReference id={conversation.error?.requestId} locale={locale} />
             <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>
           </div>}
-          {!readOnly && showVoice &&
+          {!readOnly &&
             <LiveVoiceControls key={'guide-' + id} uid={uid} workspaceId={workspaceId} sessionId={'guide-' + id}
+              available={liveVoice}
               locale={locale} enabled={viewReady} clipProps={clipProps} onTurn={() => { void conversation.refetch(); }} />}
           {!scope.before && clipProps && (detail.conversation.archivedAt || historical) && detail.voiceClips.clip &&
             <GuideClipComposer key={'archived-clip-' + id} {...clipProps} readOnly />}
@@ -465,7 +507,8 @@ export default function GuideConversations({ uid, workspaceId, locale, attachmen
             {scope.before && <ProductAction variant="quiet" to={guidePath({ ...scope, id, before: null })}>{t('Latest messages')}</ProductAction>}
           </nav>}
           {scope.before ? <div className="guide-before-actions">{titleControl}</div> : <div className="guide-composer-dock">
-            <GuideDraftComposer locale={locale} titleControl={titleControl} availability={availability} key={id} detail={detail} client={client} ready={viewReady} onRead={onRead}
+            <GuideDraftComposer locale={locale} titleControl={titleControl} availability={reopenLesson ?
+              <p className="v-muted">Editing this private draft won’t send a question.</p> : availability} key={id} detail={detail} client={client} ready={viewReady} onRead={onRead}
               askVersion={repliesUnavailable ? null : ask.adapterVersion} onPending={setDraftPending} t={t} />
           </div>}
         </>}

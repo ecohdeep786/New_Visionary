@@ -11,6 +11,38 @@ import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs
 const requestId = '12964e41-9cc6-439f-8a41-e8184876ff31';
 const damaged = { status: 503, code: 'curriculum_place_unconfirmed', requestId, message: 'sensitive service detail' };
 
+test('KAN-70 Practice distinguishes a missing saved chapter from a failed, paused or unverified read', async t => {
+  const server = await screenServer({
+    'lib/AuthContext.jsx': 'export const useAuth=()=>({account:{id:"student"}});',
+    'hooks/useWorkspace.js': 'export const useWorkspace=()=>({ctx:{role:"student",workspaceId:"my"},active:{isPersonal:true,role:"OWNER"}});',
+    'hooks/usePracticeQueue.js': 'export const usePracticeQueue=()=>({due:[]});',
+    'hooks/useExploreChecks.js': 'export const useExploreChecks=()=>({summary:{total:0}});',
+    'hooks/useCurriculumProgress.js': 'export const state={}; export const useCurriculumProgress=()=>state.current;',
+    'components/dashboard/ConnectedPracticeTracks.jsx': 'export default ({emptyFallback})=>emptyFallback;',
+    'components/dashboard/ExploreChecksPanel.jsx': 'export default ()=>null;',
+  });
+  t.after(() => server.close());
+  const { state } = await server.ssrLoadModule('/src/hooks/useCurriculumProgress.js');
+  const { default: Practice } = await server.ssrLoadModule('/src/components/dashboard/ConnectedPracticeQueue.jsx');
+  const render = (current, locale = 'en') => {
+    state.current = current;
+    return renderToStaticMarkup(h(StaticRouter, { location: '/dashboard/practice' }, h(Practice, { locale })));
+  };
+  const error = { ...damaged, code: undefined };
+  const failure = render({ isError: true, error });
+  assert.match(failure, /No practice due/);
+  assert.match(failure, /Try again/);
+  assert.match(failure, new RegExp(requestId));
+  assert.doesNotMatch(failure, /sensitive service detail|Try a question/);
+  assert.match(render({ isPaused: true }), /Reconnect/);
+  assert.doesNotMatch(render({ isSuccess: true, data: { progress: null } }), /Try again|Reconnect|Contact Support/);
+  for (const locale of ['en', 'hi', 'bn']) {
+    const help = render({ isError: true, error: damaged }, locale);
+    assert.match(help, /href="\/dashboard\/support"/);
+    assert.doesNotMatch(help, /Try again|sensitive service detail/);
+  }
+});
+
 async function setup(t) {
   const server = await screenServer({
     'api/firebase/authAdapter.js': 'export const firebaseAuth = {};',

@@ -15,8 +15,8 @@ export interface UsageStore {
 }
 
 function scope({ uid, workspaceId }: UsageOwner): string {
-  if (typeof uid !== 'string' || !uid.trim() ||
-      typeof workspaceId !== 'string' || !workspaceId.trim()) {
+  if (typeof uid !== 'string' || !uid.trim() || uid.length > 128 ||
+      typeof workspaceId !== 'string' || !workspaceId.trim() || workspaceId.length > 160) {
     throw new UsageError('not_owner');
   }
   return JSON.stringify([uid, workspaceId]);
@@ -49,7 +49,7 @@ export class InMemoryUsageStore implements UsageStore {
     const owner = { uid, workspaceId };
     const key = scope(owner);
     requireCount(amount, 1);
-    if (typeof runId !== 'string' || !runId.trim()) throw new UsageError('run_conflict');
+    if (typeof runId !== 'string' || !runId.trim() || runId.length > 160) throw new UsageError('run_conflict');
     const run = JSON.stringify([key, runId]);
     const previous = this.runs.get(run);
     if (previous !== undefined) {

@@ -84,6 +84,11 @@ export class VoiceSocket extends ProductRequestAuthority implements OnModuleDest
     await this.service.rateLimit('voice-open', actor.uid, 12);
     const sourceRevision = await this.topics.source(actor, target);
     const profile = modelProfile(await this.service.me(actor.uid));
+    await this.topics.requireReady(target, this.intelligence);
+    if (socket.destroyed || this.stopping) {
+      socket.destroy();
+      return;
+    }
     const granted = await this.state.join(actor, target, sourceRevision, identity.sessionId, ticket);
     if (socket.destroyed || this.stopping) {
       await this.state.leave(granted);

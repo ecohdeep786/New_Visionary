@@ -9,6 +9,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
+import { validSketch } from '@/lib/buildSketch';
+import { validProjectFiles } from '@/lib/agentFiles';
+import { builderCopy } from '@/lib/studentBuildCopy';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import ProductAction from '@/components/ui/ProductAction';
@@ -20,7 +23,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  CommentsPanel, EditorHeader, FilesPickerDialog, ResourceShareDialog, downloadBlob, formatWhen, useNativeItem, VersionHistoryPanel,
+  CommentsPanel, EditorHeader, FilesPickerDialog, ResourceShareDialog, RowTime, downloadBlob, formatWhen, useNativeItem, VersionHistoryPanel,
 } from '@/components/dashboard/WorkspaceAppsShared';
 import {
   MILESTONE_TIMING_LABELS, PROJECT_HEALTH, PROJECT_HEALTH_LABELS, PROJECT_SORTS, PROJECT_STATUS_LABELS, isValidMilestoneDue,
@@ -157,20 +160,20 @@ function ProjectsLibrary({ locale, t, client, queryRoot }) {
       <div className="apps-library-actions">
         <SearchField label={t('Search {app}', { app: t('Projects') })} value={search}
           onValueChange={setSearch} clearLabel={t('Clear search')} />
-        <select className="v-field projects-sort-select" aria-label={t('Sort by')} value={sort} onChange={event => setSort(event.target.value)}>
+        {items.length > 0 && <select className="v-field projects-sort-select" aria-label={t('Sort by')} value={sort} onChange={event => setSort(event.target.value)}>
           {PROJECT_SORTS.map(option => <option key={option.id} value={option.id}>{t(option.label)}</option>)}
-        </select>
+        </select>}
         <ProductAction variant="primary" onClick={openCreate}><Plus size={17} aria-hidden="true" />{t('New')}</ProductAction>
       </div>
     </header>
-    <div className="projects-library-toolbar">
+    {items.length > 0 && <div className="projects-library-toolbar">
       <div className="projects-filter-bar" role="group" aria-label={t('Status')}>
         {PROJECT_FILTERS.map(id => <button key={id} type="button" className="projects-filter-chip" aria-pressed={statusFilter === id} onClick={() => setStatusFilter(id)}>
           {t(id === 'all' ? 'All' : PROJECT_STATUS_LABELS[id])}
           <span className="projects-filter-count">{id === 'all' ? counts.all : counts[id]}</span>
         </button>)}
       </div>
-    </div>
+    </div>}
     {notice && <div className="apps-notice projects-library-notice" data-tone="error" role="alert">
       <span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button>
     </div>}
@@ -191,7 +194,7 @@ function ProjectsLibrary({ locale, t, client, queryRoot }) {
               <button type="button" className="project-card-open" onClick={() => navigate('?item=' + encodeURIComponent(card.id))}>
                 <span dir="auto">{card.name || t('Untitled')}</span>
               </button>
-              <span className="project-card-updated">{t('Edited {when}', { when: formatWhen(card.updatedAt, locale) })}</span>
+              <span className="project-card-updated"><RowTime value={card.updatedAt} locale={locale} describe={when => t('Edited {when}', { when })} /></span>
             </div>
             {!card.detailError && <span className="project-status-pill" data-status={card.status}>{t(PROJECT_STATUS_LABELS[card.status])}</span>}
           </div>
@@ -200,29 +203,34 @@ function ProjectsLibrary({ locale, t, client, queryRoot }) {
             : !card.detailLoaded ? <div className="project-card-loading" role="status">
               <span className="sr-only">{t('Loading…')}</span><span aria-hidden="true" />
             </div> : <>
-            <div className="project-card-progress">
+            {card.progress.total > 0 && <div className="project-card-progress">
               <div role="progressbar" aria-label={t('Milestones complete')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={card.progress.percent}>
                 <span style={{ inlineSize: `${card.progress.percent}%` }} />
               </div>
               <span>{t(card.progress.total === 1 ? '{done} of 1 milestone complete' : '{done} of {total} milestones complete', { done: card.progress.done, total: card.progress.total })}</span>
-            </div>
-            <div className="project-card-meta">
+            </div>}
+            {card.progress.total > 0 && <div className="project-card-meta">
               <span className="project-health-chip" data-health={card.health}>{t(HEALTH_LABEL[card.health] || 'On track')}</span>
               {card.overdue > 0 && <span className="project-overdue-chip"><Clock size={13} aria-hidden="true" />{t('Overdue')} · {card.overdue}</span>}
-            </div>
+            </div>}
             {card.nextMilestone && <p className="project-card-next">
               <CalendarDays size={15} aria-hidden="true" />
               <span className="project-card-next-copy"><span className="project-card-next-label">{t('Next milestone')}</span><span dir="auto">{card.nextMilestone.title || t('Untitled milestone')}</span></span>
               <span className="project-timing-pill" data-state={card.nextTiming}>{card.nextMilestone.due ? `${card.nextMilestone.due} · ` : ''}{t(TIMING_LABEL[card.nextTiming])}</span>
             </p>}
-            <footer className="project-card-foot">
-              <span className="project-card-counts">{card.counts.milestones} {t('Milestones')} · {card.counts.artifacts} {t('Artifacts')} · {card.counts.updates} {t('Project updates')}</span>
+            {(card.counts.artifacts > 0 || card.counts.updates > 0 || card.shared || card.editable) && <footer className="project-card-foot">
+              {(card.counts.artifacts > 0 || card.counts.updates > 0) && <span className="project-card-counts">
+                {[
+                  card.counts.artifacts > 0 && `${t('Artifacts')} ${card.counts.artifacts.toLocaleString(locale)}`,
+                  card.counts.updates > 0 && `${t('Project updates')} ${card.counts.updates.toLocaleString(locale)}`,
+                ].filter(Boolean).join(' · ')}
+              </span>}
               <span className="project-card-foot-actions">
                 {card.shared && <span className="project-shared-tag">{t('Shared')}</span>}
                 {card.editable && <button type="button" className="apps-icon-btn project-card-copy" disabled={busyId === card.id}
                   onClick={() => void duplicateCard(card)} aria-label={t('Make a copy')} title={t('Make a copy')}><Copy size={16} aria-hidden="true" /></button>}
               </span>
-            </footer>
+            </footer>}
           </>}
         </article>
       </li>)}
@@ -459,6 +467,12 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
         </DropdownMenuContent>
       </DropdownMenu>
     </EditorHeader>
+    {ctx.role === 'student' && editable && validProjectFiles(content.buildFiles) && content.buildFiles['index.html']?.trim() &&
+      <ProductAction className="justify-self-start" onClick={() => leaveEditor(() =>
+        navigate('/dashboard/build?buildApp=' + encodeURIComponent(itemId)))}>{builderCopy(locale)('Open app in Build')}</ProductAction>}
+    {ctx.role === 'student' && validSketch(content.build) &&
+      <ProductAction className="justify-self-start" onClick={() => leaveEditor(() =>
+        navigate('/dashboard/build?app=' + encodeURIComponent(itemId)))}>Open app in Build</ProductAction>}
     {message && <div className="apps-notice projects-notice" data-tone={messageTone} role="status"><span>{message}</span>
       {taskLink && message === t('Task created') && <ProductAction variant="quiet" onClick={() => void leaveEditor(() => navigate(taskLink))}>{t('Open in Tasks')}</ProductAction>}
       <button type="button" onClick={() => setMessage('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button></div>}

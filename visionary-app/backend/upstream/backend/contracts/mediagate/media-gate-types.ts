@@ -59,6 +59,7 @@ export interface SourceMediaFacts {
 
 /** Honest reason a media item is not deliverable (fail-closed states only). */
 export type DeliveryBlockReason =
+  | 'version_mismatch'
   | 'rights_gate'
   | 'privacy_gate'
   | 'cost_gate'
@@ -97,6 +98,8 @@ export interface MediaDeliveryReport {
 /** A frontend media label: a CLAIM that this media exists for learners. */
 export interface MediaClaim {
   nodeKey: string;
+  /** A media key is only unique within this source version. */
+  nodeVersion: string;
   /** The media key the frontend labels as available. */
   mediaKey: string;
 }

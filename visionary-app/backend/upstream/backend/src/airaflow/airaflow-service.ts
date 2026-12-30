@@ -29,11 +29,13 @@
 //   9. EXACTLY-ONCE PRODUCT SIDE EFFECTS + MEASURED USAGE: effect application
 //      goes through the store's exactly-once ledger keyed by (runId, stepId);
 //      an ambiguous crash-window retry converges to `duplicate` and never
-//      applies twice; fresh executions debit measured usage once.
+//      applies twice. Each fresh execution debits measured usage once.
 //  10. SAFE REPLANNING: a replacement step is accepted only for an OBSERVED
 //      failure, stays within the branch bound, and records what it replaces.
 //  11. MODEL PLANS/MEMORY STAY PROVISIONAL: a model-proposed step carries no
 //      accepted product state until it actually executes and is observed.
+import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type {
   AiraFlow,
   AiraFlowError as AiraFlowErrorType,
@@ -41,10 +43,9 @@ import type {
   FlowStep,
   ObservedOutcome,
   PinnedVersions,
-  ToolExecution,
   ToolSpec,
 } from './airaflow-types';
-import { AiraFlowError } from './airaflow-types';
+import { AiraFlowError, validUsageCost } from './airaflow-types';
 import type { AiraFlowStore } from './airaflow-lookups';
 
 /** Tool families that may never enter the registry (no autonomous product acts). */
@@ -68,8 +69,6 @@ export interface ExecuteResult {
 }
 
 export class AiraFlowService {
-  private flowCounter = 0;
-
   constructor(
     private readonly store: AiraFlowStore,
     private readonly defaults: { maxSteps: number; maxAttempts: number } = { maxSteps: 8, maxAttempts: 2 },
@@ -80,6 +79,7 @@ export class AiraFlowService {
     if (BANNED_FAMILIES.includes(spec.family)) {
       throw new AiraFlowError('tool_forbidden');
     }
+    if (!validUsageCost(spec.usageCost)) throw new AiraFlowError('schema_invalid');
     await this.store.registerTool(spec);
   }
 
@@ -123,7 +123,7 @@ export class AiraFlowService {
       throw new AiraFlowError('version_drift');
     }
 
-    const runId = `flow_${++this.flowCounter}`;
+    const runId = `flow_${randomUUID()}`;
     const steps: FlowStep[] = plan.map((step, i) => ({
       stepId: `${runId}_s${i + 1}`,
       tool: step.tool,
@@ -147,88 +147,92 @@ export class AiraFlowService {
       maxSteps: this.defaults.maxSteps,
       maxAttempts: this.defaults.maxAttempts,
     };
-    flow.checkpoints = [await this.store.appendCheckpoint(flow)];
-    await this.store.insertFlow(flow);
-    return flow;
+    return this.store.insertFlow(flow);
   }
 
   /** Execute one step: re-checks EVERY policy on EVERY call (fail closed). */
   async executeStep(runId: string, owner: FlowOwner, stepId: string): Promise<ExecuteResult> {
+    // Check ownership before waiting behind another caller's work. The
+    // authoritative step is read again when this execution gets its turn.
+    await this.runningStep(runId, owner, stepId);
+    return this.store.exclusive(runId, 'execution', () => this.executeCurrentStep(runId, owner, stepId));
+  }
+
+  private async runningStep(runId: string, owner: FlowOwner, stepId: string) {
     const flow = await this.getOwned(runId, owner);
     if (flow.status !== 'running') throw new AiraFlowError('flow_not_active');
     const step = flow.steps.find((s) => s.stepId === stepId);
     if (!step) throw new AiraFlowError('unknown_step');
+    return { flow, step };
+  }
 
-    // Per-call policy checks (a past check is never reused).
+  private async checkedTool(flow: AiraFlow, step: FlowStep): Promise<ToolSpec> {
     const spec = await this.store.tool(step.tool);
     if (!spec) throw new AiraFlowError('tool_not_allowlisted');
-    await this.assertNoVersionDrift(flow);
-    if (!(await this.store.capabilityGranted(owner, spec.capability))) {
+    if (!(await this.store.capabilityGranted(flow.owner, spec.capability))) {
       throw new AiraFlowError('capability_required');
     }
-    if (spec.requiredParams.some((p) => !(p in step.params))) {
+    if (!validUsageCost(spec.usageCost) || spec.requiredParams.some((p) => !(p in step.params))) {
       throw new AiraFlowError('schema_invalid');
     }
+    await this.assertNoVersionDrift(flow);
+    return spec;
+  }
 
-    // Replay requires current permission but consumes no attempt, approval or usage.
-    if (step.status === 'succeeded') {
-      return { flow, stepId, observation: { ...step.observed! } };
-    }
-    if (step.attempt + 1 > flow.maxAttempts) throw new AiraFlowError('retry_bound_exceeded');
+  private async executeCurrentStep(runId: string, owner: FlowOwner, stepId: string): Promise<ExecuteResult> {
+    const { flow, step } = await this.runningStep(runId, owner, stepId);
+    const spec = await this.checkedTool(flow, step);
 
-    // Explicit approval pause: the run stops here until the owner approves.
-    if (spec.requiresApproval && step.status !== 'approved') {
-      step.status = 'awaiting_approval';
-      flow.status = 'paused_awaiting_approval';
-      await this.store.saveFlow(flow);
-      throw new AiraFlowError('approval_required');
-    }
-
-    // Product effects pass the exactly-once ledger BEFORE any debit: an
-    // ambiguous crash-window retry (effect already applied, state lost) lands
-    // here as `duplicate` — the effect stands, no work repeats, no usage is
-    // debited twice.
-    let execution: ToolExecution;
-    if (spec.effect === 'product_effect') {
-      const applied = await this.store.applyEffect(runId, stepId);
-      if (applied === 'duplicate') {
-        const observation: ObservedOutcome = {
-          outcome: 'succeeded',
-          detail: 'exactly_once_duplicate_preserved',
-          effect: 'duplicate',
-        };
-        return this.recordObservation(flow, step, observation);
+    // A stop can land while the registry is being read. Check the current
+    // state before spending, and persist the charge before calling the tool.
+    const replay = await this.store.exclusive(runId, 'commit', async () => {
+      const { flow: current, step: active } = await this.runningStep(runId, owner, stepId);
+      if (active.status === 'succeeded') {
+        return { flow: current, stepId, observation: { ...active.observed! } };
       }
-      // Fresh accepted effect: debit measured usage for the work.
-      if (!(await this.store.tryConsumeUsage(owner, spec.usageCost))) {
-        flow.status = 'stopped';
-        await this.store.saveFlow(flow);
+      const duplicate = spec.effect === 'product_effect' && await this.store.effectCount(runId, stepId);
+      if (!duplicate && active.attempt >= current.maxAttempts) throw new AiraFlowError('retry_bound_exceeded');
+      if (spec.requiresApproval && active.status !== 'approved') {
+        active.status = 'awaiting_approval';
+        current.status = 'paused_awaiting_approval';
+        await this.store.saveFlow(current);
+        throw new AiraFlowError('approval_required');
+      }
+      if (duplicate) {
+        return this.recordObservation(current, active, {
+          outcome: 'succeeded', detail: 'exactly_once_duplicate_preserved', effect: 'duplicate',
+        });
+      }
+      if (!(await this.store.tryConsumeUsage(current.owner, spec.usageCost, { runId, stepId }))) {
+        current.status = 'stopped';
+        await this.store.saveFlow(current);
         throw new AiraFlowError('usage_exhausted');
       }
-      flow.measuredUsage += spec.usageCost;
-      step.attempt += 1;
-      execution = await this.store.executeTool(step.tool, step.params);
-      execution.effect = 'applied';
-    } else {
-      // Read-only work: debit then execute (each retry is real provider work).
-      if (!(await this.store.tryConsumeUsage(owner, spec.usageCost))) {
-        flow.status = 'stopped';
-        await this.store.saveFlow(flow);
-        throw new AiraFlowError('usage_exhausted');
-      }
-      flow.measuredUsage += spec.usageCost;
-      step.attempt += 1;
-      execution = await this.store.executeTool(step.tool, step.params);
-    }
+      current.measuredUsage += spec.usageCost;
+      active.attempt += 1;
+      await this.store.saveFlow(current);
+      return null;
+    });
+    if (replay) return replay;
 
-    return this.recordObservation(flow, step, {
-      outcome: execution.outcome,
-      detail: execution.detail,
-      effect: execution.effect,
+    // Never hold the commit lock across provider work. A late result cannot
+    // apply an effect, append a checkpoint or replace a committed stop.
+    const execution = await this.store.executeTool(step.tool, step.params);
+    return this.store.exclusive(runId, 'commit', async () => {
+      const { flow: current, step: active } = await this.runningStep(runId, owner, stepId);
+      // A provider response may arrive after the source, grant or tool changed.
+      // The attempt stays debited even when its result must be discarded.
+      if (execution.outcome === 'succeeded') {
+        const latest = await this.checkedTool(current, active);
+        if (!isDeepStrictEqual(latest, spec)) throw new AiraFlowError('version_drift');
+      }
+      const effect = spec.effect === 'product_effect' && execution.outcome === 'succeeded'
+        ? await this.store.applyEffect(runId, stepId) : execution.effect;
+      return this.recordObservation(current, active, { ...execution, effect });
     });
   }
 
-  /** Common tail: observed state, checkpoint on success, terminal final step. */
+  /** Keep observed failures as well as successes across restart. */
   private async recordObservation(
     flow: AiraFlow,
     step: FlowStep,
@@ -243,23 +247,18 @@ export class AiraFlowService {
     // latest observation succeeded (a failed step keeps the run open for a
     // bounded replan; the owner can always stop explicitly).
     const allTerminal = flow.steps.every((s) => s.status === 'succeeded' || s.status === 'failed');
-    if (step.status === 'succeeded' && allTerminal) {
-      flow.status = 'succeeded';
-      flow.checkpoints = [...flow.checkpoints, await this.store.appendCheckpoint(flow)];
-      await this.store.saveFlow(flow);
-      return { flow, stepId: step.stepId, observation };
-    }
-
-    if (step.status === 'succeeded') {
-      // Checkpoint/restart: every accepted step appends an immutable checkpoint.
-      flow.checkpoints = [...flow.checkpoints, await this.store.appendCheckpoint(flow)];
-    }
+    if (step.status === 'succeeded' && allTerminal) flow.status = 'succeeded';
+    flow.checkpoints = [...flow.checkpoints, await this.store.appendCheckpoint(flow)];
     await this.store.saveFlow(flow);
     return { flow, stepId: step.stepId, observation };
   }
 
   /** Owner-only explicit approval of a paused step (resume). */
   async approveStep(runId: string, owner: FlowOwner, stepId: string): Promise<AiraFlow> {
+    return this.store.exclusive(runId, 'commit', () => this.approveCurrentStep(runId, owner, stepId));
+  }
+
+  private async approveCurrentStep(runId: string, owner: FlowOwner, stepId: string): Promise<AiraFlow> {
     const flow = await this.getOwned(runId, owner);
     if (flow.status !== 'paused_awaiting_approval') throw new AiraFlowError('flow_not_active');
     const step = flow.steps.find((s) => s.stepId === stepId);
@@ -278,6 +277,10 @@ export class AiraFlowService {
     failedStepId: string,
     replacement: ReplanStep,
   ): Promise<AiraFlow> {
+    return this.store.exclusive(runId, 'commit', () => this.replanCurrentFlow(runId, owner, failedStepId, replacement));
+  }
+
+  private async replanCurrentFlow(runId: string, owner: FlowOwner, failedStepId: string, replacement: ReplanStep): Promise<AiraFlow> {
     const flow = await this.getOwned(runId, owner);
     if (flow.status !== 'running') throw new AiraFlowError('flow_not_active');
     const failed = flow.steps.find((s) => s.stepId === failedStepId);
@@ -310,23 +313,28 @@ export class AiraFlowService {
 
   /** Restart: resume from the LAST checkpoint (byte-stable, no effect replay). */
   async restart(runId: string, owner: FlowOwner): Promise<AiraFlow> {
-    await this.getOwned(runId, owner);
-    const restored = await this.store.restoreLatestCheckpoint(runId);
-    if (!restored) throw new AiraFlowError('not_owner');
-    await this.store.saveFlow(restored);
-    return restored;
+    if ((await this.getOwned(runId, owner)).status === 'stopped') throw new AiraFlowError('flow_not_active');
+    return this.store.exclusive(runId, 'execution', () => this.store.exclusive(runId, 'commit', async () => {
+      const current = await this.getOwned(runId, owner);
+      if (current.status === 'stopped') throw new AiraFlowError('flow_not_active');
+      const restored = await this.store.restoreLatestCheckpoint(runId);
+      if (!restored) throw new AiraFlowError('not_owner');
+      await this.store.saveFlow(restored);
+      return restored;
+    }));
   }
 
   /** Owner stop condition; terminal — no further transitions. */
   async stop(runId: string, owner: FlowOwner, reason: string): Promise<AiraFlow> {
+    return this.store.exclusive(runId, 'commit', () => this.stopCurrentFlow(runId, owner, reason));
+  }
+
+  private async stopCurrentFlow(runId: string, owner: FlowOwner, reason: string): Promise<AiraFlow> {
     const flow = await this.getOwned(runId, owner);
     if (flow.status === 'succeeded' || flow.status === 'stopped') {
       throw new AiraFlowError('flow_not_active');
     }
     flow.status = 'stopped';
-    flow.steps.forEach((s) => {
-      if (s.status === 'awaiting_approval') s.status = 'approved';
-    });
     void reason;
     await this.store.saveFlow(flow);
     return flow;

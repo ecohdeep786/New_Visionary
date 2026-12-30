@@ -4,13 +4,81 @@ import { authoredLabels } from './authoredExplorations.js';
 
 const labels = {
   ...authoredLabels,
+  'In your lesson': ['इस पाठ में','এই পাঠে'],
+  'Ask about': ['पूछें','প্রশ্ন করো'],
+  '3D model': ['3D मॉडल','3D মডেল'],
+  'View model': ['मॉडल देखें','মডেল দেখো'],
+  'Earlier questions and answers': ['पिछले सवाल और जवाब','আগের প্রশ্ন ও উত্তর'],
+  'Restore lesson view': ['पाठ का दृश्य फिर से दिखाएँ','পাঠের দৃশ্যে ফিরো'],
+  'Explain this part': ['यह भाग समझाएँ','এই অংশটি বুঝিয়ে দাও'],
+  'Ask or answer': ['सवाल या जवाब लिखें','প্রশ্ন বা উত্তর লেখো'],
+  'Ask about this model…': ['इस मॉडल के बारे में पूछें…','এই মডেল নিয়ে প্রশ্ন করো…'],
+  'Ask a follow-up…': ['आगे पूछें…','আরও প্রশ্ন করো…'],
+  'Thinking…': ['सोच रहा हूँ…','ভাবছি…'],
+  'Send': ['भेजें','পাঠাও'],
+  'Stop reply': ['जवाब रोकें','উত্তর থামাও'],
+  'Back to lesson': ['पाठ पर लौटें','পাঠে ফিরো'],
+  'Question drafts': ['सवालों के ड्राफ़्ट','প্রশ্নের খসড়া'],
+  'Chat is temporary': ['यह बातचीत अस्थायी है','এই কথোপকথন অস্থায়ী'],
+  'Couldn’t save on this device. Keep this tab open.': ['इस डिवाइस पर सहेज नहीं सके। यह टैब खुला रखें।','এই ডিভাইসে সেভ করা যায়নি। এই ট্যাবটি খোলা রাখো।'],
+  'Couldn’t finish the reply. Send your question again.': ['जवाब पूरा नहीं हो सका। सवाल फिर से भेजें।','উত্তর শেষ করা যায়নি। প্রশ্নটি আবার পাঠাও।'],
+  '3D view is unavailable. You can still compare readings below.': ['3D उपलब्ध नहीं है। नीचे दिए गए मानों की तुलना करें।','3D দেখা যাচ্ছে না। নীচের মানগুলো তুলনা করতে পারো।'],
+  'Trolley': ['ट्रॉली','ট্রলি'],
+  'Load': ['भार','বোঝা'],
+  'Net force': ['परिणामी बल','লব্ধি বল'],
   '3D / Video': ['3D / वीडियो','3D / ভিডিও'],
   'Transcript': ['प्रतिलिपि','প্রতিলিপি'],
   'Re-explain': ['फिर समझाएँ','আবার বোঝাও'],
+  'Talk': ['बात करें','কথা বলো'],
+  'Compare': ['तुलना करें','তুলনা করো'],
+  'Predict': ['अनुमान लगाएँ','অনুমান করো'],
+  'Discuss in pairs': ['जोड़ी में चर्चा करें','জোড়ায় আলোচনা করো'],
+  'Give a hint': ['संकेत दें','ইঙ্গিত দাও'],
+  'Back to question': ['सवाल पर लौटें','প্রশ্নে ফিরে যাও'],
+  'Explain why': ['कारण बताएँ','কারণ বলো'],
+  'Think first. Then tell a partner what you expect and why.':
+    ['पहले खुद सोचें। फिर अपने साथी को बताएँ कि क्या होगा और क्यों।','আগে নিজে ভাবো। তারপর সঙ্গীকে বলো কী হবে আর কেন।'],
+  'Which observation changed your mind? Explain it in your own words.':
+    ['क्या देखकर आपकी सोच बदली? अपने शब्दों में समझाएँ।','কী দেখে তোমার ধারণা বদলাল? নিজের ভাষায় বুঝিয়ে বলো।'],
+  'Talk through this example': ['इस उदाहरण पर बात करें','এই উদাহরণ নিয়ে কথা বলো'],
+  'Ask about this step': ['इस चरण के बारे में पूछें','এই ধাপ নিয়ে জিজ্ঞেস করো'],
+  'Close conversation': ['बातचीत बंद करें','কথা বলা বন্ধ করো'],
+  'Type a question': ['सवाल लिखें','প্রশ্ন লেখো'],
+  'Ask by voice on this device': ['इस डिवाइस पर बोलकर पूछें','এই ডিভাইসে মুখে প্রশ্ন করো'],
+  'Speaking': ['बोल रहा है','বলছি'],
+  'Loading audio…': ['ऑडियो लोड हो रहा है…','অডিও লোড হচ্ছে…'],
+  'Stop': ['रोकें','থামাও'],
+  'Device speech unavailable. Type or tap a question.': ['आवाज़ उपलब्ध नहीं है। लिखें या सवाल चुनें।','ভয়েস চালু হয়নি। লিখে বা ট্যাপ করে প্রশ্ন করো।'],
+  'Audio unavailable. Follow the captions.': ['आवाज़ उपलब्ध नहीं है। नीचे पढ़ें।','অডিও নেই। নীচে পড়ো।'],
+  'I can only explain this example. Try comparing two steps.': ['मैं सिर्फ़ यह उदाहरण समझा सकता हूँ। दो चरणों की तुलना करें।','আমি শুধু এই উদাহরণটি বোঝাতে পারি। দুটি ধাপ তুলনা করে দেখো।'],
   'Practice': ['अभ्यास','অনুশীলন'],
+  'Private practice': ['निजी अभ्यास', 'ব্যক্তিগত অনুশীলন'],
+  'Teaching example': ['पढ़ाने का उदाहरण', 'পাঠের উদাহরণ'],
+  'Choose a topic': ['विषय चुनें', 'বিষয় বেছে নিন'],
+  'What to practice': ['क्या अभ्यास करें', 'কী অনুশীলন করবেন'],
+  'Explain an idea': ['कोई विचार समझाना', 'একটি ধারণা বোঝানো'],
+  'Work through a mistake': ['गलती समझकर सुधारना', 'ভুল বুঝে সংশোধন করা'],
+  'Start practice': ['अभ्यास शुरू करें', 'অনুশীলন শুরু করুন'],
+  'Teach it back': ['अपने ढंग से पढ़ाएँ', 'নিজের মতো করে শেখান'],
+  'Choose an example to rehearse on your own. Answers disappear when you close it.':
+    ['अकेले अभ्यास करने के लिए एक उदाहरण चुनें। इसे बंद करते ही उत्तर हट जाएँगे।', 'নিজে অনুশীলনের জন্য একটি উদাহরণ বেছে নিন। বন্ধ করলেই উত্তর মুছে যাবে।'],
+  'Choose a wrong answer. Why might someone choose it? Show the step that would change their mind.':
+    ['एक गलत उत्तर चुनें। कोई इसे क्यों चुन सकता है? वह चरण दिखाएँ जिससे उसकी सोच बदलेगी।', 'একটি ভুল উত্তর বেছে নিন। কেউ কেন এটি বাছতে পারেন? কোন ধাপে তাঁর ধারণা বদলাবে তা দেখান।'],
+  'Explain this to a beginner using an everyday example. What would you ask them to predict next?':
+    ['रोज़मर्रा के उदाहरण से किसी नए विद्यार्थी को समझाएँ। आगे आप उसे क्या अनुमान लगाने को कहेंगे?', 'দৈনন্দিন উদাহরণ দিয়ে একজন নতুন শিক্ষার্থীকে বোঝান। এরপর তাকে কী অনুমান করতে বলবেন?'],
+  'Which step would you explain differently next time?':
+    ['अगली बार आप कौन सा चरण अलग तरीके से समझाएँगे?', 'পরের বার কোন ধাপটি অন্যভাবে বোঝাবেন?'],
   'Build': ['बनाएँ','তৈরি করো'],
   'Ask': ['पूछें','প্রশ্ন করো'],
   'From this lesson': ['इस पाठ से','এই পাঠ থেকে'],
+  'What happens here?': ['यहाँ क्या होता है?', 'এখানে কী হয়?'],
+  'What is the main idea?': ['मुख्य विचार क्या है?', 'মূল ধারণা কী?'],
+  'How do these steps compare?': ['इन चरणों में क्या अंतर है?', 'ধাপগুলোর মধ্যে কী পার্থক্য?'],
+  'What should I predict?': ['मुझे क्या अनुमान लगाना चाहिए?', 'কী অনুমান করব?'],
+  'Read aloud': ['पढ़कर सुनाएँ', 'পড়ে শোনান'],
+  'Stop reading': ['पढ़ना रोकें', 'পড়া থামান'],
+  'Audio unavailable. The explanation is shown above.':
+    ['ऑडियो उपलब्ध नहीं है। स्पष्टीकरण ऊपर दिया गया है।', 'অডিও পাওয়া যাচ্ছে না। ব্যাখ্যাটি উপরে দেওয়া আছে।'],
   'Attach this reading': ['यह परिणाम जोड़ें','এই ফলাফল যোগ করো'],
   'Dictate question': ['सवाल बोलें','প্রশ্ন বলো'],
   'Type your question here': ['यहाँ अपना सवाल लिखें','এখানে প্রশ্ন লেখো'],
@@ -19,6 +87,9 @@ const labels = {
   'Back': ['वापस','পিছনে'],
   'Close': ['बंद करें','বন্ধ করো'],
   'Save my place': ['मेरी जगह सहेजें','এখানেই রাখো'],
+  'Return to practice': ['अभ्यास पर लौटें','অনুশীলনে ফেরো'],
+  'Resume step {n}': ['चरण {n} जारी रखें','ধাপ {n} চালিয়ে যাও'],
+  'Step {n} of {total}': ['{total} में से चरण {n}','{total}টির মধ্যে ধাপ {n}'],
   'Next topic': ['अगला विषय','পরবর্তী বিষয়'],
   'Self-check complete': ['स्वयं जाँच पूरी','নিজের যাচাই শেষ'],
   'Back to subject': ['विषय पर लौटें','বিষয়ে ফেরো'],
@@ -283,6 +354,20 @@ export function lessonFrames(model,content,locale) {
 // Its reading is authored with the lesson and never depends on a typed draft.
 export function lessonGuidance(frames,frame) {
   return frames[frame.setting+1].text;
+}
+
+// Use the active model's authored text only. No draft, saved answer, personal
+// annotation or class information belongs in the prompts or spoken response.
+export function lessonQuestions(content, frames, frame) {
+  const current = frame.setting;
+  const other = current > 0 ? current - 1 : current + 1;
+  const readings = [other, current].sort((a,b) => a-b).map(i => frames[i+1].text);
+  return [
+    { prompt: 'What happens here?', lines: [lessonGuidance(frames, frame)] },
+    { prompt: 'What is the main idea?', lines: [content.note] },
+    { prompt: 'How do these steps compare?', lines: readings },
+    { prompt: 'What should I predict?', lines: [content.question, content.hint] },
+  ];
 }
 
 export function lessonPosition(frames,state) {

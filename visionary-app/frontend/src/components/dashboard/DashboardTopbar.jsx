@@ -1,3 +1,4 @@
+import { StudentLiveBar } from '@/components/student/StudentLive';
 import { accountContact } from '@/lib/accountContact';
 import {workspaceText} from '@/lib/workspaceStrings';
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -118,6 +119,7 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
     </Link>
     <WorkspaceSwitcher />
     {homeSearchRef && <div id="workspace-home-search" ref={homeSearchRef} />}
+    {role === 'student' && <StudentLiveBar />}
     {ctx && (role === 'student' || role === 'teacher') && <WorkspaceInvite
       key={ctx.personId + ':' + ctx.workspaceId + ':' + role} scope={ctx} />}
     {ctx && <WorkspaceAppLauncher key={appScope + ':' + locale} navigation={nav} scope={appScope} />}

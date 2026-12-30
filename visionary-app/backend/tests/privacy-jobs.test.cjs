@@ -91,7 +91,7 @@ async function replayExport(t, { stamp, collision = false, work = false, priorDe
   const service = new PrivacyJobsService(
     { confirmDatabaseIdentity: async () => {}, getDatabase: () => db },
     { get: key => key === 'DATA_PRIVACY_EXPORTS_ENABLED' ? 'true' : undefined },
-    { view: () => ({ policyDigest: 'test' }) }, { personalExport: async () => [] },
+    { view: () => ({ policyDigest: 'test', policyVersion: '1' }) }, { personalExport: async () => [] },
     { withOwner: async (account, workspace, read) => {
       assert.equal(account, uid);
       assert.equal(workspace, workspaceId);
@@ -156,6 +156,80 @@ test('a newly prepared export keeps its full day and still checks the owner and 
   assert.equal((await service.download(uid, id, async () => {})).archiveVersion, 1);
 });
 
+test('a download must still match the original authorized workspace, policy, version and deadline at delivery', async t => {
+  for (const [name, patch] of Object.entries({
+    workspace: { workspaceId: 'other-workspace' }, policy: { policyDigest: 'other-policy' },
+    revision: { policyVersion: 'next' }, format: { archiveVersion: 2 },
+    deadline: { downloadUntil: Number.NaN }, extended: { downloadUntil: Date.parse('2030-01-01T00:00:00Z') },
+  })) await t.test(name, async sub => {
+    const { job, service, uid, events } = await replayExport(sub, { fresh: true });
+    await assert.rejects(service.download(uid, id, async () => { Object.assign(job, patch); }), e => e.getStatus() === 404);
+    assert.equal(events.includes('download_authorized'), false);
+  });
+});
+
+test('the current policy must still authorize a prepared export when the session is checked again', async t => {
+  const { service, uid, events } = await replayExport(t, { fresh: true });
+  await assert.rejects(service.download(uid, id, async () => {
+    service.policy.view = () => ({ policyDigest: 'changed', policyVersion: '2' });
+  }), e => e.getStatus() === 404);
+  assert.equal(events.includes('download_authorized'), false);
+});
+
+test('an outdated export is unavailable before storage is read', async t => {
+  const { service, uid, events } = await replayExport(t, { fresh: true });
+  service.policy.view = () => ({ policyVersion: '2', policyDigest: 'changed' });
+  let storageRead = false;
+  service.exportStorage = () => { storageRead = true; throw Error('unexpected storage read'); };
+  await assert.rejects(service.detail(uid, id), error => error.getStatus() === 404);
+  await assert.rejects(service.download(uid, id, async () => {}), error => error.getStatus() === 404);
+  assert.equal(storageRead, false);
+  assert.equal(events.includes('download_authorized'), false);
+});
+
+function syntheticRequestStore() {
+  const { PrivacyJobsStore } = require('../upstream/backend/dist/src/privacycore/privacy-jobs.store.js');
+  const records = new Map();
+  const ref = path => ({ path, collection: name => ref(path + '/' + name), doc: key => ref(path + '/' + (key ?? records.size)) });
+  const store = new PrivacyJobsStore({
+    collection: ref,
+    runTransaction: async run => run({
+      get: async key => ({ exists: records.has(key.path), data: () => records.get(key.path) }),
+      create: (key, value) => { assert.ok(!records.has(key.path)); records.set(key.path, value); },
+      set: (key, value) => records.set(key.path, { ...records.get(key.path), ...value }),
+    }),
+  }, () => 100);
+  return { records, store };
+}
+
+test('a new policy never aliases an earlier queued export, including during retries', async () => {
+  const { store } = syntheticRequestStore();
+  const request = (command, version) => store.request('owner', 'export', command,
+    { policyVersion: version, policyDigest: 'digest-' + version }, 'personal');
+  const first = await request('first', '1');
+  const second = await request('alias', '1');
+  assert.equal(second.job.id, first.job.id);
+  for (const key of ['first', 'alias']) await assert.rejects(request(key, '2'), e => e.getStatus() === 409);
+  const newer = await request('replacement', '2');
+  assert.equal(newer.created, true);
+  assert.notEqual(newer.job.id, first.job.id);
+  assert.equal((await request('replay', '2')).job.id, newer.job.id);
+});
+
+test('a new command replaces an invalid deadline while a prior command remains idempotent', async () => {
+  for (const deadline of ['500', 500.5, 8640000000000001, 100, 500]) {
+    const { records, store } = syntheticRequestStore();
+    const request = key => store.request('owner', 'export', key, { policyVersion: '1', policyDigest: 'digest' }, 'personal');
+    const first = await request('first');
+    const stored = records.get('visionary_privacy_jobs/' + first.job.id);
+    Object.assign(stored, { state: 'ready', downloadUntil: deadline });
+    assert.equal(privacyJobView(stored, 100).state, deadline === 500 ? 'ready' : 'expired');
+    const next = await request('next');
+    assert.equal(next.created, deadline !== 500);
+    assert.equal((await request('first')).job.id, first.job.id);
+  }
+});
+
 const emulator = process.env.VISIONARY_PRIVACY_QA_FIRESTORE_HOST;
 test('an expired worker lease is fenced and concurrent account commands converge', { skip: !emulator }, async () => {
   assert.match(emulator, /^127\.0\.0\.1:\d{2,5}$/);
@@ -194,8 +268,9 @@ test('an expired worker lease is fenced and concurrent account commands converge
     const prepared = { artifact, preparedAt: now };
     assert.equal(await store.settle(lease, prepared), false);
     assert.equal(await restarted.settle(next, prepared), true);
-    assert.equal(await store.confirmDownload('other-' + uid, next.id, artifact), false);
-    assert.equal(await store.confirmDownload(uid, next.id, artifact), true);
+    const ready = await store.export(uid, next.id);
+    assert.equal(await store.confirmDownload('other-' + uid, next.id, ready), false);
+    assert.equal(await store.confirmDownload(uid, next.id, ready), true);
     assert.equal((await store.status(uid)).exportJob.state, 'ready');
     now += 86400001;
     const renewed = await store.request(uid, 'export', randomUUID(), policy, 'personal-fixture');
@@ -237,7 +312,7 @@ test('an expired worker lease is fenced and concurrent account commands converge
     const failed = privacyJobView((await store.status(uid, 2)).exportJob, now);
     assert.equal(failed.state, 'failed');
     assert.equal(failed.failureReason, 'size_limit');
-    assert.equal(await restarted.confirmDownload(uid, workLease.id, artifact), false);
+    assert.equal(await restarted.confirmDownload(uid, workLease.id, { ...workLease, artifact }), false);
   } finally {
     await db.terminate();
     await deleteApp(app);

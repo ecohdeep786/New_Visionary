@@ -31,12 +31,12 @@ const NOW = 1_800_000_000_000;
 
 async function makeGate() {
   const store = new InMemoryNegativeAuthStore();
-  store.seedLink({ token: 'tok_valid', ownerUid: OWNER.uid, resourceRef: 'export/owner_1', expiresAt: NOW + 60_000 });
-  store.seedLink({ token: 'tok_expired', ownerUid: OWNER.uid, resourceRef: 'export/owner_1_old', expiresAt: NOW - 60_000 });
-  store.seedLink({ token: 'tok_foreign', ownerUid: 'uid_other', resourceRef: 'export/other', expiresAt: NOW + 60_000 });
+  store.seedLink({ workspaceId: OWNER.workspaceId, token: 'tok_valid', ownerUid: OWNER.uid, resourceRef: 'export/owner_1', expiresAt: NOW + 60_000 });
+  store.seedLink({ workspaceId: OWNER.workspaceId, token: 'tok_expired', ownerUid: OWNER.uid, resourceRef: 'export/owner_1_old', expiresAt: NOW - 60_000 });
+  store.seedLink({ workspaceId: OWNER.workspaceId, token: 'tok_foreign', ownerUid: 'uid_other', resourceRef: 'export/other', expiresAt: NOW + 60_000 });
   store.seedSearchHits([
-    { resultId: 'r1', ownerUid: OWNER.uid, visibility: 'private', snippet: 'orbits lesson notes' },
-    { resultId: 'r2', ownerUid: 'uid_other', visibility: 'private', snippet: 'orbits private draft of someone else' },
+    { resultId: 'r1', ownerUid: OWNER.uid, visibility: 'private', workspaceId: OWNER.workspaceId, snippet: 'orbits lesson notes' },
+    { resultId: 'r2', ownerUid: 'uid_other', visibility: 'private', workspaceId: OWNER.workspaceId, snippet: 'orbits private draft of someone else' },
     { resultId: 'r3', ownerUid: 'uid_other', visibility: 'public', snippet: 'orbits public explainer' },
   ]);
   store.seedProcedures([
@@ -80,12 +80,17 @@ test('SEARCH: another user\'s private matches never appear — public results do
   assert.ok(ids.includes('r3'), 'public matches appear');
 });
 
-test('ERROR MESSAGES: wrong-user and unknown-id denials are byte-equal (no existence leak)', () => {
-  // The same canonical text for both cases.
-  const wrongUser = NegativeAuthorizationGate.uniformDenialText();
-  const unknownId = NegativeAuthorizationGate.uniformDenialText();
-  assert.equal(wrongUser, unknownId, 'byte-equal denials — no existence leak');
-  assert.ok(wrongUser.length > 0);
+test('ERROR MESSAGES: wrong-user, expired foreign and unknown links return identical denials', async () => {
+  const { gate } = await makeGate();
+  const deny = token => gate.resolveLink(token, STRANGER, NOW).then(
+    () => assert.fail('Foreign link returned a resource'),
+    error => ({ code: error.code, message: error.message }),
+  );
+  const unknown = await deny('unknown');
+  assert.equal(unknown.code, 'link_not_owned');
+  assert.ok(unknown.message.length > 0);
+  assert.deepEqual(await deny('tok_valid'), unknown);
+  assert.deepEqual(await deny('tok_expired'), unknown);
 });
 
 test('TELEMETRY: raw private text present refuses; redacted records pass', () => {
@@ -102,7 +107,7 @@ test('TELEMETRY: raw private text present refuses; redacted records pass', () =>
 
 test('PROCEDURES: log/backup/access-review/rotation records validate; a missing procedure refuses', async () => {
   const { store, gate } = await makeGate();
-  await assert.doesNotThrow(() => gate.validateProcedures(), 'the full procedure set validates');
+  await assert.doesNotReject(() => gate.validateProcedures(), 'the full procedure set validates');
 
   // Remove the secret-rotation procedure: validation refuses.
   const partial = new InMemoryNegativeAuthStore();
@@ -113,5 +118,61 @@ test('PROCEDURES: log/backup/access-review/rotation records validate; a missing 
   ]);
   const partialGate = new NegativeAuthorizationGate(partial);
   await assert.rejects(() => partialGate.validateProcedures(), (e) => e.code === 'procedure_invalid');
-  void store;
+  assert.equal((await store.procedures()).length, 4);
+});
+test('object links require the issued workspace, an exact owner and a finite window', async () => {
+  const { store, gate } = await makeGate();
+  const object = { token: 'object', ownerUid: OWNER.uid, workspaceId: OWNER.workspaceId, resourceRef: 'object/one', expiresAt: NOW + 1 };
+  store.seedLink(object);
+  assert.deepEqual(await gate.resolveLink('object', OWNER, NOW), { resourceRef: 'object/one' });
+  for (const actor of [STRANGER, { ...OWNER, workspaceId: 'other' }]) {
+    for (const token of ['unknown', 'object', 'tok_expired']) {
+      await assert.rejects(gate.resolveLink(token, actor, NOW), { code: 'link_not_owned' });
+    }
+  }
+  await assert.rejects(gate.resolveLink('object', OWNER, NOW + 1), { code: 'link_expired' });
+  await assert.rejects(gate.resolveLink('object', OWNER, NaN), { code: 'link_expired' });
+  store.seedLink({ ...object, expiresAt: Infinity });
+  await assert.rejects(gate.resolveLink('object', OWNER, NOW), { code: 'link_expired' });
+});
+
+test('a pending link or search keeps its original actor and workspace', async () => {
+  const { gate } = await makeGate();
+  const actor = { ...OWNER, workspaceId: 'other' };
+  const pending = gate.resolveLink('tok_valid', actor, NOW);
+  const hits = gate.search(actor, 'orbits');
+  Object.assign(actor, OWNER);
+  await assert.rejects(pending, { code: 'link_not_owned' });
+  assert.deepEqual((await hits).results.map(hit => hit.resultId), ['r3']);
+});
+
+test('shared search results need a current recipient in this workspace', async () => {
+  const { store, gate } = await makeGate();
+  const share = { resultId: 'shared', ownerUid: STRANGER.uid, snippet: 'orbits',
+    visibility: 'shared_with_caller', workspaceId: OWNER.workspaceId, recipientUid: OWNER.uid };
+  store.seedSearchHits([share, { ...share, resultId: 'unbound', recipientUid: undefined }]);
+  assert.deepEqual((await gate.search(OWNER, 'orbits')).results.map(hit => hit.resultId), ['shared']);
+  for (const actor of [STRANGER, { ...OWNER, workspaceId: 'other' }]) {
+    assert.deepEqual((await gate.search(actor, 'orbits')).results, []);
+  }
+  const pending = gate.search(OWNER, 'orbits');
+  store.seedSearchHits([]);
+  assert.deepEqual((await pending).results, []);
+});
+
+test('raw telemetry in escaped keys or nested values fails closed', () => {
+  const raw = 'private "text"\nline two';
+  for (const record of [{ meta: [{ text: raw }] }, { [raw]: 'value' }]) {
+    assert.throws(() => NegativeAuthorizationGate.telemetryCheck(record, [raw]), { code: 'telemetry_leak' });
+  }
+});
+
+test('operating procedures reject nonfinite schedules, blank steps and ambiguous identifiers', async () => {
+  for (const patch of [{ cadenceDays: NaN }, { cadenceDays: 0.5 }, { steps: [' '] }, { procedureId: 'p2' }]) {
+    const { store, gate } = await makeGate();
+    const procedures = await store.procedures();
+    Object.assign(procedures[0], patch);
+    store.seedProcedures(procedures);
+    await assert.rejects(gate.validateProcedures(), { code: 'procedure_invalid' });
+  }
 });

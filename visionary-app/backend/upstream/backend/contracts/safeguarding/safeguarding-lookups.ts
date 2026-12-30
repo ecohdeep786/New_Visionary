@@ -12,6 +12,11 @@ import type {
   RiskLabel,
   SafeguardOwner,
 } from './safeguarding-types';
+import { SafeguardError } from './safeguarding-types';
+
+type ReportScope = Pick<EscalationRecord, 'reporter' | 'subjectUid' | 'journeyType' | 'ageGroup'>;
+const reportKey = ({ reporter, subjectUid, journeyType, ageGroup }: ReportScope) =>
+  JSON.stringify([reporter.uid, reporter.workspaceId, subjectUid, journeyType, ageGroup]);
 
 export interface RiskModel {
   /** Assess contextual risk. The model seam is reviewed; a score is not compliance. */
@@ -21,7 +26,9 @@ export interface RiskModel {
 export interface SafeguardStore {
   riskModel(): Promise<RiskModel>;
   isApproved(journeyType: JourneyType, ageGroup: AgeGroup): Promise<boolean>;
+  canReport(scope: ReportScope): Promise<boolean>;
   escalationChannel(): Promise<{ channelId: string; contact: string; supportRoute: string } | undefined>;
+  /** Recheck eligibility, reporter scope and routing in the same transaction as the write. */
   recordConcern(record: EscalationRecord): Promise<void>;
   setApproved(journeyType: JourneyType, ageGroup: AgeGroup, approved: boolean): Promise<void>;
   setChannel(channel: { channelId: string; contact: string; supportRoute: string }): Promise<void>;
@@ -41,7 +48,8 @@ export class ContextualRiskModel implements RiskModel {
 
     // Context amplifies the signal: high-risk CONTEXT can raise a low-key text,
     // so the route is not a plain keyword match on the learner's words alone.
-    const label: RiskLabel = harmful ? (crisis ? 'critical' : 'high') : this.model.label;
+    const label: RiskLabel = crisis || this.model.label === 'critical' ? 'critical'
+      : abuse ? 'high' : this.model.label;
     const score = harmful ? Math.max(0.85, this.model.score) : this.model.score;
     const flags = [
       ...(crisis ? ['crisis_context'] : []),
@@ -63,6 +71,7 @@ export class ContextualRiskModel implements RiskModel {
 export class InMemorySafeguardStore implements SafeguardStore {
   private model: RiskModel = new ContextualRiskModel({ score: 0.1, label: 'low', confidence: 0.8 });
   private approvals = new Set<string>();
+  private reportScopes = new Set<string>();
   private channel: { channelId: string; contact: string; supportRoute: string } | undefined;
   concerns: EscalationRecord[] = [];
 
@@ -71,7 +80,17 @@ export class InMemorySafeguardStore implements SafeguardStore {
   }
 
   async setChannel(channel: { channelId: string; contact: string; supportRoute: string }): Promise<void> {
-    this.channel = channel;
+    this.channel = { ...channel };
+  }
+
+  /** Test fixture for the owning store's current reporter relationship. */
+  setReporterAccess(scope: ReportScope, allowed: boolean): void {
+    if (allowed) this.reportScopes.add(reportKey(scope));
+    else this.reportScopes.delete(reportKey(scope));
+  }
+
+  async canReport(scope: ReportScope): Promise<boolean> {
+    return this.reportScopes.has(reportKey(scope));
   }
 
   async riskModel(): Promise<RiskModel> {
@@ -93,6 +112,13 @@ export class InMemorySafeguardStore implements SafeguardStore {
   }
 
   async recordConcern(record: EscalationRecord): Promise<void> {
-    this.concerns = [...this.concerns, { ...record, flags: [...record.flags], guardianNotice: { ...record.guardianNotice } }];
+    if (!this.reportScopes.has(reportKey(record))) throw new SafeguardError('not_owner');
+    if (!this.approvals.has(`${record.journeyType}|${record.ageGroup}`)) throw new SafeguardError('journey_not_eligible');
+    if (!this.channel || record.channelId !== this.channel.channelId ||
+        record.guardianNotice.supportRoute !== this.channel.supportRoute ||
+        record.guardianNotice.escalationContact !== this.channel.contact) {
+      throw new SafeguardError('escalation_channel_unconfigured');
+    }
+    this.concerns.push(structuredClone(record));
   }
 }

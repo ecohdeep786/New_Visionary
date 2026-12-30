@@ -2222,9 +2222,8 @@ function ScopedNotes({ draftScope, workspaceScope, account }) {
           : listError ? <StateMessage tone="error" title={t('Notes could not be loaded.')}>
             <ProductAction busy={listFetching} onClick={retryList}>{t('Try again')}</ProductAction>
           </StateMessage>
-          : board.total === 0 ? <div className="notes-empty-plain">
-            <p>{emptyTitle}</p>
-          </div>
+          : board.total === 0 ? <StateMessage title={emptyTitle}
+            illustration={!searching && !filterTag && view === 'notes' ? 'notes' : undefined} />
           : view === 'reminders' ? <>
             {board.reminderGroups.overdue.length > 0 && <section className="notes-section" aria-label={t('Overdue')}>
               <h2 className="notes-section-label">{t('Overdue')}</h2>

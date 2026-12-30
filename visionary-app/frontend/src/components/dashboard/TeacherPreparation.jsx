@@ -2,6 +2,8 @@ import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedbac
 import { useCallback, useContext, useRef, useState } from 'react';
 import { createLessonDraft, lessonTopic } from '@/services/lessonFromTopic';
 import ExampleLibrary, { InstructionExample } from './ExampleLibrary';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { rememberExample } from '@/lib/lessonVisits';
 import { exampleContent, teachingModel } from '@/lib/chapterExamples';
 import { studyArt } from '@/lib/studyArt';
 import LessonDraftList from './LessonDraftList';
@@ -28,7 +30,7 @@ import TeachingPresentation from './TeachingPresentation';
 import { LessonPages } from './AssignmentInstructions';
 
 const unconfirmed = () => new Error('The saved lesson draft could not be confirmed.');
-const denied = error => [400, 401, 403, 404].includes(error?.status);
+const denied = error => [400, 401, 403, 404, 409, 410].includes(error?.status) || error?.code === 'workspace_unavailable';
 const validTitle = title => title.trim().length > 0 && title.length <= 180 && !/[\x00-\x1f\x7f\p{Surrogate}]/u.test(title);
 const validInstructions = text => new TextEncoder().encode(text).length <= 12000 &&
   !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(text);
@@ -45,10 +47,21 @@ function ReadNotice({ query, noun, t, item }) {
 
 export default function TeacherPreparation({ scope, classes, client, t, locale }) {
   const { personId, workspaceId } = scope;
+  const { active } = useWorkspace();
   const [params] = useSearchParams();
   const status = useContext(WorkspaceWriteContext);
   const { lesson, after } = preparationSelection(params);
   const navigate = useNavigate();
+  const privateTeacher = scope.role === 'teacher' && active?.isPersonal && active.role === 'OWNER' && active.id === workspaceId;
+  function privateAsk(model, setting) {
+    if (!privateTeacher) return;
+    // Only remember the authored example in this tab. Never attach class
+    // records, draft text, answers or a microphone to a private question.
+    const visitKey = rememberExample(personId, workspaceId, scope.role, null,
+      { kind: 'rehearsal', model, goal: 'explain' },
+      { frame: String(setting + 1), setting: String(setting), teach: locale });
+    if (visitKey) navigate('/dashboard/ask?history=1&rehearsal=1', { state: { visitKey } });
+  }
   const cache = useQueryClient();
   const create = useClassroomCommand();
   const topic = lessonTopic(params);
@@ -110,6 +123,8 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
 
   const drafts = visible(list) ? lessonDraftsOnPage(list.data.items) : [];
   const canCollapse = !topic && drafts.length > 0;
+  const firstDraft = list.isSuccess && !drafts.length && !after && !list.data.nextAfter;
+  const privacy = <p className="drafts-privacy v-muted"><LockKeyhole size={15} aria-hidden="true" />{t('Only you can see these drafts.')}</p>;
   const canSearch = drafts.length > 4 && !after && !list.data.nextAfter;
   const matching = !canSearch ? drafts : drafts.filter(row =>
     row.title.toLocaleLowerCase(locale).includes(search.trim().toLocaleLowerCase(locale)));
@@ -169,12 +184,13 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
       <ProductAction variant="primary" type="submit" busy={create.busy} disabled={!ready || create.readOnly || !validTitle(title)}>
         {t('Create draft')}
       </ProductAction>
+      {firstDraft && privacy}
     </form>}
     {create.notice && <p role="alert" className="v-notice">{t(create.notice)}</p>}
-    <section aria-labelledby="preparation-list-title">
+    {!firstDraft && <section aria-labelledby="preparation-list-title">
       <header className="drafts-heading">
         <h2 id="preparation-list-title">{t('Lesson drafts')}</h2>
-        <p className="drafts-privacy v-muted"><LockKeyhole size={15} aria-hidden="true" />{t('Only you can see these drafts.')}</p>
+        {privacy}
       </header>
       {(list.isError || !list.data) && notice(list, 'Opening lesson drafts…')}
       {visible(list) && <>
@@ -187,8 +203,9 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
           {list.data.nextAfter && <ProductAction to={preparationLink(lesson, list.data.nextAfter)}>{t('More lesson drafts')}</ProductAction>}
         </nav>}
       </>}
-    </section>
+    </section>}
     {!topic && !after && !creating && visible(list) && <ExampleLibrary locale={locale} teacher={t}
+      onPrivateAsk={privateTeacher && !create.busy && !title.trim() ? privateAsk : undefined}
       disabled={create.readOnly || create.busy || Boolean(title.trim())} onPick={key => {
         setEntry({ key: titleKey, title: exampleContent(key, locale).name });
         setCreating(true);

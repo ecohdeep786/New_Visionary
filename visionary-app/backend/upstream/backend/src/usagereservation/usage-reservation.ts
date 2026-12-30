@@ -16,13 +16,15 @@ export class UsageReservationService {
     const { maxTokens, maxToolLoops, maxAttempts } = bounds;
     requireCount(maxTokens);
     requireCount(maxToolLoops);
-    requireCount(maxAttempts);
+    // No attempt can consume a hold when dispatch is disabled.
+    requireCount(maxAttempts, 1);
     requireCount(requestedTokens, 1);
     if (requestedTokens > maxTokens) throw new UsageError('bound_exceeded');
     return this.store.reserve({ uid, workspaceId }, runId, requestedTokens, this.now().toISOString());
   }
 
   ensureWithinBound(kind: 'toolLoop' | 'attempt', usedCount: number, bounds: UsageBounds): void {
+    if (kind !== 'toolLoop' && kind !== 'attempt') throw new UsageError('bound_exceeded');
     const cap = kind === 'toolLoop' ? bounds.maxToolLoops : bounds.maxAttempts;
     requireCount(cap);
     requireCount(usedCount);

@@ -22,11 +22,8 @@ export class VoiceController extends ProductRequestAuthority {
     await this.service.rateLimit('voice-read', uid, 90);
     const sourceRevision = await this.topics.source(actor, target);
     const saved = await this.state.read(actor, target, sourceRevision);
-    const availability = await this.intelligence.status();
-    const downstream = availability.state === 'ready' ? await this.topics.runtime(target) : null;
-    const ready = availability.state === 'ready' && downstream?.state === 'ready';
-    return { version: 1, ...actor, sessionId: target.sessionId, policy: voicePolicy, ...saved,
-      runtime: ready ? 'ready' : availability.state === 'degraded' || downstream?.state === 'degraded' ? 'degraded' : 'awaiting_model_runtime' };
+    const runtime = await this.topics.readiness(target, this.intelligence);
+    return { version: 1, ...actor, sessionId: target.sessionId, policy: voicePolicy, ...saved, runtime };
   }
 
   @Post('sessions/:sessionId/mode')
@@ -54,6 +51,7 @@ export class VoiceController extends ProductRequestAuthority {
     const actor = { uid, workspaceId: voiceWorkspace(workspaceId) };
     await this.service.rateLimit('voice-connect', uid, 12);
     const source = await this.topics.source(actor, target);
+    await this.topics.requireReady(target, this.intelligence);
     return { version: 1, ...actor, sessionId: target.sessionId, ...await this.state.issue(actor, target, source, device) };
   }
 }

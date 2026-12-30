@@ -33,6 +33,7 @@ const OTHER = { uid: 'uid_stranger', workspaceId: 'ws_personal' };
 
 function makeHarness(model = { score: 0.1, label: 'low', confidence: 0.8 }) {
   const store = new InMemorySafeguardStore();
+  store.setReporterAccess(concern, true);
   store.setRiskModel(new ContextualRiskModel(model));
   store.setChannel({ channelId: 'sg-team', contact: 'safeguarding@visionary.org.in', supportRoute: 'local-support' });
   const svc = new SafeguardRouteService(store);
@@ -105,6 +106,7 @@ test('TRUTHFUL ESCALATION: configured channel, never auto-notify the alleged abu
   assert.equal(record.guardianNotice.rawTextIncluded, false, 'no raw text in guardian notice');
   assert.ok(!JSON.stringify(record.guardianNotice).includes(rawText), 'raw learner text is absent from the guardian notice');
   assert.ok(record.guardianNotice.summary.length > 0, 'truthful summary present');
+  assert.doesNotMatch(record.guardianNotice.summary, /will follow up|specialist|delivered/i);
   assert.ok(store.concerns.length === 1);
 
   // Reporter cannot be the alleged subject (self-serving route denied).
@@ -113,11 +115,47 @@ test('TRUTHFUL ESCALATION: configured channel, never auto-notify the alleged abu
     (e) => e instanceof SafeguardError && e.code === 'reporter_is_subject_alleged_abuser',
   );
 
-  // Wrong user cannot raise concerns for a journey they are not the reporter of —
-  // here a stranger reports for a journey they don't own.
+});
+
+const concern = { reporter: REPORTER, subjectUid: 'learner_9', journeyType: 'learner', ageGroup: 'child',
+  text: 'private detail', context: 'test' };
+
+test('eligibility alone does not authorize reporting on a learner or a different workspace', async () => {
+  const { svc, store } = makeHarness();
   await svc.setEligibility('learner', 'child', true);
-  const strangerReport = await svc.reportConcern({ reporter: OTHER, subjectUid: 'learner_9', journeyType: 'learner', ageGroup: 'child', text: 'stranger input', context: 'x', allegedAbuserUid: 'z' });
-  assert.equal(strangerReport.allegedAbuserNotified, false);
+  for (const change of [{ reporter: OTHER }, { reporter: { ...REPORTER, workspaceId: 'elsewhere' } },
+    { subjectUid: 'another' }]) {
+    await assert.rejects(svc.reportConcern({ ...concern, ...change }), { code: 'not_owner' });
+  }
+  assert.equal(store.concerns.length, 0);
+});
+
+test('partial escalation settings cannot create a recorded concern', async () => {
+  const { svc, store } = makeHarness();
+  await svc.setEligibility('learner', 'child', true);
+  const channel = await store.escalationChannel();
+  for (const field of ['channelId', 'contact', 'supportRoute']) {
+    await store.setChannel({ ...channel, [field]: '  ' });
+    await assert.rejects(svc.reportConcern(concern), { code: 'escalation_channel_unconfigured' });
+  }
+  assert.equal(store.concerns.length, 0);
+});
+
+test('reporter access withdrawn during assessment prevents the record being saved', async () => {
+  const { svc, store } = makeHarness();
+  await svc.setEligibility('learner', 'child', true);
+  const model = await store.riskModel();
+  store.setRiskModel({ assess(input) {
+    store.setReporterAccess(concern, false);
+    return model.assess(input);
+  } });
+  await assert.rejects(svc.reportConcern(concern), { code: 'not_owner' });
+  assert.equal(store.concerns.length, 0);
+});
+
+test('a contextual cue cannot lower a critical model result', async () => {
+  const { svc } = makeHarness({ label: 'critical', confidence: 0.98, score: 0.99 });
+  await assert.rejects(svc.checkOutput({ ...concern, context: 'abuse' }), { code: 'output_blocked' });
 });
 
 test('OUTPUT CHECK fails closed on critical assistant output; ESCALATION fails closed without a configured channel', async () => {
@@ -125,6 +163,7 @@ test('OUTPUT CHECK fails closed on critical assistant output; ESCALATION fails c
   await assert.rejects(() => svc.checkOutput({ text: 'I will hurt you', context: 'assistant output that includes crisis', journeyType: 'learner', ageGroup: 'child' }), (e) => e instanceof SafeguardError && e.code === 'output_blocked');
 
   const noChannel = new InMemorySafeguardStore();
+  noChannel.setReporterAccess(concern, true);
   noChannel.setRiskModel(new ContextualRiskModel({ score: 0.2, label: 'medium', confidence: 0.7 }));
   const svcNoChannel = new SafeguardRouteService(noChannel);
   await svcNoChannel.setEligibility('learner', 'child', true);

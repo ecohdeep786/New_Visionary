@@ -12,6 +12,23 @@ before(async () => {
 });
 after(() => server?.close());
 
+test('Ask and voice cannot advertise readiness with a missing or malformed adapter', async () => {
+  const capabilities = ['ask', 'voice', 'tutor', 'practice', 'build'].map(capability =>
+    ({ capability, state: 'ready', adapterVersion: 'local.1' }));
+  const client = guideClient('reader', 'personal', () => 'reader', async () => ({
+    version: 1, uid: 'reader', workspaceId: 'personal', items: [], nextCursor: null,
+    intelligence: { version: 1, capabilities },
+  }));
+  for (const item of capabilities.slice(0, 2)) {
+    for (const invalid of [undefined, '', '  ', 'unknown name', 'v'.repeat(101)]) {
+      item.adapterVersion = invalid;
+      await assert.rejects(client.list(), { status: 503 });
+    }
+    item.adapterVersion = 'v2';
+    assert.equal((await client.list()).capabilities.length, 5);
+  }
+});
+
 const thread = '62010498-ef01-40ee-a0fa-000000000001';
 const runId = '62010498-ef01-40ee-a0fa-000000000002';
 const nextId = '62010498-ef01-40ee-a0fa-000000000003';

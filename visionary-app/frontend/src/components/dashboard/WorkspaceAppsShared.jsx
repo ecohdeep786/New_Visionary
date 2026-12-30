@@ -5,11 +5,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBlocker, useNavigate } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ArrowLeft, Check, CheckCircle2, Copy, History, LayoutGrid, Link2, List, MessageSquare, Pencil, Plus, Printer, RotateCcw, Save, Send, Share2, Tag, Trash2, X,
+  ArrowLeft, Check, CheckCircle2, ChevronDown, Copy, FilePlus, History, LayoutGrid, Link2, List, MessageSquare, Pencil, Plus, Printer, RotateCcw, Save, Send, Share2, Tag, Trash2, X,
 } from 'lucide-react';
 import { diffDocumentContent, documentToHtml, encodeCommentAnchor, parseCommentAnchor, runsText } from '@/lib/documentFormat';
 import { SearchField, StateMessage, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import ProductAction from '@/components/ui/ProductAction';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -32,6 +33,23 @@ export function formatWhen(value, locale = 'en') {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return '';
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+// List dates stay short. Keep the exact local date and time for hover,
+// assistive technology and the machine-readable timestamp.
+export function RowTime({ value, locale, describe }) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const today = new Date();
+  const options = date.toDateString() === today.toDateString()
+    ? { timeStyle: 'short' }
+    : { day: 'numeric', month: 'short', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' };
+  const when = formatWhen(date, locale);
+  const label = describe ? describe(when) : when;
+  return <time dateTime={date.toISOString()} title={label} aria-label={label}>
+    {new Intl.DateTimeFormat(locale, options).format(date)}
+  </time>;
 }
 
 export function downloadBlob(blob, filename) {
@@ -78,16 +96,36 @@ export function useNativeItem(client, queryRoot, itemId, { verifyOnOpen = false 
   return { query, invalidate, queryClient };
 }
 
+// Returning students can start a blank item or open the gallery from one place.
+export function LibraryCreateMenu({ t, busy, blankLabel, onBlank, onGallery, onShowTemplates, triggerRef }) {
+  return <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <ProductAction ref={triggerRef} variant="primary" busy={busy}>
+        <Plus size={17} aria-hidden="true" />{t('New')}<ChevronDown size={14} aria-hidden="true" />
+      </ProductAction>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" sideOffset={6} className="files-action-menu">
+      <DropdownMenuItem onSelect={onBlank}><FilePlus size={17} aria-hidden="true" />{blankLabel}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={onGallery}><LayoutGrid size={17} aria-hidden="true" />{t('Template gallery')}</DropdownMenuItem>
+      {onShowTemplates && <DropdownMenuItem onSelect={onShowTemplates}><List size={17} aria-hidden="true"/>{t('Show all templates')}</DropdownMenuItem>}
+    </DropdownMenuContent>
+  </DropdownMenu>;
+}
+
+export function LibraryLayout({ layout, setLayout, label, gridLabel, listLabel, className = '' }) {
+  return <div className={`library-layout ${className}`.trim()} role="group" aria-label={label}>
+    <button type="button" aria-label={gridLabel} title={gridLabel} aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><LayoutGrid size={17} aria-hidden="true" /></button>
+    <button type="button" aria-label={listLabel} title={listLabel} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List size={18} aria-hidden="true" /></button>
+  </div>;
+}
+
 export function LibraryControls({ t, sort, setSort, layout, setLayout }) {
   return <>
     <select aria-label={t('Sort by')} value={sort} onChange={event => setSort(event.target.value)}>
       <option value="modified">{t('Last modified')}</option>
       <option value="name">{t('Name')}</option>
     </select>
-    <div className="library-layout" role="group" aria-label={t('View')}>
-      <button type="button" aria-label={t('Grid view')} aria-pressed={layout === 'grid'} onClick={() => setLayout('grid')}><LayoutGrid size={17} aria-hidden="true" /></button>
-      <button type="button" aria-label={t('List view')} aria-pressed={layout === 'list'} onClick={() => setLayout('list')}><List size={18} aria-hidden="true" /></button>
-    </div>
+    <LibraryLayout layout={layout} setLayout={setLayout} label={t('View')} gridLabel={t('Grid view')} listLabel={t('List view')} />
   </>;
 }
 
@@ -108,6 +146,9 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
     queryFn: ({ signal }) => client.appList(app, {}, signal),
   });
   const term = search.trim();
+  const starter = useRef(null);
+  const student = useWorkspace().ctx?.role === 'student';
+  const firstVisit = listQuery.isSuccess && !listQuery.data?.items?.length && !term;
   const items = libraryItems(listQuery.data?.items, { search, sort, locale });
   const emptyTitle = {
     documents: 'No documents yet', sheets: 'No spreadsheets yet', slides: 'No presentations yet',
@@ -116,8 +157,15 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
   const resourceKey = ({ documents: 'document', sheets: 'spreadsheet', slides: 'presentation', forms: 'form', canvas: 'canvas', projects: 'project' })[app];
   const resourceName = resourceKey ? t(resourceKey) : title;
   const allTemplates = [{ id: 'blank', label: t('Blank'), description: t('Start with a blank {app}', { app: resourceName }), content: null }, ...templates];
-  function openCreate(template = allTemplates[0]) {
-    setName(template.id === 'blank' ? `${t('Untitled')} ${resourceName}` : template.label);
+  const defaultName = template => template.id === 'blank' ? t('Untitled') + ' ' + resourceName : template.label;
+  function chooseTemplate(template) {
+    const previous = allTemplates.find(row => row.id === templateId);
+    if (previous && name === defaultName(previous)) setName(defaultName(template));
+    setTemplateId(template.id);
+  }
+  function openCreate(event, template = allTemplates[0]) {
+    starter.current = event.currentTarget;
+    setName(defaultName(template));
     setTemplateId(template.id);
     setError('');
     setDialogOpen(true);
@@ -147,49 +195,53 @@ export function NativeAppLibrary({ app, title, Icon, t, client, queryRoot, local
         <SearchField label={t('Search {app}', { app: title })} value={search}
           onValueChange={setSearch} clearLabel={t('Clear search')} />
         {extraActions}
-        {term && <ProductAction variant="primary" onClick={() => openCreate()}><Plus size={17} aria-hidden="true" />{t('New')}</ProductAction>}
+        {((student && !firstVisit) || term) && <ProductAction variant="primary" onClick={event => openCreate(event)} aria-haspopup="dialog">
+          <Plus size={17} aria-hidden="true" />{t('New')}
+        </ProductAction>}
       </div>
     </header>
-    {!term && <section className="library-start">
+    {(student ? firstVisit : !term) && <section className="library-start">
       <h2>{app === 'sheets' ? t('Start a new spreadsheet') : t('Start a new canvas')}</h2>
       <div className="library-templates">
-        {allTemplates.map(template => <button key={template.id} type="button" onClick={() => openCreate(template)} title={template.description}>
+        {allTemplates.map(template => <button key={template.id} type="button" onClick={event => openCreate(event, template)} aria-haspopup="dialog" title={template.description}>
           {template.id === 'blank' ? <Plus size={24} aria-hidden="true" /> : <Icon size={24} aria-hidden="true" />}
           <span>{template.label}</span>
         </button>)}
       </div>
     </section>}
-    <div className="library-collection">
+    {(!student || !firstVisit) && <div className="library-collection">
       <h2>{term ? t('Search results') : app === 'sheets' ? t('Recent spreadsheets') : t('Recent canvases')}</h2>
-      <LibraryControls {...{ t, sort, setSort, layout, setLayout }} />
-    </div>
+      {items.length > 0 && <LibraryControls {...{ t, sort, setSort, layout, setLayout }} />}
+    </div>}
     {listQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} />}
     {listQuery.isError && <StateMessage tone="error" title={t('Could not load items.')}>
       <ProductAction onClick={() => listQuery.refetch()}>{t('Try again')}</ProductAction>
     </StateMessage>}
     {!listQuery.isPending && !listQuery.isError && items.length === 0 && <StateMessage
       icon={Icon} illustration={search.trim() ? undefined : app} title={t(search.trim() ? 'No results' : emptyTitle || 'No items yet')}
-      detail={search.trim() ? t('Try a different search.') : t('Create your first {app} to get started.', { app: resourceName })} />}
+      detail={term ? t('Try a different search.') : undefined} />}
     {!listQuery.isPending && !listQuery.isError && items.length > 0 && <ul className="apps-card-grid" data-layout={layout} aria-label={title}>
       {items.map(item => <li key={item.id}>
         <button type="button" className="apps-card" onClick={() => navigate('?item=' + encodeURIComponent(item.id))}>
           <span className="apps-card-icon" aria-hidden="true"><Icon size={22} strokeWidth={1.75} /></span>
           <span className="apps-card-copy">
             <strong dir="auto">{item.name}</strong>
-            <span>{t('Edited {when}', { when: formatWhen(item.updatedAt, locale) })}{item.shared ? ` · ${t('Shared')}` : ''}</span>
+            <span><RowTime value={item.updatedAt} locale={locale} describe={when => t('Edited {when}', { when })} />{item.shared ? ` · ${t('Shared')}` : ''}</span>
           </span>
         </button>
       </li>)}
     </ul>}
     <Dialog open={dialogOpen} onOpenChange={open => { if (!busy) setDialogOpen(open); }}>
-      <DialogContent className="files-dialog apps-new-dialog">
+      <DialogContent className="files-dialog apps-new-dialog" onCloseAutoFocus={event => {
+        if (starter.current?.isConnected) { event.preventDefault(); starter.current.focus(); }
+      }}>
         <DialogHeader><DialogTitle>{resourceKey ? t('New ' + resourceKey) : t('New {app}', { app: title })}</DialogTitle><DialogDescription>{t('Name it and choose a starting point.')}</DialogDescription></DialogHeader>
         <form className="files-dialog-form" onSubmit={create}>
           <label htmlFor="apps-new-name">{t('Name')}</label>
-          <input id="apps-new-name" autoFocus readOnly={busy} className="v-field" maxLength={180} value={name} onChange={event => setName(event.target.value)} required />
+          <input id="apps-new-name" autoFocus onFocus={event => event.currentTarget.select()} readOnly={busy} className="v-field" maxLength={180} value={name} onChange={event => setName(event.target.value)} required />
           {allTemplates.length > 1 && <div className="apps-template-list" role="radiogroup" aria-label={t('Template')}>
             {allTemplates.map(template => <label key={template.id} className="apps-template-option" data-selected={templateId === template.id || undefined}>
-              <input type="radio" name="apps-template" disabled={busy} value={template.id} checked={templateId === template.id} onChange={() => setTemplateId(template.id)} />
+              <input type="radio" name="apps-template" disabled={busy} value={template.id} checked={templateId === template.id} onChange={() => chooseTemplate(template)} />
               <span><strong>{template.label}</strong>{template.description && <em>{template.description}</em>}</span>
             </label>)}
           </div>}
@@ -377,7 +429,7 @@ export function EditorHeader({ item, capabilities, t, onBack, onShare, onHistory
   return <header className="apps-editor-head">
     <EditorNavigationGuard saveState={saveState} t={t} />
     <div className="apps-editor-head-left">
-      <button type="button" className="apps-back" onClick={onBack} aria-label={t('Back to list')}><ArrowLeft size={19} aria-hidden="true" /></button>
+      <button type="button" className="apps-back" onClick={onBack} aria-label={t('Back to list')} title={t('Back to list')}><ArrowLeft size={19} aria-hidden="true" /></button>
       {leading}
       <div className="apps-editor-title">
         {titleEditor || <h1 dir="auto">{item?.name || t('Loading…')}</h1>}
@@ -386,12 +438,12 @@ export function EditorHeader({ item, capabilities, t, onBack, onShare, onHistory
     </div>
     <div className="apps-editor-head-actions">
       {children}
-      {onComments && <ProductAction variant="quiet" onClick={onComments} title={t('Comments')} aria-pressed={undefined}>
+      {onComments && <ProductAction variant="quiet" onClick={onComments} title={t('Comments')} aria-label={commentsCount > 0 ? t('{count} open comments', { count: commentsCount }) : t('Comments')}>
         <MessageSquare size={16} aria-hidden="true" /><span className="editor-action-label">{t('Comments')}</span>
         {commentsCount > 0 && <span className="apps-head-count" aria-label={t('{count} open comments', { count: commentsCount })}>{commentsCount > 99 ? '99+' : commentsCount}</span>}
       </ProductAction>}
-      {onHistory && <ProductAction variant="quiet" onClick={onHistory} title={t('Version history')}><History size={16} aria-hidden="true" /><span className="editor-action-label">{t('Version history')}</span></ProductAction>}
-      {onShare && capabilities?.share === true && <ProductAction variant="secondary" onClick={onShare} title={shareTitle || t('Share')}><Share2 size={16} aria-hidden="true" /><span className="editor-action-label">{shareLabel || t('Share')}</span></ProductAction>}
+      {onHistory && <ProductAction variant="quiet" onClick={onHistory} aria-label={t('Version history')} title={t('Version history')}><History size={16} aria-hidden="true" /><span className="editor-action-label">{t('Version history')}</span></ProductAction>}
+      {onShare && capabilities?.share === true && <ProductAction variant="secondary" onClick={onShare} aria-label={shareLabel || t('Share')} title={shareTitle || t('Share')}><Share2 size={16} aria-hidden="true" /><span className="editor-action-label">{shareLabel || t('Share')}</span></ProductAction>}
     </div>
   </header>;
 }

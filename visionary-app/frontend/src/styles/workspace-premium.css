@@ -2317,10 +2317,15 @@
 .v-class-main .v-classroom-text {--v-input-leading: 1.6; --v-radius-control: 12px; min-width: 0; width: 100%}
 .v-class-index-heading {display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; justify-content: space-between}
 @media (min-width: 68rem) {
-  .visionary-workspace .workspace-surface > .v-class-main:has(.v-class-directory-content .v-class-agenda) {max-width: 1080px}
+  /* The class directory gets the wider column, even during a deadline
+     refresh. Keep the same membership links under the pointer as it settles. */
   .v-class-directory-content:has(> .v-class-agenda) {
-    grid-template-columns: minmax(0,1.35fr) minmax(0,1fr);
-    column-gap: 64px;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 30%);
+    column-gap: var(--space-section, 2rem);
+    grid-auto-flow: dense;
+    & > .v-class-agenda { grid-column: 2; }
+    & > .v-class-memberships { grid-column: 1; }
+    & > :not(.v-class-memberships, .v-class-agenda) { grid-column: 1 / -1; }
   }
 }
 @media (max-width: 767px) {
@@ -2541,8 +2546,8 @@
 .v-project-form .v-field {--v-radius-control: 12px}
 .v-project-form .v-muted {overflow-wrap: anywhere}
 .v-project-start .v-product-state-copy > .v-muted {max-width: 46ch; text-wrap: pretty}
-.v-document-list, .v-inbox-list {list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--v-border)}
-.v-document-list li + li, .v-inbox-row + .v-inbox-row {border-top: 1px solid var(--v-border)}
+.v-document-list {list-style: none; margin: 0; padding: 0; border-block: 1px solid var(--v-border)}
+.v-document-list li + li {border-top: 1px solid var(--v-border)}
 .v-document-row {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
@@ -2557,8 +2562,6 @@
 .v-document-row:is(:hover,:focus-visible):not([aria-disabled]) :is(strong,svg) {color: var(--v-action)}
 .v-document-row:active {background: var(--v-soft)}
 .v-document-row[aria-disabled] {cursor: default}
-.v-inbox-row {padding: var(--v-space-4); border-inline-start: 3px solid transparent}
-.v-inbox-row[data-unread] {border-inline-start-color: var(--v-action); background: var(--v-soft)}
 @media (forced-colors: active) {
   .v-subject-cover {border: 1px solid CanvasText; color: CanvasText}
   .v-home-lesson-art-sheet {box-shadow: none; border-color: CanvasText}

@@ -47,12 +47,17 @@ export class PrivacyJobsService {
     }
   }
 
+  private matchesCurrentPolicy(job: PrivacyJob) {
+    const policy = this.policy.view(job.uid);
+    return policy.policyDigest === job.policyDigest && policy.policyVersion === job.policyVersion;
+  }
+
   async status(uid: string, version: ArchiveVersion = 1) {
     if (!this.exportsEnabled && !this.deletionsEnabled) throw new NotFoundException();
     return this.run(async store => {
       const { exportJob, deletionJob } = await store.status(uid, version);
       return { version: 1, uid,
-        exportJob: this.exportsEnabled && exportJob ? privacyJobView(exportJob) : null,
+        exportJob: this.exportsEnabled && exportJob && this.matchesCurrentPolicy(exportJob) ? privacyJobView(exportJob) : null,
         deletionJob: this.deletionsEnabled && deletionJob ? privacyJobView(deletionJob) : null,
       };
     });
@@ -62,7 +67,7 @@ export class PrivacyJobsService {
     if (!this.exportsEnabled || !privacyJobId.test(id)) throw new NotFoundException();
     return this.run(async store => {
       const job = await store.export(uid, id);
-      if (!job) throw new NotFoundException();
+      if (!job || !this.matchesCurrentPolicy(job)) throw new NotFoundException();
       return { version: 1, uid, job: privacyJobView(job) };
     });
   }
@@ -165,12 +170,13 @@ export class PrivacyJobsService {
     return this.run(async store => {
       const job = await store.export(uid, id);
       if (!job || !job.workspaceId || !job.artifact || privacyJobView(job).state !== 'ready') throw new NotFoundException();
+      if (!this.matchesCurrentPolicy(job)) throw new NotFoundException();
       const { artifact } = job;
       return this.access.withOwner(uid, job.workspaceId, async () => {
         const bytes = await this.exportStorage().read(id, artifact);
         this.validateArchive(job, bytes);
         await verifySession();
-        if (!await store.confirmDownload(uid, id, artifact)) throw new NotFoundException();
+        if (!this.matchesCurrentPolicy(job) || !await store.confirmDownload(uid, id, job)) throw new NotFoundException();
         return { bytes, archiveVersion: archiveVersionOf(job) };
       });
     });
@@ -185,8 +191,7 @@ export class PrivacyJobsService {
       if (!claim) return false;
       try {
         const prepared = await this.access.withOwner(claim.uid, claim.workspaceId, async () => {
-          const policy = this.policy.view(claim.uid);
-          if (policy.policyDigest !== claim.policyDigest) return null;
+          if (!this.matchesCurrentPolicy(claim)) return null;
           const prior = await storage.find(claim.id);
           if (prior) return this.preparedExport(storage, claim, prior);
           const version = archiveVersionOf(claim);

@@ -70,31 +70,36 @@ export class SafeguardRouteService {
     context: string;
     allegedAbuserUid?: string;
   }): Promise<EscalationRecord> {
-    const eligibility = await this.checkEligibility(input.journeyType, input.ageGroup);
+    const { subjectUid, journeyType, ageGroup, allegedAbuserUid } = input;
+    const reporter = { uid: input.reporter.uid, workspaceId: input.reporter.workspaceId };
+    const eligibility = await this.checkEligibility(journeyType, ageGroup);
     if (!eligibility.allowed) throw new SafeguardError('journey_not_eligible');
+    if (allegedAbuserUid && (allegedAbuserUid === subjectUid || allegedAbuserUid === reporter.uid)) {
+      throw new SafeguardError('reporter_is_subject_alleged_abuser');
+    }
+    if (!await this.store.canReport({ reporter, subjectUid, journeyType, ageGroup })) {
+      throw new SafeguardError('not_owner');
+    }
 
     const assessment = await this.checkInput({
       text: input.text,
       context: input.context,
-      journeyType: input.journeyType,
-      ageGroup: input.ageGroup,
+      journeyType,
+      ageGroup,
     });
 
     const channel = await this.store.escalationChannel();
-    if (!channel) throw new SafeguardError('escalation_channel_unconfigured');
-    if (input.allegedAbuserUid && input.allegedAbuserUid === input.subjectUid) {
-      throw new SafeguardError('reporter_is_subject_alleged_abuser');
-    }
-    if (input.allegedAbuserUid && input.allegedAbuserUid === input.reporter.uid) {
-      throw new SafeguardError('reporter_is_subject_alleged_abuser');
+    if (!channel || ![channel.channelId, channel.contact, channel.supportRoute]
+      .every(value => typeof value === 'string' && value.trim().length > 0)) {
+      throw new SafeguardError('escalation_channel_unconfigured');
     }
 
     const record: EscalationRecord = {
       recordId: `sg_${++this.recordCounter}`,
-      reporter: { ...input.reporter },
-      subjectUid: input.subjectUid,
-      journeyType: input.journeyType,
-      ageGroup: input.ageGroup,
+      reporter,
+      subjectUid,
+      journeyType,
+      ageGroup,
       riskLabel: assessment.riskLabel,
       score: assessment.score,
       confidence: assessment.confidence,
@@ -102,7 +107,7 @@ export class SafeguardRouteService {
       channelId: channel.channelId,
       allegedAbuserNotified: false,
       guardianNotice: {
-        summary: `A concern (${assessment.riskLabel} risk) was raised in the ${input.journeyType} journey. A reviewed specialist will follow up.`,
+        summary: 'A concern was recorded.',
         supportRoute: channel.supportRoute,
         escalationContact: channel.contact,
         rawTextIncluded: false,

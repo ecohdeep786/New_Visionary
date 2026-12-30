@@ -64,6 +64,28 @@ export function needsReadingSupport(error) {
   return error?.status === 503 && error.code === 'curriculum_place_unconfirmed';
 }
 
+// A cold paired dev bridge can stall one outline read and unmount a live
+// lesson. Allow one fresh GET inside the existing 20 s transport budget.
+// Never reuse an unverified response or retry a server or access decision.
+export async function readLessonOutline(transport, url, options, paired =
+  import.meta.env?.DEV && globalThis.location?.origin === 'http://student.localhost:5197') {
+  if (!paired) return transport(url, options);
+  const deadline = performance.now() + 20000;
+  const attempt = async milliseconds => {
+    options.signal?.throwIfAborted();
+    options.beforeSend();
+    const timeout = AbortSignal.timeout(milliseconds);
+    const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+    return transport(url, { ...options, signal });
+  };
+  try { return await attempt(12000); }
+  catch (error) {
+    const remaining = Math.floor(deadline - performance.now());
+    if (error?.name !== 'TimeoutError' || error.status || remaining < 1) throw error;
+    return attempt(remaining);
+  }
+}
+
 export function createPersonalCurriculum(getAccountId, transport = request) {
   function options(accountId, signal) {
     const check = () => { if (!accountId || getAccountId() !== accountId) throw Object.assign(invalid(), { status: 401 }); };
@@ -89,10 +111,10 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
   async function node(accountId, workspaceId, nodeId, signal) {
     if (!reference.test(workspaceId || '') || !id(nodeId)) throw invalid();
     const { check, options: opts } = options(accountId, signal); check();
-    const profile = await transport('/auth/me?passive=1', opts); check();
+    const profile = await readLessonOutline(transport, '/auth/me?passive=1', opts); check();
     if (profile?.id !== accountId) throw Object.assign(invalid(), { status: 401 });
     const params = new URLSearchParams({ workspaceId, id: nodeId });
-    const result = await transport(`${path( '/node')}?${params}`, opts); check();
+    const result = await readLessonOutline(transport, `${path( '/node')}?${params}`, opts); check();
     common(result, accountId, workspaceId);
     if (result.status !== 'ready' || !result.release || !result.selection || !result.source ||
         !Array.isArray(result.trail) || !result.trail.length || result.trail.length > 5 || !Array.isArray(result.children) ||

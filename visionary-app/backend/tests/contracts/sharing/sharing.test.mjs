@@ -44,6 +44,7 @@ async function makeService() {
 test('sharing binds ONE exact revision; later private edits never leak into the share', async () => {
   const { store, svc } = await makeService();
   const share = await svc.shareRevision(OWNER, PROJECT, 1, [RECIPIENT]);
+  await svc.acceptShare(share.shareId, RECIPIENT);
   assert.equal(share.revisionNo, 1);
 
   // Owner keeps editing privately: revision 3 lands after the share.
@@ -57,6 +58,9 @@ test('sharing binds ONE exact revision; later private edits never leak into the 
 test('only ACCEPTED recipients can view; non-listed actors denied; unknown shares fail closed', async () => {
   const { svc } = await makeService();
   const share = await svc.shareRevision(OWNER, PROJECT, 2, [RECIPIENT]);
+  await assert.rejects(svc.viewShared(share.shareId, RECIPIENT), { code: 'recipient_not_accepted' });
+  await assert.rejects(svc.acceptShare(share.shareId, STRANGER), { code: 'recipient_not_accepted' });
+  await svc.acceptShare(share.shareId, RECIPIENT);
 
   const ok = await svc.viewShared(share.shareId, RECIPIENT);
   assert.deepEqual(ok.payload, { doc: 'revision 2' });
@@ -74,6 +78,65 @@ test('only ACCEPTED recipients can view; non-listed actors denied; unknown share
     () => svc.shareRevision(OWNER, PROJECT, 99, [RECIPIENT]),
     (e) => e.code === 'unknown_revision',
   );
+});
+
+test('acceptance is confined to one invitation and owner revocation blocks every later read and copy', async () => {
+  const { svc, store } = await makeService();
+  const teacher = { uid: RECIPIENT, workspaceId: 'class' };
+  const first = await svc.shareRevision(OWNER, PROJECT, 1, [RECIPIENT]);
+  const other = await svc.shareRevision(OWNER, PROJECT, 2, [RECIPIENT]);
+  await svc.acceptShare(first.shareId, RECIPIENT);
+  await assert.rejects(svc.viewShared(other.shareId, RECIPIENT), { code: 'recipient_not_accepted' });
+  const initial = await svc.viewShared(first.shareId, RECIPIENT);
+  initial.payload.doc = 'changed locally';
+  assert.equal((await svc.viewShared(first.shareId, RECIPIENT)).payload.doc, 'revision 1');
+  await assert.rejects(svc.revokeShare(teacher, first.shareId), { code: 'not_owner' });
+  await svc.revokeShare(OWNER, first.shareId);
+  store.setClassroomOwner(teacher);
+  await assert.rejects(svc.viewShared(first.shareId, RECIPIENT), { code: 'unknown_share' });
+  await assert.rejects(svc.acceptShare(first.shareId, RECIPIENT), { code: 'unknown_share' });
+  await assert.rejects(svc.classroomCopy({ teacher, shareId: first.shareId, title: 'Copy' }), { code: 'unknown_share' });
+});
+
+test('each recipient must accept individually and malformed invitations fail closed', async () => {
+  const { svc } = await makeService();
+  for (const recipients of [[], ['   '], [null], new Array(1)]) {
+    await assert.rejects(svc.shareRevision(OWNER, PROJECT, 1, recipients), { code: 'recipient_not_accepted' });
+  }
+  await assert.rejects(svc.shareRevision(OWNER, PROJECT, '1', [RECIPIENT]), { code: 'unknown_revision' });
+  const share = await svc.shareRevision(OWNER, PROJECT, 1, [STRANGER, RECIPIENT]);
+  await svc.acceptShare(share.shareId, RECIPIENT);
+  await assert.rejects(svc.viewShared(share.shareId, STRANGER), { code: 'recipient_not_accepted' });
+  await assert.rejects(svc.revokeShare({ ...OWNER, workspaceId: 'wrong' }, share.shareId), { code: 'not_owner' });
+  assert.equal((await svc.viewShared(share.shareId, RECIPIENT)).revisionNo, 1);
+});
+
+test('another active relationship cannot receive a summary changed while awaiting consent', async () => {
+  const { store, svc } = await makeService();
+  const first = { guardianUid: 'parent', studentUid: OWNER.uid, projectId: PROJECT, summaryId: 'one', consentActive: true };
+  const second = { guardianUid: 'different', studentUid: 'other', projectId: 'other-project', summaryId: 'two', consentActive: true };
+  await store.recordProjectOwner(second.projectId, { uid: second.studentUid, workspaceId: 'second' });
+  for (const r of [first, second]) await store.setConsent(r.guardianUid, r.studentUid, r.projectId, 'active');
+  const request = { ...first };
+  const sections = ['first learner'];
+  const pending = svc.parentSummary(request, sections);
+  Object.assign(request, second);
+  sections[0] = 'another learner';
+  assert.deepEqual(await pending, { summaryId: 'one', sections: ['first learner'] });
+  assert.deepEqual(store.summaries, [{ request: first, sections: ['first learner'] }]);
+});
+
+test('consent withdrawn between a summary check and write prevents saving the summary', async () => {
+  const { store, svc } = await makeService();
+  const request = { summaryId: 'summary', guardianUid: 'parent', studentUid: OWNER.uid, projectId: PROJECT };
+  await store.setConsent('parent', OWNER.uid, PROJECT, 'active');
+  const save = store.saveSummary.bind(store);
+  store.saveSummary = async (...args) => {
+    await store.setConsent('parent', OWNER.uid, PROJECT, 'expired');
+    return save(...args);
+  };
+  await assert.rejects(svc.parentSummary(request, ['sample']), { code: 'consent_not_active' });
+  assert.equal(store.summaries.length, 0);
 });
 
 test('parent summaries are consent-bound: revoked/expired consent blocks generation immediately', async () => {
@@ -98,6 +161,11 @@ test('classroom copy creates a NEW private project with ONLY the shared revision
   store.markPrivateState(PROJECT); // owner has private drafts/conversations/history
 
   const teacher = { uid: RECIPIENT, workspaceId: 'ws_class_9b' };
+  await assert.rejects(svc.classroomCopy({ teacher, shareId: share.shareId, title: 'Copy' }), { code: 'recipient_not_accepted' });
+  await svc.acceptShare(share.shareId, RECIPIENT);
+  await assert.rejects(svc.classroomCopy({ teacher, shareId: share.shareId, title: 'Copy' }), { code: 'not_owner' });
+  store.setClassroomOwner(teacher);
+  await assert.rejects(svc.classroomCopy({ teacher: { ...teacher, workspaceId: 'other' }, shareId: share.shareId, title: 'Copy' }), { code: 'not_owner' });
   const copy = await svc.classroomCopy({ teacher, shareId: share.shareId, title: 'Class 9B — Solar model template' });
   assert.equal(copy.privateStateCopied, false, 'private state never crosses the boundary');
   assert.equal(copy.revisionNo, 1, 'the copy starts from the shared revision only');

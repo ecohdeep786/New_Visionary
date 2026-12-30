@@ -19,7 +19,7 @@ import { createWorkspaceFilesClient } from '@/services/workspaceFilesClient';
 import { cacheSlideViewPreference, readSlideViewPreference } from '@/services/continuityCache';
 import ProductAction from '@/components/ui/ProductAction';
 import {
-  CommentsPanel, downloadBlob, FilesPickerDialog, formatWhen, LibraryControls, ResourceShareDialog, useNativeItem, VersionHistoryPanel,
+  CommentsPanel, downloadBlob, FilesPickerDialog, formatWhen, LibraryControls, LibraryCreateMenu, ResourceShareDialog, RowTime, useNativeItem, VersionHistoryPanel,
 } from '@/components/dashboard/WorkspaceAppsShared';
 import {
   EditorPresentation, EditorHistory, EditorToolAction, EditorToolbar, EditorToolPanel,
@@ -480,13 +480,15 @@ function PanelSection({ title, children, actions = null }) {
   </section>;
 }
 
-function TemplateGalleryDialog({ open, onOpenChange, onPick, t, busy = false }) {
+function TemplateGalleryDialog({ open, onOpenChange, onPick, t, busy = false, returnFocus }) {
   const [category, setCategory] = useState('All');
   const categories = ['All', 'Work', 'Education', 'Personal'];
   const templates = useMemo(() => SLIDE_TEMPLATES.map(template => ({ template, deck: template.build() })), []);
   const visible = templates.filter(entry => category === 'All' || entry.template.category === category);
   return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="files-dialog slide-template-dialog">
+    <DialogContent className="files-dialog slide-template-dialog" onCloseAutoFocus={event => {
+      if (returnFocus?.current?.isConnected) { event.preventDefault(); returnFocus.current.focus(); }
+    }}>
       <DialogHeader>
         <DialogTitle>{t('Template gallery')}</DialogTitle>
         <DialogDescription>{t('Choose a template to start a new presentation.')}</DialogDescription>
@@ -585,6 +587,7 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
   const starters = useMemo(() => SLIDE_TEMPLATES.slice(0, 4).map(template => ({ template, deck: template.build() })), []);
   const [homeTab, setHomeTab] = useState('recent');
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const galleryTrigger = useRef(null);
   const [renameTarget, setRenameTarget] = useState(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -600,6 +603,7 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
     queryFn: ({ signal }) => client.appList('slides', { trash: 1 }, signal),
   });
   const activeQuery = homeTab === 'bin' ? binQuery : listQuery;
+  const recentFirst = useWorkspace().ctx?.role === 'student' && (!listQuery.isSuccess || listQuery.data?.items?.length > 0);
   const items = libraryItems(activeQuery.data?.items, { search, sort, locale });
   async function createBlank() {
     if (busy) return;
@@ -696,19 +700,19 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
     <header className="slide-home-head">
       <div className="slide-home-title"><h1>{t('Slides')}</h1></div>
       <div className="slide-home-actions">
-        <label className="slide-home-search">
-          <Search size={17} aria-hidden="true" />
-          <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('Search in Slides')} aria-label={t('Search in Slides')} />
-        </label>
+        <SearchField className="slide-home-search" label={t('Search in Slides')} value={search}
+          onValueChange={setSearch} clearLabel={t('Clear search')} />
         <ProductAction variant="secondary" busy={importBusy} disabled={busy || importBusy} onClick={() => { setError(''); setImportOpen(true); }}><FileUp size={16} aria-hidden="true" />{importBusy ? t('Importing…') : t('Import')}</ProductAction>
-        {(search.trim() || homeTab !== 'recent') && <ProductAction variant="primary" busy={busy} disabled={busy} onClick={() => void createBlank()}><Plus size={16} aria-hidden="true" />{t('New')}</ProductAction>}
+        {recentFirst ? <LibraryCreateMenu t={t} triggerRef={galleryTrigger} busy={busy} blankLabel={t('Blank presentation')}
+          onBlank={() => void createBlank()} onGallery={() => setGalleryOpen(true)} />
+          : (search.trim() || homeTab !== 'recent') && <ProductAction variant="primary" busy={busy} disabled={busy} onClick={() => void createBlank()}><Plus size={16} aria-hidden="true" />{t('New')}</ProductAction>}
       </div>
     </header>
     {error && <p className="files-dialog-error" role="alert">{error}</p>}
-    {!search.trim() && homeTab === 'recent' && <section className="slide-home-start" aria-labelledby="slide-home-start-title">
+    {!recentFirst && !search.trim() && homeTab === 'recent' && <section className="slide-home-start" aria-labelledby="slide-home-start-title">
       <div className="slide-home-section-head">
         <h2 id="slide-home-start-title">{t('Start a new presentation')}</h2>
-        <button type="button" className="slide-home-gallery-link" onClick={() => setGalleryOpen(true)}>{t('Template gallery')}</button>
+        <button ref={galleryTrigger} type="button" className="slide-home-gallery-link" onClick={() => setGalleryOpen(true)}>{t('Template gallery')}</button>
       </div>
       <div className="slide-home-template-strip">
         <button type="button" className="slide-home-blank" onClick={() => void createBlank()} disabled={busy} aria-label={t('Blank presentation')}>
@@ -730,7 +734,7 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
           <button type="button" role="tab" aria-selected={homeTab === 'recent'} onClick={() => setHomeTab('recent')}>{t('Recent')}</button>
           <button type="button" role="tab" aria-selected={homeTab === 'bin'} onClick={() => setHomeTab('bin')}>{t('Bin')}</button>
         </div>}
-        <LibraryControls {...{ t, sort, setSort, layout, setLayout }} />
+        {items.length > 0 && <LibraryControls {...{ t, sort, setSort, layout, setLayout }} />}
         {homeTab === 'bin' && hasEmptyTrash && <ProductAction variant="quiet" disabled={busy || items.length === 0} onClick={() => setEmptyBinOpen(true)}><Trash2 size={15} aria-hidden="true" />{t('Empty bin')}</ProductAction>}
       </div>
       {activeQuery.isPending && <WorkspaceSkeleton label={t('Loading…')} />}
@@ -740,7 +744,7 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
       {!activeQuery.isPending && !activeQuery.isError && items.length === 0 && <StateMessage
         icon={Presentation} illustration={search.trim() ? undefined : 'slides'}
         title={t(search.trim() ? 'No results' : homeTab === 'bin' ? 'Bin is empty' : 'No presentations yet')}
-        detail={t(search.trim() ? 'Try a different search.' : homeTab === 'bin' ? 'Deleted presentations appear here.' : 'Create your first presentation to get started.')} />}
+        detail={search.trim() ? t('Try a different search.') : homeTab === 'bin' ? t('Deleted presentations appear here.') : undefined} />}
       {!activeQuery.isPending && !activeQuery.isError && items.length > 0 && <ul className="apps-card-grid slide-home-grid" data-layout={layout} aria-label={homeTab === 'bin' ? t('Bin') : t('Recent')}>
         {items.map(item => <li key={item.id} className="slide-home-card">
           {homeTab === 'bin'
@@ -755,7 +759,7 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
               <span className="apps-card-icon" aria-hidden="true"><Presentation size={22} strokeWidth={1.75} /></span>
               <span className="apps-card-copy">
                 <strong dir="auto">{item.name}</strong>
-                <span>{t('Edited {when}', { when: formatWhen(item.updatedAt, locale) })}{item.shared ? ` · ${t('Shared')}` : ''}</span>
+                <span><RowTime value={item.updatedAt} locale={locale} describe={when => t('Edited {when}', { when })} />{item.shared ? ` · ${t('Shared')}` : ''}</span>
               </span>
             </button>}
           {homeTab === 'recent' && hasNativeLifecycle && <details className="slide-home-card-menu">
@@ -772,7 +776,7 @@ function SlidesHome({ client, queryRoot, t, locale, filesClient, workspaceId, ac
         </li>)}
       </ul>}
     </section>
-    <TemplateGalleryDialog open={galleryOpen} onOpenChange={setGalleryOpen} onPick={id => void createFromTemplate(id)} t={t} busy={busy} />
+    <TemplateGalleryDialog open={galleryOpen} onOpenChange={setGalleryOpen} returnFocus={galleryTrigger} onPick={id => void createFromTemplate(id)} t={t} busy={busy} />
     <FilesPickerDialog locale={locale} open={importOpen} onOpenChange={open => { if (!importBusy) setImportOpen(open); }} onPick={importFromFiles} t={t}
       workspaceId={workspaceId} accountId={accountId} title={deviceImportCopy(locale).slides} busy={importBusy}
       deviceImport={importOpen && <div className="slide-import-devices">
