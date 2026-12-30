@@ -142,6 +142,35 @@ test('restoring item ownership cannot revive earlier company grants', async () =
   assert.deepEqual((await service.companyView(COMPANY_PRINCIPAL, 'company_acme', MEMBER.uid)).sharedItems, []);
 });
 
+test('a pending private read cannot acquire authority from a later account or workspace switch', async () => {
+  const { service } = await makeService();
+  const record = await service.addPersonalRecord(MEMBER, 'goal', 'private');
+  for (const actor of [{ ...STRANGER }, { ...MEMBER, workspaceId: 'wrong' }]) {
+    const pending = service.readRecord(actor, record.recordId);
+    Object.assign(actor, MEMBER);
+    await assert.rejects(pending, { code: 'not_owner' });
+  }
+});
+
+test('company authority is checked again when the sponsorship is committed', async () => {
+  const { service, store } = await makeService();
+  const pending = service.sponsorMembership(COMPANY_PRINCIPAL, 'company_acme', MEMBER.uid, 'pro');
+  await store.recordCompanyMember('company_acme', COMPANY_PRINCIPAL.uid, COMPANY_PRINCIPAL.workspaceId, 'member');
+  await assert.rejects(pending, { code: 'sponsor_only' });
+  assert.equal(await store.sponsorship('company_acme', MEMBER.uid), undefined);
+});
+
+test('a pending share is invalid after transfer even if ownership changes back before commit', async () => {
+  const { service, store } = await makeService();
+  const pending = service.shareToCompany(MEMBER, 'company_acme', 'project', 'proj_build_1', 'review');
+  store.setItemOwner('project', 'proj_build_1', STRANGER);
+  store.setItemOwner('project', 'proj_build_1', MEMBER);
+  await assert.rejects(pending, { code: 'not_owner' });
+  assert.deepEqual((await service.companyView(COMPANY_PRINCIPAL, 'company_acme', MEMBER.uid)).sharedItems, []);
+  await service.shareToCompany(MEMBER, 'company_acme', 'project', 'proj_build_1', 'review');
+  assert.equal((await service.companyView(COMPANY_PRINCIPAL, 'company_acme', MEMBER.uid)).sharedItems.length, 1);
+});
+
 test('invalid definitions refuse; foreign-workspace reads deny uniformly', async () => {
   const { service } = await makeService();
   await assert.rejects(

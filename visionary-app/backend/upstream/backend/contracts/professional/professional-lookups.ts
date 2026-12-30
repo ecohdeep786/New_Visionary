@@ -2,13 +2,17 @@
 import type { ProOwner, ProRecord, ShareGrant, Sponsorship } from './professional-types';
 import { ProfessionalError } from './professional-types';
 
+type ItemOwnership = ProOwner & { revision: number };
+
 export interface ProfessionalStore {
   saveRecord(record: ProRecord): Promise<void>;
   record(recordId: string): Promise<ProRecord | undefined>;
   records(ownerUid: string, scope: RecordScopeOf): Promise<ProRecord[]>;
-  saveSponsorship(s: Sponsorship): Promise<void>;
+  /** Check the sponsoring principal in the same transaction as the write. */
+  saveSponsorship(s: Sponsorship, principal: ProOwner): Promise<void>;
   sponsorship(companyId: string, memberUid: string): Promise<Sponsorship | undefined>;
-  saveShare(share: ShareGrant): Promise<void>;
+  /** New grants must still match the ownership revision read by the requester. */
+  saveShare(share: ShareGrant, ownershipRevision?: number): Promise<void>;
   share(shareId: string): Promise<ShareGrant | undefined>;
   /** Return current grants only, checking the principal and item owners in the same read. */
   activeShares(companyId: string, memberUid: string, principal: ProOwner): Promise<ShareGrant[]>;
@@ -16,7 +20,7 @@ export interface ProfessionalStore {
   /** SERVER-DERIVED company membership (the enforcement source: a company-side
    * principal may only act on the company it belongs to). */
   companyRole(companyId: string, actor: ProOwner): Promise<'member' | 'principal' | undefined>;
-  itemOwner(type: ShareGrant['itemType'], ref: string): Promise<ProOwner | undefined>;
+  itemOwner(type: ShareGrant['itemType'], ref: string): Promise<ItemOwnership | undefined>;
 }
 
 type RecordScopeOf = 'personal' | 'company';
@@ -28,7 +32,7 @@ function clone<T>(value: T): T {
 /** Contract-true in-memory store; every seam fails closed. */
 export class InMemoryProfessionalStore implements ProfessionalStore {
   private companyMembers = new Map<string, 'member' | 'principal'>();
-  private items = new Map<string, ProOwner>();
+  private items = new Map<string, ItemOwnership>();
   private recordList = new Map<string, ProRecord>();
   private sponsorships = new Map<string, Sponsorship>();
   private shareList = new Map<string, ShareGrant>();
@@ -39,13 +43,16 @@ export class InMemoryProfessionalStore implements ProfessionalStore {
   async recordCompanyMember(companyId: string, uid: string, workspaceId: string, role: 'member' | 'principal' = 'member') {
     this.companyMembers.set(JSON.stringify([companyId, uid, workspaceId]), role);
   }
-  async itemOwner(type: ShareGrant['itemType'], ref: string): Promise<ProOwner | undefined> {
+  async itemOwner(type: ShareGrant['itemType'], ref: string): Promise<ItemOwnership | undefined> {
     const actor = this.items.get(JSON.stringify([type, ref]));
     return actor ? { ...actor } : undefined;
   }
   /** Test fixture for the private portfolio or project owner store. */
   setItemOwner(type: ShareGrant['itemType'], ref: string, owner: ProOwner): void {
-    this.items.set(JSON.stringify([type, ref]), { ...owner });
+    const key = JSON.stringify([type, ref]);
+    const previous = this.items.get(key);
+    if (previous && previous.uid === owner.uid && previous.workspaceId === owner.workspaceId) return;
+    this.items.set(key, { ...owner, revision: (previous?.revision ?? 0) + 1 });
     for (const grant of this.shareList.values()) {
       if (grant.itemType === type && grant.itemRef === ref &&
           (grant.ownerUid !== owner.uid || grant.workspaceId !== owner.workspaceId)) grant.revoked = true;
@@ -66,7 +73,11 @@ export class InMemoryProfessionalStore implements ProfessionalStore {
       .map(clone);
   }
 
-  async saveSponsorship(s: Sponsorship): Promise<void> {
+  async saveSponsorship(s: Sponsorship, principal: ProOwner): Promise<void> {
+    const key = JSON.stringify([s.companyId, principal.uid, principal.workspaceId]);
+    if (principal.uid !== s.sponsoredBy || this.companyMembers.get(key) !== 'principal') {
+      throw new ProfessionalError('sponsor_only');
+    }
     this.sponsorships.set(JSON.stringify([s.companyId, s.memberUid]), clone(s));
   }
 
@@ -80,8 +91,11 @@ export class InMemoryProfessionalStore implements ProfessionalStore {
     return Boolean(owner && owner.uid === share.ownerUid && owner.workspaceId === share.workspaceId);
   }
 
-  async saveShare(share: ShareGrant): Promise<void> {
-    if (!share.revoked && !this.currentOwner(share)) throw new ProfessionalError('not_owner');
+  async saveShare(share: ShareGrant, ownershipRevision?: number): Promise<void> {
+    const owner = this.items.get(JSON.stringify([share.itemType, share.itemRef]));
+    if (!share.revoked && (!owner || owner.revision !== ownershipRevision || !this.currentOwner(share))) {
+      throw new ProfessionalError('not_owner');
+    }
     this.shareList.set(share.shareId, clone(share));
   }
 

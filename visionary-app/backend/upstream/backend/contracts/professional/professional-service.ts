@@ -98,8 +98,10 @@ export class ProfessionalService {
 
   /** Read one record (owner only; uniform denial otherwise). */
   async readRecord(owner: ProOwner, recordId: string): Promise<ProRecord> {
+    const { uid, workspaceId } = owner;
+    if (!uid?.trim() || !workspaceId?.trim()) throw new ProfessionalError('not_owner');
     const record = await this.store.record(recordId);
-    if (!record || record.ownerUid !== owner.uid || record.workspaceId !== owner.workspaceId) {
+    if (!record || record.ownerUid !== uid || record.workspaceId !== workspaceId) {
       throw new ProfessionalError('not_owner');
     }
     return record;
@@ -123,7 +125,7 @@ export class ProfessionalService {
       sponsoredBy: sponsor.uid,
       grantsPersonalLearningAccess: false,
     };
-    await this.store.saveSponsorship(sponsorship);
+    await this.store.saveSponsorship(sponsorship, sponsor);
     return sponsorship;
   }
 
@@ -152,7 +154,7 @@ export class ProfessionalService {
       purpose,
       revoked: false,
     };
-    await this.store.saveShare(share);
+    await this.store.saveShare(share, actual.revision);
     return share;
   }
 
