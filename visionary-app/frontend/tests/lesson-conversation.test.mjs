@@ -75,6 +75,25 @@ function classroom(t, { teacher = false, open, hear, ask, sample } = {}) {
     engines, microphones, questions, recordings, phrases, samplesRequested };
 }
 
+for (const teacher of [false, true]) test((teacher ? 'teacher' : 'student') +
+  ' never falls back to a scene with conflicting or unsupported measurements', async t => {
+  for (const index of [null, 2]) {
+    const c = classroom(t, { teacher, ask: async () => ({ index, method: 'semantic', hosted: true }) });
+    await c.session.start();
+    await c.session.turn({ text: 'Show me 6 volts' });
+    assert.deepEqual(c.moves, [2]);
+    for (const text of ['What happens at 9 volts and 2 amperes?', 'What is the current at twelve volts?',
+      'What happens at ten volts?', 'Show 30 millivolts', 'Show me -6 V', 'Show 9 V and 2 A']) {
+      await c.session.turn({ text });
+      assert.equal(c.state().error, 'outside', text);
+      assert.equal(c.spoken.length, 1);
+      assert.deepEqual(c.moves, [2]);
+    }
+    await c.session.turn({ text: 'Show 9 V' });
+    assert.deepEqual(c.moves, [2, 3]);
+  }
+});
+
 test('a spoken walkthrough waits for each scene, stops for a question and resumes in the same example', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const c = classroom(t);

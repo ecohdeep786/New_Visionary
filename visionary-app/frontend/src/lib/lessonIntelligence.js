@@ -13,10 +13,11 @@ export function lessonEvidence({ content, frames, model, teacher }) {
   return rows.filter(row => typeof row.text === 'string' && row.text.length && row.text.length < 600);
 }
 
-export function groundedTurn(lesson, selection) {
+export function groundedTurn(lesson, selection, question = '') {
   const rows = lessonEvidence(lesson);
   if (!Number.isInteger(selection?.index) || !rows[selection.index]) return null;
   const row = rows[selection.index];
+  if (!matchesReadings(electricalReadings(question), row.text)) return null;
   // Teacher presentations withhold the solution. Teachers reveal the
   // answer explicitly in the existing class prediction panel.
   if (lesson.teacher && row.kind === 'reason') return null;
@@ -82,6 +83,9 @@ export function directedTurn(lesson, text, previous, pending) {
   }
   const result = lessonReply({ content, frames, step, model, previous, pending, text, locale: 'en' });
   if (!result) return null;
+  // A rejected semantic match must not fall through to a similar but
+  // incompatible scene selected by the local lesson commands.
+  if (!matchesReadings(electricalReadings(text), result.lines.join(' '))) return null;
   // Voice never submits work, selects a class answer or writes an assessment.
   if (['feedback', 'retry'].includes(result.kind)) {
     const target = lessonCheck(lesson, pending);
@@ -109,21 +113,32 @@ function terms(text) {
 // Semantic similarity alone cannot distinguish nearby numeric settings.
 // Keep each value attached to its unit. Never use a suffix of a signed,
 // compound or fractional reading as a positive whole number.
-const digits = 'zero one two three four five six seven eight nine'.split(' ');
+const smallNumbers = ('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen ' +
+  'fifteen sixteen seventeen eighteen nineteen').split(' ');
+const readingPattern = new RegExp('\\b(\\d+(?:\\.\\d+)?|' + smallNumbers.join('|') +
+  '|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion)' +
+  '[ -]*(kilo|mega|milli|micro|k|m|µ)?(volts?|v|amps?|amperes?|a|ohms?|ω)(?![\\p{L}\\p{N}])', 'gu');
 function electricalReadings(text) {
   const readings = [];
-  const pattern = /\b(\d+(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine)[ -]*(volts?|v|amps?|amperes?|a|ohms?|ω)(?![\p{L}\p{N}])/gu;
-  for (const match of text.toLowerCase().matchAll(pattern)) {
+  for (const match of text.toLowerCase().matchAll(readingPattern)) {
     const before = match.input.slice(0, match.index);
-    if (/[−+/.-]\s*$|\d,\s*$|\b(?:negative|minus|plus|point|hundred|thousand|[a-z]+ty)\s*$/.test(before)) {
+    const spoken = smallNumbers.indexOf(match[1]);
+    const number = spoken >= 0 ? spoken : Number(match[1]);
+    if (match[2] || !Number.isFinite(number) ||
+        /[−+/.-]\s*$|\d,\s*$|\b(?:negative|minus|plus|point|hundred|thousand|million|billion|trillion|[a-z]+ty)\s*$/.test(before)) {
       readings.push(null);
       continue;
     }
-    const digit = digits.indexOf(match[1]);
-    const unit = match[2].startsWith('ohm') ? 'ω' : match[2][0];
-    readings.push((digit >= 0 ? digit : Number(match[1])) + unit);
+    const unit = match[3].startsWith('ohm') ? 'ω' : match[3][0];
+    readings.push(number + unit);
   }
   return readings;
+}
+
+function matchesReadings(readings, text) {
+  if (!readings.length) return true;
+  const values = electricalReadings(text);
+  return readings.every(value => value !== null && values.includes(value));
 }
 
 export function rankEvidence(scores, step, previous, lecture, question = '', follow = null) {
@@ -139,8 +154,7 @@ export function rankEvidence(scores, step, previous, lecture, question = '', fol
     if (row.index === follow?.index || row.score < .25) return false;
     if (!readings.length) return true;
     const evidence = lecture[row.index];
-    const values = electricalReadings(evidence.text);
-    return evidence.kind === 'explain' && readings.every(value => values.includes(value));
+    return evidence.kind === 'explain' && matchesReadings(readings, evidence.text);
   });
   if (!rows.some(row => row.score >= .3)) return [];
   // When multiple scenes concern the same object, a distinctive detail

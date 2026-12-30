@@ -249,7 +249,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
       }
       const selection = await model.ask(text, step, previousIndex);
       if (ticket !== request) return;
-      const answer = groundedTurn(lesson, selection);
+      const answer = groundedTurn(lesson, selection, text);
       previousIndex = answer ? selection.index : undefined;
       finish(answer ?? directed, answer ? selection.method : 'guided', Boolean(answer && selection.hosted));
     } catch {
