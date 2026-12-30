@@ -181,7 +181,7 @@ function usePlayback({playing,play,step,frame,advance,locale,narrate,mute,progre
 }
 
 export default function ExploreStage({model,content,frames,locale,state,step,number=1,onState,title,heading,subject,
-  teacher=false,onBack,savePlace,placeStatus,onAsk,source,tools,practice,completion,live}) {
+  teacher=false,onBack,savePlace,placeStatus,onAsk,source,tools,practice,practiceComplete=false,completion,live}) {
   const t=lessonCopy(locale), frame=frames[step], setting=frame.setting;
   const last=step===frames.length-1, reading=model==='reading', checking=Boolean(state.check);
   const transcript=Boolean(state.transcript);
@@ -392,10 +392,10 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
         </div>
       </div>
     </>}
-    <footer className="lesson-actions">
+    <footer className="lesson-actions" data-practice-next={personalModel && last && !checking && !practiceComplete || undefined}>
       {!checking && <button type="button" aria-pressed={explain} ref={explainButton}
         onClick={()=>{pause();showIndex(false);showExplanation(!explain);}}>{t('Re-explain')}</button>}
-      {!checking && <button type="button" onClick={()=>practiceMode(true)}>{t(teacher?'Ask the class':'Practice')}</button>}
+      {!checking && <button type="button" className="lesson-practice" onClick={()=>practiceMode(true)}>{t(teacher?'Ask the class':'Practice')}</button>}
       {tools}
       {reading && source && <a href={source} target="_blank" rel="noopener noreferrer" onClick={pause}>{t('Open source')}</a>}
       {(last || checking) && completion}

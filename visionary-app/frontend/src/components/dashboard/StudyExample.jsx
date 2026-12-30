@@ -107,7 +107,7 @@ export default function StudyExample({model,outline,locale:defaultLocale,heading
   </LessonCheck>;
   return <ExploreStage model={model} content={content} frames={frames} step={step} state={state}
     title={node.kind==='subject'?content.name:node.title} locale={locale} number={route.number ?? (node.kind==='subject'?1:null)} heading={heading} subject={subject}
-    onState={update} onBack={()=>navigate(back(node.id))} practice={practice}
+    onState={update} onBack={()=>navigate(back(node.id))} practice={practice} practiceComplete={answered && correct}
     savePlace={savePlace} placeStatus={placeStatus} source={source?.officialUrl}
     onAsk={(text,attach)=>{
       const lessonKey=text && holdQuestion(accountId,workspaceId,node.id,text,attach);

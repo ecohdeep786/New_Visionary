@@ -46,7 +46,7 @@ function Rehearsal({ model, language, goal, close }) {
   </LessonCheck>;
   return <ExploreStage model={model} content={content} locale={locale} step={step} frames={frames}
     title={content.name} subject={t('Private practice')} heading={heading} state={state}
-    onBack={close} onState={update} practice={practice}
+    onBack={close} onState={update} practice={practice} practiceComplete={correct}
     completion={state.check && correct &&
       <button type="button" className="lesson-next" onClick={close}>{t('Finish')}</button>}/>;
 }

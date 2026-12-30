@@ -75687,7 +75687,7 @@
         "practiceMode"
       ],
       "disabled": null,
-      "declarationSha256": "75c5c08f7cd4e87e1eb0affee1ed2aee6cf45785c9a1b7589464f3a133c7ccac",
+      "declarationSha256": "01ccf559b895ae81c04cfcb879b970fbac921df1f61aff6d0ff4657d3c78d19a",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -95935,7 +95935,7 @@
         "navigate"
       ],
       "disabled": null,
-      "declarationSha256": "62b67c4cbeeda39e2c042ff64d152fdb2c41a8dc628b7d545ff38af098925912",
+      "declarationSha256": "8d0883d37230ed9c95b047ecfc361d53af860415546acd5f895a6074414ea34d",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -97025,7 +97025,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "e18f2715200dc7764b95c93c4e320a422802a0677d17a4f7d5c8cde3ab52a7f6",
+      "declarationSha256": "6e5ba9120cbca16b1f16fbd47d6f9125b8d0f60d18d2241e765c47357a376faf",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -263499,7 +263499,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ExploreStage.jsx",
-      "sourceSha256": "bbce99ccc9c024541a18d4b2ea5301cde4f9001483eb71992da7fae12ec9c9ef"
+      "sourceSha256": "749252154d503afde536300c4a5c1c75674116ac4746951be47bf3129de02b25"
     },
     {
       "file": "frontend/src/components/dashboard/FeedbackPrompt.jsx",
@@ -263819,7 +263819,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/StudyExample.jsx",
-      "sourceSha256": "d2e9093f71c7c10c7306655dba8146348b5863cc401a77b500e77f5876eaf8de"
+      "sourceSha256": "46c20c573893957b99bec963b760248a8e7d64f3d16529ee11b9aea0493da419"
     },
     {
       "file": "frontend/src/components/dashboard/SubjectCover.jsx",
@@ -263855,7 +263855,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/TeacherPractice.jsx",
-      "sourceSha256": "3de5125b06e7acad4411142858fc664c414cdd76cdef6ec2836b5b209afec223"
+      "sourceSha256": "9b9e7434b53ad553b965d029a26b593a012c5ead8ce2969c2c275301171360fc"
     },
     {
       "file": "frontend/src/components/dashboard/TeacherPreparation.jsx",
@@ -264987,7 +264987,7 @@
     },
     {
       "file": "frontend/src/lib/lessonApplications.js",
-      "sourceSha256": "5afd366d2a534b44ff648599ac6ce3ac7ce758c33362f6c98cac46fc8b929549"
+      "sourceSha256": "aec893bd7065a1288b319f49aaef2821cfea94af859b709b21b40e5095254711"
     },
     {
       "file": "frontend/src/lib/lessonCourses.js",

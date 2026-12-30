@@ -175,6 +175,8 @@
     }
     & > :is(a,button):hover { color:var(--ls-blue); background:var(--ls-quiet); }
     & > :is(button[aria-pressed="true"],.lesson-next) { background:var(--ls-blue); color:var(--ls-card); }
+    &[data-practice-next] > .lesson-next { background:var(--ls-card); color:var(--ls-blue); }
+    &[data-practice-next]:not(:has(> button[aria-pressed=true])) > .lesson-practice { background:var(--ls-blue); color:var(--ls-card); font-weight:600; }
     & > .lesson-next { padding-inline:1.25rem; font-size:.9375rem; gap:.875rem; }
     & .lesson-next small { font-size:.8rem; display:block; text-overflow:ellipsis; white-space:nowrap; max-width:11rem; overflow:hidden; font-weight:400; }
   }

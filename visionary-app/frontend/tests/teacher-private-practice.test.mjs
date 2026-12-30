@@ -68,6 +68,7 @@ test('KAN-160 authored rehearsal covers every example and clears answers between
   assert.doesNotMatch(html(), /Teach it back|Save this self-check|That’s right/);
   await act(async () => exercise().onAnswer({ choice: 0, answered: true }));
   assert.match(html(), /Hint/);
+  assert.equal(window.stage.practiceComplete, false);
   assert.doesNotMatch(html(), /Teach it back/);
   await act(async () => exercise().onReview(1));
   assert.equal(window.stage.step, 2);
@@ -75,6 +76,7 @@ test('KAN-160 authored rehearsal covers every example and clears answers between
   await act(async () => window.stage.onState({ check: '1' }));
   await act(async () => exercise().onAnswer({ choice: 2, answered: true }));
   assert.match(html(), /Choose a wrong answer/);
+  assert.equal(window.stage.practiceComplete, true);
   assert.match(html(), /A heated seat/);
   assert.match(html(), /Nothing is saved/);
   await act(async () => window.stage.onState({ teach: 'bn' }));

@@ -8,7 +8,7 @@ import { lessonApplication } from '../src/lib/lessonApplications.js';
 import { lessonCopy, lessonContent } from '../src/lib/visualLesson.js';
 
 test('the real-world prediction and reason stay in the selected language and model', () => {
-  for (const [model, correct] of Object.entries({ plates: 1, current: 2, chance: 2, slope: 0 })) {
+  for (const [model, correct] of Object.entries({ plates: 1, current: 2, chance: 2, slope: 0, frog: 1, matter: 0, field: 2 })) {
     const questions = new Set();
     for (const lang of ['en', 'hi', 'bn']) {
       const task = lessonApplication(model, lang);
@@ -54,6 +54,7 @@ test('KAN-73 a retry clears the response, keeps the device choice and returns to
   assert.match(html(), /Try again/);
   assert.doesNotMatch(html(), /Save a note|gap is in the denominator/);
   assert.equal(stage().completion, false);
+  assert.equal(stage().practiceComplete, false);
   await act(async () => practice().onAnswer({ choice: null }));
   assert.doesNotMatch(html(), /review in 3D|Self-check saved/i);
   assert.match(html(), /disabled=""[^>]*>Check answer/);
@@ -73,6 +74,7 @@ test('KAN-73 a retry clears the response, keeps the device choice and returns to
   assert.match(html(), /Inside a microphone/);
   assert.match(html(), /Nothing is saved/);
   assert.ok(stage().completion);
+  assert.equal(stage().practiceComplete, true);
   assert.deepEqual(writes, []);
   await act(async () => practice().onAnswer({ choice: 0, answered: true, saved: practice().record(0, true) }));
   assert.match(html(), /Couldn’t save this check on this device/);
