@@ -167,13 +167,16 @@ test('One hook handles text, a streamed spoken follow-up, cancellation, late arr
 
 test('a trolley link resolves only for the requested verified Physics subject',async()=>{
   const {subjectExample}=await import('../src/lib/chapterExamples.js');
-  const {requestedCurriculum,exampleParams}=await import('../src/lib/curriculumLinks.js');
+  const {requestedCurriculum,exampleParams,examplePath}=await import('../src/lib/curriculumLinks.js');
   const params=new URLSearchParams('curriculum=abc:subject:physics&explore=1&lab=trolley');
   const id=requestedCurriculum(params);
   const node={id,kind:'subject',title:'Physics'};
   const data={node,status:'ready',trail:[node],source:{medium:'en'}};
   const {lab}=exampleParams(params);
   assert.equal(subjectExample(data,id,lab).model,'trolley');
+  const learn=new URL(examplePath('learn',id,{lab}),'http://student.localhost:5197');
+  assert.equal(learn.pathname,'/dashboard/learn');
+  assert.equal(subjectExample(data,learn.searchParams.get('node'),exampleParams(learn.searchParams).lab).model,'trolley');
   assert.equal(subjectExample(data,id),null);
   assert.equal(subjectExample({...data,status:'unavailable'},id,lab),null);
   assert.equal(subjectExample(data,'another',lab),null);

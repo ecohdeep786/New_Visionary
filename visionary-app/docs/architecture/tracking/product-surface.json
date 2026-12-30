@@ -278628,7 +278628,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "sourceSha256": "e1bfe8e4b00c7ccbfe672437e8740bc5087dd2f2bd484e2efa90d146111d5100"
+      "sourceSha256": "522db45c6fd330f2dc17b279ac5130761825287ed7e64e6cc88b022b1b9e963a"
     },
     {
       "file": "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
@@ -279192,7 +279192,7 @@
     },
     {
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "sourceSha256": "1f0c7cb5d0b39bc14deb08d8e74d9baefe1ea2b74289b7b28e8a70791ed8e91b"
+      "sourceSha256": "ba5d921c1698ff2f1298b8e32ae753f5a99a492406662a8c1ea4201425ca53e2"
     },
     {
       "file": "frontend/src/components/student/BuildPreview.jsx",
@@ -280568,7 +280568,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "4682fa3ae85e3d58938f492bbecb0e87b232f5ce4f9e61ef8550c6d0c5c8b575"
+      "sourceSha256": "78d99f420b9b5003e17f84a7a72bf3f567ca429ee86272c6d3ed09b16aa9b2a1"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",

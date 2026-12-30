@@ -227,9 +227,7 @@ function Studio({seed,scope,lesson,store,legacy,client,address,hasProjects,onSto
       saved=true;
       if (mounted.current && values.files) report('');
     } catch (error) {
-      if(mounted.current) report(error.code==='project_size' || error.status===413
-        ? 'Too large for Projects. Download the ZIP or reduce your files.'
-        : error.code==='revision_conflict'?error.message:storageFailure);
+      if(mounted.current) report(error.code==='revision_conflict'?error.message:storageFailure);
     }
     current.current=next;
     if(mounted.current) {
@@ -328,7 +326,9 @@ function Studio({seed,scope,lesson,store,legacy,client,address,hasProjects,onSto
       const kept=patch({remote:{id:saved.item.id,revision:saved.revision},autoTitle:false});
       if(kept) report('Saved to Projects.');
     } catch(error) {
-      if(!controller.signal.aborted) report(error.code==='revision_conflict'
+      if(!controller.signal.aborted) report(error.code==='project_size' || error.status===413
+        ? 'Too large for Projects. Download the ZIP or reduce your files.'
+        : error.code==='revision_conflict'
         ? 'This project changed elsewhere. Open the latest version in Projects before saving.'
         : 'Couldn’t confirm the save. Check Projects before trying again, or download the app.');
     } finally {

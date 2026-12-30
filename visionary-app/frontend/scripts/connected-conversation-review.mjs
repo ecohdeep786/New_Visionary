@@ -208,9 +208,20 @@ try {
   page.setDefaultTimeout(15000);
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
   await page.addInitScript(syntheticDevices);
+  const projectId='9da591e6-8a4f-434b-aeab-a630a3b241ad';
+  let published, transfers=0;
   await page.route('**/*', async route=>{
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
+    if (url.pathname === '/api/auth/csrf') return route.fulfill({json:{token:'fixture'}});
+    if (url.pathname === '/api/workspaces/personal/apps/projects/items') {
+      if (++transfers === 1) return route.fulfill({status:413,json:{code:'request_too_large'}});
+      const {content,name}=route.request().postDataJSON();
+      published={item:{id:projectId,kind:'project',name},revision:1,content,capabilities:{edit:true}};
+      return route.fulfill({json:published});
+    }
+    if (url.pathname === '/api/workspaces/personal/apps/items/'+projectId && published)
+      return route.fulfill({json:published});
     if (url.pathname === '/review.css') return route.fulfill({contentType:'text/css',body:css});
     if (url.pathname === '/review.js') return route.fulfill({contentType:'application/javascript',body:asset('.js')});
     if (['/dashboard/ask','/dashboard/build'].includes(url.pathname)) return route.fulfill({contentType:'text/html',body:html});
@@ -478,6 +489,19 @@ try {
   const fromScratch = alreadySent(personal)[0];
   assert.equal(fromScratch.messages.length,1);
   assert.ok(!fromScratch.context);
+  await button('Save to Projects').click();
+  await page.getByText('Too large for Projects. Download the ZIP or reduce your files.').waitFor();
+  await button('Save to Projects').click();
+  await page.getByText('Saved to Projects.').waitFor();
+  assert.equal(transfers,2);
+  assert.ok(published.content.buildFiles['index.html']);
+  assert.ok(!JSON.stringify(published.content).includes(personal));
+  assert.match(await page.getByRole('link',{name:'Files',exact:true}).getAttribute('href'),new RegExp(projectId));
+  await page.goto(origin+'/dashboard/build?buildApp='+projectId);
+  await page.locator('.sb-thread').getByText(personal).waitFor();
+  await preview.locator('#plus').waitFor();
+  assert.equal(alreadySent(personal).length,1);
+  check('Projects size feedback, explicit save, Files link and reopening the authorized project preserve the private conversation locally.');
   await page.getByRole('link',{name:'All builds'}).click();
   await picker.selectOption(physics);
   await page.locator('.sb-source').filter({hasText:'Physics'}).waitFor();

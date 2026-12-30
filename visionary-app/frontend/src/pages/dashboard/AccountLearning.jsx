@@ -73,7 +73,7 @@ export default function AccountLearning({ practice = false }) {
     content = <ConnectedLessonResume locale={locale} sessionId={resumeSession} openPractice={params.get('step') === 'practice'} />;
   } else if (history) content = <ConnectedLearningHistory accountId={account.id} embedded />;
   else if (personalCurriculum) content = <>
-    <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale}>
+    <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale} lab={student ? exampleParams(params).lab : undefined}>
       {selectedTopic && <PublishedStudyEntry key={`${account.id}:${workspaceId}:${selectedTopic}`}
         accountId={account.id} workspaceId={workspaceId} topicId={selectedTopic} locale={locale} />}
     </PersonalCurriculum>

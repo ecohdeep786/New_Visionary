@@ -40,3 +40,17 @@ To use another chat completions provider, set all three variables in the server 
 | `VISIONARY_LIVE_API_KEY` | Bearer key supplied by the server's secret store |
 
 For a different protocol, adapt `planLiveTurn` in [worktree-live-model.mjs](scripts/worktree-live-model.mjs). Preserve the versioned [action contract](src/lib/livePlan.js). Hosted calls use the existing AI budget. Custom configuration errors stop the request. A production release requires the authenticated server route and provider configuration in the deployment environment.
+
+## Student Ask and Build
+
+Open **Ask** to start a private conversation. **History** reopens saved messages and unsent drafts. With Live open, the current conversation receives finalized speech and typed turns through one handler. **Open in Build** sends a temporary, tab-local reference to the last 24 completed messages. The student can review the request before sending it.
+
+Open **Build** directly for an independent project, or follow a lesson link to include the verified topic. Build checks HTML, CSS and classic JavaScript in an isolated frame. The preview cannot use external services, credentials or server-side runtimes. A bounded local store is available to the running project. **Files** allows editing and ZIP export. **Save to Projects** transfers the verified files and excludes private chat and preview data. The workspace accepts up to 24 KiB per JSON command. Larger apps stay on the device and can be exported.
+
+The account and personal workspace identify local chat, project and task records. Keep this browser's site data to retain private history. An interrupted task only resumes on request. A saved edit awaiting verification is checked before another edit is attempted.
+
+### Server setup
+
+The paired environment uses the same Secret Manager entry and per-account allowance as Live. Ask and Build require a configured chat model. The local workspace planner cannot generate a project. The hosted Guide endpoint requires the existing authenticated Guide service and a server-only `VISIONARY_KIMI_API_KEY` secret binding, or all three replacement model settings above. Never provide a key through a browser variable.
+
+The [provider adapter](../backend/upstream/backend/src/guide/student-agent.ts) reads a chat completions event stream for Ask and structured JSON for Build. The [project executor](src/services/studentAgent.js) validates the requested operation, saves a draft, runs the preview and returns failed checks to the model for up to two repairs. Each request consumes a separate metered turn in paired development. The [browser review](scripts/connected-conversation-review.mjs) uses synthetic account, model and speech inputs. Run it with `node --import ../scripts/test-without-listeners.mjs scripts/connected-conversation-review.mjs` in the frontend directory.
