@@ -396,6 +396,8 @@ test('EXACTLY-ONCE product effects: a crash-window retry converges to duplicate;
   assert.equal(retry.observation.outcome, 'succeeded');
   assert.equal(retry.observation.effect, 'duplicate');
   assert.equal(retry.observation.detail, 'exactly_once_duplicate_preserved');
+  assert.equal(retry.flow.measuredUsage, 2);
+  assert.equal(retry.flow.steps[0].attempt, 1);
   assert.equal(await store.effectCount(flow.runId, flow.steps[0].stepId), 1);
   assert.equal(await store.usageDebited(OWNER), 2);
   assert.equal(retry.flow.status, 'succeeded');
@@ -543,6 +545,98 @@ test('STOP conditions: an owner stop is terminal, and final-step success complet
     (e) => e.code === 'flow_not_active',
   );
 });
+
+test('KAN-143 separate services start independent jobs and a duplicate insert cannot replace either job', async () => {
+  const { service, store } = await makeHarness();
+  const peer = new AiraFlowService(store);
+  const plan = [{ tool: 'save_revision', params: { revisionPayload: { doc: 'v1' } } }];
+  const first = await service.startFlow(OWNER, 'first', PINNED, plan);
+  await service.executeStep(first.runId, OWNER, first.steps[0].stepId);
+  const second = await peer.startFlow(OWNER, 'second', PINNED, plan);
+  assert.notEqual(first.runId, second.runId);
+  const result = await peer.executeStep(second.runId, OWNER, second.steps[0].stepId);
+  assert.equal(result.observation.effect, 'applied');
+  assert.equal(result.flow.measuredUsage, 2);
+  assert.equal(await store.usageDebited(OWNER), 4);
+  await assert.rejects(store.insertFlow({ ...second, runId: first.runId }), { code: 'run_already_exists' });
+  assert.equal((await service.getFlow(first.runId, OWNER)).projectId, 'first');
+  assert.equal((await store.restoreLatestCheckpoint(first.runId)).projectId, 'first');
+});
+
+test('KAN-143 restart retains failed attempts, per-run costs and the latest checkpoint id', async () => {
+  const { service, store } = await makeHarness();
+  const plan = [{ tool: 'save_revision', params: { revisionPayload: { doc: 'v1' } } }];
+  const { runId, steps: [{ stepId }] } = await service.startFlow(OWNER, 'first', PINNED, plan);
+  const other = await service.startFlow(OWNER, 'another', PINNED, plan);
+  await service.executeStep(other.runId, OWNER, other.steps[0].stepId);
+  store.queueToolFailures('save_revision', 2);
+  await service.executeStep(runId, OWNER, stepId);
+  const latest = await service.executeStep(runId, OWNER, stepId);
+  const peer = new AiraFlowService(store);
+  const restored = await peer.restart(runId, OWNER);
+  assert.deepEqual(restored, latest.flow);
+  assert.equal(restored.steps[0].attempt, 2);
+  assert.equal(restored.measuredUsage, 4);
+  await assert.rejects(peer.executeStep(runId, OWNER, stepId), { code: 'retry_bound_exceeded' });
+  assert.equal(await store.effectCount(runId, stepId), 0);
+  assert.equal(await store.usageDebited(OWNER), 6);
+});
+
+test('KAN-143 stopping an approval pause never records an approval', async () => {
+  const { service, store } = await makeHarness();
+  const { runId, steps: [{ stepId }] } = await service.startFlow(OWNER, 'first', PINNED, [
+    { tool: 'record_draft', params: { draftId: 'example' } },
+  ]);
+  await assert.rejects(service.executeStep(runId, OWNER, stepId), { code: 'approval_required' });
+  const stopped = await service.stop(runId, OWNER, 'cancel');
+  assert.equal(stopped.steps[0].status, 'awaiting_approval');
+  await assert.rejects(service.approveStep(runId, OWNER, stepId), { code: 'flow_not_active' });
+  assert.equal(await store.usageDebited(OWNER), 0);
+  assert.equal(await store.effectCount(runId, stepId), 0);
+});
+
+test('KAN-143 invalid costs cannot replace a valid tool or mutate the ledger', async () => {
+  const { service, store } = await makeHarness();
+  const spec = await store.tool('save_revision');
+  for (const usageCost of [-1, NaN, Infinity, -Infinity, '2', null, undefined]) {
+    await assert.rejects(service.registerTool({ ...spec, usageCost }), { code: 'schema_invalid' });
+    await assert.rejects(store.registerTool({ ...spec, usageCost }), { code: 'schema_invalid' });
+    assert.deepEqual(await store.tool('save_revision'), spec);
+    assert.equal(await store.tryConsumeUsage(OWNER, usageCost), false);
+  }
+  assert.equal(await store.usageDebited(OWNER), 0);
+  assert.equal(await store.tryConsumeUsage(OWNER, 101), false);
+  assert.equal(await store.tryConsumeUsage(OWNER, 100), true);
+});
+
+for (const [change, code] of [['source', 'version_drift'], ['registry', 'version_drift'],
+  ['tool', 'version_drift'], ['capability', 'capability_required']]) {
+  test('KAN-143 a late result rechecks ' + change + ' before accepting the effect', async () => {
+    const { service, store } = await makeHarness();
+    const { runId, steps: [{ stepId }] } = await service.startFlow(OWNER, 'first', PINNED, [
+      { tool: 'save_revision', params: { revisionPayload: { doc: 'v1' } } },
+    ]);
+    const original = store.executeTool.bind(store);
+    store.executeTool = async (...args) => {
+      const result = await original(...args);
+      if (change === 'source') store.setVersions('rev-2', PINNED.toolRegistry);
+      if (change === 'registry') store.setVersions(PINNED.sourceRevision, 'registry-v2');
+      if (change === 'tool') await service.registerTool({ ...await store.tool('save_revision'), requiresApproval: true });
+      if (change === 'capability') store.capabilityGranted = async () => false;
+      return result;
+    };
+    await assert.rejects(service.executeStep(runId, OWNER, stepId), { code });
+    const saved = await service.getFlow(runId, OWNER);
+    assert.equal(saved.steps[0].observed, null);
+    assert.equal(saved.steps[0].attempt, 1);
+    assert.equal(saved.measuredUsage, 2);
+    assert.equal(await store.effectCount(runId, stepId), 0);
+    assert.equal(await store.usageDebited(OWNER), 2);
+    const restarted = await service.restart(runId, OWNER);
+    assert.equal(restarted.measuredUsage, 2);
+    assert.equal(restarted.steps[0].attempt, 1);
+  });
+}
 
 for (const delay of ['tool', 'executeTool']) {
   test('KAN-143 a stop during ' + delay + ' survives a late result across service instances', { timeout: 5000 }, async () => {
