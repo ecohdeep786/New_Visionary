@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import fixture from './postgres-fixture.cjs';
+import checkHealth from './guide-ask-health.cjs';
 
 const { backend, req, stagingDatabase } = fixture;
 const { PrismaClient } = req('@prisma/client');
@@ -102,6 +103,13 @@ async function guideFixture(t) {
   const connection = { connect: () => ({ client: runtime, identity: { ...identity, role: runtimeRole } }) };
   return { db, runtime, workerDb, workerRole, identity, connection, applyGrants };
 }
+
+test('KAN-71 Ask readiness follows the latest confirmed capability for both roles', async t => {
+  const { workerDb, workerRole, identity, connection } = await guideFixture(t);
+  const config = { get: key => ['DATA_GUIDE_ENABLED', 'DATA_GUIDE_RUNS_ENABLED'].includes(key) ? 'true' : 'false' };
+  await checkHealth(adapter => new AskRunWorker(workerDb, { ...identity, role: workerRole }, adapter, false),
+    new IntelligenceGateway(config, connection));
+});
 
 test('Ask queues the confirmed draft, fences the worker, and reopens a committed reply under restricted grants', async t => {
   const { db, runtime, workerDb, workerRole, identity, connection } = await guideFixture(t);
