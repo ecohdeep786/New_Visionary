@@ -7,6 +7,8 @@ import type { PrivacyActor, SignedLink } from './negative-auth-types';
 export interface SearchHit {
   resultId: string;
   ownerUid: string;
+  workspaceId?: string;
+  recipientUid?: string;
   visibility: 'private' | 'shared_with_caller' | 'public';
   snippet: string;
 }
@@ -14,7 +16,8 @@ export interface SearchHit {
 export interface NegativeAuthStore {
   signedLink(token: string): Promise<SignedLink | undefined>;
   searchHits(): Promise<SearchHit[]>;
-  maySee(actor: PrivacyActor, hit: SearchHit): Promise<boolean>;
+  /** Re-read candidates under the current grants in one scoped lookup before returning snippets. */
+  visibleHits(actor: PrivacyActor, candidateIds: readonly string[]): Promise<SearchHit[]>;
   procedures(): Promise<{ procedureId: string; kind: string; cadenceDays: number; steps: readonly string[] }[]>;
 }
 
@@ -45,10 +48,15 @@ export class InMemoryNegativeAuthStore implements NegativeAuthStore {
     return this.hits.map((h) => ({ ...h }));
   }
 
-  async maySee(actor: PrivacyActor, hit: SearchHit): Promise<boolean> {
-    if (hit.visibility === 'public') return true;
-    if (hit.visibility === 'shared_with_caller') return true; // share records checked upstream
-    return hit.ownerUid === actor.uid;
+  async visibleHits(actor: PrivacyActor, candidateIds: readonly string[]): Promise<SearchHit[]> {
+    const ids = new Set(candidateIds);
+    return this.hits.filter(hit => {
+      if (!ids.has(hit.resultId)) return false;
+      if (hit.visibility === 'public') return true;
+      if (!actor.uid?.trim() || !actor.workspaceId?.trim() || hit.workspaceId !== actor.workspaceId) return false;
+      if (hit.visibility === 'shared_with_caller') return hit.recipientUid === actor.uid;
+      return hit.visibility === 'private' && hit.ownerUid === actor.uid;
+    }).map(hit => ({ ...hit }));
   }
 
   async procedures() {

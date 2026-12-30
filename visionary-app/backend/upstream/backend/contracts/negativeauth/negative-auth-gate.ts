@@ -26,23 +26,27 @@ export class NegativeAuthorizationGate {
 
   /** Resolve a signed link (export/object URL): owner + window enforced. */
   async resolveLink(token: string, actor: PrivacyActor, now: number): Promise<{ resourceRef: string }> {
+    const { uid, workspaceId } = actor;
     const link = await this.store.signedLink(token);
-    if (!link) throw new NegativeAuthError('link_not_owned');
-    if (now >= link.expiresAt) throw new NegativeAuthError('link_expired');
-    if (link.ownerUid !== actor.uid) throw new NegativeAuthError('link_not_owned');
+    if (!uid?.trim() || !workspaceId?.trim() || !token?.trim() || !link || link.token !== token ||
+        link.ownerUid !== uid || link.workspaceId !== workspaceId || !link.resourceRef?.trim()) {
+      throw new NegativeAuthError('link_not_owned');
+    }
+    if (!Number.isSafeInteger(now) || !Number.isSafeInteger(link.expiresAt) || now >= link.expiresAt) {
+      throw new NegativeAuthError('link_expired');
+    }
     return { resourceRef: link.resourceRef };
   }
 
   /** Search with server-side visibility filtering — no leakage through search. */
   async search(actor: PrivacyActor, query: string): Promise<{ results: readonly { resultId: string; snippet: string }[] }> {
+    const scope = { uid: actor.uid, workspaceId: actor.workspaceId, scopes: actor.scopes?.slice() };
+    const term = query.toLowerCase();
     const hits = await this.store.searchHits();
-    const results: { resultId: string; snippet: string }[] = [];
-    for (const hit of hits) {
-      if (!hit.snippet.toLowerCase().includes(query.toLowerCase())) continue;
-      if (!(await this.store.maySee(actor, hit))) continue; // private hit of another user: never shown
-      results.push({ resultId: hit.resultId, snippet: hit.snippet });
-    }
-    return { results };
+    const ids = hits.filter(hit => hit.snippet.toLowerCase().includes(term)).map(hit => hit.resultId);
+    const visible = await this.store.visibleHits(scope, ids);
+    return { results: visible.filter(hit => hit.snippet.toLowerCase().includes(term))
+      .map(({ resultId, snippet }) => ({ resultId, snippet })) };
   }
 
   /** Error-message uniformity: wrong-user and unknown-id denials are byte-equal. */
@@ -53,8 +57,14 @@ export class NegativeAuthorizationGate {
 
   /** Telemetry leak check: any raw private string present refuses. */
   static telemetryCheck(record: Record<string, unknown>, rawPrivateText: readonly string[]): void {
-    const serialized = JSON.stringify(record);
-    if (rawPrivateText.some((t) => t.length > 0 && serialized.includes(t))) {
+    // Check escaped keys and values in the actual JSON representation too.
+    try {
+      const serialized = JSON.stringify(record);
+      if (!serialized || rawPrivateText.some(t => t.length > 0 &&
+          (serialized.includes(t) || serialized.includes(JSON.stringify(t).slice(1, -1))))) {
+        throw new NegativeAuthError('telemetry_leak');
+      }
+    } catch {
       throw new NegativeAuthError('telemetry_leak');
     }
   }
@@ -63,9 +73,14 @@ export class NegativeAuthorizationGate {
   async validateProcedures(): Promise<void> {
     const procedures = await this.store.procedures();
     const kinds = new Set<string>();
+    const identifiers = new Set<string>();
     for (const p of procedures) {
-      if (p.cadenceDays <= 0) throw new NegativeAuthError('procedure_invalid');
-      if (!p.steps || p.steps.length === 0) throw new NegativeAuthError('procedure_invalid');
+      if (!p.procedureId?.trim() || identifiers.has(p.procedureId.trim()) ||
+          !Number.isSafeInteger(p.cadenceDays) || p.cadenceDays <= 0 ||
+          !Array.isArray(p.steps) || !p.steps.length || p.steps.some(step => typeof step !== 'string' || !step.trim())) {
+        throw new NegativeAuthError('procedure_invalid');
+      }
+      identifiers.add(p.procedureId.trim());
       kinds.add(p.kind);
     }
     for (const required of ['log_retention', 'backup_hold', 'access_review', 'secret_rotation']) {
