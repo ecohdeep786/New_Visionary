@@ -15,17 +15,19 @@ const partSize = 4 * 1024 * 1024;
 
 // Immutable revisions. LFS digests are the upstream SHA-256 values. For the
 // small Git files, the bytes were checked against each pinned Git blob before
-// computing their SHA-256. The model cards identify Apache-2.0 for all three.
+// computing their SHA-256. The model cards identify Apache-2.0 except for
+// English Moonshine Tiny, which uses the upstream MIT license (section 1).
+const moonshine = 'onnx-community/moonshine-tiny-ONNX';
 const models = [
-  ['onnx-community/whisper-tiny.en', '794207fec2761281fe63a23a94b7e9f53a4efbc1', {
-    'README.md': [557, 'f68f23b7379b86cf08fb87f0433bf41dab599e33f91253b694fd324b78266e85'],
-    'config.json': [2197, '251ea843b5901a99efa58c0b99b8052c6019aa3e7d2baf46693a1128ff606233'],
-    'tokenizer.json': [2405679, '5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0'],
-    'tokenizer_config.json': [282662, '93879c3dccdd4b976f709acd85b44778873f30c275e67026f30ca1e4c975230c'],
-    'generation_config.json': [1646, '7b2e8451ed5f118e75fdd991409d72119d21d2fef1eba9723f68fb9c57fe5dc9'],
-    'preprocessor_config.json': [339, 'a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d'],
-    'onnx/encoder_model_quantized.onnx': [10124993, 'e93ec822f16a8fd264e7de972ad17d615ea7334b75a52d54c50c2e18dd503a25'],
-    'onnx/decoder_model_merged_quantized.onnx': [30718858, 'c0592d0749413c960569e1c7fb806b060d5d18f3ebad4a95cbf9a77dc6e9be52'],
+  [moonshine, 'a6da1241cd305dcd64eab1edbd615f2bb9aabb95', {
+    'README.md': [904, 'a335c967aac0a7933b210011590b89e5040b30a53e1930e1d801224df78cf153'],
+    'config.json': [921, '558e1e02069137c796ace1e50c48d8fe451f04a295929138e6bea885517f0edb'],
+    'tokenizer.json': [3761754, '7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f'],
+    'tokenizer_config.json': [135735, 'edaee394565d428ea98a663ae7209cdcfeefc5585c42d7a570ff7c986df2cd15'],
+    'generation_config.json': [147, 'f9b3f711b57be7def2e50a8942f64f36ee0a55fad5b84ff93a687b6c5bcc1d44'],
+    'preprocessor_config.json': [128, 'fa43a7017ef85cd1d0fba0d9aae77c8adb16990ae6f11115631f41ec5d8aa679'],
+    'onnx/encoder_model_quantized.onnx': [7937661, 'c6fc4b7bc5af75c0591fd157a1f3829b533d18e9769a888fd95a62e470dd4f4a'],
+    'onnx/decoder_model_merged_quantized.onnx': [20243286, 'eed87831c3a6103534aae7d47a5d485025c659a1323901513961c39fe8a1a367'],
   }],
   ['Xenova/all-MiniLM-L6-v2', '751bff37182d3f1213fa05d7196b954e230abad9', {
     'config.json': [650, '7135149f7cffa1a573466c6e4d8423ed73b62fd2332c575bf738a0d033f70df7'],
@@ -146,7 +148,12 @@ console.log('Verified Transformers.js and ONNX Runtime Web');
 
 for (const [id, revision, files] of models) {
   const base = 'models/' + id + '/';
-  await apache(base + 'LICENSE');
+  if (id === moonshine) {
+    await asset(base + 'LICENSE', 14180, 'fa7d1174dd8af6a7cd280be20b80d10095ed4c19b5b20b61a7715c3ad790dc5f',
+      () => download('https://raw.githubusercontent.com/moonshine-ai/moonshine/d8d8fa29d05ca67441a7719e70099f9f48917a93/LICENSE', 14180));
+  } else {
+    await apache(base + 'LICENSE');
+  }
   for (const [file, [size, sha]] of Object.entries(files)) {
     await asset(base + file, size, sha,
       () => download('https://huggingface.co/' + id + '/resolve/' + revision + '/' + file, size, partSize));

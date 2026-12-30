@@ -180,10 +180,11 @@ test('a question is a single-use in-memory transfer scoped to the exact account,
 test('switching dictation language preserves text, unlocks submission and ignores stale speech',()=>{
   let listening, failed, text='Typed question', active;
   class Recognition {
+    processLocally=false;
     start(){ active=this; }
     abort(){ this.aborted=true; this.onend(); }
     stop(){ this.onend(); }
-    result(words){ this.onresult({results:[[{transcript:words}]]}); }
+    result(words,isFinal=true){ this.onresult({results:[{isFinal,0:{transcript:words}}]}); }
   }
   const callbacks={Recognition,listen:v=>{listening=v;},fail:v=>{failed=v;},change:f=>{text=f(text);}};
   const first=questionDictation({...callbacks,locale:'en'});
@@ -196,12 +197,15 @@ test('switching dictation language preserves text, unlocks submission and ignore
   assert.equal(listening,false);
   second.toggle();
   assert.equal(active.lang,'hi-IN');
+  assert.equal(active.processLocally,true);
   old.result('stale');old.onerror();old.onend();
   assert.equal(listening,true);
   assert.equal(failed,false);
   assert.equal(text,'Typed question');
+  active.result('अधूरा',false);
+  assert.equal(text,'Typed question');
   active.result('नमस्ते');
-  second.toggle();
+  active.result('duplicate');
   assert.equal(listening,false);
   assert.equal(text,'Typed question नमस्ते');
   const blocked=questionDictation({...callbacks,locale:'bn',Recognition:class extends Recognition {
@@ -211,6 +215,88 @@ test('switching dictation language preserves text, unlocks submission and ignore
   assert.equal(listening,false);
   assert.equal(failed,true);
   assert.equal(text,'Typed question नमस्ते');
+});
+
+function draftVoice(text = 'Typed question') {
+  const sessions = [], timers = new Map();
+  const environment = {
+    document: { hidden: false },
+    SpeechRecognition: class {
+      processLocally = false;
+      start() { sessions.push(this); }
+      abort() { this.aborted = true; this.onend?.(); }
+    },
+    setTimeout(callback, delay) { timers.set(callback, delay); return callback; },
+    clearTimeout(callback) { timers.delete(callback); },
+  };
+  const draft = { text, environment, sessions, timers };
+  draft.control = questionDictation({
+    locale: 'en', environment,
+    listen: value => { draft.listening = value; },
+    fail: value => { draft.failed = value; },
+    change: update => { draft.text = update(draft.text); },
+  });
+  return draft;
+}
+
+test('KAN-71 Ask drafts never start a remote recognizer or lose typed text after permission denial', () => {
+  for (const kind of ['missing', 'remote', 'denied']) {
+    const draft = draftVoice();
+    if (kind === 'missing') delete draft.environment.SpeechRecognition;
+    if (kind === 'remote') draft.environment.SpeechRecognition = class {
+      abort() {}
+      start() { draft.sessions.push(this); }
+    };
+    draft.control.toggle();
+    if (kind === 'denied') draft.sessions[0].onerror({ error: 'not-allowed' });
+    assert.equal(draft.sessions.length, kind === 'denied' ? 1 : 0);
+    assert.equal(draft.failed, true);
+    assert.equal(draft.listening, false);
+    assert.equal(draft.text, 'Typed question');
+    assert.equal(draft.timers.size, 0);
+  }
+});
+
+test('KAN-71 Ask draft timeout and cancellation ignore stale finals and allow another local turn', () => {
+  const draft = draftVoice();
+  draft.control.toggle();
+  const late = draft.sessions[0].onresult;
+  const [[expire, delay]] = draft.timers;
+  assert.ok(delay > 0 && delay <= 30000);
+  expire();
+  assert.equal(draft.sessions[0].aborted, true);
+  assert.equal(draft.failed, true);
+  draft.control.toggle();
+  assert.equal(draft.listening, true);
+  assert.equal(draft.failed, false);
+  late({ results: [{ isFinal: true, 0: { transcript: 'old words' } }] });
+  assert.equal(draft.text, 'Typed question');
+  draft.control.toggle();
+  assert.equal(draft.sessions[1].aborted, true);
+  assert.equal(draft.listening, false);
+  assert.equal(draft.timers.size, 0);
+});
+
+test('KAN-71 Ask never records while hidden, appends late hidden words or exceeds the draft limit', () => {
+  const draft = draftVoice('x'.repeat(3496));
+  const finish = transcript => draft.sessions.at(-1).onresult({ results: [{ isFinal: true, 0: { transcript } }] });
+  draft.environment.document.hidden = true;
+  draft.control.toggle();
+  assert.equal(draft.sessions.length, 0);
+  draft.environment.document.hidden = false;
+  draft.control.toggle();
+  draft.environment.document.hidden = true;
+  finish('hidden words');
+  assert.equal(draft.text, 'x'.repeat(3496));
+  draft.environment.document.hidden = false;
+  draft.control.toggle();
+  finish('new words');
+  assert.equal(draft.text, 'x'.repeat(3496) + ' new');
+  draft.control.toggle();
+  draft.control.dispose();
+  finish('late words');
+  assert.equal(draft.sessions.at(-1).aborted, true);
+  assert.equal(draft.timers.size, 0);
 });
 
 // Exercise the renderer without a GPU and fail on invalid coordinates, colors

@@ -1,4 +1,4 @@
-import { lessonReply } from './lessonReply.js';
+import { hintReadings, lessonReply } from './lessonReply.js';
 import { lessonApplication } from './lessonApplications.js';
 
 // This finite answer space is shared by inference and the player. A model
@@ -23,7 +23,53 @@ export function groundedTurn(lesson, selection) {
   return { kind: row.kind, lines: [row.text], step: row.step };
 }
 
-export function directedTurn(lesson, text, previous) {
+// A guided explanation stays in the existing example. The last scene in
+// the source is a project brief, so finish with a spoken check instead.
+export function teachingStep(lesson, position) {
+  const { frames, model, content } = lesson;
+  if (!Number.isSafeInteger(position) || position < 0 || position >= frames.length) return null;
+  if (position === frames.length - 1) {
+    const application = lessonApplication(model, 'en');
+    return application ? { kind: 'example', lines: [application.question] }
+      : { kind: 'predict', lines: [content.question] };
+  }
+  return { kind: position === 0 ? 'idea' : 'explain', lines: [frames[position].text], step: position };
+}
+
+export function teachingCommand(text) {
+  const phrase = text.toLowerCase().replace(/[.!?,]+/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/^(?:please |(?:could|can|would) you )/, '').replace(/ please$/, '');
+  if (/^(?:teach (?:me|us)(?: this)?|(?:start|begin) (?:the |a )?(?:lesson|demo|explanation)|(?:talk|walk) (?:me|us) through (?:this|it)|show (?:me |us )?(?:how (?:this|it) works|the steps)|explain (?:this |it )?step by step)$/.test(phrase)) return 'teach';
+  if (/^(?:continue(?: the lesson)?|keep going|go on|carry on|resume(?: the lesson)?)$/.test(phrase)) return 'resume';
+  if (/^(?:pause|hold on|wait|stop(?: speaking| talking)?)$/.test(phrase)) return 'pause';
+  if (/^(?:end (?:the )?(?:conversation|session)|(?:turn|switch) off (?:the |my )?(?:mic|microphone)|stop listening)$/.test(phrase)) return 'stop';
+  return null;
+}
+
+export function lessonCheck(lesson, turn) {
+  if (lesson.teacher) return null;
+  const target = turn?.kind === 'predict' ? lesson.content :
+    turn?.kind === 'example' ? lessonApplication(lesson.model, 'en') : null;
+  return target?.question && turn.lines?.at(-1) === target.question && Array.isArray(target.choices) ? target : null;
+}
+
+// Use the first reading mentioned by a hint, including when comparing
+// in reverse order. The user's words never become scene coordinates.
+export function withHintScene(lesson, turn) {
+  if (!['hint', 'retry'].includes(turn?.kind)) return turn;
+  const [step] = hintReadings(lesson.model, lesson.content.settings, turn.lines[0]);
+  return step ? { ...turn, step } : turn;
+}
+
+// Only a selected, visible option can trigger a local ungraded retry.
+export function checkChoice(lesson, question, index) {
+  const target = lessonCheck(lesson, question);
+  if (!target || !Number.isInteger(index) || !target.choices[index]) return null;
+  return index === target.correct ? { kind: 'feedback', lines: [target.why] }
+    : withHintScene(lesson, { kind: 'retry', lines: [target.hint, target.question] });
+}
+
+export function directedTurn(lesson, text, previous, pending) {
   const { content, frames, step, model, teacher } = lesson;
   const phrase = text.trim().replace(/[.!?]+$/, '').toLowerCase();
   if (/^(?:please )?(?:repeat(?: that)?|say (?:it|that) again|once more)$/.test(phrase) && previous) {
@@ -34,12 +80,15 @@ export function directedTurn(lesson, text, previous) {
   if (/^(?:what (?:can|should) i ask(?: (?:my|the) (?:students|class))?|quiz me|ask me(?: a question)?|can you test me)$/.test(phrase)) {
     return { kind: 'predict', lines: [content.question] };
   }
-  const result = lessonReply({ content, frames, step, model, previous, text, locale: 'en' });
+  const result = lessonReply({ content, frames, step, model, previous, pending, text, locale: 'en' });
   if (!result) return null;
   // Voice never submits work, selects a class answer or writes an assessment.
-  if (['feedback', 'retry'].includes(result.kind)) return null;
+  if (['feedback', 'retry'].includes(result.kind)) {
+    const target = lessonCheck(lesson, pending);
+    return target ? { kind: 'hint', lines: [target.hint] } : null;
+  }
   if (teacher && result.lines?.includes(content.why)) return null;
-  return result;
+  return withHintScene(lesson, result);
 }
 
 // Refer back only to the last approved passage, never to a transcript.

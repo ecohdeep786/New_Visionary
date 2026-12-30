@@ -132,6 +132,16 @@ test('a recorded question ending mid-frame gets trailing silence for the real wo
   assert.equal(clip.calls.disconnected, 2);
 });
 
+test('a pause at a comma keeps the premise and question together', async () => {
+  const clip = offlineFixture();
+  const input = new Float32Array(25600);
+  input.set(tone(8000));
+  input.set(tone(8000, .7), 17600);
+  const turn = await clip.render(input);
+  assert.ok(turn.length >= input.length);
+  assert.ok(turn.subarray(17600).some(sample => sample > .6));
+});
+
 test('an offline clip containing two phrases returns only the first turn', async () => {
   const clip = offlineFixture();
   const input = new Float32Array(32000);

@@ -21,7 +21,7 @@ function Control({ icon: Icon, label, ...props }) {
   </button>;
 }
 
-export default function LiveLessonConversation({ model, content, frames, step, move, teacher, close, practice, hasExample }) {
+export default function LiveLessonConversation({ model, content, frames, step, move, teacher, close, practice, hasExample, onAsk }) {
   const [state, update] = useState({ status: 'model', mic: 'off', lines: [], busy: true });
   const [typing, setTyping] = useState(false);
   const [value, setValue] = useState('');
@@ -49,6 +49,7 @@ export default function LiveLessonConversation({ model, content, frames, step, m
   const inactive = !state.ready || state.busy || state.confirming;
   const mode = state.busy || !state.ready || state.confirming ? states[state.status]
     : playing ? state.audio === 'loading' ? 'Loading audio…' : 'Speaking'
+    : state.narrating ? 'Next step…'
     : state.mic === 'starting' ? 'Waiting for microphone…' : state.mic === 'hearing' ? 'Hearing you…'
     : micOn ? 'Listening' : 'Ready';
   function send(event) {
@@ -62,19 +63,28 @@ export default function LiveLessonConversation({ model, content, frames, step, m
     current.current.stop();
     setTyping(true);
   }
+  function reviewDraft() {
+    current.current.stop();
+    onAsk(state.heard, false);
+  }
   const caption = state.audio === 'voice-unavailable' ? ' · Captions only' : '';
   const label = teacher ? 'Teacher AI' : 'Live AI';
+  const timing = state.sampleTime;
   return <section className="lesson-talk" aria-label={label}>
     <div className="lesson-turn" role="status" aria-atomic="true" ref={heading} tabIndex={-1}>
       <span><AudioLines size={17} aria-hidden="true"/>{label} · {mode}{caption}</span>
       {state.heard && <small>{state.heard}</small>}
       {state.error ? <p>{errors[state.error]}</p> : state.lines.map((line, i) => <p key={i}>{line}</p>)}
       {!state.busy && !state.error && !state.lines.length && !state.heard && state.ready &&
-        <p>{teacher ? 'Ask for a teaching cue. Your microphone stops after one question.' :
-          'Ask about this step. You can interrupt the reply.'}</p>}
+        <p>{teacher ? 'Lead a demo or ask for a cue. The mic stops after one question.' :
+          'Say “Teach me” or ask a question. Interrupt anytime.'}</p>}
       {state.method && <small>{state.method === 'guided' ? 'Lesson control'
         : state.method === 'language' ? 'Language model · Lesson sources' : 'Semantic match · Lesson sources'}</small>}
     </div>
+    {!teacher && state.choices && <div className="lesson-talk-choices" role="group" aria-label="Ungraded · Nothing is saved">
+      {state.choices.map((choice, index) => <button key={choice} type="button"
+        onClick={() => current.current.choose(index)}>{choice}</button>)}
+    </div>}
     <div className="lesson-talk-controls">
       <Control icon={ChevronLeft} label="End live session" onClick={close}/>
       {state.busy && <button type="button" onClick={() => current.current.stop()}>Stop</button>}
@@ -89,11 +99,18 @@ export default function LiveLessonConversation({ model, content, frames, step, m
             aria-label="Ask the lesson model" placeholder="Ask about this step"/>
           <Control icon={ArrowUp} label="Ask the lesson model" type="submit" disabled={!value.trim()}/>
         </form>}
-        {!typing && !micOn && <button type="button" onClick={() => current.current.turn({ example: true })}>Try a voice sample</button>}
+        {!state.narrating && !state.choices && (!typing || state.canResume) &&
+          <button type="button" onClick={() => current.current.turn({ text: state.canResume ? 'Continue' : 'Teach me' })}>
+            {state.canResume ? 'Continue lesson' : teacher ? 'Lead a demo' : 'Teach me'}
+          </button>}
+        {!typing && !micOn && !state.narrating && !state.choices &&
+          <button type="button" onClick={() => current.current.turn({ example: true })}>Try a voice sample</button>}
         {state.canCorrect && !typing && !teacher && <button type="button" onClick={correct}>Correct</button>}
+        {!teacher && onAsk && state.error === 'outside' && state.heard && !value.trim() &&
+          <button type="button" onClick={reviewDraft}>Review in Ask</button>}
         {!teacher && <Control icon={Keyboard} label="Type instead" aria-pressed={typing}
           onClick={() => { if (micOn) current.current.microphone(); setTyping(!typing); }}/>}
-        {playing ? <Control icon={Square} label="Stop speaking" onClick={() => current.current.interrupt()}/> :
+        {playing || state.narrating ? <Control icon={Square} label="Stop speaking" onClick={() => current.current.interrupt()}/> :
           state.lines.length > 0 && <Control icon={Volume2} label="Replay answer" onClick={() => current.current.repeat()}/>}
         {teacher && <Control icon={RotateCcw} label="Suggest a question"
           onClick={() => current.current.turn({ text: hasExample ? 'Give me a real world example' : 'Ask me a question' })}/>}
@@ -106,6 +123,9 @@ export default function LiveLessonConversation({ model, content, frames, step, m
       </>}
     </div>
     <small className="lesson-live-note">{micOn ? 'Microphone on · End the session to disconnect' :
-      'English · On this device · Nothing saved'}</small>
+      'English · On this device · Nothing saved'}
+      {timing && <span title={`Sample ${timing.capture} ms · Recognition ${timing.speech} ms · Answer ${timing.response} ms · Audio ${timing.playback} ms`}>
+        {' · '}{(timing.total / 1000).toFixed(2)} s to playback</span>}
+    </small>
   </section>;
 }

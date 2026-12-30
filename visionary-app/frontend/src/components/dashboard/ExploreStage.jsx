@@ -15,27 +15,35 @@ function Tool({name,icon:Icon,solid,...props}) {
   </button>;
 }
 
-function Question({locale,onAsk,pause,reading,guidance,suspended}) {
+function Question({locale,onAsk,pause,reading,guidance,suspended,step}) {
   const t=lessonCopy(locale);
   const hintId=useId();
   const [focused,focus]=useState(false);
   const [text,change]=useState('');
   const [attach,include]=useState(false);
   const [listening,listen]=useState(false);
-  const showHint=focused && !text && !listening && guidance;
   const [failure,fail]=useState(false);
+  const showHint=focused && !failure && !text && !listening && guidance;
+  const warning=locale==='hi'?'इस डिवाइस पर आवाज़ से लिखना उपलब्ध नहीं है। माइक्रोफ़ोन की अनुमति जाँचें या अपना सवाल लिखें।'
+    :locale==='bn'?'এই ডিভাইসে মুখে বলে লেখা যাচ্ছে না। মাইক্রোফোনের অনুমতি দেখো অথবা প্রশ্ন লেখো।'
+    :'On-device dictation is unavailable. Check microphone access or type your question.';
   const speech=useRef(null), field=useRef(null);
-  useLayoutEffect(()=>{ if(suspended) speech.current?.cancel(); },[suspended]);
-  useEffect(()=>{
-    const controller=questionDictation({locale,listen,fail,change,
-      Recognition:window.SpeechRecognition || window.webkitSpeechRecognition});
+  useLayoutEffect(()=>{ speech.current?.cancel(); },[suspended,step]);
+  useLayoutEffect(()=>{
+    const controller=questionDictation({locale,listen,fail,change,environment:window});
+    // Disposal intentionally silences the previous recognizer's callbacks.
+    // Reset its UI on a language switch without clearing the draft.
+    listen(false);
+    fail(false);
     speech.current=controller;
     const hide=()=>{if(document.hidden) controller.cancel();};
     document.addEventListener('visibilitychange',hide);
+    window.addEventListener('pagehide',controller.cancel);
     return ()=>{
       document.removeEventListener('visibilitychange',hide);
+      window.removeEventListener('pagehide',controller.cancel);
       speech.current=null;
-      controller.cancel();
+      controller.dispose();
     };
   },[locale]);
   function dictate() {
@@ -49,16 +57,20 @@ function Question({locale,onAsk,pause,reading,guidance,suspended}) {
   }}>
     {!reading && <Tool name={t('Attach this reading')} icon={Paperclip} aria-pressed={attach}
       onClick={()=>{include(!attach);field.current.focus();}}/>}
-    <input ref={field} value={text} onChange={e=>change(e.target.value)} maxLength={3500}
-      onFocus={()=>{pause();focus(true);}} onBlur={()=>focus(false)} onKeyDown={e=>{if(e.key==='Escape') focus(false);}}
-      aria-describedby={showHint?hintId:undefined} aria-label={t('Draft a question')}
+    <input ref={field} value={text} onChange={e=>{fail(false);change(e.target.value);}} maxLength={3500}
+      onFocus={()=>{pause();focus(true);}} onBlur={()=>focus(false)} onKeyDown={e=>{
+        if(e.key==='Escape') {speech.current?.cancel();focus(false);}
+      }}
+      aria-describedby={showHint||failure?hintId:undefined} aria-label={t('Draft a question')}
       placeholder={t(listening?'Listening…':failure?'Type your question here':'Draft a question')}/>
-    <Tool icon={Mic} name={t('Dictate question')} aria-pressed={listening} onClick={dictate}/>
+    <Tool icon={Mic} name={t(listening?'Stop':'Dictate question')} aria-pressed={listening} disabled={suspended} onClick={dictate}/>
     <Tool icon={NotebookPen} name={t('Open question draft')} type="submit" disabled={listening}/>
     {showHint && <span id={hintId} className="lesson-guidance">
       <strong>{t('From this lesson')}</strong>{guidance}
     </span>}
-    <span role="status" className="sr-only">{failure?t('Type your question here'):listening?t('Listening…'):''}</span>
+    <span role="status" id={failure?hintId:undefined} className={failure&&focused?'lesson-guidance':'sr-only'}>
+      {failure?warning:listening?t('Listening…'):''}
+    </span>
   </form>;
 }
 
@@ -390,7 +402,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
           {!personalModel && <p>{reading?content.why:content.hint}</p>}
         </aside>}
       </div>
-      {talking ? <LessonTalk key={model + locale} {...{model, content, frames, step, locale, teacher, move}}
+      {talking ? <LessonTalk key={model + locale} {...{model, content, frames, step, locale, teacher, move, onAsk}}
         close={closeTalk} practice={()=>practiceMode(true)} /> : <div className="lesson-playback">
         <progress max="1" ref={progress} aria-label={frame.name}/>
         <div>
@@ -415,7 +427,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
       {tools}
       {reading && source && <a href={source} target="_blank" rel="noopener noreferrer" onClick={pause}>{t('Open source')}</a>}
       {(last || checking) && completion}
-      {onAsk && <Question locale={locale} onAsk={onAsk} pause={pause} reading={reading} suspended={talking}
+      {onAsk && <Question locale={locale} onAsk={onAsk} pause={pause} reading={reading} suspended={talking} step={step}
         guidance={!checking && !explain && lessonGuidance(frames,frame)}/>}
     </footer>
   </article>;

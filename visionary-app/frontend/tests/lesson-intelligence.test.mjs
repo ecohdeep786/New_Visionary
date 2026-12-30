@@ -2,13 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
 import { lessonEngine, lessonAudioSample } from '../src/lib/lessonEngine.js';
-import { lessonEvidence, groundedTurn, rankEvidence, followUpQuery, directedTurn, verifySpokenText, needsReadback } from '../src/lib/lessonIntelligence.js';
+import { lessonEvidence, groundedTurn, rankEvidence, followUpQuery, directedTurn, verifySpokenText,
+  needsReadback, checkChoice, teachingStep } from '../src/lib/lessonIntelligence.js';
 
 const content = lessonContent('plates', 'en');
 const frames = lessonFrames('plates', content, 'en');
 const lesson = { content, frames, model: 'plates', step: 1, teacher: false };
 const teacher = { ...lesson, teacher: true };
 const rows = lessonEvidence(lesson);
+
+test('a wrong choice on the microphone question rewinds the scene from 3d to 2d', () => {
+  const check = teachingStep(lesson, frames.length - 1);
+  const retry = checkChoice({ ...lesson, step: 3 }, check, 0);
+  assert.match(retry.lines[0], /2d to d/);
+  assert.equal(retry.step, 2);
+  assert.equal(checkChoice(teacher, check, 0), null);
+});
 
 test('only row identifiers can select a response and a scene', () => {
   assert.deepEqual(groundedTurn(lesson, { index: 2, text: 'Untrusted', step: 5000, grade: 5 }),
@@ -91,7 +100,24 @@ test('opening is single-flight, uses only the lesson, and ignores delayed events
   assert.equal(worker.terminations, 1);
 });
 
-test('preparing a granted voice session sends no audio or transcript and cannot resurrect a closed worker', async t => {
+test('partial speech is scoped to the active request, ordered and never authoritative', async () => {
+  const updates = [];
+  const worker = { postMessage() {}, terminate() {} };
+  const engine = lessonEngine(lesson, (...args) => updates.push(args), () => worker);
+  const result = engine.hear(new Float32Array(16000));
+  const send = data => worker.onmessage({ data });
+  send({ id: 1, partial: 'Right', revision: 2 });
+  send({ id: 1, partial: 'Late', revision: 1 });
+  send({ id: 1, partial: 'Duplicate', revision: 2 });
+  send({ id: 0, partial: 'Stale', revision: 3 });
+  send({ id: 1, result: { transcript: 'Final' } });
+  send({ id: 1, partial: 'Late', revision: 4 });
+  assert.deepEqual(await result, { transcript: 'Final' });
+  assert.deepEqual(updates, [['transcribing', 'Right']]);
+  engine.dispose();
+});
+
+test('preparing the voice session sends no audio or transcript and cannot resurrect a closed worker', async t => {
   const { engine, worker, sends } = harness(t);
   const open = engine.open();
   engine.warmSpeech();

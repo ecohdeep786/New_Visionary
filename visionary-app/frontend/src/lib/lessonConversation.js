@@ -1,5 +1,6 @@
 import { lessonEngine, lessonAudioSample } from './lessonEngine.js';
-import { directedTurn, groundedTurn, needsReadback, verifySpokenText } from './lessonIntelligence.js';
+import { checkChoice, directedTurn, groundedTurn, lessonCheck, needsReadback, teachingCommand,
+  teachingStep, verifySpokenText } from './lessonIntelligence.js';
 import { lessonTalkAudio } from './lessonTalkAudio.js';
 import { lessonClips } from './lessonClips.js';
 import { openLessonMic } from './lessonMicrophone.js';
@@ -10,14 +11,51 @@ export function lessonConversation({ lesson, update, move, environment = window,
   createEngine = lessonEngine, createMic = openLessonMic, createAudio = lessonTalkAudio, sample = lessonAudioSample }) {
   let model, modelTicket, request = 0, closed = false, busy = false, ready = false, mic, expiry;
   let step = lesson.step, previous, previousIndex, confirmation, sampleSignal;
+  let next = null, narrating = false, advanceTimer, question;
+  // Measure only the fixed, public voice sample. No prompts, device readings
+  // or performance events are sent or persisted.
+  let timing;
+  const now = () => Math.round(performance.now());
   const state = { status: 'model', mic: 'off', audio: 'idle', lines: [], heard: '', error: '', method: '' };
   function show(changes) {
     if (closed) return;
     Object.assign(state, changes);
-    update({ ...state, ready, busy, confirming: Boolean(confirmation) });
+    update({ ...state, ready, busy, confirming: Boolean(confirmation), narrating, canResume: next !== null,
+      choices: !busy && !confirmation && !state.error ? lessonCheck(lesson, question)?.choices : undefined });
   }
   const audio = createAudio({ environment, locale: 'en', playClips: lessonClips(environment, 'en'),
-    onState: value => show({ audio: value }) });
+    onState: value => {
+      if (narrating && value === 'idle') {
+        // Leave space for a question. A new voice, stop, manual scene
+        // change or tab switch cancels the pending advance synchronously.
+        const ticket = request;
+        clearTimeout(advanceTimer);
+        advanceTimer = setTimeout(() => {
+          if (!closed && ticket === request && narrating && !busy) advance();
+        }, 500);
+      }
+      if (value === 'voice-unavailable') pause();
+      if (timing?.answer != null && value === 'speaking') {
+        const { start, decoded, recognized, answer } = timing;
+        const end = now();
+        timing = null;
+        show({ audio: value, sampleTime: { total: end - start, capture: decoded - start,
+          speech: recognized - decoded, response: answer - recognized, playback: end - answer } });
+      } else {
+        if (value === 'voice-unavailable') timing = null;
+        show({ audio: value });
+      }
+    } });
+  function pause() {
+    clearTimeout(advanceTimer);
+    narrating = false;
+  }
+  function interrupt() {
+    if (closed) return;
+    pause();
+    audio.stop();
+    show({});
+  }
   function endMic() {
     clearTimeout(expiry);
     mic?.controller.abort();
@@ -27,6 +65,10 @@ export function lessonConversation({ lesson, update, move, environment = window,
   }
   function stop() {
     request++;
+    pause();
+    next = null;
+    question = previous = previousIndex = undefined;
+    timing = null;
     sampleSignal?.abort();
     confirmation = null;
     audio.stop();
@@ -38,7 +80,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
       ready = false;
     }
     busy = false;
-    show({ status: ready ? 'ready' : 'paused', heard: '', canCorrect: false, error: '', method: '', lines: [] });
+    show({ status: ready ? 'ready' : 'paused', heard: '', sampleTime: null, canCorrect: false, error: '', method: '', lines: [] });
   }
   async function start() {
     if (busy || closed || ready) return;
@@ -49,12 +91,16 @@ export function lessonConversation({ lesson, update, move, environment = window,
       // A model lives across several turns. A stopped worker cannot update
       // its replacement, even when the replacement is still loading.
       modelTicket = ticket;
-      model = createEngine(lesson, status => {
+      model = createEngine(lesson, (status, partial) => {
         if (closed || modelTicket !== ticket) return;
         if (status === 'unavailable') {
           ready = false;
           stop();
           show({ error: 'model' });
+        } else if (busy && partial !== undefined) {
+          // Unconfirmed words are caption-only. Only the final result can
+          // reach the lesson or the measurement confirmation screen.
+          if (!lesson.teacher && status === 'transcribing') show({ status, heard: verifySpokenText(partial) });
         } else if (busy) show({ status });
       });
       await model.open();
@@ -62,6 +108,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
       busy = false;
       ready = true;
       show({ status: 'ready' });
+      model.warmSpeech?.();
     } catch {
       if (ticket === request) {
         stop();
@@ -73,7 +120,6 @@ export function lessonConversation({ lesson, update, move, environment = window,
     if (next === step) return;
     step = next;
     stop();
-    previous = previousIndex = undefined;
   }
   function finish(answer, method) {
     busy = false;
@@ -84,36 +130,63 @@ export function lessonConversation({ lesson, update, move, environment = window,
     }
     const at = answer.step;
     previous = answer;
+    if (lessonCheck(lesson, answer)) question = answer;
+    else if (!['hint', 'retry', 'repeat'].includes(answer.kind)) question = undefined;
     if (Number.isInteger(at) && lesson.frames[at] && at !== step) {
       step = at;
       move(step);
     }
     show({ status: 'ready', lines: answer.lines, method });
+    if (timing) timing.answer = now();
     audio.speak(answer.lines);
+  }
+  function advance() {
+    if (closed || !ready || next === null) return;
+    const position = next;
+    const answer = teachingStep(lesson, position);
+    next = position + 1 < lesson.frames.length ? position + 1 : null;
+    narrating = next !== null;
+    previousIndex = undefined;
+    show({ heard: '', canCorrect: false, sampleTime: null, error: '' });
+    finish(answer, 'guided');
+  }
+  function choose(index) {
+    if (closed || busy || !ready || confirmation || state.error) return;
+    const feedback = checkChoice(lesson, question, index);
+    if (!feedback) return;
+    interrupt();
+    next = null;
+    previousIndex = undefined;
+    show({ heard: '', canCorrect: false, sampleTime: null });
+    finish(feedback, 'guided');
   }
   async function turn({ text, samples, example = false, checked = false }) {
     if (!ready || busy || closed || (confirmation && !checked)) return;
+    timing = example ? { start: now() } : null;
     const ticket = ++request;
     busy = true;
     confirmation = null;
     mic?.control?.setMuted(true);
+    pause();
     audio.stop();
-    show({ status: 'thinking', heard: '', canCorrect: false, error: '', lines: [], method: '' });
+    show({ status: 'thinking', heard: '', canCorrect: false, sampleTime: null, error: '', lines: [], method: '' });
     try {
       if (example) {
         sampleSignal = new AbortController();
         show({ status: 'sample' });
         samples = await sample(environment, lesson.content.question, sampleSignal.signal);
         if (ticket !== request) return;
+        timing.decoded = now();
       }
       if (samples) {
         const result = await model.hear(samples);
         if (ticket !== request) return;
+        if (timing) timing.recognized = now();
         text = verifySpokenText(result.transcript);
         if (!text) {
           busy = false;
           mic?.control?.setMuted(false);
-          show({ status: 'ready', error: 'unclear' });
+          show({ status: 'ready', error: 'unclear', heard: '' });
           return;
         }
         // Uncertain numbers never silently choose a scene. A presentation
@@ -132,9 +205,27 @@ export function lessonConversation({ lesson, update, move, environment = window,
       }
       text = verifySpokenText(text);
       if (!text) { finish(null); return; }
+      const command = teachingCommand(text);
+      if (command === 'stop') {
+        busy = false;
+        stop();
+        return;
+      }
+      if (command === 'pause') {
+        busy = false;
+        mic?.control?.setMuted(false);
+        show({ status: 'ready', heard: '', lines: previous?.lines ?? [] });
+        return;
+      }
+      if (command === 'teach' || command === 'resume') {
+        if (command === 'teach') next = 0;
+        else if (next === null) next = Math.min(step + 1, lesson.frames.length - 1);
+        advance();
+        return;
+      }
       show({ heard: example || !lesson.teacher ? text : '', status: 'thinking',
         canCorrect: Boolean(samples && !example && !lesson.teacher) });
-      const directed = directedTurn({ ...lesson, step }, text, previous);
+      const directed = directedTurn({ ...lesson, step }, text, previous, question);
       if (directed && !['idea', 'explain'].includes(directed.kind)) {
         previousIndex = undefined;
         finish(directed, 'guided');
@@ -154,10 +245,11 @@ export function lessonConversation({ lesson, update, move, environment = window,
   async function microphone() {
     if (mic) { endMic(); return; }
     if (!ready || busy || closed || confirmation) return;
-    audio.stop();
+    timing = null;
+    interrupt();
     const session = { controller: new AbortController() };
     mic = session;
-    show({ mic: 'starting', error: '', heard: '', canCorrect: false, method: '', lines: [] });
+    show({ mic: 'starting', error: '', heard: '', sampleTime: null, canCorrect: false, method: '', lines: [] });
     // Bounded even if the learner steps away without ending the session.
     expiry = setTimeout(() => { if (mic === session) endMic(); }, lesson.teacher ? 30000 : 180000);
     session.control = await createMic({
@@ -168,7 +260,7 @@ export function lessonConversation({ lesson, update, move, environment = window,
         stop();
         show({ error: reason });
       },
-      onSpeech: () => { if (mic === session && !busy) audio.stop(); },
+      onSpeech: () => { if (mic === session && !busy) interrupt(); },
       onAudio: samples => {
         if (mic !== session || busy) return;
         if (lesson.teacher) endMic();
@@ -176,7 +268,6 @@ export function lessonConversation({ lesson, update, move, environment = window,
       },
     });
     if (mic !== session) session.control.close();
-    else model?.warmSpeech?.();
   }
   function dispose() {
     if (closed) return;
@@ -186,8 +277,8 @@ export function lessonConversation({ lesson, update, move, environment = window,
     audio.dispose();
     previous = previousIndex = undefined;
   }
-  return { start, stop, dispose, setStep, turn, microphone,
+  return { start, stop, dispose, setStep, turn, microphone, choose,
     confirm: () => { if (confirmation) return turn({ text: confirmation, checked: true }); },
     repeat: () => { if (!closed && !busy && state.lines.length) audio.speak(state.lines); },
-    interrupt: () => { if (!closed) audio.stop(); } };
+    interrupt };
 }

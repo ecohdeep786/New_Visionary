@@ -3,6 +3,8 @@
 const captureModule = new URL('../services/liveVoiceWorklet.js', import.meta.url).href;
 const samples = 320;
 const maxFrames = 12 * 50;
+// Commas in spoken questions can last over half a second. Never split
+// the premise from the question just to make the reply appear faster.
 const silenceFrames = 35;
 
 function activityDetector(start, complete) {

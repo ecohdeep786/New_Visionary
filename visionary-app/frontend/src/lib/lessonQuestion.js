@@ -33,46 +33,28 @@ export function readLessonHelp({ speech, Utterance, lines, locale, finish, playC
   return session.dispose;
 }
 
-// The recognizer belongs to one selected language. Invalidate it before
-// aborting because a browser may still deliver a final result or end event.
-export function questionDictation({ locale, Recognition, listen, fail, change }) {
-  let current = null;
+// Drafts use the same one-turn, device-only recognizer as lesson talk.
+// A final result edits the field only. Sending still requires a separate tap.
+export function questionDictation({ locale, Recognition, environment = { SpeechRecognition: Recognition }, listen, fail, change }) {
+  let active = false;
+  const hidden = () => environment.document?.hidden || environment.document?.visibilityState === 'hidden';
   listen(false);
   fail(false);
-  function cancel() {
-    const session = current;
-    current = null;
-    listen(false);
-    session?.abort();
-  }
+  const session = lessonTalkAudio({
+    locale, environment,
+    onState(state) {
+      active = state === 'listening';
+      listen(active);
+      fail(state === 'mic-unavailable');
+    },
+    onQuestion(words) {
+      if (!hidden()) change(old => (old + ' ' + words).trim().slice(0, 3500));
+    },
+  });
   function toggle() {
-    fail(false);
-    try {
-      if (current) { current.stop(); return; }
-      if (!Recognition) { fail(true); return; }
-      const session = new Recognition();
-      session.lang = { hi: 'hi-IN', bn: 'bn-IN', en: 'en-IN' }[locale];
-      session.onresult = event => {
-        const words = event.results?.[event.resultIndex ?? 0]?.[0]?.transcript;
-        if (session === current && words) change(old => (old+' '+words).trim().slice(0,3500));
-      };
-      session.onend = () => {
-        if (session !== current) return;
-        current = null;
-        listen(false);
-      };
-      session.onerror = () => {
-        if (session !== current) return;
-        session.onend();
-        fail(true);
-      };
-      current = session;
-      listen(true);
-      session.start();
-    } catch {
-      cancel();
-      fail(true);
-    }
+    if (active || hidden()) return session.stop();
+    session.stop();
+    session.listen();
   }
-  return { toggle, cancel };
+  return { toggle, cancel: session.stop, dispose: session.dispose };
 }

@@ -4,14 +4,16 @@ import { followUpQuery, rankEvidence, verifySpokenText } from './lessonIntellige
 // worker is terminated when the lesson ends. No remote model fallback.
 const base = self.location.origin + '/lesson-ai.local/';
 const settings = { device: 'wasm', dtype: 'q8', local_files_only: true };
-let runtime, embedder, listener, generator, evidence, vectors, topic;
+let runtime, TextStreamer, embedder, listener, generator, evidence, vectors, topic;
 let chain = Promise.resolve();
 const progress = (id, state) => self.postMessage({ id, state });
 
 async function library() {
   if (!import.meta.env.DEV || !['student.localhost', 'teacher.localhost'].includes(self.location.hostname))
     throw Error('Local examples only');
-  const { env, pipeline } = await import(/* @vite-ignore */ '/lesson-ai.local/runtime/transformers.min.js');
+  const library = await import(/* @vite-ignore */ '/lesson-ai.local/runtime/transformers.min.js');
+  const { env, pipeline } = library;
+  TextStreamer = library.TextStreamer;
   env.allowRemoteModels = false;
   env.allowLocalModels = true;
   env.useBrowserCache = false;
@@ -41,14 +43,14 @@ async function open({ title, rows, id }) {
 }
 
 async function speechModel() {
-  // Begin loading when the microphone is actually available. A question
-  // arriving during startup awaits the same promise, including on retry.
-  listener ??= runtime('automatic-speech-recognition', 'onnx-community/whisper-tiny.en', settings);
+  // Share the load across warmup and the first utterance. This encoder
+  // scales with the length of a question instead of padding it to 30 s.
+  listener ??= runtime('automatic-speech-recognition', 'onnx-community/moonshine-tiny-ONNX', settings);
   try { return await listener; }
   catch (error) { listener = null; throw error; }
 }
 
-async function hear({ id, samples }) {
+async function hear({ id, samples, captions }) {
   if (!(samples instanceof Float32Array) || samples.length < 1600 || samples.length > 16000 * 15) throw Error('Audio length');
   if (!listener) progress(id, 'speech-model');
   const recognize = await speechModel();
@@ -57,7 +59,18 @@ async function hear({ id, samples }) {
   // starts immediately after granting microphone permission.
   const input = new Float32Array(samples.length + 2400);
   input.set(samples, 2400);
-  const result = await recognize(input, { max_new_tokens: 85, do_sample: false });
+  const tokenizer = recognize.tokenizer ?? recognize.processor.tokenizer;
+  let words = '', revision = 0;
+  const streamer = captions && tokenizer ? new TextStreamer(tokenizer, {
+    skip_prompt: true, skip_special_tokens: true,
+    callback_function(piece) {
+      words += piece;
+      const partial = verifySpokenText(words);
+      if (partial) self.postMessage({ id, partial, revision: ++revision });
+    },
+  }) : undefined;
+  const limit = Math.min(85, Math.ceil(input.length * 7 / 16000) + 8);
+  const result = await recognize(input, { max_new_tokens: limit, do_sample: false, streamer });
   return { transcript: verifySpokenText(result.text) };
 }
 

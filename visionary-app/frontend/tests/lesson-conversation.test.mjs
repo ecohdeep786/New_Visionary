@@ -13,10 +13,12 @@ function classroom(t, { teacher = false, open, hear, ask, sample } = {}) {
   const frames = lessonFrames('current', content, 'en');
   const lesson = { model: 'current', step: 1, teacher, content, frames };
   const updates = [], moves = [], spoken = [], engines = [], microphones = [];
+  let ended;
   const questions = [], recordings = [], phrases = [], samplesRequested = [];
   const session = lessonConversation({
     lesson, environment: {}, update: state => updates.push(state), move: step => moves.push(step),
     createAudio({ onState }) {
+      ended = () => onState('idle');
       return {
         speak(lines) { spoken.push(lines); onState('speaking'); },
         stop() { onState('idle'); },
@@ -69,9 +71,92 @@ function classroom(t, { teacher = false, open, hear, ask, sample } = {}) {
     mic.onAudio(samples());
     await settle();
   }
-  return { session, startVoice, say, state, content, frames, updates, moves, spoken,
+  return { session, startVoice, say, state, content, frames, updates, moves, spoken, ended,
     engines, microphones, questions, recordings, phrases, samplesRequested };
 }
+
+test('a spoken walkthrough waits for each scene, stops for a question and resumes in the same example', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const c = classroom(t);
+  const mic = await c.startVoice();
+  await c.say('Can you walk me through this?');
+  assert.deepEqual(c.spoken, [[c.frames[0].text]]);
+  assert.deepEqual(c.moves, [0]);
+  t.mock.timers.tick(5000);
+  assert.equal(c.moves.length, 1);
+  c.ended();
+  t.mock.timers.tick(500);
+  assert.deepEqual(c.moves, [0, 1]);
+  c.ended();
+  mic.onSpeech();
+  t.mock.timers.tick(1100);
+  assert.equal(c.moves.length, 2);
+  assert.equal(c.state().narrating, false);
+  assert.equal(c.state().canResume, true);
+  await c.say('Give me a hint');
+  assert.equal(c.spoken.at(-1)[0], c.content.hint);
+  await c.say('Keep going');
+  assert.deepEqual(c.moves, [0, 1, 2]);
+  assert.equal(c.microphones.length, 1);
+  await c.say('Stop listening');
+  assert.equal(mic.closed, true);
+  assert.equal(c.state().canResume, false);
+  assert.equal(c.state().mic, 'off');
+  assert.equal(c.state().heard, '');
+});
+
+for (const teacher of [false, true]) test((teacher ? 'teacher' : 'student') + ' reaches a real-world question without grading or automatic reveal', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const c = classroom(t, { teacher });
+  await c.session.start();
+  await c.session.turn({ text: 'Teach me' });
+  for (let i = 1; i < c.frames.length; i++) {
+    c.ended();
+    t.mock.timers.tick(500);
+  }
+  assert.equal(c.state().narrating, false);
+  assert.match(c.state().lines[0], /seat heater/);
+  assert.deepEqual(c.moves, [0, 1, 2, 3]);
+  const count = c.spoken.length;
+  c.ended();
+  t.mock.timers.tick(2000);
+  assert.equal(c.spoken.length, count);
+  if (teacher) {
+    assert.equal(c.state().choices, undefined);
+    c.session.choose(1);
+    assert.equal(c.spoken.length, count);
+  } else {
+    const choices = c.state().choices;
+    const correct = choices.indexOf('4 A');
+    assert.ok(correct >= 0);
+    c.session.choose((correct + 1) % choices.length);
+    assert.match(c.state().lines[0], /6 V and 2 A/);
+    assert.equal(c.moves.at(-1), 2);
+    assert.deepEqual(c.state().choices, choices);
+    c.session.choose(correct);
+    assert.match(c.state().lines[0], /gives 4 A/);
+    assert.equal(c.state().choices, undefined);
+    c.session.choose(correct);
+    assert.equal(c.spoken.length, count + 2);
+  }
+});
+
+test('interim speech cannot trigger a scene or a classroom caption', async t => {
+  for (const teacher of [false, true]) {
+    const pending = Promise.withResolvers();
+    const c = classroom(t, { teacher, hear: () => pending.promise });
+    const mic = await c.startVoice();
+    mic.onAudio(samples());
+    c.engines[0].progress('transcribing', 'Teach me');
+    assert.equal(c.state().heard, teacher ? '' : 'Teach me');
+    assert.equal(c.spoken.length, 0);
+    assert.deepEqual(c.moves, []);
+    pending.resolve({ transcript: '' });
+    await settle();
+    assert.equal(c.state().heard, '');
+    assert.equal(c.state().error, 'unclear');
+  }
+});
 
 test('a student can interrupt a spoken reading and ask a follow-up on the same microphone', async t => {
   const c = classroom(t);
@@ -343,6 +428,8 @@ test('a voice answer cannot grade, submit, or play model-written feedback', asyn
   await c.say(c.content.choices[c.content.correct]);
   assert.deepEqual(c.spoken, [[c.content.question], [c.content.hint]]);
   assert.deepEqual(c.moves, []);
+  assert.deepEqual(c.questions, []);
+  assert.deepEqual(c.state().choices, c.content.choices);
   assert.ok(c.updates.every(state => !('grade' in state) && !('submitted' in state)));
 });
 

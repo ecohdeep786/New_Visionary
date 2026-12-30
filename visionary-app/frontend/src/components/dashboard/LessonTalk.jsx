@@ -15,7 +15,7 @@ function Control({ label, icon: Icon, ...props }) {
 
 // Class presentations display only lesson material. The separate development
 // assistant can take a single spoken cue without displaying a private question.
-export default function LessonTalk({ model, content, frames, step, locale, teacher, move, practice, close }) {
+export default function LessonTalk({ model, content, frames, step, locale, teacher, move, practice, close, onAsk }) {
   const t = lessonCopy(locale);
   const [reply, setReply] = useState(null);
   const [pending, setPending] = useState(null);
@@ -104,7 +104,7 @@ export default function LessonTalk({ model, content, frames, step, locale, teach
     setReply({ at: step, value });
   }
   if (canUseModel && live) return <LiveLessonConversation key={model + locale + teacher}
-    {...{ model, content, frames, step, move, teacher }} hasExample={Boolean(task)}
+    {...{ model, content, frames, step, move, teacher }} hasExample={Boolean(task)} onAsk={teacher ? undefined : onAsk}
     practice={practiceAfterTalk} close={() => setLive(false)}/>;
   return <section className="lesson-talk" aria-label={t('Talk through this example')}>
     <div className="lesson-turn" role="status" aria-atomic="true" tabIndex={-1} ref={question}>

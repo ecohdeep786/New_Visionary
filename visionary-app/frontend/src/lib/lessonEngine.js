@@ -13,6 +13,14 @@ export function lessonEngine(lesson, onProgress, factory = startWorker) {
   let current, sequence = 0, closed = false;
   function finish(message) {
     if (!current || message.id !== current.id) return;
+    if (Object.hasOwn(message, 'partial')) {
+      if (current.action === 'hear' && !lesson.teacher && Number.isSafeInteger(message.revision)
+        && message.revision > current.revision && typeof message.partial === 'string' && message.partial.length <= 400) {
+        current.revision = message.revision;
+        onProgress('transcribing', message.partial);
+      }
+      return;
+    }
     if (message.state) { onProgress(message.state); return; }
     const { resolve, reject, timeout } = current;
     clearTimeout(timeout);
@@ -40,7 +48,7 @@ export function lessonEngine(lesson, onProgress, factory = startWorker) {
     if (closed || current) return Promise.reject(Error('busy'));
     return new Promise((resolve, reject) => {
       const id = ++sequence;
-      current = { id, resolve, reject, timeout: setTimeout(unavailable, 60000) };
+      current = { id, action, revision: 0, resolve, reject, timeout: setTimeout(unavailable, 60000) };
       try { worker.postMessage({ id, action, ...params }, transfer); }
       catch { unavailable(); }
     });
@@ -53,7 +61,7 @@ export function lessonEngine(lesson, onProgress, factory = startWorker) {
         catch { unavailable(); }
       }
     },
-    hear: samples => run('hear', { samples }, [samples.buffer]),
+    hear: samples => run('hear', { samples, captions: !lesson.teacher }, [samples.buffer]),
     ask: (text, step, previous) => run('ask', { text, step, previous, teacher: lesson.teacher }),
     dispose,
   };
