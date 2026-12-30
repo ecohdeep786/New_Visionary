@@ -27,6 +27,50 @@ const { RestoreTombstoneService } = req('./dist/contracts/restoretombstone/resto
 const { InMemoryRestoreStore } = req('./dist/contracts/restoretombstone/restore-tombstone-lookups.js');
 
 const OWNER = { uid: 'uid_learner_1', workspaceId: 'ws_personal' };
+const lesson = payload => ({ dataClass: 'learning_text', backupPolicyVersion: 'old', payload: { uid: OWNER.uid, ...payload } });
+
+test('a mixed restore cannot write a prefix before finding the wrong user or workspace', async () => {
+  for (const mismatch of [{ uid: 'another' }, { workspaceId: 'another' }]) {
+    const { svc, store } = await makeService();
+    await assert.rejects(svc.restore({ owner: OWNER, backupId: 'mixed', records: [lesson({}), lesson(mismatch)] }),
+      { code: 'not_owner' });
+    assert.equal(store.restoredRecords().length, 0);
+  }
+});
+
+test('an unknown policy and a primary record without ownership cannot be restored', async () => {
+  const { svc, store } = await makeService();
+  const receipt = await svc.restore({ owner: OWNER, backupId: 'unknown', records: [
+    { ...lesson({}), dataClass: 'new_class' }, { ...lesson({}), payload: { turnBody: 'unattributed' } },
+  ] });
+  assert.equal(receipt.dropped, 2);
+  assert.equal(store.restoredRecords().length, 0);
+});
+
+test('a consent withdrawal between records blocks the remaining restore', async () => {
+  const { svc, store } = await makeService();
+  const commit = store.restoreRecord.bind(store);
+  store.restoreRecord = async (...args) => {
+    const result = await commit(...args);
+    store.seedTombstone({ ownerUid: OWNER.uid, dataClass: 'learning_text', kind: 'consent_revocation', at: 'later' });
+    return result;
+  };
+  const receipt = await svc.restore({ owner: OWNER, backupId: 'race', records: [
+    lesson({ conversationId: 'one' }), lesson({ conversationId: 'two' }),
+  ] });
+  assert.deepEqual(receipt.drops, [{ dataClass: 'learning_text', reason: 'consent_revocation' }]);
+  assert.equal(store.restoredRecords().length, 1);
+});
+
+test('JSON escaping cannot hide private text from a restore check', async () => {
+  const { svc, store } = await makeService();
+  const text = 'private "quoted"\nline';
+  const receipt = await svc.restore({ owner: OWNER, backupId: 'escaped', records: [
+    lesson({ turnBody: 'excerpt ' + text }),
+  ], rawPrivateText: [text] });
+  assert.deepEqual(receipt.drops, [{ dataClass: 'learning_text', reason: 'raw_private_text' }]);
+  assert.equal(store.restoredRecords().length, 0);
+});
 
 async function makeService() {
   const store = new InMemoryRestoreStore();

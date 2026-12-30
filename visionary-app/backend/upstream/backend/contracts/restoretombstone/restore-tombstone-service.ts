@@ -36,51 +36,41 @@ export class RestoreTombstoneService {
     records: readonly BackupRecord[];
     rawPrivateText?: readonly string[];
   }): Promise<RestoreReceipt> {
-    const tombs = await this.store.tombstones(input.owner.uid);
-    const drops: { dataClass: string; reason: 'deletion_tombstone' | 'consent_revocation' | 'current_policy' | 'raw_private_text' | 'derived_not_revived' }[] = [];
+    const { owner, backupId, records, rawPrivateText } = structuredClone(input);
+    // Reject a mixed-owner batch before a valid prefix can be committed.
+    if (![owner?.uid, owner?.workspaceId].every(id => typeof id === 'string' && id.trim()) ||
+      records.some(({ payload }) => !payload ||
+        (Object.hasOwn(payload, 'uid') && payload.uid !== owner.uid) ||
+        (Object.hasOwn(payload, 'workspaceId') && payload.workspaceId !== owner.workspaceId))) {
+      throw new RestoreError('not_owner');
+    }
+    const drops: RestoreReceipt['drops'][number][] = [];
     let restored = 0;
 
-    for (const record of input.records) {
-      // (a) Derived classes are NEVER revived.
-      if (await this.store.isDerived(record.dataClass)) {
-        drops.push({ dataClass: record.dataClass, reason: 'derived_not_revived' });
-        continue;
-      }
-      // (b) Deletion tombstone wins.
-      if (tombs.some((t) => t.ownerUid === input.owner.uid && t.dataClass === record.dataClass && t.kind === 'deletion')) {
-        drops.push({ dataClass: record.dataClass, reason: 'deletion_tombstone' });
-        continue;
-      }
-      // (c) Consent-revocation tombstone wins for guarded classes.
-      if (
-        CONSENT_GUARDED_CLASSES.has(record.dataClass) &&
-        tombs.some((t) => t.ownerUid === input.owner.uid && t.kind === 'consent_revocation')
-      ) {
-        drops.push({ dataClass: record.dataClass, reason: 'consent_revocation' });
-        continue;
-      }
-      // (e) Raw private text inside the backup record refuses it.
-      const serialized = JSON.stringify(record.payload);
-      if (input.rawPrivateText?.some((t) => serialized.includes(t))) {
-        drops.push({ dataClass: record.dataClass, reason: 'raw_private_text' });
-        continue;
-      }
-      // (d) CURRENT policy re-validation: a now-forbidden field drops the record.
-      const permitted = await this.store.permittedFields(record.dataClass);
-      if (permitted !== null) {
-        const forbidden = Object.keys(record.payload).filter((k) => !permitted.includes(k));
-        if (forbidden.length > 0) {
-          drops.push({ dataClass: record.dataClass, reason: 'current_policy' });
-          continue;
+    const fragments = rawPrivateText?.map(text => JSON.stringify(text).slice(1, -1));
+    for (const { dataClass, payload } of records) {
+      const reason = await this.store.restoreRecord(dataClass, owner, payload, ({ derived, tombstones, permitted }) => {
+        if (derived) return 'derived_not_revived';
+        if (tombstones.some(t => t.kind === 'deletion' && t.dataClass === dataClass)) return 'deletion_tombstone';
+        if (CONSENT_GUARDED_CLASSES.has(dataClass) && tombstones.some(t => t.kind === 'consent_revocation')) {
+          return 'consent_revocation';
         }
-      }
-      await this.store.restoreRecord(record.dataClass, input.owner.uid, record.payload);
-      restored += 1;
+        if (fragments?.length) {
+          const serialized = JSON.stringify(payload);
+          if (fragments.some(text => serialized.includes(text))) return 'raw_private_text';
+        }
+        if (!permitted || payload.uid !== owner.uid || Object.keys(payload).some(key => !permitted.includes(key))) {
+          return 'current_policy';
+        }
+        return null;
+      });
+      if (reason === null) restored += 1;
+      else drops.push({ dataClass, reason });
     }
 
     return {
-      backupId: input.backupId,
-      owner: { ...input.owner },
+      backupId,
+      owner,
       restored,
       dropped: drops.length,
       drops,
