@@ -221,7 +221,7 @@ export default function StudentAsk({accountId,workspaceId,locale='en',lesson,sou
   const [fresh,setFresh]=useState(()=>newAskThread(source));
   const id=params.get('thread');
   useEffect(()=>{ if (id===fresh.id) setFresh(newAskThread(source)); },[id,fresh.id,source]);
-  const initial=useMemo(()=>id===null?fresh:readAskThread(scope,id),[id,fresh,scope]);
+  const initial=useMemo(()=>id===null?(readAskThread(scope,fresh.id) ?? fresh):readAskThread(scope,id),[id,fresh,scope]);
   function onNew() {
     setFresh(newAskThread());
     navigate('/dashboard/ask');

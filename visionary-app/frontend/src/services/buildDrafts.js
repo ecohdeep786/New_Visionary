@@ -104,7 +104,7 @@ export function buildInput(project, context) {
 
 // Send the same conversation for speech, keyboard and retry. Checkpoints are
 // saved immediately, but only verified files can replace a working preview.
-export async function runBuildTurn({project, text, retry=false, context, runner, accountId, workspaceId, signal, patch}) {
+export async function runBuildTurn({project, text, retry=false, spoken=false, context, runner, accountId, workspaceId, signal, patch}) {
   if (signal.aborted) return '';
   const request=text.trim().slice(0,12000);
   const messages=retry ? project.messages : [...project.messages,{role:'user',content:request}].slice(-80);
@@ -112,7 +112,7 @@ export async function runBuildTurn({project, text, retry=false, context, runner,
   const input=buildInput({...project,messages},context);
   let progress=[];
   let settled=false;
-  patch({status:'building',task:'agent',messages,progress,draft:retry?project.draft:'',error:'',checkpoint:null});
+  patch({status:'building',task:'agent',messages,progress,draft:spoken || retry || project.draft.trim()!==request ? project.draft : '',error:'',checkpoint:null});
   const stop=()=>patch({status:'stopped'});
   signal.addEventListener('abort',stop,{once:true});
   try {
@@ -189,6 +189,13 @@ export function matchingBuild(store,result) {
   } catch { return undefined; }
 }
 
+function checkTransfer(fields) {
+  // The native Projects route accepts JSON up to 24 KiB, including its command envelope.
+  const body={version:1,commandId:'0'.repeat(36),...fields};
+  if (new TextEncoder().encode(JSON.stringify(body)).length>24*1024)
+    throw Object.assign(Error('Project exceeds the workspace transfer limit.'),{code:'project_size'});
+}
+
 export async function saveBuildApp(client,project,signal) {
   if (!hasIndex(project.preview) || !sameFiles(project.files,project.preview)) throw Error('Check your files and run again.');
   const {remote,title}=project;
@@ -199,11 +206,15 @@ export async function saveBuildApp(client,project,signal) {
   if (remote) {
     const current=await readBuildApp(client,remote.id,signal);
     if (current.revision!==remote.revision) throw Object.assign(Error('The project changed.'),{code:'revision_conflict'});
-    result=await client.save(remote.id,{...current.content,buildFiles},remote.revision,signal);
+    const content={...current.content,buildFiles};
+    checkTransfer({content,expectedRevision:remote.revision});
+    result=await client.save(remote.id,content,remote.revision,signal);
   } else {
-    result=await client.appCreate('projects',title,{
+    const content={
       title,summary:'',status:'active',milestones:[],notes:'',links:[],artifacts:[],updates:[],buildFiles,
-    },signal);
+    };
+    checkTransfer({name:title,content});
+    result=await client.appCreate('projects',title,content,signal);
   }
   if (!validId(result?.item?.id) || result.item.kind!=='project' || (remote && result.item.id!==remote.id) ||
       !Number.isSafeInteger(result.revision) || result.revision<1 || !sameFiles(buildFiles,result.content?.buildFiles))

@@ -177,3 +177,25 @@ test('Projects round-trip includes only approved files and retains existing proj
   result.item.trashedAt='2026-12-01';
   await assert.rejects(readBuildApp(client,id),/unavailable/);
 });
+
+test('a spoken question preserves an unrelated draft and a typed submission clears only its own text',async()=>{
+  const state=session({...initial(),draft:'A pending edit'});
+  const runner=async()=>({files:{},verified:false,reply:'It changes the speed.'});
+  await state.send(runner,{spoken:true,text:'Explain the control.'});
+  assert.equal(state.project.draft,'A pending edit');
+  await state.send(runner,{text:'A pending edit'});
+  assert.equal(state.project.draft,'');
+});
+
+test('Project copies retain validated runnable files but oversized creates and edits remain local',async()=>{
+  const {normalizeProjectContent}=await import('../src/lib/projectFormat.js');
+  const saved=normalizeProjectContent({title:'Lab',buildFiles:files});
+  assert.deepEqual(saved.buildFiles,files);
+  assert.equal(normalizeProjectContent({buildFiles:{...files,'../bad.js':'bad'}}).buildFiles,undefined);
+  const large={'index.html':'<p>'+'अ'.repeat(9000)+'</p>'};
+  const project={...initial(),files:large,preview:large};
+  const id=crypto.randomUUID();
+  const client={detail:async()=>({item:{id,kind:'project'},revision:1,content:{buildFiles:files},capabilities:{edit:true}})};
+  await assert.rejects(saveBuildApp(client,project),{code:'project_size'});
+  await assert.rejects(saveBuildApp(client,{...project,remote:{id,revision:1}}),{code:'project_size'});
+});

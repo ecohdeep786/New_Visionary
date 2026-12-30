@@ -195,6 +195,7 @@ const labels = {
   'Saved to Projects.':['प्रोजेक्ट में सहेजा गया।','প্রজেক্টে সংরক্ষিত।'],
   'This project changed in another tab. Reopen it before making changes.':['दूसरे टैब में प्रोजेक्ट बदला है। बदलाव से पहले फिर खोलें।','অন্য ট্যাবে প্রজেক্ট বদলেছে। সম্পাদনার আগে আবার খুলুন।'],
   'This project changed elsewhere. Open the latest version in Projects before saving.':['प्रोजेक्ट बदल गया है। सहेजने से पहले प्रोजेक्ट में नया संस्करण खोलें।','প্রজেক্ট বদলেছে। সংরক্ষণের আগে প্রজেক্টে নতুন সংস্করণ খুলুন।'],
+  'Too large for Projects. Download the ZIP or reduce your files.':['प्रोजेक्ट के लिए फ़ाइलें बहुत बड़ी हैं। ZIP डाउनलोड करें या फ़ाइलें छोटी करें।','প্রজেক্টের জন্য ফাইলগুলো খুব বড়। ZIP ডাউনলোড করুন বা ফাইল ছোট করুন।'],
   'Couldn’t confirm the save. Check Projects before trying again, or download the app.':['सहेजने की पुष्टि नहीं हुई। प्रोजेक्ट जाँचें या ऐप डाउनलोड करें।','সংরক্ষণ নিশ্চিত করা যায়নি। প্রজেক্ট দেখুন বা অ্যাপ ডাউনলোড করুন।'],
   'Please wait while your project opens or saves.':['प्रोजेक्ट खुलने या सहेजे जाने तक रुकें।','প্রজেক্ট খোলা বা সংরক্ষণ হওয়া পর্যন্ত অপেক্ষা করুন।'],
   'I opened your project files.':['प्रोजेक्ट की फ़ाइलें खुल गई हैं।','প্রজেক্টের ফাইল খুলেছি।'],

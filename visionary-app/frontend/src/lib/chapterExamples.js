@@ -128,11 +128,12 @@ export function exampleSubject(key) {
 
 // An optional Visionary example is separate from a publisher's chapter list.
 // A subject id can return to this visual, but cannot be attached as a lesson.
-export function subjectExample(data,id) {
+export function subjectExample(data,id,lab) {
   if(!id || data?.status!=='ready' || data.node?.id!==id || data.node.kind!=='subject' ||
      data.trail?.length!==1 || data.trail[0].id!==id) return null;
   const title=data.node.title.trim();
-  const model=/^(?:biology|जीव विज्ञान|जीवविज्ञान|জীববিজ্ঞান)$/iu.test(title) ? 'frog' :
+  const model=lab==='trolley' && /^(?:physics|भौतिकी|भौतिक विज्ञान|পদার্থবিজ্ঞান|পদার্থ বিজ্ঞান)$/iu.test(title) ? 'trolley' :
+    /^(?:biology|जीव विज्ञान|जीवविज्ञान|জীববিজ্ঞান)$/iu.test(title) ? 'frog' :
     /^(?:chemistry|science|रसायन विज्ञान|रसायन|রসায়ন|বিজ্ঞান)$/iu.test(title) ? 'matter' : null;
   return model && {model,nodeId:id,title,kind:'subject',subject:id,locale:data.source.medium,trail:data.trail};
 }

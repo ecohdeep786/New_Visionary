@@ -42,13 +42,11 @@ function studentLesson({nodeId,requestedLearning,lessonContext,requested,outline
   }
   if (!nodeId || !outline.isSuccess || outline.isPaused) return null;
   const data=outline.data;
-  const trolley = params.get('lab')==='trolley' && data?.status==='ready' && data.node?.id===nodeId &&
-    data.node.kind==='subject' && studyArt({subject:data.node.title})==='physics';
-  const selected=trolley?data.node:subjectExample(data,nodeId) || resolvedCurriculum(data,nodeId);
+  const options=exampleParams(params);
+  const selected=subjectExample(data,nodeId,options.lab) || resolvedCurriculum(data,nodeId);
   if (!selected) return null;
   const subject=data.trail?.[0]?.title;
-  const model=trolley?'trolley':selected.model || exampleFor(selected.title,studyArt({subject}));
-  const options=exampleParams(params);
+  const model=selected.model || exampleFor(selected.title,studyArt({subject}));
   const facts=[subject,selected.title];
   if (model && options.explore) {
     const language=options.teach || locale;
@@ -117,7 +115,7 @@ export default function AccountGuide() {
     (lessonAccessLost(requestedRead.error) || requestedRead.error?.code === 'curriculum_source_changed');
   const requested = requestedLearning && !requestedAccessLost ? requestedRead.data?.session : null;
   const latest = isolated || lessonAccessLost(sessions.error) ? null : sessions.latest;
-  const featured = owner && example.explore && outline.isSuccess && !outline.isPaused && subjectExample(outline.data,nodeId);
+  const featured = owner && example.explore && outline.isSuccess && !outline.isPaused && subjectExample(outline.data,nodeId,student ? example.lab : undefined);
   const selectedNode = featured || (owner && explicitNode && outline.isSuccess ? resolvedCurriculum(outline.data, nodeId) : null);
   const model = featured ? featured.model : example.explore && selectedNode &&
     exampleFor(selectedNode.title, studyArt({ subject: selectedNode.trail[0].title }));

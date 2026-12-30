@@ -227,7 +227,9 @@ function Studio({seed,scope,lesson,store,legacy,client,address,hasProjects,onSto
       saved=true;
       if (mounted.current && values.files) report('');
     } catch (error) {
-      if(mounted.current) report(error.code==='revision_conflict'?error.message:storageFailure);
+      if(mounted.current) report(error.code==='project_size' || error.status===413
+        ? 'Too large for Projects. Download the ZIP or reduce your files.'
+        : error.code==='revision_conflict'?error.message:storageFailure);
     }
     current.current=next;
     if(mounted.current) {
@@ -265,7 +267,7 @@ function Studio({seed,scope,lesson,store,legacy,client,address,hasProjects,onSto
     }
   },[patch]);
 
-  async function submit(text,signal,retry=false) {
+  async function submit(text,signal,retry=false,spoken=false) {
     if(signal?.aborted || !mounted.current || (!retry && !text.trim())) return '';
     if(operation.current || upload.current || lesson.waiting) return t('Please wait while your project opens or saves.');
     const controller=new AbortController();
@@ -283,7 +285,7 @@ function Studio({seed,scope,lesson,store,legacy,client,address,hasProjects,onSto
     const first=!project.messages.length && !project.remote;
     try {
       return await runBuildTurn({
-        accountId:personId,workspaceId,context,runner:runBuild,signal:controller.signal,retry,text,project,
+        accountId:personId,workspaceId,context,runner:runBuild,signal:controller.signal,retry,spoken,text,project,
         // Persist a verified source once, never infer a lesson from the URL.
         patch:first?values=>patch({...values,origin:origin || null}):patch,
       });
@@ -295,7 +297,7 @@ function Studio({seed,scope,lesson,store,legacy,client,address,hasProjects,onSto
 
   const live=useStudentLive({
     locale:item.locale,contextKey:'build:'+item.id,direct:true,
-    onTurn:(text,{signal})=>submit(text,signal),onInterrupt:stop,
+    onTurn:(text,{signal,spoken})=>submit(text,signal,false,spoken),onInterrupt:stop,
   });
   function send(text) {
     if (!text.trim() || operation.current || upload.current || lesson.waiting) return;
