@@ -105,6 +105,9 @@ export function browserInput({ environment, locale, signal, events }) {
       mic.processLocally = true;
       if (mic.processLocally !== true) return events.fail('language');
       input = mic;
+      // Continuous recognition can return all earlier finalized phrases on
+      // each event. A result belongs to a turn only once per recognizer.
+      let committed = 0;
       const current = () => mic === input && !signal.aborted;
       mic.lang = languages[locale];
       mic.continuous = true;
@@ -131,9 +134,12 @@ export function browserInput({ environment, locale, signal, events }) {
       mic.onresult = event => {
         if (!current()) return;
         let final = '', partial = '';
-        for (let i = event.resultIndex ?? 0; i < event.results.length; i++) {
+        for (let i = Math.max(committed, event.resultIndex ?? 0); i < event.results.length; i++) {
           const phrase = event.results[i];
-          if (phrase.isFinal) final += ' ' + phrase[0].transcript;
+          if (phrase.isFinal) {
+            committed = i + 1;
+            final += ' ' + phrase[0].transcript;
+          }
           else partial += ' ' + phrase[0].transcript;
         }
         if (final.trim()) {

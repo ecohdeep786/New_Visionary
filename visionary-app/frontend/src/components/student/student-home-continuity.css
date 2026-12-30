@@ -54,7 +54,7 @@
     & .sp-section-link { padding-inline-start: 0; }
     &[open] > summary > .home-collection-chevron { transform: rotate(90deg); }
     @media (prefers-reduced-motion: no-preference) {
-      & .home-collection-chevron { transition: transform 160ms ease-out; }
+      & .home-collection-chevron { transition: transform 160ms var(--ease-out-apple); }
     }
   }
 

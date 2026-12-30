@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Header, HttpCode, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import { BadRequestException, Res, ServiceUnavailableException, Body, Controller, Get, Header, HttpCode, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { agentProvider, runStudentAgent, validAgentInput } from './student-agent';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { readProjectPart } from '../projects/read-project-part';
@@ -22,6 +23,63 @@ export class GuideController extends ProductRequestAuthority {
     }
     await this.service.rateLimit('guide-' + operation, uid, limit);
     return { uid, workspaceId: guideWorkspace(workspaceId) };
+  }
+
+  // Static, credential-free transport for the opaque preview. A child document
+  // served here can run local scripts without weakening the application CSP.
+  @Get('sandbox')
+  sandbox(@Res() res: Response) {
+    res.set({
+      'Content-Type':'text/html; charset=utf-8','X-Frame-Options':'SAMEORIGIN',
+      'Content-Security-Policy':"sandbox allow-scripts; frame-ancestors 'self'; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'",
+      'Referrer-Policy':'no-referrer','Cache-Control':'no-store',
+    });
+    res.send(`<!doctype html><meta charset="utf-8"><script>
+      addEventListener('message',function start(event){
+        if(parent===window || event.source!==parent || event.origin!==new URL(location.href).origin ||
+           typeof event.data!=='string' || !event.ports[0])return;
+        removeEventListener('message',start);
+        document.open();window.previewChannel=event.ports[0];document.write(event.data);document.close();
+      });
+    </script>`);
+  }
+
+  @Post('agent')
+  async agent(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Body() body: unknown,
+    @Res() res: Response) {
+    const actor = await this.actor(req, workspaceId, 'agent', 6, true);
+    if (!validAgentInput(body)) throw new BadRequestException('Invalid conversation.');
+    await this.guide.requireStudentOwner(actor);
+    const controller = new AbortController();
+    const stop = () => controller.abort();
+    res.once('close',stop);
+    const timer = setTimeout(stop,90000);
+    try {
+      const provider = agentProvider(this.config.get('VISIONARY_LIVE_ENDPOINT'),this.config.get('VISIONARY_LIVE_MODEL'));
+      // The deployed runtime uses a mounted secret. It never reads worktree credentials.
+      const key = this.config.get<string>(provider.defaultProvider ? 'VISIONARY_KIMI_API_KEY' : 'VISIONARY_LIVE_API_KEY')?.trim();
+      if (!key) throw new ServiceUnavailableException({code:'model_unconfigured'});
+      const events: object[] = [];
+      res.status(200).set({'Content-Type':'application/x-ndjson','Cache-Control':'private, no-store','X-Accel-Buffering':'no'});
+      await runStudentAgent(body,{key,provider,maxTokens:body.mode === 'build' ? 4096 : 2048,
+        signal:controller.signal,emit(event) {
+          if ('tool' in event) events.push(event);
+          else res.write(JSON.stringify(event)+'\n');
+        }});
+      await this.commandAccount(req, false);
+      await this.guide.requireStudentOwner(actor);
+      controller.signal.throwIfAborted();
+      for (const event of events) res.write(JSON.stringify(event)+'\n');
+      res.end('{"done":true}\n');
+    } catch (error) {
+      if (res.destroyed) return;
+      if (res.headersSent) res.end('{"error":true}\n');
+      else if (error instanceof ServiceUnavailableException) throw error;
+      else throw new ServiceUnavailableException({code:'agent_unavailable'});
+    } finally {
+      clearTimeout(timer);
+      res.off('close',stop);
+    }
   }
 
   @Get('conversations')

@@ -16,6 +16,7 @@ import runtime from '@/lib/buildRuntime.js?raw';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { studentProjects, openBuildProject, saveBuildProject } from '@/services/studentProjects';
 import { useStudentLive } from './StudentLive';
+import BuildConversation from './BuildConversation';
 import './student-builder.css';
 
 const base = '/dashboard/build';
@@ -23,7 +24,7 @@ function draftAddress(item) {
   const from=new URLSearchParams(item.origin?.to?.split('?')[1]);
   const node=from.get('node');
   const session=from.get('session');
-  const params=new URLSearchParams({studio:item.id});
+  const params=new URLSearchParams(item.spec?{studio:item.id}:{buildId:item.id});
   if (node) {
     params.set('curriculum',node);
     for(const [key,value] of Object.entries(exampleParams(from))) params.set(key,value);
@@ -188,7 +189,9 @@ function useLesson(scope,params) {
   };
   const featured=node && source.isSuccess && !source.isPaused && subjectExample(source.data,node);
   const model=featured ? featured.model : chapter ? exampleFor(chapter.title,studyArt({subject:chapter.trail[0].title})) : null;
-  const topic=chapter?.title || session?.title || (featured && source.data.node?.title) || '';
+  const subject=node && source.isSuccess && !source.isPaused && source.data?.status==='ready' &&
+    source.data.node?.id===node && source.data.node?.kind==='subject' && source.data.node.title;
+  const topic=chapter?.title || session?.title || subject || (featured && source.data.node?.title) || '';
   return {
     model, topic, lesson:model ? exampleContent(model,options.teach || locale) : null,
     origin:topic ? {title:[chapter?.trail[0]?.title,topic].filter(Boolean).join(' · '),to:published
@@ -198,7 +201,16 @@ function useLesson(scope,params) {
   };
 }
 
-export default function StudentBuilder({scope,hasProjects,onCodeProject}) {
+export default function StudentBuilder(props) {
+  const [params]=useSearchParams();
+  const lesson=useLesson(props.scope,params);
+  if (params.has('studio') || params.has('app') || params.get('guided')==='1') {
+    return <GuidedBuilder {...props} lesson={lesson}/>;
+  }
+  return <BuildConversation scope={props.scope} lesson={lesson} hasProjects={props.hasProjects} address={draftAddress}/>;
+}
+
+function GuidedBuilder({scope,hasProjects,onCodeProject,lesson}) {
   const [params,setParams]=useSearchParams();
   const {personId,workspaceId,locale}=scope;
   const t=builderCopy(locale);
@@ -207,7 +219,6 @@ export default function StudentBuilder({scope,hasProjects,onCodeProject}) {
   const cache=useQueryClient();
   const app=params.get('app');
   const local=params.get('studio');
-  const lesson=useLesson(scope,params);
   const client=useMemo(()=>createWorkspaceAppsClient({getAccountId:()=>personId,workspaceId}),[personId,workspaceId]);
   const store=useMemo(()=>{
     if (!hydrated) return null;
@@ -368,12 +379,13 @@ export default function StudentBuilder({scope,hasProjects,onCodeProject}) {
   docs.set('documents','1');docs.delete('app');docs.delete('studio');
   const back=new URLSearchParams(params);
   back.delete('app');back.delete('studio');
+  back.delete('guided');
   const builds=base+(back.size?'?'+back:'');
   const opening=Boolean((local || app) && !spec && (busy || !hydrated || (!notice && !saveInfo)));
   return <div className="v-page student-builder" lang={locale}>
     <header className="sb-heading">
       <div className="sb-title">
-        {(spec || app || local) && <Link className="sb-back" to={builds}><ChevronLeft size={18} aria-hidden="true"/>{t('All builds')}</Link>}
+        <Link className="sb-back" to={builds}><ChevronLeft size={18} aria-hidden="true"/>{t('All builds')}</Link>
         <h1 className="v-title" dir="auto">{spec?.title || t('Build')}</h1>
         {origin && <Link className="sb-link sb-source" to={origin.to}>
           <span>{t('From Learn')} · <bdi>{origin.title}</bdi></span><ChevronRight size={16} aria-hidden="true"/>

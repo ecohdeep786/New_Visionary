@@ -11,6 +11,7 @@ const roles = new Map([['student.localhost:5197', 'student'], ['teacher.localhos
 const route = '/__visionary/lesson/prepare';
 const dialogueRoute = '/__visionary/lesson/dialogue';
 const coachRoute = '/__visionary/lesson/coach';
+const agentRoute = '/__visionary/agent/turn';
 const liveRoute = '/__visionary/live/turn';
 const liveLifetime = 32000;
 const liveBytes = 24 * 1024;
@@ -95,7 +96,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     throw Error('Use a paired local host and a private development revision.');
   }
 
-  async function prepare(req, cookie, signal, { dialogue, coach, live, maxBytes, lifetime }) {
+  async function prepare(req, cookie, signal, { dialogue, coach, live, maxBytes, lifetime, conversation, emit }) {
     const started = Date.now();
     const inTime = () => fresh(started, lifetime);
     let input, respond;
@@ -106,7 +107,16 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
       req.resume();
       return [live && error instanceof RangeError ? 413 : 400];
     }
-    if (live) {
+    if (conversation) {
+      const { validAgentInput, runStudentAgent, agentProvider } = await import(
+        new URL('../../backend/upstream/backend/src/guide/student-agent.ts',import.meta.url).href);
+      if (!validAgentInput(input)) return [400];
+      const provider = agentProvider(serverEnv.VISIONARY_LIVE_ENDPOINT, serverEnv.VISIONARY_LIVE_MODEL);
+      respond = async (request, budget, key, signal) => {
+        await runStudentAgent(request, {maxTokens:budget.maxTokens,key,provider,signal,transport:providerFetch,emit});
+        return {done:true};
+      };
+    } else if (live) {
       const { validLiveInput, planLiveTurn, liveProvider } = await import('./worktree-live-model.mjs');
       if (!validLiveInput(input)) return [400];
       respond = livePlan ?? ((message, budget, key, signal) =>
@@ -152,7 +162,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
       // The signed-in development pair can serve local inference while the
       // hosted credential is not provisioned. This never retries a metered
       // turn, a denied request, or an explicitly configured custom model.
-      if (live && !custom && !key && localPlan) {
+      if (live && !conversation && !custom && !key && localPlan) {
         const result = await localPlan(input,signal);
         signal.throwIfAborted();
         if (!inTime()) return [503];
@@ -162,7 +172,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
         signal.throwIfAborted();
         return inTime() ? [200, result] : [503];
       }
-      if (!key) return [503];
+      if (!key) return conversation ? [503, {code:'model_unconfigured'}] : [503];
       const billing = await fetch(revision + '/api/billing/account', {
         ...options, method: 'GET', headers: { accept: 'application/json', cookie, 'x-serverless-authorization': token,
           'x-visionary-account': before.id, ...(agent && { 'user-agent': agent }) },
@@ -215,7 +225,8 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     const path = req.url.split('?', 1)[0];
     const dialogue = path === dialogueRoute;
     const coach = path === coachRoute;
-    const live = path === liveRoute;
+    const conversation = path === agentRoute;
+    const live = path === liveRoute || conversation;
     if (!live && !coach && !dialogue && path !== route) return next();
     if (live && (role !== 'student' || !req.headers['x-visionary-account'])) return reply(res, 403);
     if (req.url !== path) return reply(res, 400);
@@ -225,8 +236,8 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     const cookie = sessionCookies(headers);
     if (!cookie) return reply(res, 401);
     if (!jsonType.test(headers['content-type']) || req.headers['content-encoding']) return reply(res, 415);
-    const maxBytes = live ? liveBytes : 512;
-    const lifetime = live ? liveLifetime : runLifetime;
+    const maxBytes = conversation ? 256 * 1024 : live ? liveBytes : 512;
+    const lifetime = conversation ? 90000 : live ? liveLifetime : runLifetime;
     if (Number(headers['content-length']) > maxBytes) return reply(res, 413);
     if (pending >= 4) return reply(res, 503);
     pending++;
@@ -240,10 +251,18 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
       // The shared invoker may still be starting. Do not let it hold a browser
       // request past the deadline, or begin an upstream call after cancellation.
       const stopped = new Promise(resolve => signal.addEventListener('abort', () => resolve([503]), { once: true }));
-      const result = await Promise.race([prepare(req, cookie, signal, { dialogue, coach, live, maxBytes, lifetime }), stopped]);
-      reply(res, ...result);
+      const emit = event => {
+        signal.throwIfAborted();
+        if (!res.headersSent) res.writeHead(200, {...responseHeaders,'content-type':'application/x-ndjson'});
+        res.write(JSON.stringify(event)+'\n');
+      };
+      const result = await Promise.race([prepare(req, cookie, signal, { dialogue, coach, live, maxBytes, lifetime, conversation, emit }), stopped]);
+      if (conversation && res.headersSent) {
+        if (!res.destroyed) res.end(JSON.stringify(result[0] === 200 ? result[1] : {error:true})+'\n');
+      } else reply(res, ...result);
     } catch {
-      reply(res, 503);
+      if (conversation && res.headersSent && !res.destroyed) res.end('{"error":true}\n');
+      else reply(res, 503);
     } finally {
       clearTimeout(timeout);
       req.off('aborted', stop);

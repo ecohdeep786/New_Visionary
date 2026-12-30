@@ -10,6 +10,8 @@ import {
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { validSketch } from '@/lib/buildSketch';
+import { validProjectFiles } from '@/lib/agentFiles';
+import { builderCopy } from '@/lib/studentBuildCopy';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import ProductAction from '@/components/ui/ProductAction';
@@ -465,6 +467,9 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
         </DropdownMenuContent>
       </DropdownMenu>
     </EditorHeader>
+    {ctx.role === 'student' && editable && validProjectFiles(content.buildFiles) && content.buildFiles['index.html']?.trim() &&
+      <ProductAction className="justify-self-start" onClick={() => leaveEditor(() =>
+        navigate('/dashboard/build?buildApp=' + encodeURIComponent(itemId)))}>{builderCopy(locale)('Open app in Build')}</ProductAction>}
     {ctx.role === 'student' && validSketch(content.build) &&
       <ProductAction className="justify-self-start" onClick={() => leaveEditor(() =>
         navigate('/dashboard/build?app=' + encodeURIComponent(itemId)))}>Open app in Build</ProductAction>}

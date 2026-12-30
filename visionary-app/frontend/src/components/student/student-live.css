@@ -79,9 +79,9 @@ button.student-live {
   75% { transform: translate(4%,var(--sl-rise)) rotate(-5deg) scaleY(1.16); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sl-water { animation: live-current var(--sl-speed) ease-in-out infinite; }
-  .sl-crest { animation: live-light calc(var(--sl-speed) * 1.23) ease-in-out infinite; }
-  .sl-panel[data-state="open"] { animation: sl-reveal 160ms cubic-bezier(.2,.75,.3,1); }
+  .sl-water { animation: live-current var(--sl-speed) var(--ease-out-apple) infinite; }
+  .sl-crest { animation: live-light calc(var(--sl-speed) * 1.23) var(--ease-out-apple) infinite; }
+  .sl-panel[data-state="open"] { animation: sl-reveal 160ms var(--ease-out-apple); }
 }
 @keyframes sl-reveal { from { opacity: 0; transform: translateY(3px) scale(.985); } }
 [data-motion="reduced"] :is(.sl-water,.sl-crest,.sl-panel[data-state="open"]) { animation: none; }

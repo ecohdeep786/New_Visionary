@@ -10,8 +10,8 @@ const catalog = {
   home: 'Home is your starting point. Continue a saved chapter, see your subjects, and review classwork and teacher feedback.',
   learn: 'Learn opens your syllabus. Choose a subject and chapter to study with a reading, 3D examples, a transcript and understanding checks.',
   practice: 'Practice lets you answer questions on a topic and review earlier attempts. Use it to check your understanding after a lesson.',
-  build: 'Build turns an idea or a lesson into a private project. You can create a project and return later to make changes.',
-  ask: 'Ask keeps private question drafts. Open Ask to write a question or return to a draft.',
+  build: 'Build turns an idea or a lesson into a private project. Describe what to make, preview it and ask for changes by voice or text.',
+  ask: 'Ask lets you ask a question, get an explanation and follow up by voice or text in the same conversation.',
   classes: 'Classes contains your enrolled classes, assignments, submissions and released teacher feedback. Join class is in the top bar.',
   progress: 'Progress shows learning history, saved lessons and practice evidence. A saved reading position does not mean you passed a check.',
   notifications: 'Notifications shows your workspace updates. Use the bell in the top bar to see unread items.',
@@ -28,7 +28,7 @@ const catalog = {
   profile:'Profile shows your account details.', support:'Support is for product help.', workspaces:'Workspaces lets you switch between available workspaces.',
 };
 const product = 'Visionary is a student workspace. Connect opens workspace apps. Search at the top finds apps, files, and classes.';
-const voice = 'Live answers questions while you work. Use Start voice to enable the microphone or type a message. Mute stops listening. Pause suspends the conversation. End clears its history.';
+const voice = 'Live answers questions while you work. Use Start voice to enable the microphone or type a message. Mute stops listening. Pause suspends Live. End clears the Live transcript and keeps your saved conversations.';
 const row = (action, description, data={}) => ({action,description,...data});
 const documents = [
   ...liveAreas.flatMap(area=>[

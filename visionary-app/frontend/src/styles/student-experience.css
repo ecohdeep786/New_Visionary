@@ -5440,7 +5440,7 @@ body:has(.visionary-workspace[data-role="student"]) [role="dialog"] {
   & #main :is(.v-product-action, .apps-card, .apps-back, .sp-subject-card, .sp-recent-card, .lesson-stage summary, .library-layout button) {
     scroll-margin-block: 1rem;
     -webkit-tap-highlight-color: var(--student-action-tint);
-    transition: background-color var(--student-action-duration) ease-out, color var(--student-action-duration) ease-out, border-color var(--student-action-duration) ease-out;
+    transition: background-color var(--student-action-duration) var(--ease-out-apple), color var(--student-action-duration) var(--ease-out-apple), border-color var(--student-action-duration) var(--ease-out-apple);
     &:focus-visible { outline: 3px solid var(--sp-focus); outline-offset: 2px; }
     &:active:not(:disabled,[aria-disabled=true],[aria-busy=true]) { filter: brightness(.93); }
   }

@@ -184,7 +184,7 @@
   }
 }
 @media (prefers-reduced-motion:no-preference) {
-  #main .tp-session :is(.tp-option, .tp-option > span, .tp-steps > span) { transition: background-color 140ms ease-out; }
+  #main .tp-session :is(.tp-option, .tp-option > span, .tp-steps > span) { transition: background-color 140ms var(--ease-out-apple); }
 }
 @media (prefers-reduced-motion:reduce) {
   #main :is(.tp-session, .tp-history) summary::after { transition: none; }

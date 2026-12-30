@@ -58,7 +58,9 @@ function ProjectAccess({scope, personal}) {
   const t = projectCopy(locale);
   const student = personal && scope.role === 'student';
   if (student && !['project','artifact','documents','activity','run','review','revision','copilot'].some(key=>params.has(key))) {
-    return <StudentBuilder key={JSON.stringify([params.get('app'),params.get('curriculum'),params.get('learning'),params.get('lab')])}
+    const guided=params.has('studio') || params.has('app') || params.get('guided')==='1';
+    const key=JSON.stringify([personId,workspaceId,guided && ['app','curriculum','learning','lab'].map(name=>params.get(name))]);
+    return <StudentBuilder key={key}
       scope={scope} hasProjects={available===true} onCodeProject={available===true && client.copilot ? async command=>{
         const project=await client.create(command.id,command.title);
         if(!active.current) return;

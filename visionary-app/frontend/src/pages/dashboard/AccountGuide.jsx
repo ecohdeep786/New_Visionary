@@ -28,37 +28,64 @@ import { classroomLink } from '@/services/classroomClient';
 import { careerURL } from '@/services/careerClient';
 import { careerCopy } from '@/lib/careerCopy';
 import GuidedStudy from '@/components/student/GuidedStudy';
-import TopicFinder from '@/components/student/TopicFinder';
-import { Link } from 'react-router-dom';
+import StudentAsk from '@/components/student/StudentAsk';
+import { readAskThread } from '@/lib/askThreads';
+import { askCopy } from '@/lib/askCopy';
+import { useMemo } from 'react';
+import { lessonContent, lessonFrames, lessonPosition } from '@/lib/visualLesson';
 
-function StudentAsk({accountId,workspaceId,locale,nodeId,saved,params}) {
-  const id = nodeId ?? saved?.nodeId;
-  const outline = useCurriculumOutline(id ? accountId : null, workspaceId, id);
-  const data = outline.isSuccess && !outline.isPaused && outline.data;
-  const selected = data && resolvedCurriculum(data, id);
-  const featured = data && subjectExample(data, id);
-  const trolley = params.get('lab') === 'trolley' && data?.status === 'ready' && data.node?.id === id &&
-    data.node.kind === 'subject' && studyArt({subject:data.node.title}) === 'physics';
-  const model = trolley ? 'trolley' : featured?.model || (selected && exampleFor(selected.title, studyArt({subject:selected.trail[0]?.title})));
-  if (id && outline.isPending && !outline.isPaused) return <WorkspaceSkeleton label="Opening your lesson…" rows={3}/>;
-  if (model) return <GuidedStudy key={id+':'+model} {...{accountId,workspaceId,locale,model}} outline={data} ask/>;
-  return <section className="v-page" lang={locale}>
-    <h1>Ask</h1>
-    <p>{selected ? 'There isn’t an interactive example for this chapter yet. Try a different topic or keep a private question.' :
-      id ? 'I couldn’t open this topic. Check your connection or choose another lesson.' : 'What would you like to understand?'}</p>
-    <TopicFinder {...{accountId,workspaceId,locale,saved}}/>
-    <Link className="v-action-link" to="/dashboard/ask?drafts=1">Question drafts</Link>
-  </section>;
+const askKeys = new Set(['curriculum','learning','explore','frame','setting','teach','transcript','check','lab','thread','interactive']);
+
+function studentLesson({nodeId,requestedLearning,lessonContext,requested,outline,params,locale}) {
+  if (requestedLearning && requested) {
+    return {title:lessonContext.title,to:lessonContext.to,context:lessonContext.title.slice(0,4000)};
+  }
+  if (!nodeId || !outline.isSuccess || outline.isPaused) return null;
+  const data=outline.data;
+  const trolley = params.get('lab')==='trolley' && data?.status==='ready' && data.node?.id===nodeId &&
+    data.node.kind==='subject' && studyArt({subject:data.node.title})==='physics';
+  const selected=trolley?data.node:subjectExample(data,nodeId) || resolvedCurriculum(data,nodeId);
+  if (!selected) return null;
+  const subject=data.trail?.[0]?.title;
+  const model=trolley?'trolley':selected.model || exampleFor(selected.title,studyArt({subject}));
+  const options=exampleParams(params);
+  const facts=[subject,selected.title];
+  if (model && options.explore) {
+    const language=options.teach || locale;
+    const content=lessonContent(model,language);
+    const frames=lessonFrames(model,content,language);
+    const frame=frames[lessonPosition(frames,options)];
+    facts.push(content.title,frame?.name,frame?.text);
+  }
+  return {model,subject,nodeKey:nodeId,title:selected.title,
+    to:'/dashboard/learn?'+new URLSearchParams({node:nodeId,...options}),
+    context:[...new Set(facts.filter(v=>typeof v==='string' && v.trim()))].join('\n').slice(0,4000)};
 }
+
+
 
 export default function AccountGuide() {
   const { ctx: { locale, role, workspaceId, personId }, active, status, stale, selectionLost } = useWorkspace();
   const copy = guideCopy(locale);
   const classCopy = classroomCopy(locale);
   const messages = roomCopy(locale);
-  const [params] = useSearchParams();
+  const [route] = useSearchParams();
   const { account, isAuthenticated, authChecked, authError } = useAuth();
   const owner = active?.isPersonal && active.role === 'OWNER';
+  const student = owner && role==='student' && status==='ready' && !selectionLost && !stale &&
+    workspaceId && active.id===workspaceId && account?.id && account.id===personId &&
+    isAuthenticated && authChecked && !authError && account.identity==='student';
+  // A Build return may carry the thread ID alone. Restore only the reference
+  // and recheck its authorization before using any lesson content.
+  const params = useMemo(()=>{
+    if (!student || route.size!==1 || !route.has('thread')) return route;
+    const record=readAskThread({accountId:personId,workspaceId},route.get('thread'));
+    if (!record?.lesson) return route;
+    const restored=new URLSearchParams(record.lesson);
+    if (![...restored.keys()].every(key=>askKeys.has(key))) return route;
+    restored.set('thread',record.id);
+    return restored;
+  },[student,personId,workspaceId,route]);
   const privateRole = import.meta.env.DEV && owner && status === 'ready' && !stale && !selectionLost &&
     workspaceId && active.id === workspaceId && isAuthenticated && authChecked && !authError &&
     account.id && personId === account.id && account.onboarding_complete === true &&
@@ -260,11 +287,22 @@ export default function AccountGuide() {
       </div>}
     </ProductPanel>;
   }
-  const studyQuery = [...params.keys()].every(key => ['curriculum','explore','frame','setting','teach','transcript','check','lab'].includes(key));
-  if (role === 'student' && owner && account.id === personId && status === 'ready' && !selectionLost && !stale &&
-      !location.state?.lessonKey && studyQuery && (!explicitNode || nodeId)) {
-    if (!explicitNode && place.isPending && !place.isPaused) return <WorkspaceSkeleton label="Finding your lesson…" rows={2}/>;
-    return <StudentAsk accountId={account.id} {...{workspaceId,locale,nodeId,saved,params}}/>;
+  const studyQuery = [...params.keys()].every(key=>askKeys.has(key));
+  if (student && !location.state?.lessonKey && studyQuery && (!explicitNode || nodeId)) {
+    if ((nodeId || requestedLearning) && checking && !contextOffline) {
+      return <WorkspaceSkeleton label={askCopy(locale)('lessonLoading')} rows={2}/>;
+    }
+    const lesson = !denied && !contextFailed && !requestedAccessLost
+      ? studentLesson({nodeId,requestedLearning,lessonContext,requested,outline,params,locale}) : null;
+    if (params.get('interactive')==='1' && lesson?.model) {
+      return <GuidedStudy key={nodeId+':'+lesson.model} accountId={account.id} workspaceId={workspaceId}
+        model={lesson.model} outline={outline.data} locale={locale} ask/>;
+    }
+    const source=nodeId ? new URLSearchParams({curriculum:nodeId,...example}).toString() :
+      requestedLearning ? new URLSearchParams({learning:requestedLearning}).toString() : '';
+    return <StudentAsk key={JSON.stringify([personId,workspaceId,source])} accountId={personId}
+      workspaceId={workspaceId} locale={example.teach || locale} lesson={lesson} source={source}
+      missing={Boolean(source && !lesson)}/>;
   }
   return <section lang={locale} className="v-page v-ask" aria-label={copy('Ask conversation')}>
     <GuideConversations key={JSON.stringify([account.id, workspaceId, role, owner])} uid={account.id} workspaceId={workspaceId}

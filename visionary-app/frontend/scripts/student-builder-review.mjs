@@ -57,7 +57,7 @@ const cssFiles=(await readdir('dist/assets').catch(()=>[])).filter(f=>/^(?:index
 const css=(await Promise.all(cssFiles.map(f=>readFile('dist/assets/'+f,'utf8')))).join('\n')+'\n'+content('.css');
 const html='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui;color:#1e2530;--v-border:#dee5ee;--v-text:#1e2530;--v-muted:#526075}main{padding:clamp(12px,3vw,36px)}button{border:0;font:inherit;cursor:pointer;background:none;color:inherit}a{text-decoration:none}</style><link rel="stylesheet" href="/qa.css"></head><body class="visionary-workspace" data-role="student" data-area="build"><div id="root"></div><script src="/qa.js"></script></body></html>';
 const origin='http://student.localhost:5197';
-const url=origin+'/dashboard/build?'+new URLSearchParams({curriculum:node.id,explore:'1',teach:'en',frame:'2'});
+const url=origin+'/dashboard/build?'+new URLSearchParams({guided:'1',curriculum:node.id,explore:'1',teach:'en',frame:'2'});
 const evidence={scope:'StudentBuilder with synthetic identity and HTTP responses',checks:[],screenshots:[]};
 const pass=label=>{console.log(label);evidence.checks.push(label);};
 const browser=await chromium.launch({channel:'msedge',headless:true,timeout:120000,

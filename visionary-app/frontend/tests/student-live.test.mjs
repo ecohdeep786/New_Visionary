@@ -497,3 +497,102 @@ test('Live shows the provider of the most recent verified response and clears it
   session.end();
   assert.equal(state().source, null);
 });
+
+test('a direct conversation keeps typed and spoken turns together without replaying finalized native results', async t => {
+  const {session, environment, state, playback, phase} = setup(t, {connect:browserInput});
+  let mic;
+  environment.SpeechRecognition = class {
+    processLocally = false;
+    start() { mic = this; }
+    abort() {}
+  };
+  const turns = [];
+  session.attach({contextKey:'ask:one', locale:'en', direct:true, onTurn(text, details) {
+    turns.push({text,...details});
+    return {text:'Answer ' + turns.length};
+  }});
+  session.start();
+  mic.onaudiostart();
+  const phrase = (transcript,isFinal) => Object.assign([{transcript}],{isFinal});
+  mic.onresult({resultIndex:0,results:[phrase('explain',false)]});
+  assert.equal(state().partial,'explain');
+  assert.equal(turns.length,0);
+  const first = phrase('explain momentum',true);
+  mic.onresult({resultIndex:0,results:[first]});
+  mic.onresult({resultIndex:0,results:[first]});
+  await tick();
+  assert.equal(playback.length,1);
+  playback[0].onState('speaking');
+  phase('speaking');
+  const typed = 'Use this example ' + 'x'.repeat(3600);
+  await session.send(typed);
+  assert.ok(playback[0].stopped);
+  assert.deepEqual(turns[1].history.map(row=>row.text),['explain momentum','Answer 1']);
+  mic.onspeechstart();
+  assert.ok(playback[1].stopped);
+  mic.onresult({resultIndex:0,results:[first,phrase('what if I double it?',true)]});
+  await tick();
+  assert.deepEqual(turns.map(row=>[row.spoken,row.text]),[
+    [true,'explain momentum'], [false,typed], [true,'what if I double it?'],
+  ]);
+  assert.equal(turns[2].history[2].text.length,3500);
+  assert.deepEqual(playback.map(row=>row.text),['Answer 1','Answer 2','Answer 3']);
+  assert.equal(state().transcript.length,6);
+  playback[2].onState('speaking');
+  playback[2].onState('idle');
+  phase('listening');
+});
+
+test('leaving a direct thread aborts its stream and clears captions, provenance and planner context', async t => {
+  const {session, state, inputs, turns, playback, phase} = setup(t);
+  session.start();
+  const {events} = inputs[0];
+  events.ready();
+  await session.send('workspace question');
+  let interrupted = 0;
+  const pending = Promise.withResolvers();
+  const privateTurns = [];
+  const detach = session.attach({
+    direct:true, contextKey:'ask:one', locale:'en',
+    onInterrupt() { interrupted++; },
+    onTurn(text, details) {
+      privateTurns.push(details);
+      return text === 'more' ? pending.promise : {text:'Private answer',source:'kimi'};
+    },
+  });
+  assert.ok(playback[0].stopped);
+  assert.deepEqual(state().transcript,[]);
+  events.speech();
+  events.final('private question');
+  await tick();
+  assert.equal(state().source,'kimi');
+  assert.deepEqual(privateTurns[0].history,[]);
+  events.speech();
+  events.final('more');
+  phase('processing');
+  assert.equal(interrupted,2);
+  detach();
+  const buildTurns = [];
+  const leaveBuild = session.attach({direct:true,contextKey:'build:one',locale:'en',onTurn(text, details) {
+    buildTurns.push(details);
+    return 'Preview ready';
+  }});
+  assert.ok(privateTurns[1].signal.aborted);
+  assert.equal(interrupted,3);
+  assert.equal(state().source,null);
+  assert.deepEqual(state().transcript,[]);
+  pending.resolve('late private answer');
+  await tick();
+  assert.equal(playback.length,2);
+  phase('listening');
+  await session.send('new private project');
+  assert.deepEqual(buildTurns[0].history,[]);
+  leaveBuild();
+  await tick();
+  assert.ok(playback[2].stopped);
+  assert.equal(state().direct,false);
+  assert.deepEqual(state().transcript,[]);
+  await session.send('return to the current lesson');
+  assert.deepEqual(turns.at(-1).history,[]);
+  assert.equal(inputs.length,1);
+});

@@ -3,7 +3,7 @@ import { lessonTalkAudio } from './lessonTalkAudio.js';
 import { lessonClips } from './lessonClips.js';
 
 export const inactiveLive = Object.freeze({
-  phase: 'idle', transcript: [], open: false, active: false, available: false, mic: 'off', muted: false, textOnly: false, source: null, notice: '', partial: '',
+  phase: 'idle', transcript: [], open: false, active: false, available: false, direct: false, mic: 'off', muted: false, textOnly: false, source: null, notice: '', partial: '',
 });
 
 function playLocal({ environment, locale, text, onState, cue }) {
@@ -39,7 +39,7 @@ export function createStudentLive({
   }
   function show(change = {}) {
     const next = { ...state, ...change, open, available: available(), active: active(),
-      contextKey: target?.contextKey, locale: target?.locale };
+      contextKey: target?.contextKey, direct: Boolean(target?.direct), locale: target?.locale };
     next.phase = phase(next);
     state = next;
     for (const notify of listeners) notify();
@@ -58,6 +58,11 @@ export function createStudentLive({
     processing = recognizing = false;
     pending?.abort();
   }
+  function leaveSurface(owner) {
+    const pending = owner?.direct && (turn || output);
+    cancel();
+    if (pending) owner.onInterrupt?.();
+  }
   function disconnect() {
     const old = capture;
     capture = null;
@@ -68,7 +73,10 @@ export function createStudentLive({
     if (!open) return;
     const discard = recognizing || state.mic === 'hearing';
     cancel();
-    if (discard) capture?.input?.discard();
+    if (discard && capture) {
+      capture.heard = false;
+      capture.input?.discard();
+    }
     show({ partial: '', ...(state.mic === 'hearing' && { mic: 'listening' }) });
     target?.onInterrupt?.();
   }
@@ -110,7 +118,9 @@ export function createStudentLive({
   }
   async function send(text, spoken = false) {
     if (!open || !available() || offline || hidden() || typeof text !== 'string' || (spoken && (!active() || state.muted))) return;
-    const words = text.trim().slice(0, 3500);
+    // The active composer applies its own length and attachment rules.
+    // Do not silently shorten a typed project prompt when Live is open.
+    const words = target.direct && !spoken ? text.trim() : text.trim().slice(0, 3500);
     if (!words) return;
     // Typing after failed capture is an explicit switch to text. A manual
     // pause or background suspension still requires a deliberate resume.
@@ -172,10 +182,12 @@ export function createStudentLive({
       reconnecting() {
         session.reconnecting = true;
         session.ready = false;
+        session.heard = false;
         recognizing = false;
         show({ mic: 'opening', partial: '' });
       },
       speech() {
+        session.heard = true;
         cancel();
         show({ mic: 'hearing', partial: '', notice: '' });
         target.onInterrupt?.();
@@ -188,7 +200,11 @@ export function createStudentLive({
       final(words) {
         recognizing = false;
         // Some native recognizers skip speechstart for very short phrases.
-        if (output || turn) { cancel(); target.onInterrupt?.(); }
+        if (output || turn || (target.direct && !session.heard && words?.trim())) {
+          cancel();
+          target.onInterrupt?.();
+        }
+        session.heard = false;
         show({ mic: session.ready ? 'listening' : 'opening', partial: '', notice: words?.trim() ? '' : 'unclear' });
         if (words?.trim()) void send(words, true);
       },
@@ -241,13 +257,22 @@ export function createStudentLive({
   function switchTarget(next) {
     const previous = target;
     if (previous === next) return;
+    leaveSurface(previous);
     target = next;
+    // A conversation has its own saved history. Its messages must never
+    // become the next project's prompt or the workspace planner's history.
+    if ((previous?.direct || next?.direct) &&
+        (previous?.contextKey !== next?.contextKey || previous?.direct !== next?.direct)) {
+      state = { ...state, transcript: [], source: null, partial: '' };
+    }
     if (!open) { show(); return; }
-    cancel();
     // Discard any unfinished utterance at a navigation boundary. Synchronous
     // route switches keep the same granted track and the loaded recognizer.
     if (!target || previous?.locale !== target.locale) disconnect();
-    else capture?.input?.discard();
+    else if (capture) {
+      capture.heard = false;
+      capture.input?.discard();
+    }
     const notice = !target ? 'waiting' : paused ? pauseReason : offline ? 'offline' : '';
     show({ mic: capture ? state.mic === 'hearing' ? 'listening' : state.mic : 'off', notice, partial: '' });
     listen(true);
@@ -264,7 +289,7 @@ export function createStudentLive({
     return () => {
       targets.delete(value);
       if (target !== value) return;
-      cancel();
+      leaveSurface(value);
       // Let React install the next screen in the same commit. A loading
       // boundary without a consumer immediately releases capture afterwards.
       queueMicrotask(() => {

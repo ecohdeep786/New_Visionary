@@ -26,6 +26,22 @@ export function StudentLiveProvider({ children, locale, onTurn }) {
   const enabled = !!onTurn;
   useLayoutEffect(() => session.mount(), [session]);
   useLayoutEffect(() => {
+    // A half-written message in the floating control must not follow the
+    // student into a different conversation. The page owns its own draft.
+    function conversation() {
+      const current = session.snapshot?.();
+      return current?.direct ? current.contextKey : null;
+    }
+    let key = conversation();
+    return session.subscribe?.(() => {
+      const next = conversation();
+      if (key === next) return;
+      key = next;
+      setDraft('');
+      setExpanded(false);
+    });
+  }, [session]);
+  useLayoutEffect(() => {
     if (!enabled) return;
     return session.attach({
       fallback: true, contextKey: 'workspace', locale,
@@ -52,23 +68,25 @@ export function useStudentLive(options = {}) {
   const { setCaptions } = useContext(Presentation) ?? {};
   const target = useRef(options);
   const language = options.locale || locale || 'en';
-  const { contextKey } = options;
+  const { contextKey, direct = false } = options;
   const enabled = Boolean(options.onTurn && contextKey);
   useLayoutEffect(() => { target.current = options; });
   useLayoutEffect(() => {
     if (!enabled || !session) return;
     return session.attach({
-      contextKey, locale: language,
+      contextKey, locale: language, direct,
       async onTurn(text, details) {
         const surface = target.current;
-        if (workspace?.current) {
+        // Ask and Build already have a thread and a streaming handler. A
+        // planner call here would send the same message to a second model.
+        if (!direct && workspace?.current) {
           return workspace.current(text, { ...details, surface });
         }
         return surface.onTurn?.(text, details);
       },
       onInterrupt: () => target.current.onInterrupt?.(),
     });
-  }, [session, contextKey, enabled, language, workspace]);
+  }, [session, contextKey, enabled, language, direct, workspace]);
   const last = state.transcript.at(-1);
   const turn = last?.contextKey === contextKey ? last : null;
   const requireText = state.notice === 'voice' || state.textOnly || (state.open && !state.active);
@@ -78,9 +96,12 @@ export function useStudentLive(options = {}) {
     available: Boolean(session), active: state.active, open: state.open, muted: state.muted, mic: state.mic,
     textOnly: state.textOnly, captions: captions || requireText, requireText, setCaptions,
     turn, caption, speaking: state.phase === 'speaking', phase: state.phase,
+    partial: state.partial, notice: state.notice, source: state.source,
     start: session?.start ?? noop, end: session?.end ?? noop, send: session?.send ?? noop,
+    toggleMute: session?.toggleMute ?? noop, typeInstead: session?.typeInstead ?? noop,
+    pause: session?.pause ?? noop, resume: session?.resume ?? noop,
     interrupt: session?.interrupt ?? noop, speak: session?.speak ?? noop,
-  }), [session, state.active, state.open, state.muted, state.mic, state.phase, state.textOnly, captions, requireText, setCaptions, caption, turn]);
+  }), [session, state, captions, requireText, setCaptions, caption, turn]);
 }
 
 function Control({ label, icon: Icon, text, ...props }) {
@@ -260,11 +281,11 @@ function LiveControl({ lesson = false, home = false }) {
   }, [open, setDraft]);
   useEffect(() => {
     if (!expanded) showHistory(false);
-    if (expanded || !open || !caption || lesson || !captions) { setIndicator(false); return; }
+    if (expanded || !open || !caption || lesson || state.direct || !captions) { setIndicator(false); return; }
     setIndicator(true);
     const clear = setTimeout(() => setIndicator(false), 6400);
     return () => clearTimeout(clear);
-  }, [expanded, open, caption, lesson, captions]);
+  }, [expanded, open, caption, lesson, state.direct, captions]);
   useEffect(() => {
     if (expanded && !history && body.current) body.current.scrollTop = body.current.scrollHeight;
   }, [expanded, history, caption]);
