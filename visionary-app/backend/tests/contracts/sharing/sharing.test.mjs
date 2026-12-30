@@ -111,6 +111,21 @@ test('each recipient must accept individually and malformed invitations fail clo
   assert.equal((await svc.viewShared(share.shareId, RECIPIENT)).revisionNo, 1);
 });
 
+test('another active relationship cannot receive a summary changed while awaiting consent', async () => {
+  const { store, svc } = await makeService();
+  const first = { guardianUid: 'parent', studentUid: OWNER.uid, projectId: PROJECT, summaryId: 'one', consentActive: true };
+  const second = { guardianUid: 'different', studentUid: 'other', projectId: 'other-project', summaryId: 'two', consentActive: true };
+  await store.recordProjectOwner(second.projectId, { uid: second.studentUid, workspaceId: 'second' });
+  for (const r of [first, second]) await store.setConsent(r.guardianUid, r.studentUid, r.projectId, 'active');
+  const request = { ...first };
+  const sections = ['first learner'];
+  const pending = svc.parentSummary(request, sections);
+  Object.assign(request, second);
+  sections[0] = 'another learner';
+  assert.deepEqual(await pending, { summaryId: 'one', sections: ['first learner'] });
+  assert.deepEqual(store.summaries, [{ request: first, sections: ['first learner'] }]);
+});
+
 test('consent withdrawn between a summary check and write prevents saving the summary', async () => {
   const { store, svc } = await makeService();
   const request = { summaryId: 'summary', guardianUid: 'parent', studentUid: OWNER.uid, projectId: PROJECT };

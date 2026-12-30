@@ -71,10 +71,14 @@ export class SharingService {
   /** Consent-bound parent summary: consent is resolved SERVER-SIDE (a client
    * flag is never authoritative) and blocks generation immediately when gone. */
   async parentSummary(request: ParentSummaryRequest, sections: string[]): Promise<{ summaryId: string; sections: string[] }> {
-    const consent = await this.store.consentFor(request.guardianUid, request.studentUid, request.projectId);
+    // The lookup, write and response must refer to the same relationship even
+    // when the caller starts another summary while the first one is pending.
+    const target = { ...request };
+    const summary = { sections: [...sections] };
+    const consent = await this.store.consentFor(target.guardianUid, target.studentUid, target.projectId);
     if (consent !== 'active') throw new SharingError('consent_not_active');
-    await this.store.saveSummary(request, { sections });
-    return { summaryId: request.summaryId, sections };
+    await this.store.saveSummary(target, summary);
+    return { summaryId: target.summaryId, sections: summary.sections };
   }
 
   /**
