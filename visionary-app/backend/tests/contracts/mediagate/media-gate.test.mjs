@@ -129,16 +129,16 @@ test('media labels are claims: an unknown node/media or a blocked item is never 
   ]);
   const gate = new MediaDeliveryGate(store);
 
-  const unknownNode = await gate.evaluateClaim({ nodeKey: 'no_such', mediaKey: 'own_geo9' });
+  const unknownNode = await gate.evaluateClaim({ nodeKey: 'no_such', nodeVersion: '1.0.0', mediaKey: 'own_geo9' });
   assert.equal(unknownNode.proved, false);
   assert.equal(unknownNode.status, 'unknown_node');
 
-  const unknownMedia = await gate.evaluateClaim({ nodeKey: 'src_geo_9_en', mediaKey: 'not_declared' });
+  const unknownMedia = await gate.evaluateClaim({ nodeKey: 'src_geo_9_en', nodeVersion: '1.0.0', mediaKey: 'not_declared' });
   assert.equal(unknownMedia.proved, false);
   assert.equal(unknownMedia.status, 'unknown_media');
 
   // Blocked item claim: fail closed with the honest reason.
-  const blocked = await gate.evaluateClaim({ nodeKey: 'src_geo_9_en', mediaKey: 'own_geo9' });
+  const blocked = await gate.evaluateClaim({ nodeKey: 'src_geo_9_en', nodeVersion: '1.0.0', mediaKey: 'own_geo9' });
   assert.equal(blocked.proved, false);
   assert.equal(blocked.status, 'blocked');
   assert.equal(blocked.reason, 'cost_gate');
@@ -148,9 +148,43 @@ test('media labels are claims: an unknown node/media or a blocked item is never 
     nodeKey: 'src_geo_9_en',
     media: [owned({ mediaKey: 'own_geo9', ref: 'gs://media/own_geo9.mp4' })],
   }));
-  const proved = await gate.evaluateClaim({ nodeKey: 'src_geo_9_en', mediaKey: 'own_geo9' });
+  const proved = await gate.evaluateClaim({ nodeKey: 'src_geo_9_en', nodeVersion: '1.0.0', mediaKey: 'own_geo9' });
   assert.equal(proved.proved, true);
   assert.equal(proved.status, 'deliverable');
+});
+
+test('a blocked claim cannot inherit authorization when the media key is reused in a newer release', async () => {
+  const nodeKey = 'lesson';
+  const mediaKey = 'intro';
+  const claim = { nodeKey, mediaKey, nodeVersion: 'v1' };
+  const store = makeStore([InMemoryMediaStore.node({
+    nodeKey, nodeVersion: 'v1',
+    media: [owned({ mediaKey, ref: 'gs://media/old.mp4', gates: { rights: 'blocked' } })],
+  })]);
+  const gate = new MediaDeliveryGate(store);
+  assert.equal((await gate.evaluateClaim(claim)).reason, 'rights_gate');
+  store.setNode(InMemoryMediaStore.node({
+    nodeKey, nodeVersion: 'v2', media: [owned({ mediaKey, ref: 'gs://media/new.mp4' })],
+  }));
+  for (const nodeVersion of ['v1', undefined, '', ' ', null, 2, 'v2 ']) {
+    const result = await gate.evaluateClaim({ ...claim, nodeVersion });
+    assert.equal(result.proved, false);
+    assert.equal(result.status, 'blocked');
+    assert.equal(result.reason, 'version_mismatch');
+  }
+  assert.equal((await gate.evaluateClaim({ ...claim, nodeVersion: 'v2' })).proved, true);
+});
+
+test('an unversioned source cannot authorize even an otherwise approved embed', async () => {
+  const nodeKey = 'lesson';
+  const mediaKey = 'intro';
+  for (const nodeVersion of ['', ' ', null, undefined, 2]) {
+    const store = makeStore([{ ...InMemoryMediaStore.node({ nodeKey, media: [embed({ mediaKey })] }), nodeVersion }]);
+    const gate = new MediaDeliveryGate(store);
+    assert.equal((await gate.evaluateClaim({ nodeKey, nodeVersion, mediaKey })).proved, false);
+    assert.equal((await gate.evaluateNode(nodeKey)).deliverable.length, 0);
+    assert.equal((await gate.evaluateAll()).nodes[0].blocked[0].reason, 'version_mismatch');
+  }
 });
 
 test('a node with no media pointer delivers nothing — no invented media', async () => {
