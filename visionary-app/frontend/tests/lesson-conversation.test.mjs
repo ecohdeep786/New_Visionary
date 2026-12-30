@@ -1,0 +1,386 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { lessonConversation } from '../src/lib/lessonConversation.js';
+import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+const samples = () => Float32Array.of(.02, -.18, .14, -.02);
+
+// Only the device and inference boundaries are synthetic. Use the product
+// lesson, scene navigation, readback rules and evidence selection end to end.
+function classroom(t, { teacher = false, open, hear, ask, sample } = {}) {
+  const content = lessonContent('current', 'en');
+  const frames = lessonFrames('current', content, 'en');
+  const lesson = { model: 'current', step: 1, teacher, content, frames };
+  const updates = [], moves = [], spoken = [], engines = [], microphones = [];
+  const questions = [], recordings = [], phrases = [], samplesRequested = [];
+  const session = lessonConversation({
+    lesson, environment: {}, update: state => updates.push(state), move: step => moves.push(step),
+    createAudio({ onState }) {
+      return {
+        speak(lines) { spoken.push(lines); onState('speaking'); },
+        stop() { onState('idle'); },
+        dispose() {},
+      };
+    },
+    createEngine(_lesson, progress) {
+      const engine = {
+        progress, disposed: false,
+        async open() { return open?.(); },
+        async hear(audio) {
+          recordings.push(audio);
+          return hear ? hear(audio) : { transcript: phrases.shift() };
+        },
+        async ask(text, step, previous) {
+          questions.push({ text, step, previous });
+          return ask ? ask(text) : { index: 2, method: 'language' };
+        },
+        dispose() { this.disposed = true; },
+      };
+      engines.push(engine);
+      return engine;
+    },
+    async createMic(callbacks) {
+      const control = {
+        ...callbacks, muted: [], closed: false,
+        setMuted(value) { this.muted.push(value); },
+        close() { this.closed = true; },
+      };
+      microphones.push(control);
+      callbacks.onStatus('listening');
+      return control;
+    },
+    async sample(_environment, question, signal) {
+      samplesRequested.push({ question, signal });
+      return sample ? sample() : samples();
+    },
+  });
+  t.after(() => session.dispose());
+  const state = () => updates.at(-1);
+  async function startVoice() {
+    await session.start();
+    await session.microphone();
+    return microphones.at(-1);
+  }
+  async function say(text) {
+    phrases.push(text);
+    const mic = microphones.at(-1);
+    mic.onSpeech();
+    mic.onAudio(samples());
+    await settle();
+  }
+  return { session, startVoice, say, state, content, frames, updates, moves, spoken,
+    engines, microphones, questions, recordings, phrases, samplesRequested };
+}
+
+test('a student can interrupt a spoken reading and ask a follow-up on the same microphone', async t => {
+  const c = classroom(t);
+  const mic = await c.startVoice();
+  await c.say('How does resistance affect current?');
+  assert.deepEqual(c.moves, [2]);
+  assert.deepEqual(c.spoken, [[c.frames[2].text]]);
+  assert.equal(c.state().audio, 'speaking');
+  assert.equal(c.state().mic, 'listening');
+  mic.onSpeech();
+  assert.equal(c.state().audio, 'idle');
+  c.phrases.push('Why?');
+  mic.onAudio(samples());
+  await settle();
+  assert.equal(c.microphones.length, 1);
+  assert.equal(mic.closed, false);
+  assert.deepEqual(mic.muted, [true, false, true, false]);
+  assert.deepEqual(c.questions, [
+    { text: 'How does resistance affect current?', step: 1, previous: undefined },
+    { text: 'Why?', step: 2, previous: 2 },
+  ]);
+  assert.equal(c.spoken.length, 2);
+  assert.equal(c.state().heard, 'Why?');
+  assert.equal(c.state().canCorrect, true);
+  assert.equal(c.state().busy, false);
+});
+
+test('an unclear student turn reopens listening without inventing a question or moving the model', async t => {
+  const c = classroom(t);
+  const mic = await c.startVoice();
+  await c.say('[background noise]');
+  assert.equal(c.state().error, 'unclear');
+  assert.equal(c.state().heard, '');
+  assert.equal(c.state().busy, false);
+  assert.equal(mic.muted.at(-1), false);
+  assert.deepEqual(c.moves, []);
+  assert.deepEqual(c.questions, []);
+  assert.deepEqual(c.spoken, []);
+  await c.say('Give me a hint');
+  assert.equal(c.state().error, '');
+  assert.deepEqual(c.spoken, [[c.content.hint]]);
+});
+
+test('teacher microphone closes before recognition and its transcript never appears on the classroom display', async t => {
+  const pending = Promise.withResolvers();
+  const c = classroom(t, { teacher: true, hear: () => pending.promise });
+  const mic = await c.startVoice();
+  mic.onAudio(samples());
+  assert.equal(mic.closed, true);
+  assert.equal(mic.signal.aborted, true);
+  assert.equal(c.state().mic, 'off');
+  pending.resolve({ transcript: 'How does resistance affect current?' });
+  await settle();
+  assert.equal(c.questions.length, 1);
+  assert.ok(c.updates.every(state => state.heard === ''));
+  assert.ok(c.updates.every(state => !state.canCorrect));
+  assert.deepEqual(c.spoken, [[c.frames[2].text]]);
+  mic.onAudio(samples());
+  mic.onSpeech();
+  await settle();
+  assert.equal(c.recordings.length, 1);
+  assert.equal(c.state().audio, 'speaking');
+  assert.equal(c.microphones.length, 1);
+});
+
+test('a teacher measurement stays private and cannot move the scene or reveal a solution', async t => {
+  const c = classroom(t, { teacher: true });
+  await c.startVoice();
+  await c.say('Show me 6 volts');
+  assert.equal(c.state().error, 'reading');
+  assert.equal(c.state().confirming, false);
+  assert.equal(c.state().mic, 'off');
+  assert.ok(c.updates.every(state => state.heard === ''));
+  assert.deepEqual(c.moves, []);
+  assert.deepEqual(c.spoken, []);
+  assert.deepEqual(c.questions, []);
+});
+
+test('spoken measurements require explicit confirmation and can only advance once', async t => {
+  const c = classroom(t);
+  const mic = await c.startVoice();
+  await c.say('Show me 6 volts');
+  assert.equal(c.state().confirming, true);
+  assert.equal(c.state().heard, 'Show me 6 volts');
+  assert.equal(mic.closed, true);
+  await c.session.turn({ text: 'Go next' });
+  await c.session.microphone();
+  assert.equal(c.microphones.length, 1);
+  assert.deepEqual(c.moves, []);
+  assert.deepEqual(c.spoken, []);
+  await c.session.confirm();
+  await c.session.confirm();
+  assert.equal(c.state().confirming, false);
+  assert.deepEqual(c.moves, [2]);
+  assert.deepEqual(c.spoken, [[c.frames[2].text]]);
+});
+
+test('correcting a reading discards the old measurement and uses only the typed replacement', async t => {
+  const c = classroom(t);
+  const mic = await c.startVoice();
+  await c.say('Show me 6 volts');
+  c.session.stop();
+  assert.equal(c.state().heard, '');
+  assert.equal(c.state().confirming, false);
+  await c.session.confirm();
+  mic.onAudio(samples());
+  await c.session.turn({ text: 'Show 9 V' });
+  assert.deepEqual(c.moves, [3]);
+  assert.deepEqual(c.spoken, [[c.frames[3].text]]);
+  assert.equal(c.recordings.length, 1);
+});
+
+test('a spelled-out number also pauses before an inferred scene change', async t => {
+  const c = classroom(t);
+  await c.startVoice();
+  await c.say('What happens if I set it to eleven?');
+  assert.equal(c.state().confirming, true);
+  assert.deepEqual(c.moves, []);
+  assert.deepEqual(c.questions, []);
+});
+
+for (const action of ['stop', 'dispose']) {
+  test(action + ' during recognition rejects late microphone events and transcripts', async t => {
+    const pending = Promise.withResolvers();
+    const c = classroom(t, { hear: () => pending.promise });
+    const mic = await c.startVoice();
+    mic.onAudio(samples());
+    assert.equal(c.state().busy, true);
+    c.session[action]();
+    assert.equal(c.engines[0].disposed, true);
+    assert.equal(mic.closed, true);
+    const before = c.updates.length;
+    pending.resolve({ transcript: 'Go next' });
+    mic.onStatus('hearing');
+    mic.onFailure('missing');
+    mic.onAudio(samples());
+    mic.onSpeech();
+    await settle();
+    assert.equal(c.updates.length, before);
+    assert.deepEqual(c.moves, []);
+    assert.deepEqual(c.spoken, []);
+    assert.equal(c.recordings.length, 1);
+  });
+}
+
+test('a stopped model cannot report old progress into a new opening session', async t => {
+  const old = Promise.withResolvers(), next = Promise.withResolvers();
+  const queue = [old, next];
+  const c = classroom(t, { open: () => queue.shift().promise });
+  const first = c.session.start();
+  c.session.stop();
+  const second = c.session.start();
+  c.engines[1].progress('language-model');
+  c.engines[0].progress('speech-model');
+  const opening = c.state().status;
+  old.resolve();
+  await first;
+  assert.equal(c.state().ready, false);
+  next.resolve();
+  await second;
+  assert.equal(c.state().ready, true);
+  assert.equal(opening, 'language-model');
+});
+
+test('idle worker loss clears the current answer and permits a fresh model session', async t => {
+  const c = classroom(t);
+  const mic = await c.startVoice();
+  await c.say('Give me a hint');
+  assert.equal(c.state().audio, 'speaking');
+  c.engines[0].progress('unavailable');
+  assert.equal(c.state().busy, false);
+  assert.equal(c.state().ready, false);
+  assert.equal(c.state().status, 'paused');
+  assert.equal(c.state().error, 'model');
+  assert.equal(c.state().audio, 'idle');
+  assert.deepEqual(c.state().lines, []);
+  assert.equal(c.state().method, '');
+  assert.equal(mic.closed, true);
+  await c.session.start();
+  assert.equal(c.engines.length, 2);
+  c.engines[0].progress('unavailable');
+  assert.equal(c.state().ready, true);
+  await c.session.turn({ text: 'Give me a hint' });
+  assert.deepEqual(c.state().lines, [c.content.hint]);
+});
+
+test('worker loss during recognition prevents stale playback and allows restart', async t => {
+  const result = Promise.withResolvers();
+  const c = classroom(t, { hear: () => result.promise });
+  const mic = await c.startVoice();
+  mic.onAudio(samples());
+  c.engines[0].progress('unavailable');
+  assert.equal(c.state().ready, false);
+  assert.equal(c.state().busy, false);
+  assert.equal(c.state().error, 'model');
+  await c.session.start();
+  result.resolve({ transcript: 'Next' });
+  await settle();
+  assert.equal(c.state().ready, true);
+  assert.equal(c.state().error, '');
+  assert.deepEqual(c.moves, []);
+  assert.deepEqual(c.spoken, []);
+});
+
+test('device failure clears the previous method, transcript and answer and disables replay', async t => {
+  const c = classroom(t);
+  const mic = await c.startVoice();
+  await c.say('Why?');
+  assert.equal(c.state().method, 'language');
+  mic.onFailure('missing');
+  assert.equal(c.state().error, 'missing');
+  assert.equal(c.state().ready, true);
+  assert.equal(c.state().audio, 'idle');
+  assert.equal(c.state().mic, 'off');
+  assert.equal(c.state().method, '');
+  assert.equal(c.state().heard, '');
+  assert.deepEqual(c.state().lines, []);
+  c.session.repeat();
+  assert.equal(c.spoken.length, 1);
+});
+
+test('device failure during a pending turn cannot surface an answer after withdrawal', async t => {
+  const result = Promise.withResolvers();
+  const c = classroom(t, { hear: () => result.promise });
+  const mic = await c.startVoice();
+  mic.onAudio(samples());
+  mic.onFailure('hidden');
+  result.resolve({ transcript: 'Go next' });
+  await settle();
+  assert.equal(c.state().error, 'hidden');
+  assert.deepEqual(c.moves, []);
+  assert.deepEqual(c.spoken, []);
+});
+
+test('moving to another lesson step discards an in-flight answer for the previous step', async t => {
+  const result = Promise.withResolvers();
+  const c = classroom(t, { ask: () => result.promise });
+  await c.session.start();
+  const turn = c.session.turn({ text: 'How does resistance affect current?' });
+  assert.equal(c.questions.length, 1);
+  c.session.setStep(3);
+  result.resolve({ index: 2, method: 'language' });
+  await turn;
+  assert.equal(c.state().heard, '');
+  assert.deepEqual(c.state().lines, []);
+  assert.deepEqual(c.moves, []);
+  assert.deepEqual(c.spoken, []);
+});
+
+test('disposing a lesson prevents replay of the previous answer', async t => {
+  const c = classroom(t);
+  await c.session.start();
+  await c.session.turn({ text: 'Give me a hint' });
+  c.session.dispose();
+  c.session.repeat();
+  await c.session.microphone();
+  await c.session.turn({ text: 'Next' });
+  assert.deepEqual(c.spoken, [[c.content.hint]]);
+  assert.deepEqual(c.microphones, []);
+  assert.deepEqual(c.moves, []);
+});
+
+test('a voice answer cannot grade, submit, or play model-written feedback', async t => {
+  const c = classroom(t, { ask: () => ({
+    index: 4, method: 'language', grade: 'pass', kind: 'feedback', lines: ['Invented assessment'], step: 3,
+  }) });
+  await c.startVoice();
+  await c.say('Predict');
+  await c.say(c.content.choices[c.content.correct]);
+  assert.deepEqual(c.spoken, [[c.content.question], [c.content.hint]]);
+  assert.deepEqual(c.moves, []);
+  assert.ok(c.updates.every(state => !('grade' in state) && !('submitted' in state)));
+});
+
+test('the recorded example uses only the lesson question and needs no microphone', async t => {
+  const audio = samples();
+  const c = classroom(t, { sample: () => audio });
+  c.phrases.push('How does resistance affect current?');
+  await c.session.start();
+  await c.session.turn({ example: true });
+  assert.equal(c.samplesRequested[0].question, c.content.question);
+  assert.equal(c.state().canCorrect, false);
+  assert.equal(c.microphones.length, 0);
+  assert.equal(c.recordings[0], audio);
+  assert.deepEqual(c.spoken, [[c.frames[2].text]]);
+  assert.equal(c.state().busy, false);
+});
+
+test('stop cancels an in-flight sample before any audio reaches the model', async t => {
+  const pending = Promise.withResolvers();
+  const c = classroom(t, { sample: () => pending.promise });
+  await c.session.start();
+  const turn = c.session.turn({ example: true });
+  c.session.stop();
+  assert.equal(c.samplesRequested[0].signal.aborted, true);
+  pending.resolve(samples());
+  await turn;
+  assert.deepEqual(c.recordings, []);
+  assert.deepEqual(c.spoken, []);
+  assert.deepEqual(c.moves, []);
+});
+
+test('a failed example never falls back to recording the microphone', async t => {
+  const c = classroom(t, { sample: () => { throw Error('device detail'); } });
+  await c.session.start();
+  await c.session.turn({ example: true });
+  assert.equal(c.state().error, 'sample');
+  assert.equal(c.state().busy, false);
+  assert.deepEqual(c.microphones, []);
+  assert.deepEqual(c.recordings, []);
+  assert.deepEqual(c.spoken, []);
+});

@@ -1,0 +1,147 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
+import { lessonEngine, lessonAudioSample } from '../src/lib/lessonEngine.js';
+import { lessonEvidence, groundedTurn, rankEvidence, followUpQuery, directedTurn, verifySpokenText, needsReadback } from '../src/lib/lessonIntelligence.js';
+
+const content = lessonContent('plates', 'en');
+const frames = lessonFrames('plates', content, 'en');
+const lesson = { content, frames, model: 'plates', step: 1, teacher: false };
+const teacher = { ...lesson, teacher: true };
+const rows = lessonEvidence(lesson);
+
+test('only row identifiers can select a response and a scene', () => {
+  assert.deepEqual(groundedTurn(lesson, { index: 2, text: 'Untrusted', step: 5000, grade: 5 }),
+    { kind: 'explain', lines: [frames[2].text], step: 2 });
+  for (const index of ['2', NaN, -1, .3, undefined, rows.length]) assert.equal(groundedTurn(lesson, { index }), null);
+});
+
+test('the class has no solution row and can request a discussion prompt', () => {
+  assert.ok(rows.some(row => row.text === content.why));
+  assert.ok(!lessonEvidence(teacher).some(row => row.text === content.why));
+  assert.deepEqual(directedTurn(teacher, 'What should I ask the class?').lines, [content.question]);
+  assert.deepEqual(directedTurn(lesson, 'Can you test me?').lines, [content.question]);
+});
+
+test('precise details outweigh a nearby generic reading on the same object', () => {
+  const scores = rows.map((_, i) => i === 1 ? .6 : i === 2 ? .57 : .35);
+  const best = rankEvidence(scores, 1, 1, rows, 'What is the relationship between the separation of the plates and the charge?');
+  assert.deepEqual(best.map(row => row.index), [2]);
+  assert.match(groundedTurn(lesson, best[0]).lines[0], /charge at the same voltage/);
+});
+
+test('a follow-up anchors to the last reviewed reading and avoids repeating it', () => {
+  const follow = followUpQuery('Why is that?', 2, rows, 1);
+  assert.deepEqual(follow, { text: frames[2].text, index: 2 });
+  assert.equal(followUpQuery('Why is the sky blue?', 2, rows, 1), null);
+  assert.equal(followUpQuery('How so?', -1, rows, 3).index, 3);
+  const ranked = rankEvidence(rows.map((_, i) => i === 2 ? .98 : .45), 2, 2, rows, 'Why?', follow);
+  assert.ok(ranked.length > 0 && ranked.every(row => ['idea', 'reason'].includes(rows[row.index].kind)));
+  assert.deepEqual(directedTurn(lesson, 'Say that again', { lines: [content.why] }).lines, [content.why]);
+  assert.equal(directedTurn(teacher, 'Repeat', { lines: [content.why] }), null);
+});
+
+test('weak, malformed and ambiguous evidence have bounded outcomes', () => {
+  for (const values of [null, [], [1], rows.map(() => .24), rows.map(() => NaN)]) {
+    assert.deepEqual(rankEvidence(values, 1, 1, rows), []);
+  }
+  assert.equal(rankEvidence(rows.map(() => .5), 1, undefined, rows).length, 3);
+  for (const value of ['', '(noise)', '[quiet]', {}, 'a'.repeat(401), '!!', 'abc\0']) assert.equal(verifySpokenText(value), '');
+  assert.equal(verifySpokenText(' how \n  so?  '), 'how so?');
+  for (const input of ['2d', 'nine', 'fifteen', 'forty', '30%', 'volts', 'minus', 'Ω']) assert.ok(needsReadback(input));
+  assert.ok(!needsReadback('Show the next step.'));
+});
+
+function harness(t) {
+  const updates = [], sends = [];
+  const worker = {
+    terminations: 0,
+    postMessage(data, transfer) { sends.push({ data, transfer }); },
+    terminate() { this.terminations++; },
+    reply(id, body) { this.onmessage({ data: { id, ...body } }); },
+  };
+  const engine = lessonEngine({ ...teacher, account: 'private', sourceToken: 'redacted' }, update => updates.push(update), () => worker);
+  t.after(() => engine.dispose());
+  return { engine, worker, sends, updates };
+}
+
+test('opening is single-flight, uses only the lesson, and ignores delayed events', async t => {
+  const { engine, worker, sends, updates } = harness(t);
+  const open = engine.open();
+  assert.deepEqual(sends[0].data, { id: 1, action: 'open', title: content.name, rows: lessonEvidence(teacher) });
+  await assert.rejects(engine.ask('Hi'), /busy/);
+  worker.reply(1, { state: 'model' });
+  worker.reply(1, { result: { ready: true } });
+  assert.deepEqual(await open, { ready: true });
+  const audio = new Float32Array(16000);
+  const hear = engine.hear(audio);
+  assert.deepEqual(sends[1].transfer, [audio.buffer]);
+  worker.reply(1, { state: 'late' });
+  worker.reply(1, { result: { transcript: 'old' } });
+  worker.reply(2, { result: { transcript: 'new' } });
+  assert.deepEqual(await hear, { transcript: 'new' });
+  assert.deepEqual(updates, ['model']);
+  const reply = engine.ask('Why?', 2, 0);
+  assert.deepEqual(sends[2].data, { id: 3, action: 'ask', text: 'Why?', step: 2, previous: 0, teacher: true });
+  engine.dispose();
+  worker.reply(3, { result: { index: 2 } });
+  await assert.rejects(reply, /closed/);
+  worker.onerror();
+  assert.deepEqual(updates, ['model']);
+  assert.equal(worker.terminations, 1);
+});
+
+test('preparing a granted voice session sends no audio or transcript and cannot resurrect a closed worker', async t => {
+  const { engine, worker, sends } = harness(t);
+  const open = engine.open();
+  engine.warmSpeech();
+  worker.reply(1, { result: { ready: true } });
+  await open;
+  engine.warmSpeech();
+  engine.dispose();
+  engine.warmSpeech();
+  assert.deepEqual(sends.map(item => item.data.action), ['open', 'warm']);
+  assert.deepEqual(sends[1].data, { action: 'warm' });
+});
+
+test('timeouts terminate the worker and idle worker loss is reported exactly once', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { engine, worker, updates } = harness(t);
+  const pending = engine.open();
+  t.mock.timers.tick(60001);
+  await assert.rejects(pending, /closed/);
+  assert.deepEqual(updates, ['unavailable']);
+  assert.equal(worker.terminations, 1);
+  const idle = harness(t);
+  idle.worker.onerror();
+  idle.worker.onmessageerror();
+  assert.deepEqual(idle.updates, ['unavailable']);
+  assert.equal(idle.worker.terminations, 1);
+});
+
+test('the recorded sample fetches only a numbered local clip without credentials and decodes at 16 kHz', async () => {
+  const calls = [], abort = new AbortController();
+  const env = {
+    async fetch(url, options) {
+      calls.push(url);
+      assert.deepEqual(options, { credentials: 'omit', redirect: 'error', signal: abort.signal });
+      return { ok: true, async json() { return { version: 1, locale: 'en', lines: ['other', content.question] }; },
+        async arrayBuffer() { return new ArrayBuffer(10); } };
+    },
+    OfflineAudioContext: class {
+      constructor(channels, length, hz) { assert.deepEqual([channels, length, hz], [1, 1, 16000]); }
+      async decodeAudioData() { return { numberOfChannels: 1, duration: 2, getChannelData: () => [0, .25] }; }
+    },
+  };
+  const capture = (environment, audio, signal) => {
+    assert.equal(environment, env);
+    assert.equal(signal, abort.signal);
+    return new Float32Array(audio.getChannelData(0));
+  };
+  assert.deepEqual(await lessonAudioSample(env, content.question, abort.signal, capture), Float32Array.of(0, .25));
+  assert.deepEqual(calls, ['/lesson-audio.local/en/index.json', '/lesson-audio.local/en/1.wav']);
+  await assert.rejects(lessonAudioSample(env, 'never forward this', abort.signal), /sample/);
+  assert.equal(calls.length, 3);
+  abort.abort();
+  await assert.rejects(lessonAudioSample(env, content.question, abort.signal), { name: 'AbortError' });
+});

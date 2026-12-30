@@ -4,6 +4,7 @@ import { act, createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { findElement, screenRoot, screenServer } from './helpers/reactScreen.mjs';
 import { lessonContent, lessonFrames } from '../src/lib/visualLesson.js';
+import { lessonApplication } from '../src/lib/lessonApplications.js';
 
 async function conversation(t, teacher, step = 2) {
   const server = await screenServer({
@@ -38,12 +39,47 @@ async function conversation(t, teacher, step = 2) {
       control.props.onClick();
     }),
     say: text => act(async () => window.heard(text)),
+    leaveLive: async line => {
+      const launch = findElement(tree, node => node.props?.className === 'talk-active' && node.type === 'button');
+      await act(async () => launch.props.onClick());
+      assert.equal(tree.props.teacher, teacher);
+      assert.equal(tree.props.hasExample, true);
+      await act(async () => { tree.props.practice(line); });
+    },
     html: () => renderToStaticMarkup(tree),
     practice: () => practice,
     moves,
     content,
   };
 }
+
+test('class handoff keeps the suggested application visible and its answer hidden until reveal', async t => {
+  const screen = await conversation(t, true);
+  const application = lessonApplication('current', 'en');
+  await screen.leaveLive(application.question);
+  assert.equal(screen.practice(), 0);
+  assert.ok(screen.html().includes(application.question));
+  assert.doesNotMatch(screen.html(), /gives 4 A|Teacher AI|<input|Ask by voice/);
+  await screen.click('Give a hint');
+  assert.deepEqual(window.spoken, [application.hint]);
+  await screen.click('Reveal answer');
+  assert.equal(window.spoken.at(-1), application.why);
+});
+
+test('student handoff uses the matching ungraded application instead of the default practice', async t => {
+  const screen = await conversation(t, false);
+  const application = lessonApplication('current', 'en');
+  await screen.leaveLive(application.question);
+  assert.ok(screen.html().includes(application.question));
+  assert.match(screen.html(), /Ungraded/);
+  assert.equal(screen.practice(), 0);
+});
+
+test('other live replies still launch the usual lesson practice', async t => {
+  const screen = await conversation(t, false);
+  await screen.leaveLive(screen.content.why);
+  assert.equal(screen.practice(), 1);
+});
 
 test('teacher can wait, discuss, give a hint and control exactly when a solution appears', async t => {
   const screen = await conversation(t, true);

@@ -1,0 +1,363 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+import { openLessonMic, recordedLessonTurn } from '../src/lib/lessonMicrophone.js';
+
+// Run the real worklet against generated mono samples. No browser, media
+// device, network connection or recording is required.
+function fixture({ sampleRate = 48000, permission, load } = {}) {
+  const abort = new AbortController();
+  const statuses = [], turns = [], failures = [];
+  const document = new EventTarget();
+  const environment = Object.assign(new EventTarget(), { document });
+  const track = Object.assign(new EventTarget(), {
+    enabled: true, stopped: 0, stop() { this.stopped++; },
+  });
+  const stream = Object.assign(new EventTarget(), {
+    getTracks: () => [track], getAudioTracks: () => [track],
+  });
+  const calls = { speech: 0, contextsClosed: 0, requests: [], disconnected: 0 };
+  environment.navigator = {
+    mediaDevices: { getUserMedia(constraints) {
+      calls.requests.push(constraints);
+      return permission ? permission(stream) : Promise.resolve(stream);
+    } },
+  };
+  let node, processor, worklet;
+  environment.AudioContext = class extends EventTarget {
+    destination = {};
+    state = 'running';
+    async resume() {}
+    async close() { calls.contextsClosed++; }
+    createMediaStreamSource() {
+      return { connect() {}, disconnect() { calls.disconnected++; } };
+    }
+    audioWorklet = {
+      async addModule(path) {
+        if (load) await load();
+        runInNewContext(readFileSync(new URL(path), 'utf8'), {
+          sampleRate, ArrayBuffer, DataView, Math,
+          AudioWorkletProcessor: class {},
+          registerProcessor(name, Worker) { worklet = { name, Worker }; },
+        });
+      },
+    };
+  };
+  environment.AudioWorkletNode = class extends EventTarget {
+    port = { onmessage: null, close() { this.closed = true; } };
+    constructor(context, name) {
+      super();
+      assert.equal(name, worklet.name);
+      node = this;
+      processor = new worklet.Worker();
+      processor.port = { postMessage: data => this.port.onmessage?.({ data }) };
+    }
+    connect() {}
+    disconnect() { calls.disconnected++; }
+  };
+  function feed(ms, amplitude = 0) {
+    const samples = Float32Array.from({ length: sampleRate * ms / 1000 },
+      (_, i) => amplitude * Math.sin(i * 2 * Math.PI * 240 / sampleRate));
+    processSamples(samples);
+  }
+  function processSamples(samples) {
+    for (let i = 0; i < samples.length; i += 128) processor.process([[samples.subarray(i, i + 128)]]);
+  }
+  const open = () => openLessonMic({
+    environment, signal: abort.signal,
+    onStatus: status => statuses.push(status),
+    onSpeech: () => calls.speech++,
+    onFailure: reason => failures.push(reason),
+    onAudio: turn => turns.push(turn),
+  });
+  function hide() {
+    document.hidden = true;
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+  return { open, calls, track, statuses, turns, failures, abort, hide, feed, processSamples, environment, node: () => node };
+}
+
+function offlineFixture({ load, beforeRender } = {}) {
+  const mic = fixture({ sampleRate: 16000, load });
+  const { environment, abort, calls } = mic;
+  const audioBuffer = data => ({
+    duration: data.length / 16000,
+    getChannelData(channel) { assert.equal(channel, 0); return data; },
+    copyToChannel(source, channel) { this.getChannelData(channel).set(source); },
+  });
+  calls.offline = [];
+  environment.OfflineAudioContext = class extends environment.AudioContext {
+    constructor(channels, length, sampleRate) {
+      super();
+      calls.offline.push({ channels, sampleRate, length });
+      this.length = length;
+    }
+    createBuffer(channels, length, sampleRate) {
+      assert.equal(channels, 1);
+      assert.equal(sampleRate, 16000);
+      return audioBuffer(new Float32Array(length));
+    }
+    createBufferSource() {
+      this.source = { connect() {}, start() { this.started = true; }, disconnect() { calls.disconnected++; } };
+      return this.source;
+    }
+    async startRendering() {
+      if (beforeRender) await beforeRender();
+      assert.equal(this.source.started, true);
+      // Just like an ended buffer source, do not supply silent packets
+      // beyond the actual mono buffer configured by the controller.
+      mic.processSamples(this.source.buffer.getChannelData(0).subarray(0, this.length));
+    }
+  };
+  const render = data => recordedLessonTurn(environment, audioBuffer(data), abort.signal);
+  return { ...mic, render };
+}
+
+const tone = (length, amplitude = .2) => Float32Array.from({ length },
+  (_, i) => amplitude * Math.sin(i * 2 * Math.PI * 240 / 16000));
+
+test('a recorded question ending mid-frame gets trailing silence for the real worklet detector', async () => {
+  const clip = offlineFixture();
+  const input = tone(6593);
+  const answer = await clip.render(input);
+  assert.equal(clip.calls.requests.length, 0);
+  assert.equal(clip.calls.offline[0].channels, 1);
+  assert.equal(clip.calls.offline[0].sampleRate, 16000);
+  assert.ok(answer instanceof Float32Array);
+  assert.ok(answer.length > input.length && answer.length < input.length + 3200);
+  assert.ok(input.every((sample, i) => Math.abs(answer[i] - sample) <= 1 / 16384));
+  assert.ok(answer.subarray(input.length).every(sample => sample === 0));
+  assert.equal(clip.node().port.closed, true);
+  assert.equal(clip.calls.disconnected, 2);
+});
+
+test('an offline clip containing two phrases returns only the first turn', async () => {
+  const clip = offlineFixture();
+  const input = new Float32Array(32000);
+  input.set(tone(8000));
+  input.set(tone(8000, .7), 24000);
+  const answer = await clip.render(input);
+  assert.ok(answer.length >= 8000 && answer.length < 16000);
+  assert.ok(answer.every(sample => Math.abs(sample) < .21));
+  assert.equal(clip.calls.requests.length, 0);
+});
+
+test('silence or an isolated click cannot become a recorded lesson question', async () => {
+  for (const amplitude of [0, .4]) {
+    const clip = offlineFixture();
+    const input = new Float32Array(16000);
+    input.set(tone(320, amplitude), 3200);
+    await assert.rejects(clip.render(input), /sample/);
+    assert.equal(clip.calls.requests.length, 0);
+    assert.equal(clip.node().port.closed, true);
+    assert.equal(clip.calls.disconnected, 2);
+  }
+});
+
+test('cancelling before or during offline setup never creates a capture node', async () => {
+  for (const early of [true, false]) {
+    const loading = Promise.withResolvers();
+    const clip = offlineFixture({ load: () => loading.promise });
+    if (early) clip.abort.abort();
+    const pending = clip.render(tone(8000));
+    if (!early) clip.abort.abort();
+    loading.resolve();
+    await assert.rejects(pending, { name: 'AbortError' });
+    assert.equal(clip.calls.offline.length, early ? 0 : 1);
+    assert.equal(clip.node(), undefined);
+    assert.equal(clip.calls.requests.length, 0);
+  }
+});
+
+test('cancelling an offline render detaches the processor before late packets arrive', async () => {
+  const started = Promise.withResolvers(), resume = Promise.withResolvers();
+  const clip = offlineFixture({ beforeRender: () => { started.resolve(); return resume.promise; } });
+  const pending = clip.render(tone(8000));
+  await started.promise;
+  clip.abort.abort();
+  await assert.rejects(pending);
+  assert.equal(clip.node().port.onmessage, null);
+  assert.equal(clip.node().port.closed, true);
+  assert.equal(clip.calls.disconnected, 2);
+  resume.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(clip.calls.requests.length, 0);
+});
+
+for (const sampleRate of [44100, 48000]) {
+  test('explicit mono capture at ' + sampleRate + ' Hz gives one 16 kHz float turn with preroll', async () => {
+    const mic = fixture({ sampleRate });
+    assert.equal(mic.calls.requests.length, 0);
+    const control = await mic.open();
+    const [{ audio, video }] = mic.calls.requests;
+    assert.equal(audio.channelCount, 1);
+    assert.equal(audio.echoCancellation, true);
+    assert.equal(video, false);
+    mic.feed(400);
+    mic.feed(20, .4); // a click
+    mic.feed(400, .002);
+    assert.equal(mic.calls.speech, 0);
+    mic.feed(500, .2);
+    assert.equal(mic.calls.speech, 1);
+    assert.equal(mic.statuses.at(-1), 'hearing');
+    mic.feed(200);
+    assert.equal(mic.turns.length, 0);
+    mic.feed(300, .2);
+    mic.feed(1000);
+    assert.equal(mic.turns.length, 1);
+    const [turn] = mic.turns;
+    assert.ok(turn instanceof Float32Array);
+    const first = turn.findIndex(n => Math.abs(n) > .1);
+    const last = turn.findLastIndex(n => Math.abs(n) > .1);
+    assert.ok(first >= 1200 && first < 6000, 'retains a short lead-in');
+    assert.ok(Math.abs(last - first - 16000) < 80, 'one second of audio at 16 kHz');
+    assert.ok(turn.every(n => Number.isFinite(n) && Math.abs(n) <= 1));
+    assert.deepEqual(mic.statuses, ['listening', 'hearing', 'listening']);
+    control.close();
+  });
+}
+
+test('one continuous sound is capped at twelve seconds and needs silence before another turn', async () => {
+  const mic = fixture();
+  const control = await mic.open();
+  mic.feed(14300, .1);
+  mic.feed(1000);
+  assert.equal(mic.turns.length, 1);
+  assert.equal(mic.turns[0].length, 192000);
+  assert.equal(mic.calls.speech, 1);
+  mic.feed(400, .12);
+  mic.feed(1000);
+  assert.equal(mic.turns.length, 2);
+  control.close();
+});
+
+test('muting disables capture, discards speech in progress and starts with an empty buffer', async () => {
+  const mic = fixture();
+  const control = await mic.open();
+  mic.feed(300, .7);
+  control.setMuted(true);
+  assert.equal(mic.track.enabled, false);
+  mic.feed(600, .8);
+  mic.feed(1000);
+  assert.equal(mic.turns.length, 0);
+  assert.equal(mic.calls.speech, 1);
+  control.setMuted(false);
+  assert.equal(mic.track.enabled, true);
+  mic.feed(450, .1);
+  mic.feed(1000);
+  assert.equal(mic.turns.length, 1);
+  assert.ok(mic.turns[0].every(n => Math.abs(n) < .11));
+  control.close();
+});
+
+for (const [event, reason] of [['close'], ['abort'], ['hidden', 'hidden'], ['pagehide', 'hidden'],
+  ['ended', 'missing'], ['mute', 'unavailable'], ['processorerror', 'unavailable']]) {
+  test(event + ' releases tracks exactly once and never publishes a late turn', async () => {
+    const mic = fixture();
+    const control = await mic.open();
+    mic.feed(250, .12);
+    const late = mic.node().port.onmessage;
+    if (event === 'close') control.close();
+    else if (event === 'abort') mic.abort.abort();
+    else if (event === 'hidden') mic.hide();
+    else if (event === 'pagehide') mic.environment.dispatchEvent(new Event(event));
+    else if (event === 'processorerror') mic.node().dispatchEvent(new Event(event));
+    else mic.track.dispatchEvent(new Event(event));
+    assert.equal(mic.track.stopped, 1);
+    assert.equal(mic.node().port.closed, true);
+    assert.equal(mic.calls.disconnected, 2);
+    assert.equal(mic.calls.contextsClosed, 1);
+    control.close();
+    mic.abort.abort();
+    mic.hide();
+    for (let i = 0; i < 60; i++) late({ data: new ArrayBuffer(640) });
+    assert.equal(mic.track.stopped, 1);
+    assert.equal(mic.turns.length, 0);
+    assert.deepEqual(mic.failures, reason ? [reason] : []);
+  });
+}
+
+test('no request when already hidden or cancelled', async () => {
+  for (const action of ['hide', 'abort']) {
+    const mic = fixture();
+    if (action === 'hide') mic.hide();
+    else mic.abort.abort();
+    const control = await mic.open();
+    assert.equal(mic.calls.requests.length, 0);
+    assert.deepEqual(mic.failures, action === 'hide' ? ['hidden'] : []);
+    control.close();
+  }
+});
+
+test('approval arriving after cancellation immediately releases the delayed microphone', async () => {
+  let approve;
+  const mic = fixture({ permission: stream => new Promise(resolve => { approve = () => resolve(stream); }) });
+  const pending = mic.open();
+  await Promise.resolve();
+  mic.abort.abort();
+  approve();
+  const control = await pending;
+  await Promise.resolve();
+  assert.equal(mic.track.stopped, 1);
+  assert.deepEqual(mic.statuses, []);
+  assert.deepEqual(mic.failures, []);
+  control.close();
+});
+
+test('a worklet failure releases the already granted microphone without disclosing details', async () => {
+  const mic = fixture({ load: () => { throw Error('private diagnostic'); } });
+  await mic.open();
+  assert.equal(mic.track.stopped, 1);
+  assert.deepEqual(mic.failures, ['unavailable']);
+});
+
+test('hiding a lesson during worklet setup releases the granted microphone immediately', async () => {
+  let started, finish;
+  const loading = new Promise(resolve => { started = resolve; });
+  const mic = fixture({ load: () => new Promise(resolve => { finish = resolve; started(); }) });
+  const pending = mic.open();
+  await loading;
+  mic.hide();
+  assert.equal(mic.track.stopped, 1);
+  assert.deepEqual(mic.failures, ['hidden']);
+  finish();
+  await pending;
+  assert.deepEqual(mic.statuses, []);
+  assert.equal(mic.node(), undefined);
+});
+
+test('an unavailable audio worklet never prompts for device access', async () => {
+  const mic = fixture();
+  const Context = mic.environment.AudioContext;
+  mic.environment.AudioContext = class extends Context { audioWorklet = undefined; };
+  await mic.open();
+  assert.equal(mic.calls.requests.length, 0);
+  assert.deepEqual(mic.failures, ['unavailable']);
+  assert.equal(mic.calls.contextsClosed, 1);
+});
+
+test('an already-ended input or lost permission never leaves a stream open', async () => {
+  for (const state of ['ended', 'inactive']) {
+    const mic = fixture({ permission: async stream => {
+      if (state === 'ended') stream.getAudioTracks()[0].readyState = 'ended';
+      else stream.active = false;
+      return stream;
+    } });
+    await mic.open();
+    assert.equal(mic.track.stopped, 1);
+    assert.deepEqual(mic.failures, ['missing']);
+    assert.deepEqual(mic.statuses, []);
+  }
+});
+
+test('permission and device errors disclose only the failure category', async () => {
+  for (const [name, code] of [['NotAllowedError', 'denied'], ['NotFoundError', 'missing'], ['NotReadableError', 'unavailable']]) {
+    const mic = fixture({ permission: async () => { throw new DOMException('private diagnostic', name); } });
+    const control = await mic.open();
+    control.close();
+    assert.deepEqual(mic.failures, [code]);
+    assert.deepEqual(mic.statuses, []);
+    assert.equal(mic.calls.contextsClosed, 1);
+  }
+});

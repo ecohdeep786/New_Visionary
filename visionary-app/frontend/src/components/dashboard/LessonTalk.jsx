@@ -5,6 +5,7 @@ import { hintReadings, lessonReply } from '@/lib/lessonReply';
 import { lessonApplication } from '@/lib/lessonApplications';
 import { lessonTalkAudio } from '@/lib/lessonTalkAudio';
 import { lessonClips } from '@/lib/lessonClips';
+import LiveLessonConversation from './LiveLessonConversation';
 
 function Control({ label, icon: Icon, ...props }) {
   return <button type="button" aria-label={label} title={label} {...props}>
@@ -12,14 +13,15 @@ function Control({ label, icon: Icon, ...props }) {
   </button>;
 }
 
-// One local turn at a time. The classroom presentation has only authored
-// prompts and playback. It never opens a personal text field or microphone.
+// Class presentations display only lesson material. The separate development
+// assistant can take a single spoken cue without displaying a private question.
 export default function LessonTalk({ model, content, frames, step, locale, teacher, move, practice, close }) {
   const t = lessonCopy(locale);
   const [reply, setReply] = useState(null);
   const [pending, setPending] = useState(null);
   const [status, setStatus] = useState('idle');
   const [typing, setTyping] = useState(false);
+  const [live, setLive] = useState(false);
   const [text, setText] = useState('');
   const audio = useRef(null), respond = useRef(null), field = useRef(null), dismiss = useRef(null);
   const question = useRef(null);
@@ -91,6 +93,19 @@ export default function LessonTalk({ model, content, frames, step, locale, teach
     audio.current.stop();
     setTyping(value => !value);
   }
+  const canUseModel = import.meta.env.DEV && locale === 'en' && !pending && !typing;
+  function practiceAfterTalk(line) {
+    // Keep the exact spoken question for discussion, without starting
+    // another audio player or passing the user's transcript to practice.
+    if (!task || line !== task.question) { practice(); return; }
+    const value = { kind: 'example', lines: [task.question] };
+    setLive(false);
+    setPending(value);
+    setReply({ at: step, value });
+  }
+  if (canUseModel && live) return <LiveLessonConversation key={model + locale + teacher}
+    {...{ model, content, frames, step, move, teacher }} hasExample={Boolean(task)}
+    practice={practiceAfterTalk} close={() => setLive(false)}/>;
   return <section className="lesson-talk" aria-label={t('Talk through this example')}>
     <div className="lesson-turn" role="status" aria-atomic="true" tabIndex={-1} ref={question}>
       <span><AudioLines size={16} aria-hidden="true"/>{hint}</span>
@@ -103,6 +118,10 @@ export default function LessonTalk({ model, content, frames, step, locale, teach
       <button type="button" ref={dismiss} title={t('Close')} aria-label={t('Close conversation')} onClick={close}>
         <X size={20} aria-hidden="true"/>
       </button>
+      {canUseModel && <button type="button" className="talk-active" onClick={() => {
+        audio.current.stop();
+        setLive(true);
+      }}><AudioLines size={17} aria-hidden="true"/>{teacher ? 'Teacher AI' : 'Live AI'}</button>}
       {typing ? <form onSubmit={event => { event.preventDefault(); ask(text, true); }}>
         <input ref={field} maxLength={500} aria-label={t('Ask about this step')} placeholder={t('Ask about this step')}
           value={text} onChange={event => setText(event.target.value)}/>

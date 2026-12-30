@@ -1,0 +1,81 @@
+import { lessonEvidence } from './lessonIntelligence.js';
+import { recordedLessonTurn } from './lessonMicrophone.js';
+
+function startWorker() {
+  // Request the source module only in Vite dev. A statically bundled worker
+  // would pull an optional local runtime into production's dependency graph.
+  if (!import.meta.env.DEV) throw Error('Local lessons only');
+  return new Worker('/src/lib/lessonIntelligence.worker.js', { type: 'module' });
+}
+
+export function lessonEngine(lesson, onProgress, factory = startWorker) {
+  const worker = factory();
+  let current, sequence = 0, closed = false;
+  function finish(message) {
+    if (!current || message.id !== current.id) return;
+    if (message.state) { onProgress(message.state); return; }
+    const { resolve, reject, timeout } = current;
+    clearTimeout(timeout);
+    current = null;
+    if (message.error) reject(Error(message.error));
+    else resolve(message.result);
+  }
+  function dispose() {
+    if (closed) return;
+    closed = true;
+    worker.terminate();
+    if (current) finish({ id: current.id, error: 'closed' });
+  }
+  // An idle worker can fail without a pending request to reject. Notify its
+  // owner on actual loss, while explicit cancellation remains silent.
+  function unavailable() {
+    if (closed) return;
+    dispose();
+    onProgress('unavailable');
+  }
+  worker.onmessage = event => finish(event.data);
+  worker.onerror = unavailable;
+  worker.onmessageerror = unavailable;
+  function run(action, params, transfer = []) {
+    if (closed || current) return Promise.reject(Error('busy'));
+    return new Promise((resolve, reject) => {
+      const id = ++sequence;
+      current = { id, resolve, reject, timeout: setTimeout(unavailable, 60000) };
+      try { worker.postMessage({ id, action, ...params }, transfer); }
+      catch { unavailable(); }
+    });
+  }
+  return {
+    open: () => run('open', { title: lesson.content.name, rows: lessonEvidence(lesson) }),
+    warmSpeech() {
+      if (!closed && !current) {
+        try { worker.postMessage({ action: 'warm' }); }
+        catch { unavailable(); }
+      }
+    },
+    hear: samples => run('hear', { samples }, [samples.buffer]),
+    ask: (text, step, previous) => run('ask', { text, step, previous, teacher: lesson.teacher }),
+    dispose,
+  };
+}
+
+// Test the actual speech path without taking permission to use the device.
+// Use the exact approved example question, never user text or remote audio.
+export async function lessonAudioSample(environment, question, signal, capture = recordedLessonTurn) {
+  const options = { credentials: 'omit', redirect: 'error', signal };
+  const path = '/lesson-audio.local/en/';
+  const index = await environment.fetch(path + 'index.json', options);
+  if (!index.ok) throw Error('sample');
+  const data = await index.json();
+  const id = data.version === 1 && data.locale === 'en' && Array.isArray(data.lines) ? data.lines.indexOf(question) : -1;
+  if (id < 0 || id >= 5000) throw Error('sample');
+  const file = await environment.fetch(path + id + '.wav', options);
+  if (!file.ok) throw Error('sample');
+  const buffer = await file.arrayBuffer();
+  if (buffer.byteLength > 1500000) throw Error('sample');
+  const ctx = new environment.OfflineAudioContext(1, 1, 16000);
+  const audio = await ctx.decodeAudioData(buffer);
+  signal.throwIfAborted();
+  if (audio.numberOfChannels !== 1 || audio.duration > 15) throw Error('sample');
+  return capture(environment, audio, signal);
+}

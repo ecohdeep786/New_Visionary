@@ -167,6 +167,7 @@
   }
   & .lesson-talk {
     display:grid; justify-items:center; min-width:0; gap:.875rem;
+    & .lesson-live-note, & .lesson-turn small { display:block; color:var(--ls-muted); font-size:.85rem; margin-block:.2rem; text-align:center; }
     padding:.5rem var(--ls-pad) max(1rem,env(safe-area-inset-bottom));
     & .lesson-turn {
       text-align:center; text-wrap:pretty; font-size:clamp(1rem,1.5cqi,1.15rem); line-height:1.4;
