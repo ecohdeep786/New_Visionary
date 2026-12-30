@@ -90,6 +90,15 @@ export function lessonReply({ text, content, frames, step, locale, previous, mod
   const stuck = /^(?:i (?:do not|did not|dont|didnt) (?:get it|understand)|(?:im|i am) (?:stuck|confused)|i have a doubt|मुझे समझ नहीं आया|समझ नहीं आया|मैं नहीं समझा|আমি বুঝতে পারিনি|বুঝতে পারছি না)$/u.test(phrase);
   if (stuck && previous?.kind !== 'hint') return { kind: 'hint', lines: [target?.hint ?? content.hint] };
   if (stuck) {
+    // If an authored hint names a pair, keep the scene and the explanation
+    // on that pair. Ignore ambiguous labels such as opposite charge signs.
+    const terms = vocabulary(target?.hint ?? content.hint);
+    const names = content.settings.map(label => words(label));
+    const matching = names.flatMap((tokens, index) =>
+      tokens.length === 1 && terms.has(tokens[0]) ? [index + 1] : []);
+    if (matching.length === 2 && names[matching[0] - 1][0] !== names[matching[1] - 1][0]) {
+      return { kind: 'compare', step: matching[1], lines: matching.map(index => frames[index].text) };
+    }
     const i = frames[step].setting;
     return { kind: 'compare', lines: frames.slice(Math.max(1, i), Math.max(1, i) + 2).map(f => f.text) };
   }

@@ -74,6 +74,18 @@ test('students can ask about the change they see, ask for a hint, or interrupt i
   assert.equal(ask('I am confused about France'), null);
 });
 
+test('a repeated request for help follows the two readings the hint names, even from the last step', () => {
+  for (const model of ['plates', 'current']) {
+    for (const [locale, text] of [['en','I am confused'], ['hi','मुझे समझ नहीं आया'], ['bn','আমি বুঝতে পারিনি']]) {
+      const { ask, frames } = lesson(model, locale, 3);
+      const hint = ask(text);
+      const second = ask(text, hint);
+      assert.deepEqual(second.lines, [frames[1].text, frames[2].text]);
+      assert.equal(second.step, 2);
+    }
+  }
+});
+
 test('English, Hindi and Bengali commands stay in the active language', () => {
   for (const [locale, why, compare, next, back, repeat, example, practice] of [
     ['en', 'Why is that?', 'Compare these steps', 'Next step', 'Go back', 'Say that again', 'Give me a real-life example', 'Quiz me'],
