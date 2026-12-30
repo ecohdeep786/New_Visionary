@@ -138,6 +138,7 @@ const entries = [
   ['{correct} of {answered} recent answers correct', 'हाल के {answered} उत्तरों में से {correct} सही', 'সাম্প্রতিক {answered}টি উত্তরের মধ্যে {correct}টি সঠিক'],
   ['Start review', 'समीक्षा शुरू करें', 'পর্যালোচনা শুরু করুন'],
   ['Next review on {date}', 'अगली समीक्षा {date} को', 'পরের পর্যালোচনা {date}'],
+  ['Review due {date}', 'समीक्षा की तारीख {date}', 'পর্যালোচনার তারিখ {date}'],
   ['Your lessons', 'आपके पाठ', 'আপনার পাঠ'],
   ['Lessons appear here when it’s time to review them.', 'जब किसी पाठ को दोहराने का समय होगा, तो वह यहाँ दिखेगा।', 'কোনো পাঠ আবার পড়ার সময় হলে তা এখানে দেখা যাবে।'],
   ['Check earlier lessons', 'पहले के पाठ देखें', 'আগের পাঠগুলো দেখুন'],

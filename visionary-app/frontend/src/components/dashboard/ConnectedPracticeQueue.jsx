@@ -23,7 +23,7 @@ import ConnectedPracticeTracks from './ConnectedPracticeTracks';
 import ExploreChecksPanel from './ExploreChecksPanel';
 import { useExploreChecks } from '@/hooks/useExploreChecks';
 
-function DueLesson({ item, t, format }) {
+function DueLesson({ item, t, format, reviewDate }) {
   const step = item.practice || item.phase === 'check_passed' ? 'practice' : 'review';
   return <li>
     <Link className="v-practice-row" to={`/dashboard/learn?session=${encodeURIComponent(item.id)}&step=${step}`}>
@@ -31,7 +31,8 @@ function DueLesson({ item, t, format }) {
       <div>
         <p className="font-medium">{item.title ?? t(conceptLabel(item.concept))}</p>
         {item.practice ? <p className="v-muted">
-          {item.practice.subject} · {item.practice.reviewDueAt ? t('Needs review')
+          {item.practice.subject} · {item.practice.reviewDueAt
+            ? <time dateTime={item.practice.reviewDueAt}>{t('Review due {date}', { date: reviewDate.format(new Date(item.practice.reviewDueAt)) })}</time>
             : t('Question {number} of {total}', { number: item.practice.round + 1, total: item.practice.total })}
         </p> : <p className="v-muted">{t(phaseKey(item.phase, item.status))} · <time dateTime={item.updatedAt}>{format.format(new Date(item.updatedAt))}</time></p>}
       </div>
@@ -71,6 +72,7 @@ export default function ConnectedPracticeQueue({ locale }) {
   const currentUnavailable = sessions.currentPracticeUnavailable;
   const due = sessions.due.filter(item => item.id !== current?.id);
   const format = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' });
+  const reviewDate = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' });
   const showQueue = ['ready', 'paused-with-data', 'error-with-data'].includes(state);
   const stale = state !== 'ready';
   const expired = sessions.error?.status === 401;
@@ -131,7 +133,7 @@ export default function ConnectedPracticeQueue({ locale }) {
           {due.some(item => !item.practice) && <p className="v-muted" role="status">{t(due.some(item => item.practice)
             ? 'Some lessons are only available for review.'
             : 'Practice questions are unavailable for these lessons.')}</p>}
-          <ul className="v-practice-list">{due.map(item => <DueLesson key={item.id} item={item} t={t} format={format} />)}</ul>
+          <ul className="v-practice-list">{due.map(item => <DueLesson key={item.id} item={item} t={t} format={format} reviewDate={reviewDate} />)}</ul>
         </> : <h2 id={current || currentUnavailable ? undefined : titleId}>{t('Check earlier lessons')}</h2>}
         {sessions.hasNextPage && !stale && <ProductAction busy={sessions.isFetchingNextPage} disabled={sessions.isFetching}
           onClick={() => sessions.fetchNextPage()}>{t('Show more')}</ProductAction>}

@@ -30,6 +30,14 @@ import type {
   ReviewDueLookup,
 } from './daily-plan-lookups';
 
+function checkedOwner(owner: PlanOwner): PlanOwner {
+  if (typeof owner?.uid !== 'string' || !owner.uid.trim() ||
+      typeof owner.workspaceId !== 'string' || !owner.workspaceId.trim()) {
+    throw new DailyPlanError('not_owner');
+  }
+  return { uid: owner.uid, workspaceId: owner.workspaceId };
+}
+
 export class DailyPlanService {
   constructor(
     private readonly store: PlanStore,
@@ -40,10 +48,11 @@ export class DailyPlanService {
 
   /** Set a permitted goal; the concept must have a released source revision. */
   async setGoal(owner: PlanOwner, goalId: string, conceptId: string, target: string): Promise<LearningGoal> {
+    const scope = checkedOwner(owner);
     if (!(await this.eligibility.isReleasedRevision(conceptId))) {
       throw new DailyPlanError('concept_not_eligible');
     }
-    const goal: LearningGoal = { goalId, owner: { ...owner }, conceptId, target, createdAt: this.now().toISOString() };
+    const goal: LearningGoal = { goalId, owner: scope, conceptId, target, createdAt: this.now().toISOString() };
     await this.store.saveGoal(goal);
     return goal;
   }
@@ -54,46 +63,46 @@ export class DailyPlanService {
    * new plan version and never rewrites a past version.
    */
   async buildDailyPlan(owner: PlanOwner, planDate: string): Promise<DailyPlan> {
-    const items: PlanItem[] = [];
-    for (const goal of await this.store.goalsFor(owner)) {
-      if (await this.eligibility.isReleasedRevision(goal.conceptId)) {
-        items.push({ conceptId: goal.conceptId, origin: 'goal', reason: `Your goal: ${goal.target}` });
-      }
-    }
-    for (const due of await this.reviewDue.dueReviews(owner)) {
-      items.push({ conceptId: due.conceptId, origin: 'review', reason: `Review due — ${due.reason}` });
-    }
-    // The plan version is claimed ATOMICALLY against the current count: two
-    // concurrent rebuilds can never claim the same version (the loser
-    // recomputes against the winner — the content is deterministic given the
-    // same goals and due reviews).
+    const scope = checkedOwner(owner);
     for (let attempt = 0; attempt < 4; attempt++) {
-      const prior = await this.store.plansFor(owner, planDate);
+      // A competing save invalidates the entire draft, including due reviews.
+      const { goals, previousVersion, goalRevision } = await this.store.planInputs(scope, planDate);
+      const items: PlanItem[] = [];
+      for (const goal of goals) {
+        if (await this.eligibility.isReleasedRevision(goal.conceptId)) {
+          items.push({ conceptId: goal.conceptId, origin: 'goal', reason: `Your goal: ${goal.target}` });
+        }
+      }
+      for (const due of await this.reviewDue.dueReviews(scope)) {
+        if (await this.eligibility.isReleasedRevision(due.conceptId)) {
+          items.push({ conceptId: due.conceptId, origin: 'review', reason: `Review due — ${due.reason}` });
+        }
+      }
       const plan: DailyPlan = {
         planId: `plan_${randomUUID()}`,
-        owner: { ...owner },
+        owner: scope,
         planDate,
         items,
-        version: prior.length + 1,
+        version: previousVersion + 1,
         builtAt: this.now().toISOString(),
       };
-      const saved = await this.store.savePlan(plan, prior.length);
+      const saved = await this.store.savePlan(plan, previousVersion, goalRevision);
       if (saved.ok) return plan;
     }
-    const winner = (await this.store.plansFor(owner, planDate)).sort((a, b) => b.version - a.version)[0];
-    return winner!;
+    throw new DailyPlanError('plan_conflict');
   }
 
   /** Schedule a review for a concept that is actually DUE (with its reason). */
   async scheduleReview(owner: PlanOwner, conceptId: string): Promise<ScheduledReview> {
-    const due = (await this.reviewDue.dueReviews(owner)).find((d) => d.conceptId === conceptId);
+    const scope = checkedOwner(owner);
+    const due = (await this.reviewDue.dueReviews(scope)).find((d) => d.conceptId === conceptId);
     if (!due) throw new DailyPlanError('review_not_due');
     if (!(await this.eligibility.isReleasedRevision(conceptId))) {
       throw new DailyPlanError('concept_not_eligible');
     }
     const review: ScheduledReview = {
       reviewId: `rev_${randomUUID()}`,
-      owner: { ...owner },
+      owner: scope,
       conceptId,
       reason: due.reason,
       scheduledAt: this.now().toISOString(),
@@ -104,6 +113,7 @@ export class DailyPlanService {
 
   /** Eligible discovery: released concepts only, each with its reason. */
   async discover(owner: PlanOwner, candidates: readonly string[]): Promise<DiscoveryResult[]> {
+    checkedOwner(owner);
     const results: DiscoveryResult[] = [];
     for (const conceptId of candidates) {
       if (await this.eligibility.isReleasedRevision(conceptId)) {

@@ -77,6 +77,7 @@ export class DailyPlanError extends Error {
       | 'not_owner'
       | 'concept_not_eligible'
       | 'review_not_due'
+      | 'plan_conflict'
       | 'unknown_plan'
   ) {
     super(code);

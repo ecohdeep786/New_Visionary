@@ -4,14 +4,19 @@
 // implementation is contract-true and fails closed.
 import type { DailyPlan, LearningGoal, PlanOwner, ScheduledReview } from './daily-plan-types';
 
+interface PlanInputs {
+  goals: LearningGoal[];
+  goalRevision: number;
+  previousVersion: number;
+}
+
 export interface PlanStore {
   saveGoal(goal: LearningGoal): Promise<void>;
   goalsFor(owner: PlanOwner): Promise<LearningGoal[]>;
-  /** CAS save: applies only when the stored version count for (owner, planDate)
-   * still equals expectedPreviousVersion. Two concurrent rebuilds can never
-   * claim the same version — the loser recomputes against the winner.
-   * (SQL adapter: one conditional INSERT guarded by NOT EXISTS on the version.) */
-  savePlan(plan: DailyPlan, expectedPreviousVersion: number): Promise<{ ok: true } | { ok: false; current: DailyPlan[] }>;
+  /** Read the learner's goals and the version for this day in one snapshot. */
+  planInputs(owner: PlanOwner, planDate: string): Promise<PlanInputs>;
+  /** Compare both revisions and append the next version in one operation. */
+  savePlan(plan: DailyPlan, expectedPreviousVersion: number, expectedGoalRevision: number): Promise<{ ok: true } | { ok: false; current: DailyPlan[] }>;
   plansFor(owner: PlanOwner, planDate: string): Promise<DailyPlan[]>;
   saveReview(review: ScheduledReview): Promise<void>;
   reviewsFor(owner: PlanOwner): Promise<ScheduledReview[]>;
@@ -38,31 +43,56 @@ export interface EvidenceLedgerReader {
 
 /** Contract-true in-memory store; tests drive the full domain without a DB. */
 export class InMemoryPlanStore implements PlanStore, EvidenceLedgerReader {
-  private goals = new Map<string, LearningGoal>();
+  private goals = new Map<string, { revision: number; byId: Map<string, LearningGoal> }>();
   private plans: DailyPlan[] = [];
   private reviews: ScheduledReview[] = [];
   private evidence: string[] = [];
 
+  private goalKey(owner: PlanOwner): string {
+    return JSON.stringify([owner.uid, owner.workspaceId]);
+  }
+
   async saveGoal(goal: LearningGoal): Promise<void> {
-    this.goals.set(goal.goalId, { ...goal, owner: { ...goal.owner } });
+    const key = this.goalKey(goal.owner);
+    const state = this.goals.get(key) ?? { revision: 0, byId: new Map<string, LearningGoal>() };
+    state.byId.set(goal.goalId, { ...goal, owner: { ...goal.owner } });
+    state.revision++;
+    this.goals.set(key, state);
+  }
+
+  private goalSnapshot(owner: PlanOwner) {
+    const state = this.goals.get(this.goalKey(owner));
+    return {
+      goalRevision: state?.revision ?? 0,
+      goals: Array.from(state?.byId.values() ?? [], (g) => ({ ...g, owner: { ...g.owner } })),
+    };
   }
 
   async goalsFor(owner: PlanOwner): Promise<LearningGoal[]> {
-    return [...this.goals.values()]
-      .filter((g) => g.owner.uid === owner.uid && g.owner.workspaceId === owner.workspaceId)
-      .map((g) => ({ ...g, owner: { ...g.owner } }));
+    return this.goalSnapshot(owner).goals;
   }
 
-  async savePlan(plan: DailyPlan, expectedPreviousVersion: number): Promise<{ ok: true } | { ok: false; current: DailyPlan[] }> {
-    const current = await this.plansFor(plan.owner, plan.planDate);
-    if (current.length !== expectedPreviousVersion) return { ok: false, current };
+  private versions(owner: PlanOwner, planDate: string): DailyPlan[] {
+    return this.plans.filter((p) => p.owner.uid === owner.uid && p.owner.workspaceId === owner.workspaceId && p.planDate === planDate);
+  }
+
+  async planInputs(owner: PlanOwner, planDate: string): Promise<PlanInputs> {
+    return { ...this.goalSnapshot(owner), previousVersion: this.versions(owner, planDate).length };
+  }
+
+  async savePlan(plan: DailyPlan, expectedPreviousVersion: number, expectedGoalRevision: number): Promise<{ ok: true } | { ok: false; current: DailyPlan[] }> {
+    // Never yield between checking these revisions and appending the new plan.
+    const count = this.versions(plan.owner, plan.planDate).length;
+    const revision = this.goals.get(this.goalKey(plan.owner))?.revision ?? 0;
+    if (count !== expectedPreviousVersion || plan.version !== count + 1 || revision !== expectedGoalRevision) {
+      return { ok: false, current: await this.plansFor(plan.owner, plan.planDate) };
+    }
     this.plans.push({ ...plan, owner: { ...plan.owner }, items: plan.items.map((i) => ({ ...i })) });
     return { ok: true };
   }
 
   async plansFor(owner: PlanOwner, planDate: string): Promise<DailyPlan[]> {
-    return this.plans
-      .filter((p) => p.owner.uid === owner.uid && p.owner.workspaceId === owner.workspaceId && p.planDate === planDate)
+    return this.versions(owner, planDate)
       .map((p) => ({ ...p, owner: { ...p.owner }, items: p.items.map((i) => ({ ...i })) }));
   }
 
