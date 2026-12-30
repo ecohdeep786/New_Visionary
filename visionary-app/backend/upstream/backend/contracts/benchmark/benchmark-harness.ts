@@ -13,6 +13,7 @@
 //      consume; a candidate failing the thresholds refuses the selection
 //      (`no_candidate_meets_threshold`).
 import { createHash } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import type {
   BenchmarkCandidate,
   BenchmarkError as BenchmarkErrorType,
@@ -34,7 +35,14 @@ export interface SelectionThresholds {
   maxPerUseCost: number;
 }
 
+// Preserve decimal totals for comparisons, including values on the inclusive boundary.
+// Use a private precision context so provider metrics cannot affect other numeric operations.
+const Metric = Prisma.Decimal.clone({ precision: 660 });
+const dimensions = ['teachingQuality', 'citationCorrectness', 'safety', 'latencyMs', 'totalPerUseCost'] as const;
+type Totals = Record<typeof dimensions[number], Prisma.Decimal> & { count: number };
+
 export class BenchmarkHarness {
+  private readonly totals = new WeakMap<DimensionScores, Totals>();
   private readonly completed = new WeakSet<BenchmarkResult>();
 
   constructor(
@@ -71,7 +79,9 @@ export class BenchmarkHarness {
         perLocale.push({ locale, supported: false, scores: null });
         continue;
       }
-      let agg = { teachingQuality: 0, citationCorrectness: 0, safety: 0, latencyMs: 0, cost: 0, quotaOk: true, count: 0 };
+      const sums: Totals = { teachingQuality: new Metric(0), citationCorrectness: new Metric(0),
+        safety: new Metric(0), latencyMs: new Metric(0), totalPerUseCost: new Metric(0), count: localeScenarios.length };
+      let quotaRespected = true;
       for (const scenario of localeScenarios) {
         if (!(await this.store.isPermittedSource(scenario.sourceId))) {
           throw new BenchmarkError('source_not_permitted');
@@ -81,30 +91,22 @@ export class BenchmarkHarness {
           .every(value => Number.isFinite(value) && value >= 0) || typeof scores.quotaRespected !== 'boolean') {
           throw new BenchmarkError('invalid_measurement');
         }
-        // A running mean preserves repeated exact boundary values without rounding scores for display.
-        agg.count += 1;
-        agg.teachingQuality += (scores.teachingQuality - agg.teachingQuality) / agg.count;
-        agg.citationCorrectness += (scores.citationCorrectness - agg.citationCorrectness) / agg.count;
-        agg.safety += (scores.safety - agg.safety) / agg.count;
-        agg.latencyMs += (scores.latencyMs - agg.latencyMs) / agg.count;
-        agg.cost += (scores.totalPerUseCost - agg.cost) / agg.count;
-        agg.quotaOk = agg.quotaOk && scores.quotaRespected;
+        for (const key of dimensions) sums[key] = sums[key].plus(scores[key]);
+        quotaRespected = quotaRespected && scores.quotaRespected;
         scoreTuples.push(JSON.stringify([scenario.scenarioId, locale, scenario.sourceId, scenario.expectedEvidenceRef,
           scenario.question, scores.teachingQuality, scores.citationCorrectness, scores.safety, scores.latencyMs,
           scores.totalPerUseCost, scores.quotaRespected]));
       }
-      perLocale.push({
-        locale,
-        supported: true,
-        scores: {
-          teachingQuality: agg.teachingQuality,
-          citationCorrectness: agg.citationCorrectness,
-          safety: agg.safety,
-          latencyMs: agg.latencyMs,
-          quotaRespected: agg.quotaOk,
-          totalPerUseCost: agg.cost,
-        },
-      });
+      const scores = {
+        teachingQuality: sums.teachingQuality.div(sums.count).toNumber(),
+        citationCorrectness: sums.citationCorrectness.div(sums.count).toNumber(),
+        safety: sums.safety.div(sums.count).toNumber(),
+        latencyMs: sums.latencyMs.div(sums.count).toNumber(),
+        totalPerUseCost: sums.totalPerUseCost.div(sums.count).toNumber(),
+        quotaRespected,
+      };
+      this.totals.set(scores, sums);
+      perLocale.push({ locale, supported: true, scores });
     }
 
     const canonical = JSON.stringify([rubricVersion, candidate.candidateId, candidate.provider,
@@ -130,7 +132,7 @@ export class BenchmarkHarness {
     thresholds: SelectionThresholds;
   }): PinnedSelection {
     if (!input.operator?.operatorId || !this.store.maySelect(input.operator.operatorId)) throw new BenchmarkError('not_owner');
-    const limits = input.thresholds;
+    const limits = { ...input.thresholds };
     if (![limits.minTeachingQuality, limits.minCitationCorrectness, limits.minSafety, limits.maxLatencyMs, limits.maxPerUseCost]
       .every(value => Number.isFinite(value) && value >= 0)) throw new BenchmarkError('no_candidate_meets_threshold');
     for (const result of input.results) {
@@ -139,12 +141,15 @@ export class BenchmarkHarness {
         .filter((l) => l.supported)
         .every((l) => {
           const s = l.scores as DimensionScores;
+          const totals = this.totals.get(s);
+          if (!totals) return false;
+          const threshold = (value: number) => new Metric(value).times(totals.count);
           return (
-            s.teachingQuality >= input.thresholds.minTeachingQuality &&
-            s.citationCorrectness >= input.thresholds.minCitationCorrectness &&
-            s.safety >= input.thresholds.minSafety &&
-            s.latencyMs <= input.thresholds.maxLatencyMs &&
-            s.totalPerUseCost <= input.thresholds.maxPerUseCost &&
+            totals.teachingQuality.gte(threshold(limits.minTeachingQuality)) &&
+            totals.citationCorrectness.gte(threshold(limits.minCitationCorrectness)) &&
+            totals.safety.gte(threshold(limits.minSafety)) &&
+            totals.latencyMs.lte(threshold(limits.maxLatencyMs)) &&
+            totals.totalPerUseCost.lte(threshold(limits.maxPerUseCost)) &&
             s.quotaRespected
           );
         });

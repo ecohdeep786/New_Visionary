@@ -145,6 +145,17 @@ test('quota decisions, released locales and source references are part of the re
   }
 });
 
+test('mixed costs at the inclusive limit pass regardless of measurement order', async () => {
+  for (const costs of [[0.07, 0.01, 0.07], [0.07, 0.07, 0.01]]) {
+    const harness = await makeHarness(() => ({ ...goodScores(), totalPerUseCost: costs.shift() }));
+    const input = scoreInput();
+    input.scenarios[2].locale = 'en';
+    const scored = await harness.runBenchmark(input);
+    assert.equal(scored.perLocale.find(row => row.locale === 'en').scores.totalPerUseCost, 0.05);
+    assert.equal(pin(harness, scored).provider, CANDIDATE_A.provider);
+  }
+});
+
 test('the exact cost limit is inclusive for repeated equal measurements', async () => {
   const harness = await makeHarness(() => ({ ...goodScores(), totalPerUseCost: 0.05 }));
   const input = scoreInput();
