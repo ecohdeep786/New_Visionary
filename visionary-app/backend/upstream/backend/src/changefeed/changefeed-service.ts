@@ -179,11 +179,13 @@ export class ChangefeedService {
     for (let index = 0; index < window.length; index++) {
       if (window[index]?.seq !== afterSeq + index + 1) throw new ChangefeedError('cursor_expired');
     }
-    // An append may have committed between the watermark and the page read.
-    const through = afterSeq + window.length;
-    if (through > latest) {
-      latest = await this.watermark(owner, surface);
-      if (through > latest) throw new ChangefeedError('cursor_expired');
+    // A burst can move retention even if the first page still looks complete.
+    if (window.length) {
+      const current = await this.watermark(owner, surface);
+      if (current < latest || afterSeq + window.length > current || afterSeq < current - this.limits.retentionWindow) {
+        throw new ChangefeedError('cursor_expired');
+      }
+      latest = current;
     }
     const events = window.slice(0, limit).map(row => checkedEvent(row, surface));
     await this.assertNotRevoked(owner);

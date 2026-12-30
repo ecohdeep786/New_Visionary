@@ -443,3 +443,17 @@ test('KAN-139 an unknown delivery or watermark decision does not authorize repla
   store.isDeliveryRevoked = async () => undefined;
   await assert.rejects(service.poll(OWNER, 'build', null, 1), { code: 'delivery_revoked' });
 });
+
+test('KAN-139 a burst during replay cannot issue a cursor already outside retention', async () => {
+  for (const existing of [0, 3]) {
+    const { store, service } = await makeService({ maxPageSize: 2, retentionWindow: 3 });
+    await seedBuildEvents(service, OWNER, existing);
+    const read = store.eventsAfter.bind(store);
+    store.eventsAfter = async (...args) => {
+      await seedBuildEvents(service, OWNER, 6);
+      return read(...args);
+    };
+    store.saveCursor = async () => assert.fail('expired cursor saved');
+    await assert.rejects(service.poll(OWNER, 'build', null, 2), { code: 'cursor_expired' });
+  }
+});
