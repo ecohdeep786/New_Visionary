@@ -2065,6 +2065,20 @@
       "reason": "Shows local lesson playback and transcript, opt-in device narration and dictation, and navigation to a private question draft. No automatic submission.",
       "followUp": ["SCOPE-03", "SCOPE-04", "DATA-01", "SYNC-02"]
     },
+    "frontend/src/components/dashboard/LessonApplication.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Authored real-world predictions and hints use transient choices. No conversation, assessment or device record is created.",
+      "followUp": ["LEARN-07"]
+    },
+    "frontend/src/components/dashboard/LessonCheck.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "An ungraded lesson check offers correction and review at the selected model step. Only the Student context supplies optional device recording.",
+      "followUp": ["LEARN-07"]
+    },
     "frontend/src/components/dashboard/LessonCanvas.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",

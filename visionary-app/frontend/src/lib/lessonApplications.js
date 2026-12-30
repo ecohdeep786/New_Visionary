@@ -1,0 +1,83 @@
+// Short, authored transfer questions. These are neither model replies nor
+// assessments. Keep each context, target and hint tied to the same 3D model.
+const cases = {
+  plates: {
+    correct: 1,
+    en: ['Inside a microphone',
+      'Sound pushes a microphone’s thin metal diaphragm closer to a fixed plate. Only the gap changes. What happens to capacitance?',
+      ['It falls', 'It rises', 'It stays the same'],
+      'Trace the model backwards, from 2d to d. Which reading is larger?',
+      'The diaphragm is one plate of a capacitor. A smaller gap gives a larger capacitance. What happens when the diaphragm moves back?'],
+    hi: ['माइक्रोफ़ोन के अंदर',
+      'ध्वनि माइक्रोफ़ोन की धातु की पतली झिल्ली को स्थिर प्लेट के करीब लाती है। केवल दूरी बदलती है। धारिता पर क्या असर होगा?',
+      ['घटेगी', 'बढ़ेगी', 'वही रहेगी'],
+      'मॉडल में 2d से वापस d पर जाएँ। किस दूरी पर धारिता अधिक है?',
+      'झिल्ली संधारित्र की एक प्लेट है। दूरी घटने पर धारिता बढ़ती है। झिल्ली वापस जाने पर क्या होगा?'],
+    bn: ['মাইক্রোফোনের ভিতরে',
+      'শব্দের চাপে মাইক্রোফোনের পাতলা ধাতব পর্দা স্থির পাতের কাছে আসে। শুধু দূরত্ব বদলায়। ধারকত্ব কীভাবে বদলাবে?',
+      ['কমবে', 'বাড়বে', 'একই থাকবে'],
+      'মডেলে 2d থেকে d-তে ফিরে আসুন। কোন দূরত্বে ধারকত্ব বেশি?',
+      'পর্দাটি ধারকের একটি পাত। দূরত্ব কমলে ধারকত্ব বাড়ে। পর্দাটি ফিরে গেলে কী হবে?'],
+  },
+  current: {
+    correct: 2,
+    en: ['A heated seat',
+      'A seat heater has a fixed resistance of 3 Ω. What current flows when its controller supplies 12 V?',
+      ['3 A', '9 A', '4 A'],
+      'Start at 6 V and 2 A. The voltage doubles while the resistance stays the same.',
+      '12 V divided by 3 Ω gives 4 A. How could you halve the current without replacing the heater?'],
+    hi: ['गर्म होने वाली सीट',
+      'सीट के हीटर का प्रतिरोध 3 Ω पर स्थिर है। नियंत्रक से 12 V मिलने पर कितनी धारा बहेगी?',
+      ['3 A', '9 A', '4 A'],
+      '6 V और 2 A से शुरू करें। प्रतिरोध वही है और वोल्टेज दोगुना हो जाता है।',
+      '12 V को 3 Ω से भाग देने पर 4 A मिलते हैं। हीटर बदले बिना धारा आधी कैसे कर सकते हैं?'],
+    bn: ['আসন গরম করার হিটার',
+      'আসনের হিটারের রোধ 3 Ω-এ স্থির। নিয়ন্ত্রক 12 V দিলে তড়িৎ প্রবাহ কত হবে?',
+      ['3 A', '9 A', '4 A'],
+      '6 V ও 2 A থেকে শুরু করুন। রোধ একই থাকে আর বিভব পার্থক্য দ্বিগুণ হয়।',
+      '12 V-কে 3 Ω দিয়ে ভাগ করলে 4 A পাওয়া যায়। হিটার না বদলে প্রবাহ অর্ধেক করবেন কীভাবে?'],
+  },
+  slope: {
+    correct: 0,
+    en: ['A dip in a cycle path',
+      'A smooth path curves down and then up like y = x². At the very bottom, which way does a short spirit level along the path point?',
+      ['Horizontally', 'Downhill', 'Uphill'],
+      'Imagine making the level shorter and shorter. Look at the tangent where descent changes to ascent.',
+      'The tangent is horizontal at the bottom, even though the path bends. How would the level tilt just past that point?'],
+    hi: ['साइकिल पथ की ढलान',
+      'एक चिकना रास्ता y = x² की तरह नीचे जाकर ऊपर उठता है। सबसे निचले बिंदु पर स्पर्श रेखा किस ओर होगी?',
+      ['क्षैतिज', 'नीचे', 'ऊपर'],
+      'उस बिंदु की स्पर्श रेखा देखें जहाँ उतराई चढ़ाई में बदलती है।',
+      'रास्ता मुड़ता है फिर भी सबसे नीचे स्पर्श रेखा क्षैतिज है। थोड़ा आगे जाने पर इसका झुकाव कैसा होगा?'],
+    bn: ['সাইকেল পথের ঢাল',
+      'একটি মসৃণ পথ y = x²-এর মতো নেমে আবার ওঠে। সবচেয়ে নিচে স্পর্শকের দিক কী হবে?',
+      ['অনুভূমিক', 'নিচের দিকে', 'উপরের দিকে'],
+      'পথ যেখানে নামা শেষ করে উঠতে শুরু করে, সেখানে স্পর্শকটি দেখুন।',
+      'পথটি বাঁকা হলেও সবচেয়ে নিচে স্পর্শক অনুভূমিক। একটু এগোলে তা কোন দিকে হেলবে?'],
+  },
+  chance: {
+    correct: 2,
+    en: ['A shortcut in a board game',
+      'You can take a shortcut if you roll a 1 or a 2 on a fair six-sided die. What is the chance on your next roll?',
+      ['1 / 6', '1 / 2', '1 / 3'],
+      'Count the faces that work. Does changing their numbers from 5 and 6 to 1 and 2 change that count?',
+      'Two of six faces work, so the chance is one third. How would you change the rule to give everyone a one-half chance?'],
+    hi: ['खेल में छोटा रास्ता',
+      'निष्पक्ष छह फलक वाले पासे पर 1 या 2 आने पर छोटा रास्ता मिलता है। अगली बार इसकी प्रायिकता क्या है?',
+      ['1 / 6', '1 / 2', '1 / 3'],
+      'अनुकूल फलक गिनें। 5 और 6 की जगह 1 और 2 चुनने से क्या गिनती बदली?',
+      'छह में से दो फलक अनुकूल हैं, इसलिए प्रायिकता एक तिहाई है। इसे आधा करने के लिए नियम कैसे बदलेंगे?'],
+    bn: ['বোর্ড খেলায় ছোট রাস্তা',
+      'একটি সুষম ছয় মুখের পাশায় 1 বা 2 পড়লে ছোট রাস্তা নেওয়া যায়। পরের দানে এর সম্ভাবনা কত?',
+      ['1 / 6', '1 / 2', '1 / 3'],
+      'অনুকূল মুখগুলো গুনুন। 5 ও 6-এর বদলে 1 ও 2 বাছলে কি সংখ্যা বদলায়?',
+      'ছয়টি মুখের মধ্যে দুটি অনুকূল, তাই সম্ভাবনা এক তৃতীয়াংশ। সম্ভাবনা অর্ধেক করতে নিয়ম কীভাবে বদলাবেন?'],
+  },
+};
+
+export function lessonApplication(model, locale) {
+  if (!Object.hasOwn(cases, model)) return null;
+  const item = cases[model];
+  const [title, question, choices, hint, why] = item[locale === 'hi' || locale === 'bn' ? locale : 'en'];
+  return { title, question, choices, hint, why, correct: item.correct };
+}

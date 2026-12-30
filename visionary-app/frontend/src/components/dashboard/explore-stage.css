@@ -226,6 +226,18 @@
       &[aria-pressed="true"] { background:var(--ls-quiet); }
     }
   }
+  & .lesson-application {
+    border-block:1px solid var(--ls-line); padding-block:.375rem;
+    overflow-wrap:anywhere; min-width:0;
+    & > button { width:100%; justify-content:space-between; color:var(--ls-blue); text-align:left; font-weight:560; }
+    & [aria-expanded=true] svg { transform:rotate(180deg); }
+    & > div:not([hidden]) { display:grid; gap:.875rem; padding-block:.5rem; }
+    & [role=group] { display:flex; gap:.5rem; flex-wrap:wrap; }
+    & [role=group] button { background:var(--ls-quiet); border-radius:.875rem; padding:.5rem .875rem; line-height:1.4; }
+    & [role=group] [aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--ls-blue); color:var(--ls-blue); }
+    & small { color:var(--ls-muted); }
+    & > div > button { color:var(--ls-blue); justify-self:start; }
+  }
   & .lesson-check {
     --v-type-section:clamp(1.5rem,2.72cqi,2.375rem);
     overflow:auto; display:flex; flex-direction:column; align-items:center; padding:1rem var(--ls-pad); gap:1rem;

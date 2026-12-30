@@ -4,6 +4,7 @@ import { NotebookPen, Bookmark, Captions, ChevronLeft, ChevronRight, Maximize, M
 import { lessonCopy, lessonGuidance } from '@/lib/visualLesson';
 import { questionDictation } from '@/lib/lessonQuestion';
 import LessonCanvas from './LessonCanvas';
+import LessonApplication from './LessonApplication';
 import './explore-stage.css';
 
 function Tool({name,icon:Icon,solid,...props}) {
@@ -309,6 +310,7 @@ export default function ExploreStage({model,content,frames,locale,state,step,num
           <header><h2>{t('Re-explain')}</h2>
             <Tool icon={X} name={t('Close')} onClick={()=>showExplanation(false)}/></header>
           <p>{lessonGuidance(frames,frame)}</p>
+          {!teacher && !live && !reading && <LessonApplication key={model} model={model} locale={locale}/>}
           <div className="lesson-compare">{content.settings.map((value,n)=>
             <button key={value} type="button" aria-pressed={setting===n} onClick={()=>move(n+1)}>
               <strong>{value}</strong><span>{content.results[n]}</span></button>)}</div>
