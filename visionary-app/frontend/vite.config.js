@@ -6,7 +6,6 @@ import { basename, join } from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants, gzip } from 'node:zlib'
 import { fileURLToPath, URL } from 'node:url'
-import { worktreeRendering } from './scripts/worktree-rendering.mjs'
 
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
@@ -119,7 +118,7 @@ function memoryHeartbeats(source) {
   return source.replace(choice, 'this._canUseIndexedDBPromise = Promise.resolve(false);')
 }
 
-export default defineConfig(({ mode, isSsrBuild }) => {
+export default defineConfig(({ command, mode, isSsrBuild }) => {
   const isProd = mode === 'production'
   const firebase = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_FIREBASE_');
   const staging = firebase.VITE_FIREBASE_PROJECT_ID === 'visionary-product-dev-174851';
@@ -138,7 +137,12 @@ export default defineConfig(({ mode, isSsrBuild }) => {
           return { code: memoryHeartbeats(source), map: null }
         },
       },
-      worktreeRendering(authApiTarget, process.env.VITE_PREVIEW_API_TARGET || authApiTarget, firebase),
+      // Only dev and preview servers install worktree middleware. Keep its
+      // local file, voice and model dependencies out of the image build.
+      command === 'serve' && import(new URL('./scripts/worktree-rendering.mjs', import.meta.url).href)
+        .then(({ worktreeRendering }) => worktreeRendering(
+          authApiTarget, process.env.VITE_PREVIEW_API_TARGET || authApiTarget, firebase,
+        )),
       !isSsrBuild && precompressedAssets(),
     ],
     optimizeDeps: {
