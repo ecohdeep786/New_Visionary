@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { ChevronRight, HardDrive } from 'lucide-react';
+import { storageDisconnected } from '@/lib/recentAppWork';
 import { storageSize } from '@/lib/fileStorage';
 import { homeActivityCopy } from '@/lib/homeActivityCopy';
 import { homeScope, homeStorageKey } from '@/lib/homeActivity';
@@ -15,16 +16,17 @@ export default function HomeStorageLink({ context, expanded, onNavigate }) {
   const query = useQuery({ queryKey: homeStorageKey(context), queryFn: skipToken, enabled: false, gcTime: 0 });
   const usage = query.isSuccess && !query.isPaused ? query.data : null;
   const t = homeActivityCopy(locale);
-  const detail = usage ? t('used', { used: storageSize(usage.usedBytes, locale), total: storageSize(usage.limitBytes, locale) })
+  const recent = storageDisconnected(query.error);
+  const detail = recent ? t('stored') : usage ? t('used', { used: storageSize(usage.usedBytes, locale), total: storageSize(usage.limitBytes, locale) })
     : query.isPending && !query.isPaused ? t('checkStorage') : t('storageMissing');
-  const title = t('storage');
+  const title = t(recent ? 'recentItems' : 'storage');
   const state = { connect: { scope: homeScope(personId, workspaceId, role), pathname: '/dashboard/home', search: '' } };
   return <div className="home-storage" lang={locale}>
-    <Link className="home-storage-link" to="/dashboard/files?view=storage" state={state} onClick={onNavigate}
+    <Link className="home-storage-link" to={recent ? '/dashboard/files?view=recent' : '/dashboard/files?view=storage'} state={state} onClick={onNavigate}
       aria-label={title} aria-describedby={id} title={[title, detail, usage?.computer && t('computer')].filter(Boolean).join(' · ')}>
       <span className="home-storage-heading">
         <HardDrive size={17} strokeWidth={1.7} aria-hidden="true" />
-        <span>{expanded ? title : t('storageShort')}</span>
+        <span>{expanded || recent ? title : t('storageShort')}</span>
         {expanded && <ChevronRight size={15} strokeWidth={1.7} aria-hidden="true" />}
       </span>
       {usage && <span className="home-storage-track" role="meter" aria-label={title} aria-valuetext={detail}
