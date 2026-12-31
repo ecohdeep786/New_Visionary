@@ -14,6 +14,16 @@ export function useAskConversation({initial, accountId, workspaceId, locale, con
   const mounted = useRef(false);
   const started = useRef(false);
 
+  // The account pull or another tab can deliver the same lesson after
+  // mount. Never replace unsaved typing, a failed save or an active turn.
+  useEffect(()=>{
+    const previous=current.current;
+    if (initial.lesson!=='plan=1' || previous.lesson!==initial.lesson || previous.id!==initial.id ||
+        initial.revision<=previous.revision || dirty.current || pending.current) return;
+    current.current=initial;
+    setThread(initial);
+  },[initial]);
+
   const save = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = null;

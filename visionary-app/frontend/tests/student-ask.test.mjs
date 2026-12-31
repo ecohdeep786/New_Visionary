@@ -9,6 +9,7 @@ import {
 } from '../src/lib/askThreads.js';
 import {readAskHandoff,saveAskHandoff} from '../src/lib/askHandoff.js';
 import {askCopy} from '../src/lib/askCopy.js';
+import {restoreLesson} from '../src/services/teacherLessonHistory.js';
 
 const scope={accountId:'sample',workspaceId:'personal'};
 function storage() {
@@ -115,6 +116,34 @@ test('Markdown renders code, tables, equations and lists without activating raw 
   const html=renderToStaticMarkup(createElement(AskAnswer,{content:answer,t:askCopy('en')}));
   for(const expected of ['<table>','<li>First</li>','katex','Copy code','console.log'])assert.ok(html.includes(expected),expected);
   assert.doesNotMatch(html,/<script|<img|example\.invalid/);
+});
+
+test('An open teacher plan adopts a newer restored revision only while clean',async t=>{
+  const root=screenRoot(t);
+  const db=window.localStorage=storage();
+  window.live={open:false};
+  const {id}=newAskThread('plan=1');
+  let active;
+  function Harness({initial}){
+    active=useAskConversation({...scope,initial,locale:'en',t:askCopy('en'),onStarted(){},onSend(){}});
+    return null;
+  }
+  function open(revision,draft) {
+    restoreLesson(db,scope,{id,revision,snapshot:{draft,updatedAt:Date.now(),messages:[]}});
+    root.render(createElement(Harness,{initial:readAskThread(scope,id,db)}));
+  }
+  await act(async()=>open(1,'First version'));
+  await act(async()=>open(2,'Edited on another device'));
+  assert.equal(active.thread.draft,'Edited on another device');
+  await act(async()=>{active.edit('Continue');assert.equal(active.save(),true);});
+  assert.equal(readAskThread(scope,id,db).draft,'Continue');
+  const saved=readAskThread(scope,id,db);
+  restoreLesson(db,scope,{id,revision:3,snapshot:{draft:saved.draft,updatedAt:saved.updatedAt,messages:[]}});
+  await act(async()=>{active.edit('Unsaved typing');open(4,'Newer saved version');});
+  assert.equal(active.thread.draft,'Unsaved typing');
+  await act(async()=>{assert.equal(active.save(),false);});
+  assert.equal(active.issue,'conflict');
+  assert.equal(readAskThread(scope,id,db).draft,'Newer saved version');
 });
 
 test('One hook handles text, a streamed spoken follow-up, cancellation, late arrival and retry',async t=>{

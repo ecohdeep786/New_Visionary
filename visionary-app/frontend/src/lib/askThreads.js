@@ -67,7 +67,10 @@ export function askHistory(scope, storage) {
       if (!key?.startsWith(prefix)) continue;
       const thread = readAskThread(scope, key.slice(prefix.length), db);
       if (!thread) {
-        if (JSON.parse(db.getItem(key))?.removed !== true) issue = true;
+        try {
+          const marker=JSON.parse(db.getItem(key));
+          if (!marker?.removed || marker.lesson!=='plan=1') issue=true;
+        } catch { issue=true; }
         continue;
       }
       const {id,lesson,updatedAt,revision,draft,messages} = thread;

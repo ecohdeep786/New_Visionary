@@ -17,6 +17,18 @@ function draft(db) {
   return {key:recordKey(scope,id),id};
 }
 
+test('An unreadable record cannot hide a subsequent valid plan or chat',()=>{
+  const db=storage();
+  const corrupt=draft(db);
+  db.setItem(corrupt.key,'{');
+  const plan=draft(db);
+  const chat=newAskThread();
+  writeAskThread(scope,{...chat,draft:'Personal note'},db);
+  const {rows,issue}=askHistory(scope,db);
+  assert.equal(issue,true);
+  assert.deepEqual(new Set(rows.map(row=>row.id)),new Set([plan.id,chat.id]));
+});
+
 test('Only private plans in the selected workspace enter the outbox, with no local identity fields',()=>{
   const db=storage();
   const {key,id}=draft(db);

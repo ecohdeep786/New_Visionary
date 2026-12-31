@@ -281102,7 +281102,7 @@
     },
     {
       "file": "frontend/src/hooks/useAskConversation.js",
-      "sourceSha256": "a3fba25effc629964064ddb96862e3c80384aa70fa9676d8d63d7b53f0946d53"
+      "sourceSha256": "7c2ede0b1284cddb311834c387059ef7c598201dfab4c717e10f0c908fb255ca"
     },
     {
       "file": "frontend/src/hooks/useCareerAction.js",
@@ -281298,7 +281298,7 @@
     },
     {
       "file": "frontend/src/lib/askThreads.js",
-      "sourceSha256": "f50f5cf1d2227a90467aa8b12556a5d95581921d04b4f8460fd4896fc513c54c"
+      "sourceSha256": "6e1322e728df0b68c46b2538ccf85493079a488c7b37d6a3ff7966df064dfb5a"
     },
     {
       "file": "frontend/src/lib/assetRecovery.js",
