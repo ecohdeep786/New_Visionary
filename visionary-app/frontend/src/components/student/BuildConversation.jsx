@@ -13,6 +13,7 @@ import { validProjectFiles } from '@/lib/agentFiles';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { studentProjects } from '@/services/studentProjects';
 import { buildDrafts, hasIndex, isRunning, matchingBuild, newBuild, readBuildApp, reviewBuildFiles, runBuildTurn, sameFiles, saveBuildApp } from '@/services/buildDrafts';
+import { previewDraftKey, removePreviewDraft } from '@/services/continuityCache';
 import { checkBuild, runBuild } from '@/services/studentAgent';
 import { BuildPreview } from './BuildPreview';
 import { useStudentLive } from './StudentLive';
@@ -28,7 +29,6 @@ const landing=params=>{
   return next;
 };
 const href=params=>base+(params.size?'?'+params:'');
-const projectKey=({personId,workspaceId},id)=>'visionary:build-preview:1:'+JSON.stringify([personId,workspaceId,id]);
 
 function downloadZip(item) {
   const encoder=new TextEncoder();
@@ -58,7 +58,7 @@ function BuildLibrary({scope,store,legacy,address,t}) {
   function remove(item) {
     try {
       (item.spec ? legacy : store).remove(item);
-      if (!item.spec) window.localStorage.removeItem('visionary:build:preview:'+projectKey(scope,item.id));
+      if (!item.spec && !removePreviewDraft(previewDraftKey(scope,item.id))) setProblem(storageFailure);
       setRows(previous=>previous.filter(row=>row.id!==item.id));
       ask(null);
     } catch { setProblem('Reopen Build to check the latest version.'); }
@@ -166,7 +166,7 @@ function WorkArea({scope,item,t,patch,busy,runCheck,field,run}) {
       </button>}
     </div>
     {hasPreview && <div hidden={editing}>
-      <BuildPreview key={run} files={item.preview} storageKey={projectKey(scope,item.id)} />
+      <BuildPreview key={run} files={item.preview} storageKey={previewDraftKey(scope,item.id)} />
     </div>}
     {editing && <div className="sb-code">
       <select className="v-field" value={path} onChange={event=>{select(event.target.value);report('');}} aria-label={t('Project files')}>

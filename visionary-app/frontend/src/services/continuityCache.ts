@@ -56,6 +56,35 @@ function safeKeyPart(value: unknown): value is string {
   return typeof value === 'string' && SAFE_KEY_PART.test(value);
 }
 
+// Preserve the existing user/workspace/project namespace across upgrades.
+export function previewDraftKey({ personId, workspaceId }: { personId: string; workspaceId: string }, id: string) {
+  if (!personId || !workspaceId || !id) throw new Error('Missing project scope.');
+  return 'visionary:build:preview:visionary:build-preview:1:' + JSON.stringify([personId, workspaceId, id]);
+}
+
+function previewValues(value: unknown): value is Record<string, string> {
+  return isRecord(value) && Object.values(value).every(entry => typeof entry === 'string');
+}
+
+export function readPreviewDraft(key: string) {
+  const raw = readRaw(key);
+  if (!raw || raw.length > 24000) return {};
+  try {
+    const value: unknown = JSON.parse(raw);
+    return previewValues(value) ? value : {};
+  } catch { return {}; }
+}
+
+export function savePreviewDraft(key: string, value: unknown) {
+  if (!previewValues(value)) return false;
+  const raw = JSON.stringify(value);
+  return raw.length <= 24000 && writeRaw(key, raw);
+}
+
+export function removePreviewDraft(key: string) {
+  return removeRaw(key);
+}
+
 /* Files home display preferences. */
 const key = 'visionary.files.preferences.v1';
 function displayChoices(value: unknown) {

@@ -279192,7 +279192,7 @@
     },
     {
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "sourceSha256": "ba5d921c1698ff2f1298b8e32ae753f5a99a492406662a8c1ea4201425ca53e2"
+      "sourceSha256": "a3136f63d9d3f168efcf9b5d383171fb1a3bdb540629aa2fd801c5bf976d8c30"
     },
     {
       "file": "frontend/src/components/student/BuildPreview.jsx",
@@ -280248,7 +280248,7 @@
     },
     {
       "file": "frontend/src/lib/projectPreview.js",
-      "sourceSha256": "f0567c128f5bc21a6ee4dd8e15a601ceaedf4097c16aa541d476432c31773b5c"
+      "sourceSha256": "836b4842303eb09840bbc005846231ca113435fae81052b2b217d7552be74bca"
     },
     {
       "file": "frontend/src/lib/projectSourceCopy.js",
@@ -280868,7 +280868,7 @@
     },
     {
       "file": "frontend/src/services/continuityCache.ts",
-      "sourceSha256": "a41d6057fb893c3e268c13754ff186083f65ebeb3f61937d28c47ee85e9fddac"
+      "sourceSha256": "f36f15bd92cca61a02b2ac92228b13f45bbb01a8d62fea81ca38c9727c19d9d6"
     },
     {
       "file": "frontend/src/services/continuityClient.js",

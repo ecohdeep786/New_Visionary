@@ -236,6 +236,27 @@
       ],
       "state": "observed"
     },
+    "guideAgent": {
+      "actor": "Current session, expected account, Origin and CSRF, Guide enabled and per-account rate limit.",
+      "workspace": "The service verifies student ownership of the workspace before streaming and again before releasing tools.",
+      "object": "A bounded request streams text and validated tool proposals. The controller does not save project files or conversation history.",
+      "source": "Client-supplied context, files and tool results are input to the configured model and grant no workspace access.",
+      "consent": "The user submits the conversation and project input for processing. Server credentials stay outside the response.",
+      "stores": [
+        "auth",
+        "overview"
+      ],
+      "state": "observed"
+    },
+    "guideSandbox": {
+      "actor": "Public static preview bootstrap with no account data.",
+      "workspace": "The workspace path grants no access. The document is restricted to same-origin parents and a sandboxed script context.",
+      "object": "A static HTML response with no workspace reads, writes or cached project content.",
+      "source": "The bootstrap accepts one document and a message port from its same-origin parent.",
+      "consent": "Only the parent supplies preview content. The sandbox receives no account credentials.",
+      "stores": [],
+      "state": "observed"
+    },
     "guideRuntime": {
       "actor": "Current session and expected UID",
       "workspace": "Capability reads expose state and version",
@@ -2579,6 +2600,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/guide/sandbox",
+      "profile": "guideSandbox",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/guide/view",
       "profile": "guideRead",
       "controller": "GuideController",
@@ -4179,6 +4207,13 @@
       "profile": "verifiedGuardian",
       "controller": "GuardianController",
       "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guide/agent",
+      "profile": "guideAgent",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -5792,6 +5827,21 @@
         "SYNC-02",
         "PLAT-01"
       ]
+    },
+    {
+      "id": "student-ask-build",
+      "profile": "guideAgent",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "POST /api/workspaces/:workspaceId/guide/agent",
+        "GET /api/workspaces/:workspaceId/guide/sandbox"
+      ],
+      "followUpSourceIds": [
+        "AI-01",
+        "SYNC-02"
+      ]
     }
   ],
   "gaps": [
@@ -5847,7 +5897,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sha256Lf": "c1321a651a04589a978f94a7595f4f3b8936bf90d6b659cc9b49d9468ff32e76"
+      "sha256Lf": "e76280322889aaeb679cb68f8cc4dcc22e6684d7bbe01b220b395c942e65d778"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -6095,7 +6145,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-json.ts",
-      "sha256Lf": "c3b6ffd9493ba815878d0e40496a2a9237f7143ae464790edccc50557f5850e2"
+      "sha256Lf": "8a9b411a20fbe2ab12167156b3fc4b9d9e5cd87ede02d6adb7022f5585a5469e"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.service.ts",
@@ -6178,12 +6228,16 @@
       "sha256Lf": "f53d3ac60616af331853906b3c2b187dcff3f9f8406f4f65b22f218dcb50b591"
     },
     {
+      "file": "backend/upstream/backend/src/guide/student-agent.ts",
+      "sha256Lf": "c031fb96ca7e217f40137a69fc31cb2b3c0938236fa9eee11d14519f45e31a44"
+    },
+    {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
       "sha256Lf": "7b91cbb65d84faaf37438d6dcc5bdec0678f172e6b6b6a8ce99bd15c38fc0f93"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "6c1b94999900834ad05bc3d3a61c276cd53765921e55acef79a7b228c5f14d8c"
+      "sha256Lf": "387fc831fe0f173835bee4cfca8c1ab9126481bd2b30f8b68e72379dc0d4bda2"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -6423,7 +6477,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-live.models.ts",
-      "sha256Lf": "e6bd2388e230ce1cdedf1ddf80d792b427c8d68f70e2242b70cf2cc7b5246ea7"
+      "sha256Lf": "7140ea03a33f7d6d9053ee4345d8028b85b8d9e302f087c0a987afd91d86febb"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
@@ -6731,11 +6785,11 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
-      "sha256Lf": "ecd8aaa1d98e10a6a4d93900c9d4f4a88c0f1c013984b11c57620224bf0bfe12"
+      "sha256Lf": "6dfb40b213553fa5b804a27e3d52e4701c14b3e8000478b05d7845f881d38a8c"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.store.ts",
-      "sha256Lf": "07955e7014ea48becc189bcfc6e96bf223db9811a8fc5c339f4a6265774735a3"
+      "sha256Lf": "3b1762399b8f4c39972ac46e6a3c64732d34b56a855f04d141e010ba9ae833e2"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-work-export.ts",
@@ -6907,11 +6961,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "6afd871ba06ee1998272836b7e2be15e8725d922c7aabccfadbd43c7d94fdc0a"
+      "sha256Lf": "9948d69989291725af64379df2b517ec20ec8241936c3a2017bede8a546ddabf"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "b72e57970664596f2d838e0948937b96a06dd2087eb5e2111bdc1cef69af71ff"
+      "sha256Lf": "57fd1abefe2200cd91caee30c7bcb0f08ce9b497d8d5eee0cdb87fed789edd27"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

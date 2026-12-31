@@ -25,7 +25,7 @@
     "pageMax": 50,
     "responseByteLimitEnforced": false,
     "serverWholeOperationDeadlineEnforced": false,
-    "streamEndpointRegistered": false,
+    "streamEndpointRegistered": true,
     "projectSubmissionEndpointRegistered": false,
     "privateProjectRoutesRegistered": true,
     "privateProjectBodyUtf8Bytes": 16384,
@@ -62,6 +62,23 @@
       "objectKeys": 100,
       "clientDeadlineMs": 20000,
       "serverDeadlineMs": 18000
+    },
+    "guide-sandbox": {
+      "wireFormat": "Static HTML",
+      "serverDeadlineMs": 18000,
+      "clientDeadlineMs": null,
+      "requestBytes": 0,
+      "responseBytes": 4096
+    },
+    "guide-agent": {
+      "requestBytes": 262144,
+      "responseBytes": 300000,
+      "wireFormat": "JSON request and NDJSON response",
+      "depth": 8,
+      "arrayItems": 24,
+      "objectKeys": 100,
+      "clientDeadlineMs": 95000,
+      "serverDeadlineMs": 90000
     },
     "existing-json": {
       "requestBytes": 24576,
@@ -467,6 +484,7 @@
     "GET /api/workspaces/:workspaceId/guide/conversations": "existing-json",
     "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId": "existing-json",
     "GET /api/workspaces/:workspaceId/guide/runs/:runId/events": "existing-json",
+    "GET /api/workspaces/:workspaceId/guide/sandbox": "guide-sandbox",
     "GET /api/workspaces/:workspaceId/guide/view": "existing-json",
     "GET /api/workspaces/:workspaceId/learners": "existing-json",
     "GET /api/workspaces/:workspaceId/organization/analytics": "existing-json",
@@ -697,6 +715,7 @@
     "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke": "existing-json",
     "POST /api/workspaces/:workspaceId/guardian/notifications": "existing-json",
     "POST /api/workspaces/:workspaceId/guardian/reports/position": "existing-json",
+    "POST /api/workspaces/:workspaceId/guide/agent": "guide-agent",
     "POST /api/workspaces/:workspaceId/guide/conversations": "existing-json",
     "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive": "existing-json",
     "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft": "existing-json",

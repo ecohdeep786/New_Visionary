@@ -66,6 +66,8 @@ test('policy proposals remain distinct from observed enforcement and cover regis
   assert.deepEqual(routes.sort(), Object.keys(policy.currentRoutes).sort(), 'Route inventory drift');
   for (const profile of Object.values({ ...policy.currentRoutes, ...policy.proposedOperations })) assert.ok(policy.profiles[profile]);
   for (const [route, profile] of Object.entries({
+    'POST /api/workspaces/:workspaceId/guide/agent': 'guide-agent',
+    'GET /api/workspaces/:workspaceId/guide/sandbox': 'guide-sandbox',
     'POST /api/workspaces/:workspaceId/apps/meetings/lookup': 'existing-json',
     'PATCH /api/workspaces/:workspaceId/apps/meetings/:meetingId': 'existing-json',
     'DELETE /api/workspaces/:workspaceId/apps/meetings/:meetingId': 'existing-json',
@@ -108,6 +110,8 @@ test('observed parser order, byte budgets, field units and deadline stay source-
   assert.equal(policy.observed.deviceTransferBatchJsonBytes, 208 * 1024);
   assert.equal(policy.profiles['classroom-assignment-command'].requestBytes, policy.observed.classroomAssignmentJsonBytes);
   const parsers = read(`${backend}platform/product-json.ts`);
+  assert.match(parsers, /agentJson = json\(\{ limit: '256kb' \}\)/);
+  assert.equal(policy.profiles['guide-agent'].requestBytes, 256 * 1024);
   assert.match(parsers, /defaultJson = json\(\{ limit: '24kb' \}\)/);
   assert.match(parsers, /classroomAssignmentJson = json\(\{ limit: '56kb' \}\)/);
   assert.equal(policy.observed.webhookRawBytes, 256 * 1024);
@@ -116,6 +120,13 @@ test('observed parser order, byte budgets, field units and deadline stay source-
   assert.match(read(`${backend}feedback/feedback.contract.ts`), /value\.comment\.length > 1000/);
   assert.match(read(`${backend}auth/firebase-product/profile.ts`), /JSON\.stringify\(input\)\.length > 16000/);
   for (const [id, p] of Object.entries(policy.profiles)) {
+    if (id === 'guide-sandbox') {
+      assert.equal(p.wireFormat, 'Static HTML');
+      assert.equal(p.requestBytes, 0);
+      assert.equal(p.responseBytes, 4096);
+      assert.equal(p.serverDeadlineMs, policy.profiles['existing-json'].serverDeadlineMs);
+      continue;
+    }
     for (const key of ['responseBytes', 'depth', 'arrayItems', 'objectKeys', 'serverDeadlineMs']) assert.ok(Number.isSafeInteger(p[key]) && p[key] > 0, `${id}.${key}`);
     if (p.wireFormat?.endsWith(' attachment') && id !== 'confirmed-project-download') assert.equal(p.requestBytes, 0);
     else assert.ok(Number.isSafeInteger(p.requestBytes) && p.requestBytes > 0);
@@ -144,6 +155,16 @@ function exactJsonBytes(bytes, seed = 'x') {
 const attachmentLimits = { 'account-export-download': 8 * 1024 * 1024, 'organization-export-download': 65536,
   'saved-file-download': policy.observed.projectUploadFileBytes, 'confirmed-project-download': policy.observed.projectUploadFileBytes };
 for (const [id, profile] of Object.entries(policy.profiles)) {
+  if (id === 'guide-sandbox') {
+    test('preview bootstrap is static, bounded HTML with no request body', () => {
+      assert.equal(profile.requestBytes, 0);
+      const source = read(backend + 'guide/guide.controller.ts');
+      const html = source.match(/res\.send\(`([^`]+)`\)/)?.[1];
+      assert.ok(html?.startsWith('<!doctype html>'));
+      assert.ok(!html.includes('${') && Buffer.byteLength(html) <= profile.responseBytes);
+    });
+    continue;
+  }
   if (profile.wireFormat?.endsWith(' attachment')) {
     test(`${id} bounds the request and can deliver every supported file size`, () => {
       if (id === 'confirmed-project-download') {
