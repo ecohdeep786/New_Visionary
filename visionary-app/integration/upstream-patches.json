@@ -1602,6 +1602,28 @@
           "afterSha256": "0ec9f1e73d22c5803b4f57ec6713205ed4190b830e6f50096fa5ce1e4572bdc6"
         }
       ]
+    },
+    {
+      "id": "2026-12-31-backend-dependency-audits",
+      "date": "2026-12-31",
+      "decision": "Repair the GitHub Actions dependency checks for the student release",
+      "reason": "Align ws with the patched production runtime and use compatible js-yaml and Nest CLI minimatch patch releases. Retain all audit thresholds.",
+      "diff": "integration/upstream-patches/2026-12-31-backend-dependency-audits.patch",
+      "diffSha256": "1ebc558e274603ff94647f6556c5a28e07efeb9394e3a97b8182bc3e773f57c1",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/package.json",
+          "beforeSha256": "15be9486fa97b36a12f2e41f4577c092c2871600dc988475b033a3d6b600593e",
+          "afterSha256": "8c03dbfd467fd3f07ef8cb142ca56ba95e9eef9d3a25445d41c0f6ac3f13aa91"
+        },
+        {
+          "source": "backend",
+          "path": "backend/package-lock.json",
+          "beforeSha256": "0ec9f1e73d22c5803b4f57ec6713205ed4190b830e6f50096fa5ce1e4572bdc6",
+          "afterSha256": "9a3acca0e5c5d8a9239f7ca73f1f08dd81fd4de57aad26939344c0580264910e"
+        }
+      ]
     }
   ]
 }
