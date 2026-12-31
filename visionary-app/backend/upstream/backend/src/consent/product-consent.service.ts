@@ -3,11 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '@prisma/client';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
-import { assertCloudSqlUrl, assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
+import { assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
 import { WorkspaceRepository } from '../workspaces/workspace.repository';
 import { canonicalProvisionTarget } from '../workspaces/provision-types';
 import { firebaseAdminSettings } from '../auth/firebase/firebase-admin.service';
-import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
+import { workspaceCloudSqlTarget, workspaceDatabaseUrl } from '../workspaces/workspace-sql-target';
 
 /** Self-service reads/revocation only. This installs no consent grant, policy
  * publication, institution admission, job worker or download permission. */
@@ -56,14 +56,14 @@ export class ProductConsentService implements OnModuleDestroy {
       const nodeEnvironment = this.config.get('NODE_ENV');
       if (!['development', 'test', 'production'].includes(nodeEnvironment)) throw Error();
       const mode = this.config.get('DATA_WORKSPACE_DATABASE_MODE');
-      if (!['synthetic', 'cloud-sql'].includes(mode)) throw Error();
+      if (!['synthetic', 'cloud-sql', 'worktree-postgres'].includes(mode)) throw Error();
       const raw = this.config.get<string>('DATA_WORKSPACE_RUNTIME_URL') || '';
       const role = this.config.get<string>('DATA_WORKSPACE_RUNTIME_ROLE') || '';
       const schema = this.config.get<string>('DATA_WORKSPACE_SCHEMA') || '';
       quoteIdentifier(role); quoteIdentifier(schema);
-      const cloud = mode === 'cloud-sql' ? workspaceCloudSqlTarget(this.config) : undefined;
+      const cloud = mode !== 'synthetic' ? workspaceCloudSqlTarget(this.config) : undefined;
       if (!cloud && (nodeEnvironment === 'production' || firebase.kind !== 'production' || firebase.projectId !== 'visionary-research')) throw Error();
-      const url = cloud ? assertCloudSqlUrl(raw, cloud) : assertSyntheticUrl(raw);
+      const url = cloud ? workspaceDatabaseUrl(this.config, raw, 'workspace') : assertSyntheticUrl(raw);
       for (const [key, maximum] of [['connection_limit', 3], ['pool_timeout', 15], ['connect_timeout', 15]] as const) {
         const n = Number(url.searchParams.get(key)); if (!Number.isInteger(n) || n < 1 || n > maximum) throw Error();
       }

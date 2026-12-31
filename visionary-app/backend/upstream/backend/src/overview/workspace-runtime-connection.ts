@@ -3,8 +3,8 @@ import { PrismaClient } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { firebaseAdminSettings } from '../auth/firebase/firebase-admin.service';
-import { assertCloudSqlUrl, assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
-import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
+import { assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
+import { workspaceDatabaseUrl } from '../workspaces/workspace-sql-target';
 
 // Projection reads and membership commands must resolve the same account realm.
 function workspaceRuntimeTarget(config: ConfigService) {
@@ -29,14 +29,14 @@ function workspaceRuntimeTarget(config: ConfigService) {
   // requirement applies only outside that explicit test realm.
   if (synthetic && !test && firebase.projectId !== 'visionary-research') throw Error();
   const mode = config.get('DATA_WORKSPACE_DATABASE_MODE');
-  if (!['synthetic', 'cloud-sql'].includes(mode) || synthetic && environment === 'production') throw Error();
+  if (!['synthetic', 'cloud-sql', 'worktree-postgres'].includes(mode) || synthetic && environment === 'production') throw Error();
   if (!config.get<string>('DATA_WORKSPACE_ENVIRONMENT_ID') && environment !== 'production') throw Error();
   const raw = config.get<string>('DATA_WORKSPACE_RUNTIME_URL') || '';
   // Cloud SQL targets are resolved by the same provisioner that owns the
   // production and isolated-staging project bindings. Reusing it here keeps the
   // runtime pool on the image's own live identity instead of assuming the
   // production project for every non-synthetic deployment.
-  const url = synthetic ? assertSyntheticUrl(raw) : assertCloudSqlUrl(raw, workspaceCloudSqlTarget(config));
+  const url = synthetic ? assertSyntheticUrl(raw) : workspaceDatabaseUrl(config, raw, 'workspace');
   if (test && url.pathname !== '/visionary_data_test_kan42') throw Error();
   for (const [key, maximum] of [['connection_limit', 3], ['pool_timeout', 15], ['connect_timeout', 15]] as const) {
     const value = Number(url.searchParams.get(key)); if (!Number.isInteger(value) || value < 1 || value > maximum) throw Error();

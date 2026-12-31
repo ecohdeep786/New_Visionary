@@ -5,6 +5,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { isAbsolute } from "node:path";
 import { App, applicationDefault, cert, deleteApp, getApps, initializeApp } from "firebase-admin/app";
 import { Auth, getAuth } from "firebase-admin/auth";
+import { pairedIdentity } from "./paired-identity";
 
 export class FirebaseAdminConfigurationError extends Error {
   constructor(message: string) {
@@ -97,7 +98,7 @@ export class FirebaseAdminService implements OnModuleDestroy {
         privateKey: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
       });
     } else {
-      credential = applicationDefault();
+      credential = pairedIdentity(this.config)?.credential ?? applicationDefault();
     }
     this.app = initializeApp({ projectId: settings.projectId, credential }, name);
     this.ownsApp = true;

@@ -1,9 +1,11 @@
-// Serve the UI only. Both roles use the same private development revision.
+// Both portals share one database target and the private development cloud services.
 import { createServer, loadEnv } from 'vite';
 import styleConfig from '../postcss.config.js';
 import { pairedPostcss } from './worktree-styles.mjs';
 import { beginPairedStartup, watchPairedRequests } from './worktree-startup.mjs';
 import { productPorts, roleServerOptions, stagingEnvironment, startRoleServers, startupFailure } from './worktree-rendering.mjs';
+
+import { compilePairedDatabase, startPairedDatabase, stopPairedDatabase } from './worktree-postgres.mjs';
 
 const servers = [];
 const detach = [];
@@ -12,11 +14,14 @@ async function close() {
   for (const remove of detach.splice(0)) remove();
   finishStartup?.();
   await Promise.allSettled(servers.splice(0).map(server => server.close()));
+  stopPairedDatabase();
 }
 
 try {
   const settings = loadEnv('development', process.cwd(), 'VITE_FIREBASE_');
   const started = performance.now();
+  await compilePairedDatabase();
+  await startPairedDatabase();
   const environment = await stagingEnvironment(settings);
   const verified = performance.now();
   Object.assign(process.env, environment);

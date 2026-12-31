@@ -3,6 +3,7 @@ import { nextReply, replyWindow } from '../../guide/agent-budget';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getFirestore, Firestore, Timestamp } from 'firebase-admin/firestore';
+import { pairedIdentity } from '../firebase/paired-identity';
 import { FirebaseAdminService } from '../firebase/firebase-admin.service';
 import { accountPhoto, accountPhotoLimit, accountPhotoPattern, onboardingProfile, publicProfile } from './profile';
 import { displayNameChanged, displayNameCommand, displayNameDraftView, type DisplayNameDraft } from './display-name-draft';
@@ -127,7 +128,8 @@ export class FirebaseProductService implements OnModuleDestroy {
       const match = /^(?:localhost|127\.0\.0\.1|\[::1\]):(\d{1,5})$/.exec(emulator || '');
       if (!match || Number(match[1]) < 1 || Number(match[1]) > 65535) throw new ServiceUnavailableException('Firestore emulator mode requires an explicit loopback host; live fallback is prohibited.');
     }
-    return this.firestore ||= getFirestore(this.admin.getAuth().app, this.config.get<string>('FIRESTORE_DATABASE_ID') || '(default)');
+    return this.firestore ||= pairedIdentity(this.config)?.firestore ??
+      getFirestore(this.admin.getAuth().app, this.config.get<string>('FIRESTORE_DATABASE_ID') || '(default)');
   }
   private async database<T>(operation: () => Promise<T>): Promise<T> {
     try { await this.confirmDatabaseIdentity(); return await operation(); }

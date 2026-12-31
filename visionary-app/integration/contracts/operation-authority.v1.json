@@ -6081,7 +6081,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "817e9e2d374cbceb2eea0bdde251713a919bb08c6a6e5c56df39963d47a798a0"
+      "sha256Lf": "bb5e4e9f6a17b636c01e34b409f3c633da24ba39dfb34317a4ebcb05e83943ef"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -6589,11 +6589,11 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.service.ts",
-      "sha256Lf": "9af2d023bbdd71ee6fbbf5d30058cf597ea5c0853d00f514769aba438a735aed"
+      "sha256Lf": "0691f5f0b93a60d399ed03fd93cb2e6c5a8e118c62b57cb622fe1f540416d449"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-sql-target.ts",
-      "sha256Lf": "90aa8ab7825052fa1c74cd8dd37e0b47fd6a1ca7754d25150d5d5c3fadb885c5"
+      "sha256Lf": "8a27ce6523bec9c2696ae43a3030a96206267202cbefb209ab59dbf4f34d73a2"
     },
     {
       "file": "backend/upstream/backend/src/data/migration-identities.ts",
@@ -6601,7 +6601,7 @@
     },
     {
       "file": "backend/upstream/backend/src/consent/product-consent.service.ts",
-      "sha256Lf": "bf1c0e0f89d41521119e26cc03d6ec8cca799a5ffba0ffa04f2afbbff15e8367"
+      "sha256Lf": "80951d093002f0b4743ee9cd42ddcccb229eac72e780a2546bf81e7def2dccc2"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace.repository.ts",
@@ -6645,7 +6645,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "ff35d4d4d7431f706e3f53026710cbe0a85044de03e8ca48c6952a15735dadc2"
+      "sha256Lf": "b62dd7e8dfc3d30c49ce217f53165143cfbfab93ac9791b969e1d5d978a99f6b"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -6845,7 +6845,7 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/workspace-runtime-connection.ts",
-      "sha256Lf": "dd5f4cb7f53d883a6547072efcb747c0c1522f5a96e8ea5f4367c3d8155a7bbd"
+      "sha256Lf": "7c4649a843b100746b8c3cb720646e6956c8a88506fe5cafe5248c0a68d79d67"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-provisioner.ts",

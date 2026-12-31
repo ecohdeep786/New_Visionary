@@ -2,12 +2,12 @@ import { Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestj
 import { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '@prisma/client';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
-import { assertCloudSqlUrl, assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
+import { assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
 import { FirestoreProvisionLinks } from './firestore-provision-links';
 import { PostgresProvisionStore } from './provision-store';
 import { WorkspaceProvisioner } from './workspace-provisioner';
 import { canonicalProvisionTarget, type VerifiedStudentDraft } from './provision-types';
-import { workspaceCloudSqlTarget } from './workspace-sql-target';
+import { workspaceCloudSqlTarget, workspaceDatabaseUrl } from './workspace-sql-target';
 
 /** Explicit opt-in. Disabled installation starts no SQL pool and performs no
  * provisioning; connection strings are separate runtime-only configuration. */
@@ -26,9 +26,9 @@ export class PersonalWorkspaceService implements OnModuleDestroy {
         const schema = this.config.get<string>('DATA_WORKSPACE_SCHEMA') || '';
         quoteIdentifier(role); quoteIdentifier(schema);
         let url: URL;
-        const cloud = this.config.get('DATA_WORKSPACE_DATABASE_MODE') === 'cloud-sql' ? workspaceCloudSqlTarget(this.config) : undefined;
+        const cloud = ['cloud-sql', 'worktree-postgres'].includes(this.config.get('DATA_WORKSPACE_DATABASE_MODE')) ? workspaceCloudSqlTarget(this.config) : undefined;
         if (cloud) {
-          url = assertCloudSqlUrl(raw, cloud);
+          url = workspaceDatabaseUrl(this.config, raw, 'workspace');
         } else {
           if (this.config.get('NODE_ENV') === 'production') throw Error('Production cannot use synthetic SQL');
           url = assertSyntheticUrl(raw);
