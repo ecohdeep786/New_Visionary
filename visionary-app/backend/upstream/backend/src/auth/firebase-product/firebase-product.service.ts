@@ -1,4 +1,5 @@
 import { Injectable, OnModuleDestroy, UnauthorizedException, ServiceUnavailableException, BadRequestException, HttpException, ConflictException, Optional } from '@nestjs/common';
+import { nextReply, replyWindow } from '../../guide/agent-budget';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getFirestore, Firestore, Timestamp } from 'firebase-admin/firestore';
@@ -165,6 +166,25 @@ export class FirebaseProductService implements OnModuleDestroy {
         const current = await tx.get(ref), count = current.data()?.count || 0;
         if (count >= limit) throw new HttpException('Too many authentication requests. Wait a minute and retry.', 429);
         tx.set(ref, { count: count + 1, expiresAt: Timestamp.fromMillis((minute + 2) * 60000) });
+      });
+    });
+  }
+  // One atomic counter per account and UTC day, shared across workspaces,
+  // devices and input modes. Never store prompts, credentials or raw UIDs.
+  async reserveAgentReply(uid: string, tier: 'free' | 'paid') {
+    const secret = this.config.get<string>('AUTH_RATE_LIMIT_KEY');
+    if (!secret || secret.length < 32) throw new ServiceUnavailableException('Reply limits are unavailable.');
+    return this.database(async () => {
+      const db = this.db();
+      return db.runTransaction(async tx => {
+        const now = Date.now();
+        const { day, expiresAt } = replyWindow(now);
+        const key = createHmac('sha256', secret).update(['student-replies', uid, day].join(':')).digest('hex');
+        const ref = db.collection('visionary_auth_limits').doc(key);
+        const current = await tx.get(ref);
+        const result = nextReply(now, tier, current.data());
+        if (result.allowed) tx.set(ref, { ...result.counter, expiresAt: Timestamp.fromMillis(expiresAt) });
+        return result;
       });
     });
   }

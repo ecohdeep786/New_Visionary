@@ -38828,7 +38828,7 @@
       "controller": "GuideController",
       "handler": "agent",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 47,
+      "line": 48,
       "column": 3
     },
     {
@@ -38837,7 +38837,7 @@
       "controller": "GuideController",
       "handler": "list",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 85,
+      "line": 94,
       "column": 3
     },
     {
@@ -38846,7 +38846,7 @@
       "controller": "GuideController",
       "handler": "create",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 93,
+      "line": 102,
       "column": 3
     },
     {
@@ -38855,7 +38855,7 @@
       "controller": "GuideController",
       "handler": "detail",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 100,
+      "line": 109,
       "column": 3
     },
     {
@@ -38864,7 +38864,7 @@
       "controller": "GuideController",
       "handler": "archive",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 113,
+      "line": 122,
       "column": 3
     },
     {
@@ -38873,7 +38873,7 @@
       "controller": "GuideController",
       "handler": "draft",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 106,
+      "line": 115,
       "column": 3
     },
     {
@@ -38882,7 +38882,7 @@
       "controller": "GuideController",
       "handler": "rename",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 120,
+      "line": 129,
       "column": 3
     },
     {
@@ -38891,7 +38891,7 @@
       "controller": "GuideController",
       "handler": "turn",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 140,
+      "line": 149,
       "column": 3
     },
     {
@@ -38900,7 +38900,7 @@
       "controller": "GuideController",
       "handler": "cancel",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 164,
+      "line": 173,
       "column": 3
     },
     {
@@ -38909,7 +38909,7 @@
       "controller": "GuideController",
       "handler": "events",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 158,
+      "line": 167,
       "column": 3
     },
     {
@@ -38918,7 +38918,7 @@
       "controller": "GuideController",
       "handler": "sandbox",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 30,
+      "line": 31,
       "column": 3
     },
     {
@@ -38927,7 +38927,7 @@
       "controller": "GuideController",
       "handler": "transcribe",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 173,
+      "line": 182,
       "column": 3
     },
     {
@@ -38936,7 +38936,7 @@
       "controller": "GuideController",
       "handler": "reviewTranscription",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 190,
+      "line": 199,
       "column": 3
     },
     {
@@ -38945,7 +38945,7 @@
       "controller": "GuideController",
       "handler": "view",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 127,
+      "line": 136,
       "column": 3
     },
     {
@@ -38954,7 +38954,7 @@
       "controller": "GuideController",
       "handler": "saveView",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 133,
+      "line": 142,
       "column": 3
     },
     {
@@ -281197,7 +281197,7 @@
     },
     {
       "file": "frontend/src/services/liveConversation.js",
-      "sourceSha256": "05bd7da020ef163668a9e055fc20e93ef20a6d4e9f1c273a56fa5c02e1ea998e"
+      "sourceSha256": "41a3071c923a98191dd95e1bb50fe9db66a9678c1b130ade2e1e8ddc07e6cd38"
     },
     {
       "file": "frontend/src/services/liveVoiceAudio.js",
@@ -281333,7 +281333,7 @@
     },
     {
       "file": "frontend/src/services/studentAgent.js",
-      "sourceSha256": "063f16b63ff080c1e68bec5c6ad5a8b205d5f445d8e7d5f77120b05140be93fb"
+      "sourceSha256": "d6f0a054c4130c097c1eb1021f1fcbdb978cec2a7f9692f5e62e8b3c9e6af816"
     },
     {
       "file": "frontend/src/services/studentLiveWorkspace.js",
@@ -281423,7 +281423,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sourceSha256": "3d3263b4fc9290a876395866f9674b1c6ca20bc60d86b9c7fd93626330e89b56"
+      "sourceSha256": "fdf5f2154aa9d1f6ef56886f2c17070afb172729efcc617982f7525a07da485d"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",

@@ -5,7 +5,29 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { Worker } from 'node:worker_threads';
+import { nextReply, replyWindow } from '../../backend/upstream/backend/src/guide/agent-budget.ts';
 import { reserveReply, tierFor } from '../scripts/worktree-ai-budget.mjs';
+
+test('hosted account shares two slots a minute and twenty per UTC day, with accurate deadlines', () => {
+  let counter;
+  for (let i = 0; i < 20; i++) {
+    const now = start + Math.floor(i / 2) * 60000;
+    const decision = nextReply(now, 'free', counter);
+    assert.equal(decision.allowed, true);
+    counter = decision.counter;
+    assert.equal(counter.count, i + 1);
+    if (i % 2 === 1 && i < 19) {
+      assert.deepEqual(nextReply(now, 'free', counter), { allowed: false, period: 'minute', retryAfter: 55 });
+    }
+  }
+  const midnight = replyWindow(start).expiresAt;
+  assert.deepEqual(nextReply(midnight - 1, 'free', counter), { allowed: false, period: 'daily', retryAfter: 1 });
+  assert.equal(nextReply(midnight - 1, 'paid', counter).allowed, true);
+  assert.notEqual(replyWindow(midnight).day, replyWindow(start).day);
+  assert.equal(nextReply(midnight, 'free').counter.count, 1);
+  assert.throws(() => nextReply(start, 'free', { count: -1, minute: 0, recent: 0 }));
+  assert.throws(() => nextReply(start, 'free', {}));
+});
 
 const uid = 'private_account_abcdef0123456789';
 const start = Date.UTC(2026, 11, 30, 12, 0, 5);
@@ -48,27 +70,27 @@ test('only current matching live personal or family entitlements can raise a bud
 
 test('free requests share a UTC minute and day budget, resetting on UTC boundaries', async t => {
   const { setTime } = storage(t);
-  for (let minute = 0; minute < 5; minute++) {
+  for (let minute = 0; minute < 10; minute++) {
     setTime(start + 60000 * minute);
     for (let index = 0; index < 2; index++) {
       assert.deepEqual(await reserveReply(uid, 'free'),
-        { allowed: true, ...free, remaining: 9 - 2 * minute - index, retryAfter: 0 });
+        { allowed: true, ...free, remaining: 19 - 2 * minute - index, retryAfter: 0 });
     }
     const denied = await reserveReply(uid, 'free');
     assert.equal(denied.allowed, false);
-    assert.equal(denied.remaining, 8 - 2 * minute);
-    assert.equal(denied.retryAfter, minute === 4 ? 12 * 3600 - 245 : 55);
+    assert.equal(denied.remaining, 18 - 2 * minute);
+    assert.equal(denied.retryAfter, minute === 9 ? 12 * 3600 - 545 : 55);
   }
-  assert.equal((await reserveReply('other', 'free')).remaining, 9);
+  assert.equal((await reserveReply('other', 'free')).remaining, 19);
   setTime(Date.UTC(2026, 11, 30, 23, 59, 59, 950));
   assert.equal((await reserveReply(uid, 'free')).retryAfter, 1);
   setTime(Date.UTC(2026, 11, 31));
-  assert.deepEqual(await reserveReply(uid, 'free'), { allowed: true, ...free, remaining: 9, retryAfter: 0 });
+  assert.deepEqual(await reserveReply(uid, 'free'), { allowed: true, ...free, remaining: 19, retryAfter: 0 });
 });
 
 test('plan changes keep a single account tally and paid has six per minute, 100 per day', async t => {
   const { setTime } = storage(t);
-  assert.equal((await reserveReply(uid, 'free')).remaining, 9);
+  assert.equal((await reserveReply(uid, 'free')).remaining, 19);
   assert.deepEqual(await reserveReply(uid, 'paid'), { allowed: true, ...paid, remaining: 98, retryAfter: 0 });
   assert.equal((await reserveReply(uid, 'free')).allowed, false);
   for (let index = 2; index < 100; index++) {
@@ -90,7 +112,7 @@ test('a duplicate run cannot start another generation and no raw IDs or text are
   const second = await import('../scripts/worktree-ai-budget.mjs?second-instance');
   setTime(start + 60000);
   assert.equal((await second.reserveReply(uid, 'free', runId)).allowed, false);
-  assert.equal((await second.reserveReply(uid, 'free')).remaining, 8);
+  assert.equal((await second.reserveReply(uid, 'free')).remaining, 18);
   const folder = join(base, 'VisionaryReplyDevelopment');
   const names = readdirSync(folder);
   assert.ok(names.includes('replies.sqlite'));
@@ -110,13 +132,13 @@ test('a retry crossing UTC midnight does not repeat the prior run or consume a n
   setTime(midnight + 1);
   const replay = await reserveReply(uid, 'free', runId);
   assert.equal(replay.allowed, false);
-  assert.equal(replay.remaining, 10);
-  assert.equal((await reserveReply(uid, 'free')).remaining, 9);
+  assert.equal(replay.remaining, 20);
+  assert.equal((await reserveReply(uid, 'free')).remaining, 19);
 });
 
 test('independent workers sharing one folder cannot both take the last free slot', async t => {
   storage(t);
-  assert.equal((await reserveReply(uid, 'free')).remaining, 9);
+  assert.equal((await reserveReply(uid, 'free')).remaining, 19);
   const module = new URL('../scripts/worktree-ai-budget.mjs', import.meta.url).href;
   const code = [
     "import { parentPort, workerData } from 'node:worker_threads';",
