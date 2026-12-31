@@ -9,8 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { validSketch } from '@/lib/buildSketch';
-import { validProjectFiles } from '@/lib/agentFiles';
+import { projectBuildLink } from '@/lib/projectBuildLink';
 import { builderCopy } from '@/lib/studentBuildCopy';
 import { workspaceAppsCopy } from '@/lib/workspaceAppsCopy';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
@@ -264,6 +263,7 @@ function ProjectsLibrary({ locale, t, client, queryRoot }) {
 }
 
 function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
+  const workspace = useWorkspace();
   const navigate = useNavigate(); const [, setParams] = useSearchParams();
   const { query, queryClient } = useNativeItem(client, queryRoot, itemId);
   const [content, setContent] = useState(null); const contentRef = useRef(null); const revisionRef = useRef(1);
@@ -449,6 +449,7 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
   const nextTiming = nextMilestone ? milestoneTiming(nextMilestone, todayKey) : 'none';
   const overdueCount = overdueMilestoneCount(milestones, todayKey);
   const panelOpen = (panel === 'comments' && canComment) || (panel === 'history' && canHistory);
+  const buildLink = projectBuildLink(workspace, account, itemId, capabilities, content);
   return <div className="v-page v-apps-page v-apps-editor-page v-projects-page" lang={locale}>
     <EditorHeader capabilities={query.data.capabilities} item={{ ...query.data.item, name: content.title || query.data.item.name }} t={t}
       onBack={() => void leaveEditor(() => setParams({}))} onShare={capabilities.share === true ? () => setShareOpen(true) : undefined}
@@ -460,19 +461,15 @@ function ProjectEditor({ itemId, ctx, account, locale, t, client, queryRoot }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="files-action-menu project-actions-menu">
           {canDuplicate && <DropdownMenuItem disabled={duplicating} onSelect={() => void duplicateProject()}><Copy size={15} aria-hidden="true" />{t('Make a copy')}</DropdownMenuItem>}
-          <DropdownMenuItem onSelect={() => void leaveEditor(() => navigate('/dashboard/build'))}><ExternalLink size={15} aria-hidden="true" />{t('Open Build studio')}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void leaveEditor(() => navigate(buildLink || '/dashboard/build'))}><ExternalLink size={15} aria-hidden="true" />{t('Open Build studio')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={downloadMarkdown}><Download size={15} aria-hidden="true" />{t('Download Markdown')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void copySummary()}><ClipboardCopy size={15} aria-hidden="true" />{t('Copy summary')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => window.print()}><Printer size={15} aria-hidden="true" />{t('Print / PDF')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </EditorHeader>
-    {ctx.role === 'student' && editable && validProjectFiles(content.buildFiles) && content.buildFiles['index.html']?.trim() &&
-      <ProductAction className="justify-self-start" onClick={() => leaveEditor(() =>
-        navigate('/dashboard/build?buildApp=' + encodeURIComponent(itemId)))}>{builderCopy(locale)('Open app in Build')}</ProductAction>}
-    {ctx.role === 'student' && validSketch(content.build) &&
-      <ProductAction className="justify-self-start" onClick={() => leaveEditor(() =>
-        navigate('/dashboard/build?app=' + encodeURIComponent(itemId)))}>Open app in Build</ProductAction>}
+    {buildLink && <ProductAction className="justify-self-start" onClick={() => leaveEditor(() =>
+      navigate(buildLink))}>{builderCopy(locale)('Open app in Build')}</ProductAction>}
     {message && <div className="apps-notice projects-notice" data-tone={messageTone} role="status"><span>{message}</span>
       {taskLink && message === t('Task created') && <ProductAction variant="quiet" onClick={() => void leaveEditor(() => navigate(taskLink))}>{t('Open in Tasks')}</ProductAction>}
       <button type="button" onClick={() => setMessage('')} aria-label={t('Close')}><X size={15} aria-hidden="true" /></button></div>}

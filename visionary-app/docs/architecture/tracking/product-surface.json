@@ -19712,6 +19712,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectBuildLink.js",
         "frontend/src/lib/projectFormat.js",
         "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
@@ -20043,79 +20044,78 @@
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:161:9",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:163:30",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:166:9",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:171:36",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:178:28",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:182:7",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:194:15",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:230:35",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:238:5",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:241:9",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:243:11",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:246:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:160:9",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:162:30",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:165:9",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:170:36",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:177:28",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:181:7",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:193:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:229:35",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:237:5",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:240:9",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:242:11",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:245:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:251:13",
         "frontend/src/pages/dashboard/WorkspaceProjects.jsx:252:13",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:253:13",
         "frontend/src/pages/dashboard/WorkspaceProjects.jsx:439:157",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:453:5",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:458:9",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:459:11",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:462:28",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:463:11",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:463:99",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:454:5",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:459:9",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:460:11",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:463:28",
         "frontend/src/pages/dashboard/WorkspaceProjects.jsx:464:11",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:464:112",
         "frontend/src/pages/dashboard/WorkspaceProjects.jsx:465:11",
         "frontend/src/pages/dashboard/WorkspaceProjects.jsx:466:11",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:471:7",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:474:7",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:477:53",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:478:7",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:483:68",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:484:59",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:485:72",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:496:24",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:497:79",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:498:86",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:499:13",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:502:49",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:504:83",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:505:90",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:508:17",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:509:17",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:514:17",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:515:17",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:524:17",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:525:17",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:532:17",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:533:17",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:535:19",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:539:38",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:540:32",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:546:17",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:550:26",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:551:15",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:552:15",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:553:15",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:560:15",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:561:28",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:563:26",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:568:80",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:568:211",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:569:26",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:570:15",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:571:15",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:572:15",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:577:13",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:581:46",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:585:45",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:587:5",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:467:11",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:471:19",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:474:53",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:475:7",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:480:68",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:481:59",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:482:72",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:493:24",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:494:79",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:495:86",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:496:13",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:499:49",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:501:83",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:502:90",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:505:17",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:506:17",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:511:17",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:512:17",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:521:17",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:522:17",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:529:17",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:530:17",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:532:19",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:536:38",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:537:32",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:543:17",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:547:26",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:548:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:549:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:550:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:557:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:558:28",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:560:26",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:565:80",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:565:211",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:566:26",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:567:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:568:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:569:15",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:574:13",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:578:46",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:582:45",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:584:5",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:585:5",
         "frontend/src/pages/dashboard/WorkspaceProjects.jsx:588:5",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:591:5",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:594:9",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:597:11",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:602:13",
-        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:603:13"
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:591:9",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:594:11",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:599:13",
+        "frontend/src/pages/dashboard/WorkspaceProjects.jsx:600:13"
       ],
       "operations": [
         "auth-session-profile",
@@ -237283,9 +237283,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:161:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:160:9",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 161,
+      "line": 160,
       "column": 9,
       "tag": "SearchField",
       "events": [
@@ -237325,9 +237325,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:163:30",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:162:30",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 163,
+      "line": 162,
       "column": 30,
       "tag": "select",
       "events": [
@@ -237369,9 +237369,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:166:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:165:9",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 166,
+      "line": 165,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -237411,9 +237411,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:171:36",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:170:36",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 171,
+      "line": 170,
       "column": 36,
       "tag": "button",
       "events": [
@@ -237455,9 +237455,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:178:28",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:177:28",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 178,
+      "line": 177,
       "column": 28,
       "tag": "button",
       "events": [
@@ -237499,9 +237499,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:182:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:181:7",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 182,
+      "line": 181,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -237543,9 +237543,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:194:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:193:15",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 194,
+      "line": 193,
       "column": 15,
       "tag": "button",
       "events": [
@@ -237588,9 +237588,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:230:35",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:229:35",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 230,
+      "line": 229,
       "column": 35,
       "tag": "button",
       "events": [
@@ -237632,9 +237632,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:238:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:237:5",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 238,
+      "line": 237,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -237676,9 +237676,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:241:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:240:9",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 241,
+      "line": 240,
       "column": 9,
       "tag": "form",
       "events": [
@@ -237718,9 +237718,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:243:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:242:11",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 243,
+      "line": 242,
       "column": 11,
       "tag": "input",
       "events": [
@@ -237762,9 +237762,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:246:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:245:15",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 246,
+      "line": 245,
       "column": 15,
       "tag": "input",
       "events": [
@@ -237806,9 +237806,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:252:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:251:13",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 252,
+      "line": 251,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -237850,9 +237850,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:253:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:252:13",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 253,
+      "line": 252,
       "column": 13,
       "tag": "ProductAction",
       "events": [],
@@ -237931,9 +237931,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:453:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:454:5",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 453,
+      "line": 454,
       "column": 5,
       "tag": "EditorHeader",
       "events": [
@@ -237990,9 +237990,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:458:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:459:9",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 458,
+      "line": 459,
       "column": 9,
       "tag": "DropdownMenuTrigger",
       "events": [],
@@ -238027,9 +238027,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:459:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:460:11",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 459,
+      "line": 460,
       "column": 11,
       "tag": "button",
       "events": [],
@@ -238064,9 +238064,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:462:28",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:463:28",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 462,
+      "line": 463,
       "column": 28,
       "tag": "DropdownMenuItem",
       "events": [
@@ -238108,15 +238108,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:463:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:464:11",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 463,
+      "line": 464,
       "column": 11,
       "tag": "DropdownMenuItem",
       "events": [
         {
           "event": "onSelect",
-          "expression": "{() => void leaveEditor(() => navigate('/dashboard/build'))}"
+          "expression": "{() => void leaveEditor(() => navigate(buildLink || '/dashboard/build'))}"
         }
       ],
       "calls": [
@@ -238124,7 +238124,7 @@
         "navigate"
       ],
       "disabled": null,
-      "declarationSha256": "1703b94b2b8bdc8e2b9efb27d93ad325e19958b62b6dd8dc0749094a8ca27bc5",
+      "declarationSha256": "428df729550e5d149bb7904775ec12a298e798be4a1534b74bb641376e6c5a90",
       "routeIds": [
         "/dashboard/projects"
       ],
@@ -238153,10 +238153,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:463:99",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:464:112",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 463,
-      "column": 99,
+      "line": 464,
+      "column": 112,
       "tag": "ExternalLink",
       "events": [],
       "calls": [],
@@ -238190,9 +238190,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:464:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:465:11",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 464,
+      "line": 465,
       "column": 11,
       "tag": "DropdownMenuItem",
       "events": [
@@ -238232,9 +238232,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:465:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:466:11",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 465,
+      "line": 466,
       "column": 11,
       "tag": "DropdownMenuItem",
       "events": [
@@ -238276,9 +238276,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:466:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:467:11",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 466,
+      "line": 467,
       "column": 11,
       "tag": "DropdownMenuItem",
       "events": [
@@ -238320,24 +238320,23 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:471:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:471:19",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
       "line": 471,
-      "column": 7,
+      "column": 19,
       "tag": "ProductAction",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => leaveEditor(() =>\n        navigate('/dashboard/build?buildApp=' + encodeURIComponent(itemId)))}"
+          "expression": "{() => leaveEditor(() =>\n      navigate(buildLink))}"
         }
       ],
       "calls": [
-        "encodeURIComponent",
         "leaveEditor",
         "navigate"
       ],
       "disabled": null,
-      "declarationSha256": "4658654ea71bdc68bc93ed43862c04f4e3ed68876bb2f6457082e287aa08ad1f",
+      "declarationSha256": "05bf47ba399ca5ee3709d52d06d84ff1fbfe0fb1ba3b213b86a02c33e06aecf1",
       "routeIds": [
         "/dashboard/projects"
       ],
@@ -238366,55 +238365,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:474:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:474:53",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
       "line": 474,
-      "column": 7,
-      "tag": "ProductAction",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => leaveEditor(() =>\n        navigate('/dashboard/build?app=' + encodeURIComponent(itemId)))}"
-        }
-      ],
-      "calls": [
-        "encodeURIComponent",
-        "leaveEditor",
-        "navigate"
-      ],
-      "disabled": null,
-      "declarationSha256": "2c376388e1820805d5a13a9c932c420a50f98474b2aa77bccb38259b6b857fdd",
-      "routeIds": [
-        "/dashboard/projects"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Projects tracks native project milestones, progress, links, working notes and attached Files or Workspace artifacts, with sharing, comments and history. Existing Build studio remains separate and linked.",
-      "followUp": [
-        "FILE-01",
-        "FILE-02",
-        "FILE-03",
-        "SCOPE-06",
-        "SYNC-02"
-      ],
-      "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/apps/:app/items",
-        "POST /api/workspaces/:workspaceId/apps/:app/items",
-        "GET /api/workspaces/:workspaceId/apps/items/:itemId",
-        "PUT /api/workspaces/:workspaceId/apps/items/:itemId",
-        "GET /api/workspaces/:workspaceId/apps/items/:itemId/revisions",
-        "POST /api/workspaces/:workspaceId/apps/items/:itemId/revisions/:revision/restore",
-        "GET /api/workspaces/:workspaceId/apps/items/:itemId/comments",
-        "POST /api/workspaces/:workspaceId/apps/items/:itemId/comments",
-        "POST /api/workspaces/:workspaceId/apps/comments/:commentId/resolve"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:477:53",
-      "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 477,
       "column": 53,
       "tag": "ProductAction",
       "events": [
@@ -238457,9 +238410,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:478:7",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:475:7",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 478,
+      "line": 475,
       "column": 7,
       "tag": "button",
       "events": [
@@ -238501,9 +238454,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:483:68",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:480:68",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 483,
+      "line": 480,
       "column": 68,
       "tag": "input",
       "events": [
@@ -238545,9 +238498,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:484:59",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:481:59",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 484,
+      "line": 481,
       "column": 59,
       "tag": "textarea",
       "events": [
@@ -238589,9 +238542,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:485:72",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:482:72",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 485,
+      "line": 482,
       "column": 72,
       "tag": "select",
       "events": [
@@ -238633,9 +238586,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:496:24",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:493:24",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 496,
+      "line": 493,
       "column": 24,
       "tag": "form",
       "events": [
@@ -238675,9 +238628,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:497:79",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:494:79",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 497,
+      "line": 494,
       "column": 79,
       "tag": "select",
       "events": [
@@ -238719,9 +238672,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:498:86",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:495:86",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 498,
+      "line": 495,
       "column": 86,
       "tag": "textarea",
       "events": [
@@ -238763,9 +238716,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:499:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:496:13",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 499,
+      "line": 496,
       "column": 13,
       "tag": "ProductAction",
       "events": [],
@@ -238800,9 +238753,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:502:49",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:499:49",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 502,
+      "line": 499,
       "column": 49,
       "tag": "form",
       "events": [
@@ -238844,9 +238797,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:504:83",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:501:83",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 504,
+      "line": 501,
       "column": 83,
       "tag": "select",
       "events": [
@@ -238888,9 +238841,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:505:90",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:502:90",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 505,
+      "line": 502,
       "column": 90,
       "tag": "textarea",
       "events": [
@@ -238932,9 +238885,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:508:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:505:17",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 508,
+      "line": 505,
       "column": 17,
       "tag": "ProductAction",
       "events": [],
@@ -238969,9 +238922,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:509:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:506:17",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 509,
+      "line": 506,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -239011,9 +238964,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:514:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:511:17",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 514,
+      "line": 511,
       "column": 17,
       "tag": "button",
       "events": [
@@ -239055,9 +239008,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:515:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:512:17",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 515,
+      "line": 512,
       "column": 17,
       "tag": "button",
       "events": [
@@ -239099,9 +239052,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:524:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:521:17",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 524,
+      "line": 521,
       "column": 17,
       "tag": "button",
       "events": [
@@ -239143,9 +239096,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:525:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:522:17",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 525,
+      "line": 522,
       "column": 17,
       "tag": "button",
       "events": [
@@ -239187,9 +239140,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:532:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:529:17",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 532,
+      "line": 529,
       "column": 17,
       "tag": "button",
       "events": [
@@ -239231,9 +239184,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:533:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:530:17",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 533,
+      "line": 530,
       "column": 17,
       "tag": "input",
       "events": [
@@ -239275,9 +239228,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:535:19",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:532:19",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 535,
+      "line": 532,
       "column": 19,
       "tag": "input",
       "events": [
@@ -239320,9 +239273,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:539:38",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:536:38",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 539,
+      "line": 536,
       "column": 38,
       "tag": "button",
       "events": [
@@ -239364,9 +239317,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:540:32",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:537:32",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 540,
+      "line": 537,
       "column": 32,
       "tag": "button",
       "events": [
@@ -239408,9 +239361,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:546:17",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:543:17",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 546,
+      "line": 543,
       "column": 17,
       "tag": "button",
       "events": [
@@ -239452,9 +239405,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:550:26",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:547:26",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 550,
+      "line": 547,
       "column": 26,
       "tag": "form",
       "events": [
@@ -239494,9 +239447,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:551:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:548:15",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 551,
+      "line": 548,
       "column": 15,
       "tag": "input",
       "events": [
@@ -239538,9 +239491,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:552:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:549:15",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 552,
+      "line": 549,
       "column": 15,
       "tag": "input",
       "events": [
@@ -239582,9 +239535,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:553:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:550:15",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 553,
+      "line": 550,
       "column": 15,
       "tag": "ProductAction",
       "events": [],
@@ -239619,9 +239572,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:560:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:557:15",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 560,
+      "line": 557,
       "column": 15,
       "tag": "button",
       "events": [
@@ -239663,9 +239616,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:561:28",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:558:28",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 561,
+      "line": 558,
       "column": 28,
       "tag": "button",
       "events": [
@@ -239707,9 +239660,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:563:26",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:560:26",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 563,
+      "line": 560,
       "column": 26,
       "tag": "ProductAction",
       "events": [
@@ -239751,9 +239704,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:568:80",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:565:80",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 568,
+      "line": 565,
       "column": 80,
       "tag": "a",
       "events": [],
@@ -239788,9 +239741,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:568:211",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:565:211",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 568,
+      "line": 565,
       "column": 211,
       "tag": "button",
       "events": [
@@ -239832,9 +239785,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:569:26",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:566:26",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 569,
+      "line": 566,
       "column": 26,
       "tag": "form",
       "events": [
@@ -239874,9 +239827,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:570:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:567:15",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 570,
+      "line": 567,
       "column": 15,
       "tag": "input",
       "events": [
@@ -239918,9 +239871,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:571:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:568:15",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 571,
+      "line": 568,
       "column": 15,
       "tag": "input",
       "events": [
@@ -239962,9 +239915,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:572:15",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:569:15",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 572,
+      "line": 569,
       "column": 15,
       "tag": "ProductAction",
       "events": [],
@@ -239999,9 +239952,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:577:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:574:13",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 577,
+      "line": 574,
       "column": 13,
       "tag": "textarea",
       "events": [
@@ -240043,9 +239996,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:581:46",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:578:46",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 581,
+      "line": 578,
       "column": 46,
       "tag": "CommentsPanel",
       "events": [
@@ -240087,9 +240040,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:585:45",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:582:45",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 585,
+      "line": 582,
       "column": 45,
       "tag": "VersionHistoryPanel",
       "events": [
@@ -240135,9 +240088,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:587:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:584:5",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 587,
+      "line": 584,
       "column": 5,
       "tag": "ResourceShareDialog",
       "events": [
@@ -240177,9 +240130,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:588:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:585:5",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 588,
+      "line": 585,
       "column": 5,
       "tag": "FilesPickerDialog",
       "events": [
@@ -240223,9 +240176,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:591:5",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:588:5",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 591,
+      "line": 588,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -240268,9 +240221,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:594:9",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:591:9",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 594,
+      "line": 591,
       "column": 9,
       "tag": "form",
       "events": [
@@ -240310,9 +240263,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:597:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:594:11",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 597,
+      "line": 594,
       "column": 11,
       "tag": "select",
       "events": [
@@ -240354,9 +240307,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:602:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:599:13",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 602,
+      "line": 599,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -240399,9 +240352,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:603:13",
+      "id": "frontend/src/pages/dashboard/WorkspaceProjects.jsx:600:13",
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "line": 603,
+      "line": 600,
       "column": 13,
       "tag": "ProductAction",
       "events": [],
@@ -281596,6 +281549,10 @@
       "sourceSha256": "52b047812ddf79d6b6e7b026432854f53b3574abbd2a222f67de104672931bd7"
     },
     {
+      "file": "frontend/src/lib/projectBuildLink.js",
+      "sourceSha256": "b6277fe059cd631d56fb84324309888e7c51ff21f3c18cc2506e0a0fce816f80"
+    },
+    {
       "file": "frontend/src/lib/projectCopilotCopy.js",
       "sourceSha256": "054bb2825e34e3fa3e631d5ba432d8f778bbe28b90f582b462eee59021b64c72"
     },
@@ -282025,7 +281982,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceProjects.jsx",
-      "sourceSha256": "67b888e68a48d372ed8ce257112f5f3cfc27c578f727c9db2517fe6340d40105"
+      "sourceSha256": "d911179a21c2ab08148b2fd3d030a2a5ea23fa36d4a92a069df870284d97f77e"
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx",
@@ -288390,11 +288347,11 @@
   "counts": {
     "routes": 84,
     "registeredEndpoints": 426,
-    "controlDeclarations": 5501,
-    "routeReachableDeclarations": 5440,
+    "controlDeclarations": 5500,
+    "routeReachableDeclarations": 5439,
     "controlFiles": 302,
     "states": {
-      "connected": 5194,
+      "connected": 5193,
       "preview": 193,
       "missing": 50,
       "intentionally-unreleased": 64

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { askTitle, readAskThread, startAskTurn } from '../src/lib/askThreads.js';
 import { teacherAction, teacherContext, saveLiveLesson } from '../src/lib/teacherTools.js';
+import { projectBuildLink } from '../src/lib/projectBuildLink.js';
 
 test('Teacher Live passes only route categories and allows only product destinations',()=>{
   const {area,destinations}=teacherContext({pathname:'/dashboard/class/private',search:'?name=private'});
@@ -36,4 +37,31 @@ test('Private lesson handoff preserves exactly one pair, workspace scope and fol
   const next=startAskTurn(thread,'Add a quick quiz.');
   assert.deepEqual(next.request.map(turn=>turn.content),[request,excerpt,'Add a quick quiz.']);
   assert.equal(saveLiveLesson(scope,request,excerpt,{getItem(){ throw Error(); }}),null);
+});
+
+test('Projects opens the exact saved app without a device draft, only for an authorized teacher editor',()=>{
+  const account={id:'teacher',identity:'teacher'};
+  const ctx={personId:account.id,role:'teacher',workspaceId:'private'};
+  const active={id:ctx.workspaceId,role:'OWNER',isPersonal:true};
+  const workspace={ctx,active,status:'ready'};
+  const id='62088211-8c40-4e94-a7fd-a88cfe247c8a';
+  const content={buildFiles:{'index.html':'<p>Simple Circuit</p>'}};
+  const guided={build:{version:1,kind:'circuit',title:'Circuit',description:'Lights',
+    values:[9,3],items:[],color:'blue',dark:false,reset:true}};
+  const link=(data,scope=workspace,capabilities={edit:true},owner=account)=>
+    projectBuildLink(scope,owner,id,capabilities,data);
+  assert.equal(link(content),'/dashboard/build?buildApp='+id);
+  assert.equal(link(guided),'/dashboard/build?app='+id);
+  for (const item of [content,guided]) {
+    assert.equal(link(item,workspace,{}),null);
+    assert.equal(link(item,workspace,{edit:false}),null);
+    assert.equal(link(item,workspace,{edit:true},{...account,id:'other'}),null);
+    for (const change of [{stale:true},{selectionLost:true},{status:'pending'},
+      {active:{...active,id:'other'}},{active:{...active,isPersonal:false}},{active:{...active,role:'MEMBER'}}]) {
+      assert.equal(link(item,{...workspace,...change}),null);
+    }
+  }
+  assert.equal(link({buildFiles:{'index.html':' '}}),null);
+  assert.equal(link({buildFiles:{...content.buildFiles,'unrelated.txt':'x'}}),null);
+  assert.equal(link({build:{...guided.build,kind:'invalid'}}),null);
 });
