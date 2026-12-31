@@ -9,7 +9,7 @@ import { createImageSource, imageInputs } from '../image-source.mjs';
 
 test('the build includes the Vite helpers and production graph check and excludes the local File backend', () => {
   const rules = readFileSync(new URL('../Dockerfile.dockerignore', import.meta.url), 'utf8').split(/\r?\n/);
-  const helpers = ['frontend/scripts/locale-bundle.mjs',,
+  const helpers = ['frontend/scripts/locale-bundle.mjs',
     'frontend/scripts/production-graph.mjs'];
   for (const path of helpers) {
     assert.ok(imageInputs.includes(path), path);
