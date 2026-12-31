@@ -200,10 +200,12 @@ export function ClassSessionButton({studio,t}) {
   </>;
 }
 
-function Attendance({students,t}) {
+const hasActivity=student=>Object.values(student.usage).some(ms=>ms>0);
+
+function Attendance({students,session,t}) {
   const [area,setArea]=useState('');
   const totals=new Map();
-  const joined=students.filter(s=>s.online||Object.keys(s.usage).length);
+  const joined=students.filter(s=>(session>0 && s.online)||hasActivity(s));
   for (const s of students) for (const [key,ms] of Object.entries(s.usage)) {
     if (ms>0) totals.set(key,(totals.get(key)||0)+ms);
   }
@@ -223,7 +225,7 @@ function Attendance({students,t}) {
     {sorted.map(([key,ms])=><button type="button" key={key} aria-pressed={area===key}
         onClick={()=>setArea(area===key?'':key)}>
       <strong>{t(key)}</strong>
-      <progress aria-label={t(key)} value={ms} max={largest}/>
+      <progress aria-label={t(key)} aria-valuetext={time(ms)} value={ms} max={largest}/>
       <span>{time(ms)}</span>
     </button>)}
     <p>{t('Time in this class while Visionary was visible. Other apps and tabs are private.')}</p>
@@ -272,6 +274,9 @@ function TeacherSession({studio,scope,client,classId,t,assignments,work,reload,o
   const ids=audience.map(s=>s.id);
   const connected=audience.filter(s=>s.online);
   const onlineIds=connected.map(row=>row.id);
+  const incomingIds=onlineIds.filter(id=>media.streams.has(id));
+  const inCall=new Set(data.calls?.map(row=>row.id));
+  const requestIds=connected.filter(s=>!s.request && !inCall.has(s.id) && !media.streams.has(s.id)).map(s=>s.id);
   const who=person?.name || (audience.length===1?audience[0].name:
     group && !choosing?group.name+' · '+ids.length:ids.length+' '+t('Students'));
   const scoped=overview && filter==='all' && !choosing && !opened && !session;
@@ -290,7 +295,8 @@ function TeacherSession({studio,scope,client,classId,t,assignments,work,reload,o
     if (result) {setFilter(remove?'all':id);clear();close();}
   }
   async function control(command,destination) {
-    if (await act({action:'control',command,destination,session,ids:onlineIds})) close();
+    const targets=command==='hide'?incomingIds:command==='request'?requestIds:onlineIds;
+    if (targets.length && await act({action:'control',command,destination,session,ids:targets})) close();
   }
   async function removePerson() {
     if (!person || working) return;
@@ -316,7 +322,7 @@ function TeacherSession({studio,scope,client,classId,t,assignments,work,reload,o
   function controls(compact=false) {
     const action=(Icon,label,caption,run,disabled=noTarget,danger=false)=>
       tool(Icon,label,run,disabled,danger,compact?caption:label);
-    const receiving=connected.filter(s=>media.streams.has(s.id)).length;
+    const receiving=incomingIds.length;
     return <>
       {session>0 && <>
         {media.source?action(MonitorOff,'Stop sharing','Stop',()=>stop(),false,true):
@@ -327,7 +333,7 @@ function TeacherSession({studio,scope,client,classId,t,assignments,work,reload,o
           ()=>control(muted?'unmute':'mute'))}
         {action(Presentation,'Open content','Open',()=>setMode('content'))}
         {(!connected.length || receiving<connected.length) && action(MonitorPlay,'Request screen','Request',
-          ()=>control('request'),noTarget||Boolean(media.source)||media.starting)}
+          ()=>control('request'),noTarget||!requestIds.length||media.starting)}
         {receiving>0 && action(MonitorOff,'Hide screen','Hide',()=>control('hide'))}
       </>}
       {(!session || person) && tool(UsersRound,'New group',()=>edit(),!students.length||locked)}
@@ -358,7 +364,7 @@ function TeacherSession({studio,scope,client,classId,t,assignments,work,reload,o
     ...groups.map(g=>[g.id,g.name,g.members.length])
   ];
   const subject=filters.find(([id])=>id===filter)?.[1] || t('All students');
-  const summary=session>0 || students.some(s=>Object.keys(s.usage).length);
+  const summary=session>0 || students.some(hasActivity);
   const collapseMenu=()=>{
     if (!filterMenu.current) return;
     filterMenu.current.open=false;
@@ -448,7 +454,7 @@ function TeacherSession({studio,scope,client,classId,t,assignments,work,reload,o
         {reviewError && <p role="alert">{t('Could not update the classroom. Try again.')}</p>}
         {tool(UserMinus,'Confirm removal',removePerson,locked,true)}
       </>}
-      {mode==='summary' && <Attendance students={students} t={t}/>}
+      {mode==='summary' && <Attendance students={students} session={session} t={t}/>}
       {mode==='content' && <div className="cs-choices">
         <p>{who} · {t('Students choose when to open the content.')}</p>
         {[['library',t('Library')],['assignments',t('Assignments')],...assignments.filter(a=>a.version && a.lifecycle?.released!==false && a.lifecycle?.state!=='archived').map(a=>[a.assignmentId,a.title])].map(([id,label])=>
@@ -492,7 +498,10 @@ export default function ClassStudio({studio,teacher,t,...props}) {
   const {data,issue,act,busy}=studio;
   return <div className="cs" aria-label={t('Classroom')}>
     {issue && <div role="alert" className="cs-line"><span>{t(issue)}</span><button type="button" disabled={busy}
-      onClick={()=>act({action:'pulse'})}><RotateCw size={16}/>{t('Retry')}</button></div>}
+      onClick={async()=>{if (await act({action:'pulse'})) studio.setIssue('');}}><RotateCw size={16}/>{t('Retry')}</button></div>}
+    {!issue && studio.screenIssue && <div role="alert" className="cs-line"><span>{t(studio.screenIssue)}</span>
+      <button type="button" aria-label={t('Close')} onClick={studio.dismissScreenIssue}><X size={17}/></button>
+    </div>}
     {data?.elsewhere?<div className="cs-line"><p>{t('Class controls are open on another device.')}</p>
       <button type="button" onClick={()=>act({action:'take'})}>{t('Use this device')}</button></div>
       :data && (teacher?<TeacherSession {...props} studio={studio} t={t}/>:<StudentSession {...props} studio={studio} t={t}/>)}

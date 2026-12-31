@@ -167,6 +167,7 @@ export function updateClassroomSession(classId:string,me:string,input:any,studen
     if (!room.started) {room.started=now;room.usage.clear();}
   } else if (input.action==='end') {
     if (!owner) throw classroomUnavailable();
+    if (input.session!==undefined && input.session!==room.started) conflict();
     room.started=0;room.controls.clear();room.calls.clear();
   } else if (input.action==='control') {
     if (!owner || !room.started || room.started!==input.session) conflict();
@@ -176,8 +177,14 @@ export function updateClassroomSession(classId:string,me:string,input:any,studen
       const state=room.controls.get(id)??{};
       if (input.command==='pause' || input.command==='resume') state.paused=input.command==='pause';
       else if (input.command==='mute' || input.command==='unmute') state.muted=input.command==='mute';
-      else if (input.command==='request') {state.request=randomUUID();delete state.declined;}
-      else if (input.command==='hide') {room.calls.delete(id);delete state.request;}
+      else if (input.command==='request') {
+        if (room.calls.has(id) || state.request) continue;
+        state.request=randomUUID();delete state.declined;
+      } else if (input.command==='hide') {
+        // A teacher can be presenting to one group while viewing another.
+        if (room.calls.get(id)?.peer!==id) continue;
+        room.calls.delete(id);
+      }
       else if (input.command==='open') {
         state.destination=['library','assignments'].includes(input.destination)?input.destination:classroomId(input.destination);
         state.cue=randomUUID();

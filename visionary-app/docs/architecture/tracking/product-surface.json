@@ -21329,31 +21329,32 @@
         "frontend/src/components/dashboard/ClassStudio.jsx:190:42",
         "frontend/src/components/dashboard/ClassStudio.jsx:194:9",
         "frontend/src/components/dashboard/ClassStudio.jsx:195:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:223:29",
-        "frontend/src/components/dashboard/ClassStudio.jsx:312:12",
-        "frontend/src/components/dashboard/ClassStudio.jsx:341:16",
-        "frontend/src/components/dashboard/ClassStudio.jsx:377:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:380:18",
-        "frontend/src/components/dashboard/ClassStudio.jsx:388:76",
-        "frontend/src/components/dashboard/ClassStudio.jsx:390:13",
-        "frontend/src/components/dashboard/ClassStudio.jsx:392:48",
-        "frontend/src/components/dashboard/ClassStudio.jsx:400:25",
-        "frontend/src/components/dashboard/ClassStudio.jsx:405:13",
-        "frontend/src/components/dashboard/ClassStudio.jsx:408:25",
-        "frontend/src/components/dashboard/ClassStudio.jsx:413:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:414:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:417:51",
-        "frontend/src/components/dashboard/ClassStudio.jsx:418:42",
-        "frontend/src/components/dashboard/ClassStudio.jsx:421:14",
-        "frontend/src/components/dashboard/ClassStudio.jsx:427:39",
-        "frontend/src/components/dashboard/ClassStudio.jsx:434:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:455:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:458:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:460:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:462:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:484:7",
-        "frontend/src/components/dashboard/ClassStudio.jsx:494:76",
-        "frontend/src/components/dashboard/ClassStudio.jsx:497:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:225:29",
+        "frontend/src/components/dashboard/ClassStudio.jsx:318:12",
+        "frontend/src/components/dashboard/ClassStudio.jsx:347:16",
+        "frontend/src/components/dashboard/ClassStudio.jsx:383:9",
+        "frontend/src/components/dashboard/ClassStudio.jsx:386:18",
+        "frontend/src/components/dashboard/ClassStudio.jsx:394:76",
+        "frontend/src/components/dashboard/ClassStudio.jsx:396:13",
+        "frontend/src/components/dashboard/ClassStudio.jsx:398:48",
+        "frontend/src/components/dashboard/ClassStudio.jsx:406:25",
+        "frontend/src/components/dashboard/ClassStudio.jsx:411:13",
+        "frontend/src/components/dashboard/ClassStudio.jsx:414:25",
+        "frontend/src/components/dashboard/ClassStudio.jsx:419:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:420:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:423:51",
+        "frontend/src/components/dashboard/ClassStudio.jsx:424:42",
+        "frontend/src/components/dashboard/ClassStudio.jsx:427:14",
+        "frontend/src/components/dashboard/ClassStudio.jsx:433:39",
+        "frontend/src/components/dashboard/ClassStudio.jsx:440:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:461:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:464:9",
+        "frontend/src/components/dashboard/ClassStudio.jsx:466:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:468:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:490:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:500:76",
+        "frontend/src/components/dashboard/ClassStudio.jsx:503:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:506:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:156:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:160:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:168:9",
@@ -27668,31 +27669,32 @@
         "frontend/src/components/dashboard/ClassStudio.jsx:190:42",
         "frontend/src/components/dashboard/ClassStudio.jsx:194:9",
         "frontend/src/components/dashboard/ClassStudio.jsx:195:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:223:29",
-        "frontend/src/components/dashboard/ClassStudio.jsx:312:12",
-        "frontend/src/components/dashboard/ClassStudio.jsx:341:16",
-        "frontend/src/components/dashboard/ClassStudio.jsx:377:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:380:18",
-        "frontend/src/components/dashboard/ClassStudio.jsx:388:76",
-        "frontend/src/components/dashboard/ClassStudio.jsx:390:13",
-        "frontend/src/components/dashboard/ClassStudio.jsx:392:48",
-        "frontend/src/components/dashboard/ClassStudio.jsx:400:25",
-        "frontend/src/components/dashboard/ClassStudio.jsx:405:13",
-        "frontend/src/components/dashboard/ClassStudio.jsx:408:25",
-        "frontend/src/components/dashboard/ClassStudio.jsx:413:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:414:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:417:51",
-        "frontend/src/components/dashboard/ClassStudio.jsx:418:42",
-        "frontend/src/components/dashboard/ClassStudio.jsx:421:14",
-        "frontend/src/components/dashboard/ClassStudio.jsx:427:39",
-        "frontend/src/components/dashboard/ClassStudio.jsx:434:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:455:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:458:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:460:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:462:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:484:7",
-        "frontend/src/components/dashboard/ClassStudio.jsx:494:76",
-        "frontend/src/components/dashboard/ClassStudio.jsx:497:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:225:29",
+        "frontend/src/components/dashboard/ClassStudio.jsx:318:12",
+        "frontend/src/components/dashboard/ClassStudio.jsx:347:16",
+        "frontend/src/components/dashboard/ClassStudio.jsx:383:9",
+        "frontend/src/components/dashboard/ClassStudio.jsx:386:18",
+        "frontend/src/components/dashboard/ClassStudio.jsx:394:76",
+        "frontend/src/components/dashboard/ClassStudio.jsx:396:13",
+        "frontend/src/components/dashboard/ClassStudio.jsx:398:48",
+        "frontend/src/components/dashboard/ClassStudio.jsx:406:25",
+        "frontend/src/components/dashboard/ClassStudio.jsx:411:13",
+        "frontend/src/components/dashboard/ClassStudio.jsx:414:25",
+        "frontend/src/components/dashboard/ClassStudio.jsx:419:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:420:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:423:51",
+        "frontend/src/components/dashboard/ClassStudio.jsx:424:42",
+        "frontend/src/components/dashboard/ClassStudio.jsx:427:14",
+        "frontend/src/components/dashboard/ClassStudio.jsx:433:39",
+        "frontend/src/components/dashboard/ClassStudio.jsx:440:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:461:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:464:9",
+        "frontend/src/components/dashboard/ClassStudio.jsx:466:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:468:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:490:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:500:76",
+        "frontend/src/components/dashboard/ClassStudio.jsx:503:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:506:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:156:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:160:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:168:9",
@@ -28862,31 +28864,32 @@
         "frontend/src/components/dashboard/ClassStudio.jsx:190:42",
         "frontend/src/components/dashboard/ClassStudio.jsx:194:9",
         "frontend/src/components/dashboard/ClassStudio.jsx:195:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:223:29",
-        "frontend/src/components/dashboard/ClassStudio.jsx:312:12",
-        "frontend/src/components/dashboard/ClassStudio.jsx:341:16",
-        "frontend/src/components/dashboard/ClassStudio.jsx:377:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:380:18",
-        "frontend/src/components/dashboard/ClassStudio.jsx:388:76",
-        "frontend/src/components/dashboard/ClassStudio.jsx:390:13",
-        "frontend/src/components/dashboard/ClassStudio.jsx:392:48",
-        "frontend/src/components/dashboard/ClassStudio.jsx:400:25",
-        "frontend/src/components/dashboard/ClassStudio.jsx:405:13",
-        "frontend/src/components/dashboard/ClassStudio.jsx:408:25",
-        "frontend/src/components/dashboard/ClassStudio.jsx:413:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:414:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:417:51",
-        "frontend/src/components/dashboard/ClassStudio.jsx:418:42",
-        "frontend/src/components/dashboard/ClassStudio.jsx:421:14",
-        "frontend/src/components/dashboard/ClassStudio.jsx:427:39",
-        "frontend/src/components/dashboard/ClassStudio.jsx:434:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:455:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:458:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:460:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:462:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:484:7",
-        "frontend/src/components/dashboard/ClassStudio.jsx:494:76",
-        "frontend/src/components/dashboard/ClassStudio.jsx:497:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:225:29",
+        "frontend/src/components/dashboard/ClassStudio.jsx:318:12",
+        "frontend/src/components/dashboard/ClassStudio.jsx:347:16",
+        "frontend/src/components/dashboard/ClassStudio.jsx:383:9",
+        "frontend/src/components/dashboard/ClassStudio.jsx:386:18",
+        "frontend/src/components/dashboard/ClassStudio.jsx:394:76",
+        "frontend/src/components/dashboard/ClassStudio.jsx:396:13",
+        "frontend/src/components/dashboard/ClassStudio.jsx:398:48",
+        "frontend/src/components/dashboard/ClassStudio.jsx:406:25",
+        "frontend/src/components/dashboard/ClassStudio.jsx:411:13",
+        "frontend/src/components/dashboard/ClassStudio.jsx:414:25",
+        "frontend/src/components/dashboard/ClassStudio.jsx:419:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:420:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:423:51",
+        "frontend/src/components/dashboard/ClassStudio.jsx:424:42",
+        "frontend/src/components/dashboard/ClassStudio.jsx:427:14",
+        "frontend/src/components/dashboard/ClassStudio.jsx:433:39",
+        "frontend/src/components/dashboard/ClassStudio.jsx:440:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:461:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:464:9",
+        "frontend/src/components/dashboard/ClassStudio.jsx:466:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:468:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:490:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:500:76",
+        "frontend/src/components/dashboard/ClassStudio.jsx:503:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:506:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:156:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:160:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:168:9",
@@ -29605,31 +29608,32 @@
         "frontend/src/components/dashboard/ClassStudio.jsx:190:42",
         "frontend/src/components/dashboard/ClassStudio.jsx:194:9",
         "frontend/src/components/dashboard/ClassStudio.jsx:195:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:223:29",
-        "frontend/src/components/dashboard/ClassStudio.jsx:312:12",
-        "frontend/src/components/dashboard/ClassStudio.jsx:341:16",
-        "frontend/src/components/dashboard/ClassStudio.jsx:377:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:380:18",
-        "frontend/src/components/dashboard/ClassStudio.jsx:388:76",
-        "frontend/src/components/dashboard/ClassStudio.jsx:390:13",
-        "frontend/src/components/dashboard/ClassStudio.jsx:392:48",
-        "frontend/src/components/dashboard/ClassStudio.jsx:400:25",
-        "frontend/src/components/dashboard/ClassStudio.jsx:405:13",
-        "frontend/src/components/dashboard/ClassStudio.jsx:408:25",
-        "frontend/src/components/dashboard/ClassStudio.jsx:413:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:414:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:417:51",
-        "frontend/src/components/dashboard/ClassStudio.jsx:418:42",
-        "frontend/src/components/dashboard/ClassStudio.jsx:421:14",
-        "frontend/src/components/dashboard/ClassStudio.jsx:427:39",
-        "frontend/src/components/dashboard/ClassStudio.jsx:434:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:455:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:458:9",
-        "frontend/src/components/dashboard/ClassStudio.jsx:460:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:462:11",
-        "frontend/src/components/dashboard/ClassStudio.jsx:484:7",
-        "frontend/src/components/dashboard/ClassStudio.jsx:494:76",
-        "frontend/src/components/dashboard/ClassStudio.jsx:497:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:225:29",
+        "frontend/src/components/dashboard/ClassStudio.jsx:318:12",
+        "frontend/src/components/dashboard/ClassStudio.jsx:347:16",
+        "frontend/src/components/dashboard/ClassStudio.jsx:383:9",
+        "frontend/src/components/dashboard/ClassStudio.jsx:386:18",
+        "frontend/src/components/dashboard/ClassStudio.jsx:394:76",
+        "frontend/src/components/dashboard/ClassStudio.jsx:396:13",
+        "frontend/src/components/dashboard/ClassStudio.jsx:398:48",
+        "frontend/src/components/dashboard/ClassStudio.jsx:406:25",
+        "frontend/src/components/dashboard/ClassStudio.jsx:411:13",
+        "frontend/src/components/dashboard/ClassStudio.jsx:414:25",
+        "frontend/src/components/dashboard/ClassStudio.jsx:419:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:420:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:423:51",
+        "frontend/src/components/dashboard/ClassStudio.jsx:424:42",
+        "frontend/src/components/dashboard/ClassStudio.jsx:427:14",
+        "frontend/src/components/dashboard/ClassStudio.jsx:433:39",
+        "frontend/src/components/dashboard/ClassStudio.jsx:440:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:461:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:464:9",
+        "frontend/src/components/dashboard/ClassStudio.jsx:466:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:468:11",
+        "frontend/src/components/dashboard/ClassStudio.jsx:490:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:500:76",
+        "frontend/src/components/dashboard/ClassStudio.jsx:503:7",
+        "frontend/src/components/dashboard/ClassStudio.jsx:506:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:156:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:160:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:168:9",
@@ -65811,9 +65815,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:223:29",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:225:29",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 223,
+      "line": 225,
       "column": 29,
       "tag": "button",
       "events": [
@@ -65847,9 +65851,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:312:12",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:318:12",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 312,
+      "line": 318,
       "column": 12,
       "tag": "button",
       "events": [
@@ -65881,9 +65885,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:341:16",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:347:16",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 341,
+      "line": 347,
       "column": 16,
       "tag": "button",
       "events": [
@@ -65919,9 +65923,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:377:9",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:383:9",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 377,
+      "line": 383,
       "column": 9,
       "tag": "button",
       "events": [
@@ -65955,9 +65959,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:380:18",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:386:18",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 380,
+      "line": 386,
       "column": 18,
       "tag": "ClassSessionButton",
       "events": [],
@@ -65984,9 +65988,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:388:76",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:394:76",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 388,
+      "line": 394,
       "column": 76,
       "tag": "details",
       "events": [
@@ -66020,9 +66024,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:390:13",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:396:13",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 390,
+      "line": 396,
       "column": 13,
       "tag": "summary",
       "events": [],
@@ -66049,9 +66053,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:392:48",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:398:48",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 392,
+      "line": 398,
       "column": 48,
       "tag": "button",
       "events": [
@@ -66087,9 +66091,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:400:25",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:406:25",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 400,
+      "line": 406,
       "column": 25,
       "tag": "button",
       "events": [
@@ -66124,9 +66128,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:405:13",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:411:13",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 405,
+      "line": 411,
       "column": 13,
       "tag": "button",
       "events": [
@@ -66160,9 +66164,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:408:25",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:414:25",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 408,
+      "line": 414,
       "column": 25,
       "tag": "button",
       "events": [
@@ -66197,9 +66201,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:413:11",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:419:11",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 413,
+      "line": 419,
       "column": 11,
       "tag": "button",
       "events": [
@@ -66234,9 +66238,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:414:11",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:420:11",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 414,
+      "line": 420,
       "column": 11,
       "tag": "button",
       "events": [
@@ -66270,9 +66274,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:417:51",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:423:51",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 417,
+      "line": 423,
       "column": 51,
       "tag": "button",
       "events": [
@@ -66306,9 +66310,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:418:42",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:424:42",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 418,
+      "line": 424,
       "column": 42,
       "tag": "Link",
       "events": [],
@@ -66335,9 +66339,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:421:14",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:427:14",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 421,
+      "line": 427,
       "column": 14,
       "tag": "Sheet",
       "events": [
@@ -66372,9 +66376,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:427:39",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:433:39",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 427,
+      "line": 433,
       "column": 39,
       "tag": "button",
       "events": [
@@ -66408,9 +66412,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:434:11",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:440:11",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 434,
+      "line": 440,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -66437,9 +66441,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:455:11",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:461:11",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 455,
+      "line": 461,
       "column": 11,
       "tag": "button",
       "events": [
@@ -66473,9 +66477,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:458:9",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:464:9",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 458,
+      "line": 464,
       "column": 9,
       "tag": "input",
       "events": [
@@ -66509,9 +66513,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:460:11",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:466:11",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 460,
+      "line": 466,
       "column": 11,
       "tag": "button",
       "events": [
@@ -66546,9 +66550,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:462:11",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:468:11",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 462,
+      "line": 468,
       "column": 11,
       "tag": "button",
       "events": [
@@ -66582,9 +66586,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:484:7",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:490:7",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 484,
+      "line": 490,
       "column": 7,
       "tag": "button",
       "events": [
@@ -66618,22 +66622,23 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:494:76",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:500:76",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 494,
+      "line": 500,
       "column": 76,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{()=>act({action:'pulse'})}"
+          "expression": "{async()=>{if (await act({action:'pulse'})) studio.setIssue('');}}"
         }
       ],
       "calls": [
-        "act"
+        "act",
+        "studio.setIssue"
       ],
       "disabled": "disabled={busy}",
-      "declarationSha256": "a0477ba6d3f808a0cd5cbbb6fe1d76a590a4f89ad9fba7a9957528a561848fd0",
+      "declarationSha256": "0220bfdd0f811252b08882d199c2580d5e236443fc03426d507526496be4fc42",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -66654,9 +66659,43 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassStudio.jsx:497:7",
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:503:7",
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "line": 497,
+      "line": 503,
+      "column": 7,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{studio.dismissScreenIssue}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "7d169d7288071ebb2d586c0d3fa3ad5efc7f62b94fc1bc1fa9b2e76e42665546",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare",
+        "/dashboard/learners"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The teacher controls a scoped class and groups. Active members exchange files and opt in to browser screen sharing. Each operation checks membership.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/classes/:classId/studio"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassStudio.jsx:506:7",
+      "file": "frontend/src/components/dashboard/ClassStudio.jsx",
+      "line": 506,
       "column": 7,
       "tag": "button",
       "events": [
@@ -282266,7 +282305,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassStudio.jsx",
-      "sourceSha256": "06502b29a682fa09595c0d851e4061cea290976443e1890fc44bd4553965e988"
+      "sourceSha256": "80ae6873b6a1010c2a042c6f75535ee249804466da787a0ca239d678a74f7b53"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
@@ -283418,7 +283457,7 @@
     },
     {
       "file": "frontend/src/hooks/useClassStudio.js",
-      "sourceSha256": "7ef50e6b939b6b13f31a296986d96c74e748d6e9254083e9af36d1dd1236a128"
+      "sourceSha256": "f7d43d32552217c42629d86b07b09da746d24e2da110516cf6e3e031b1d871dd"
     },
     {
       "file": "frontend/src/hooks/useConnectedLearningOverview.js",
@@ -291074,11 +291113,11 @@
   "counts": {
     "routes": 84,
     "registeredEndpoints": 429,
-    "controlDeclarations": 5561,
-    "routeReachableDeclarations": 5500,
+    "controlDeclarations": 5562,
+    "routeReachableDeclarations": 5501,
     "controlFiles": 304,
     "states": {
-      "connected": 5254,
+      "connected": 5255,
       "preview": 193,
       "missing": 50,
       "intentionally-unreleased": 64

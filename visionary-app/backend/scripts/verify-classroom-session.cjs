@@ -45,6 +45,31 @@ test('end releases everyone and prevents stale classroom commands',t=>{
   for(const id of learners) assert.deepEqual(update(id).control,{});
   assert.throws(()=>control('pause',learners));
 });
+test('group screen actions preserve pending consent and existing presentations in both directions',t=>{
+  const {learners:[first,second],session,control,update}=classroom(t);
+  const ids=[first,second];
+  control('request',ids);
+  const pending=update(first).control.request;
+  control('request',ids);
+  assert.equal(update(first).control.request,pending);
+  update(first,'decline',{session,request:pending});
+  const media=(sender,id)=>update(sender,'media',{session,signals:[
+    {id,type:'offer',call:randomUUID(),sdp:'v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n'}
+  ]});
+  media('teacher',first);
+  media(second,second);
+  control('request',ids);
+  assert.equal(update(first).control.request,undefined);
+  assert.equal(update(second).control.request,undefined);
+  control('hide',ids);
+  const remaining=update('teacher').calls;
+  assert.equal(remaining.length,1);
+  assert.equal(remaining[0].id,first);
+  assert.equal(remaining[0].outgoing,true);
+  assert.throws(()=>update('teacher','end',{session:session-1}));
+  assert.equal(update('teacher').session,session);
+});
+
 test('a reload replaces its own lease only, other devices require an explicit handoff',t=>{
   const {learners,devices,control,session,update}=classroom(t);
   control('mute',learners);

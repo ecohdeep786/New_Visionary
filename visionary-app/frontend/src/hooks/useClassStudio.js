@@ -6,12 +6,13 @@ export function useClassStudio(client,classId,area,enabled) {
   const [record,setRecord]=useState(null);
   const [media,setMedia]=useState(emptyMedia);
   const [issue,setIssue]=useState('');
+  const [screenIssue,setScreenIssue]=useState('');
   const [busy,setBusy]=useState(false);
   const current=useRef(null);
   const section=useRef(area);
   section.current=area;
   useEffect(()=>{
-    setRecord(null);setMedia(emptyMedia);setIssue('');setBusy(false);
+    setRecord(null);setMedia(emptyMedia);setIssue('');setScreenIssue('');setBusy(false);
     if (!enabled || !client.studio) return;
     // A reload rotates the device id. Only the last confirmed tab may
     // replace its own lease without a separate takeover gesture.
@@ -55,6 +56,7 @@ export function useClassStudio(client,classId,area,enabled) {
           screens.update(result);
           clearTimeout(expiry);
           expiry=setTimeout(()=>{held=false;screens.reset();setRecord(null);setIssue('Class disconnected. Reconnect to continue.');},23000);
+          if (!result.session) setScreenIssue('');
           if (command.action!=='pulse') setIssue('');
           schedule(result.session?2500:7500);
           return result;
@@ -75,7 +77,7 @@ export function useClassStudio(client,classId,area,enabled) {
       chain=task.catch(()=>{});
       return task;
     }
-    const screens=classroomScreens(send,setMedia,setIssue);
+    const screens=classroomScreens(send,setMedia,setScreenIssue);
     current.current={classId,send,screens};
     const start=()=>{if (!stopped) void send({action:'pulse'}).catch(()=>{});};
     const hide=()=>{clearTimeout(timer);release();};
@@ -107,5 +109,7 @@ export function useClassStudio(client,classId,area,enabled) {
   },[classId]);
   const data=record?.classId===classId && enabled?record:null;
   return {data,media:data?media:emptyMedia,issue,busy,act,setIssue,
-    present:ids=>current.current?.screens.present(ids),stop:()=>current.current?.screens.stop()};
+    screenIssue:data?.session?screenIssue:'',dismissScreenIssue:()=>setScreenIssue(''),
+    present:ids=>{setScreenIssue('');return current.current?.screens.present(ids);},
+    stop:()=>current.current?.screens.stop()};
 }
