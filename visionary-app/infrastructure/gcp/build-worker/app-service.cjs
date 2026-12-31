@@ -40,7 +40,7 @@ async function requestInput(req) {
 function createAppServer() {
   let active = 0;
   return createServer({ requestTimeout: 12_000, headersTimeout: 5000 }, async (req, res) => {
-    if (req.method === 'GET' && req.url === '/healthz') return send(res, 200, { version: 1, profile: 'interactive-v1' });
+    if (req.method === 'GET' && req.url === '/build/health') return send(res, 200, { version: 1, profile: 'interactive-v1' });
     if (req.method !== 'POST' || req.url !== '/build/action') return send(res, 404, { code: 'unavailable' });
     if (active >= 4) return send(res, 503, { code: 'runner_busy' });
     if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '') ||

@@ -26,7 +26,7 @@ export class BuildAppRuntime {
     if (!this.origin) throw unavailable();
     try {
       const headers = await this.authenticatedHeaders(this.origin, signal);
-      const response = await this.request(this.origin + '/healthz', { headers, signal, redirect: 'error', cache: 'no-store' });
+      const response = await this.request(this.origin + '/build/health', { headers, signal, redirect: 'error', cache: 'no-store' });
       if (!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get('Content-Type') ?? '')) {
         await response.body?.cancel();
         throw unavailable();
