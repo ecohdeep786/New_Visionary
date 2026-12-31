@@ -108,12 +108,13 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
       return [live && error instanceof RangeError ? 413 : 400];
     }
     if (conversation) {
-      const { validAgentInput, runStudentAgent, agentProvider } = await import(
+      const { validAgentInput, runStudentAgent, agentProvider, buildOutputTokens } = await import(
         new URL('../../backend/upstream/backend/src/guide/student-agent.ts',import.meta.url).href);
       if (!validAgentInput(input)) return [400];
       const provider = agentProvider(serverEnv.VISIONARY_LIVE_ENDPOINT, serverEnv.VISIONARY_LIVE_MODEL);
       respond = async (request, budget, key, signal) => {
-        await runStudentAgent(request, {maxTokens:budget.maxTokens,key,provider,signal,transport:providerFetch,emit});
+        const maxTokens = request.mode === 'build' ? buildOutputTokens : budget.maxTokens;
+        await runStudentAgent(request, {maxTokens,key,provider,signal,transport:providerFetch,emit});
         return {done:true};
       };
     } else if (live) {

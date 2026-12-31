@@ -280493,7 +280493,7 @@
     },
     {
       "file": "frontend/src/lib/projectPreview.js",
-      "sourceSha256": "479c8291e0c100c85d2779f6e27b8829d397eef2a228591a1f794c03a225be6d"
+      "sourceSha256": "b602fb84e35d19ec6cc6c565f57f254e715ce7976c13cde7ef0d30a0a2f2c0d1"
     },
     {
       "file": "frontend/src/lib/projectSourceCopy.js",
@@ -281423,7 +281423,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sourceSha256": "d741e50cc568c0e341bb6140c73b146667e312b5c1dd8f65795842256279e313"
+      "sourceSha256": "3d3263b4fc9290a876395866f9674b1c6ca20bc60d86b9c7fd93626330e89b56"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",

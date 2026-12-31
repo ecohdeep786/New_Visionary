@@ -136,8 +136,16 @@ function runtime(checks, initial, testing) {
         await pause(110);
         checkWidth();
         const node = step.selector ? get(step.selector) : document.body;
-        if (step.expect && !String(node.innerText || node.value || '').includes(step.expect))
-          throw Error('Expected visible text “'+step.expect+'” after '+(step.click || step.fill || 'render')+'.');
+        if (!step.expect) continue;
+        // innerText omits live form values. Inspect only controls inside the
+        // asserted element, never hidden fields, passwords or stale defaults.
+        const fields = 'input[type=number],input[type=text],input:not([type]),textarea';
+        const matches = field => field.getClientRects().length && getComputedStyle(field).visibility==='visible' &&
+          String(field.value).includes(step.expect);
+        const found = node.matches(fields) ? matches(node) : node.innerText?.includes(step.expect) ||
+          [...node.querySelectorAll(fields)].some(matches);
+        if (!found) throw Error('Expected visible text “'+step.expect+'” in '+(step.selector || 'the page')+
+          ' after '+(step.click || step.fill || 'render')+'.');
       }
       if (!failed) report({ok:true,detail:checks.length ? 'Preview opened and '+checks.length+' checks passed.' : 'Preview rendered without a startup error.'});
     } catch (error) { fail(error.message); }

@@ -4,6 +4,10 @@ export const kimiAgent = Object.freeze({
   endpoint: 'https://api.moonshot.ai/v1/chat/completions', model: 'kimi-k3.2-flash', defaultProvider: true,
 });
 
+// A complete project edit includes source and verification steps in one JSON
+// object. Coaching limits can truncate that object before it is executable.
+export const buildOutputTokens = 4096;
+
 export type AgentProvider = { endpoint: string; model: string; defaultProvider: boolean };
 type Turn = { role: 'user' | 'assistant'; content: string };
 type AgentInput = {
@@ -84,7 +88,7 @@ function messagesFor(input: AgentInput, maxTokens: number) {
         'For project edits: {"name":"edit","plan":"brief steps","writes":{"index.html":"complete source"},"checks":[{"click":"#add","expect":"1"}],"reply":"short description of the changes"}.',
         'For small targeted edits you may replace writes with patches:[{path,find,replace}] using a unique exact substring. Optional remove:[filename].',
         'For a requested run without edits: {"name":"check","checks":[...],"reply":"..."}.',
-        'Checks use optional fill (CSS selector) with value, optional click (selector), then expect (visible text) or selector (visible output) with optional expect. Include a meaningful interaction check for interactive apps. Up to 5. No code in checks.',
+        'Checks use optional fill (CSS selector) with value, optional click (selector), then expect (visible text) or selector (visible output) with optional expect. Include a meaningful interaction check for interactive apps. For a numeric input, select the input itself and expect its updated value. Up to 5. No code in checks. If a check fails, use edit to correct the files or check to correct the assertions and rerun the interaction. Never respond with answer to a failed check.',
         'The environment runs isolated, offline HTML/CSS/classic JS. Start with compact, responsive index.html with inline style and script, or link sibling .css and .js files. Simple filenames only. No inline on-event attributes, imports, external resources, navigation or backend access. Use addEventListener. For persistence use localStorage.setItem/getItem with a project-specific store. No credentials.',
         'Follow the project owner’s goal. Personal projects should follow the brief without adding academic features. For subject projects, use the lesson and explain the concept through a working interaction. Make every project usable at 390px and 960px wide. Preserve unrelated features. Ask only when necessary. If server access or integrations are required explain that limit and offer a feasible local version. Do not claim a check has passed. Correct any reported tool error against the supplied current files.',
       ].join(' '),
