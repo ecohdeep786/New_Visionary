@@ -56,6 +56,16 @@ function safeKeyPart(value: unknown): value is string {
   return typeof value === 'string' && SAFE_KEY_PART.test(value);
 }
 
+// Keep preview data separate from the host project's files and settings.
+export function previewCache(scope: string) {
+  const key = 'visionary:build:preview:' + scope;
+  return {
+    read: () => readRaw(key),
+    save: (raw: string) => raw.length <= 24000 && writeRaw(key, raw),
+    remove: () => removeRaw(key),
+  };
+}
+
 /* Files home display preferences. */
 const key = 'visionary.files.preferences.v1';
 function displayChoices(value: unknown) {

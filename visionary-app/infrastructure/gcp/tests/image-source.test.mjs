@@ -9,12 +9,14 @@ import { createImageSource, imageInputs } from '../image-source.mjs';
 
 test('the build includes the Vite helpers and production graph check and excludes the local File backend', () => {
   const rules = readFileSync(new URL('../Dockerfile.dockerignore', import.meta.url), 'utf8').split(/\r?\n/);
-  const helpers = ['frontend/scripts/worktree-rendering.mjs', 'frontend/scripts/worktree-file-service.mjs',
+  const helpers = ['frontend/scripts/locale-bundle.mjs',
     'frontend/scripts/production-graph.mjs'];
   for (const path of helpers) {
     assert.ok(imageInputs.includes(path), path);
     assert.ok(rules.includes('!' + path), path);
   }
+  assert.ok(!imageInputs.some(path => path.startsWith('frontend/scripts/worktree-')));
+  assert.ok(!rules.some(rule => rule.startsWith('!frontend/scripts/worktree-')));
   assert.ok(!imageInputs.includes('frontend/scripts/'));
   assert.ok(!imageInputs.some(path => path.startsWith('backend/scripts/')));
   assert.ok(!rules.some(rule => rule.startsWith('!backend/scripts/')));

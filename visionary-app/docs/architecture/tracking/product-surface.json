@@ -9980,41 +9980,41 @@
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:111:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:125:17",
         "frontend/src/components/dashboard/WorkspaceSwitcher.jsx:27:5",
-        "frontend/src/components/student/BuildConversation.jsx:74:9",
-        "frontend/src/components/student/BuildConversation.jsx:84:11",
-        "frontend/src/components/student/BuildConversation.jsx:85:11",
-        "frontend/src/components/student/BuildConversation.jsx:86:16",
-        "frontend/src/components/student/BuildConversation.jsx:101:10",
-        "frontend/src/components/student/BuildConversation.jsx:117:5",
-        "frontend/src/components/student/BuildConversation.jsx:155:22",
-        "frontend/src/components/student/BuildConversation.jsx:158:26",
-        "frontend/src/components/student/BuildConversation.jsx:161:7",
-        "frontend/src/components/student/BuildConversation.jsx:164:26",
-        "frontend/src/components/student/BuildConversation.jsx:172:7",
-        "frontend/src/components/student/BuildConversation.jsx:175:7",
-        "frontend/src/components/student/BuildConversation.jsx:183:46",
-        "frontend/src/components/student/BuildConversation.jsx:187:9",
-        "frontend/src/components/student/BuildConversation.jsx:344:35",
-        "frontend/src/components/student/BuildConversation.jsx:345:19",
-        "frontend/src/components/student/BuildConversation.jsx:350:11",
-        "frontend/src/components/student/BuildConversation.jsx:351:11",
-        "frontend/src/components/student/BuildConversation.jsx:352:11",
-        "frontend/src/components/student/BuildConversation.jsx:355:39",
-        "frontend/src/components/student/BuildConversation.jsx:357:20",
-        "frontend/src/components/student/BuildConversation.jsx:360:22",
-        "frontend/src/components/student/BuildConversation.jsx:367:13",
-        "frontend/src/components/student/BuildConversation.jsx:368:13",
-        "frontend/src/components/student/BuildConversation.jsx:370:41",
+        "frontend/src/components/student/BuildConversation.jsx:79:9",
+        "frontend/src/components/student/BuildConversation.jsx:89:11",
+        "frontend/src/components/student/BuildConversation.jsx:90:11",
+        "frontend/src/components/student/BuildConversation.jsx:91:16",
+        "frontend/src/components/student/BuildConversation.jsx:106:10",
+        "frontend/src/components/student/BuildConversation.jsx:122:5",
+        "frontend/src/components/student/BuildConversation.jsx:160:22",
+        "frontend/src/components/student/BuildConversation.jsx:163:26",
+        "frontend/src/components/student/BuildConversation.jsx:166:7",
+        "frontend/src/components/student/BuildConversation.jsx:169:26",
+        "frontend/src/components/student/BuildConversation.jsx:177:7",
+        "frontend/src/components/student/BuildConversation.jsx:180:7",
+        "frontend/src/components/student/BuildConversation.jsx:188:46",
+        "frontend/src/components/student/BuildConversation.jsx:192:9",
+        "frontend/src/components/student/BuildConversation.jsx:349:35",
+        "frontend/src/components/student/BuildConversation.jsx:350:19",
+        "frontend/src/components/student/BuildConversation.jsx:355:11",
+        "frontend/src/components/student/BuildConversation.jsx:356:11",
+        "frontend/src/components/student/BuildConversation.jsx:357:11",
+        "frontend/src/components/student/BuildConversation.jsx:360:39",
+        "frontend/src/components/student/BuildConversation.jsx:362:20",
+        "frontend/src/components/student/BuildConversation.jsx:365:22",
+        "frontend/src/components/student/BuildConversation.jsx:372:13",
         "frontend/src/components/student/BuildConversation.jsx:373:13",
-        "frontend/src/components/student/BuildConversation.jsx:375:28",
-        "frontend/src/components/student/BuildConversation.jsx:390:11",
-        "frontend/src/components/student/BuildConversation.jsx:401:11",
-        "frontend/src/components/student/BuildConversation.jsx:406:9",
-        "frontend/src/components/student/BuildConversation.jsx:407:11",
-        "frontend/src/components/student/BuildConversation.jsx:418:30",
-        "frontend/src/components/student/BuildConversation.jsx:420:23",
-        "frontend/src/components/student/BuildConversation.jsx:426:11",
-        "frontend/src/components/student/BuildConversation.jsx:498:7",
+        "frontend/src/components/student/BuildConversation.jsx:375:41",
+        "frontend/src/components/student/BuildConversation.jsx:378:13",
+        "frontend/src/components/student/BuildConversation.jsx:380:28",
+        "frontend/src/components/student/BuildConversation.jsx:395:11",
+        "frontend/src/components/student/BuildConversation.jsx:406:11",
+        "frontend/src/components/student/BuildConversation.jsx:411:9",
+        "frontend/src/components/student/BuildConversation.jsx:412:11",
+        "frontend/src/components/student/BuildConversation.jsx:423:30",
+        "frontend/src/components/student/BuildConversation.jsx:425:23",
+        "frontend/src/components/student/BuildConversation.jsx:431:11",
+        "frontend/src/components/student/BuildConversation.jsx:503:7",
         "frontend/src/components/student/StudentBuilder.jsx:62:10",
         "frontend/src/components/student/StudentBuilder.jsx:71:5",
         "frontend/src/components/student/StudentBuilder.jsx:73:7",
@@ -125346,9 +125346,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:74:9",
+      "id": "frontend/src/components/student/BuildConversation.jsx:79:9",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 74,
+      "line": 79,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -125373,9 +125373,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:84:11",
+      "id": "frontend/src/components/student/BuildConversation.jsx:89:11",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 84,
+      "line": 89,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -125407,9 +125407,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:85:11",
+      "id": "frontend/src/components/student/BuildConversation.jsx:90:11",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 85,
+      "line": 90,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -125441,9 +125441,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:86:16",
+      "id": "frontend/src/components/student/BuildConversation.jsx:91:16",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 86,
+      "line": 91,
       "column": 16,
       "tag": "button",
       "events": [
@@ -125475,9 +125475,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:101:10",
+      "id": "frontend/src/components/student/BuildConversation.jsx:106:10",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 101,
+      "line": 106,
       "column": 10,
       "tag": "select",
       "events": [
@@ -125510,9 +125510,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:117:5",
+      "id": "frontend/src/components/student/BuildConversation.jsx:122:5",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 117,
+      "line": 122,
       "column": 5,
       "tag": "summary",
       "events": [],
@@ -125537,9 +125537,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:155:22",
+      "id": "frontend/src/components/student/BuildConversation.jsx:160:22",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 155,
+      "line": 160,
       "column": 22,
       "tag": "button",
       "events": [
@@ -125571,9 +125571,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:158:26",
+      "id": "frontend/src/components/student/BuildConversation.jsx:163:26",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 158,
+      "line": 163,
       "column": 26,
       "tag": "button",
       "events": [
@@ -125605,9 +125605,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:161:7",
+      "id": "frontend/src/components/student/BuildConversation.jsx:166:7",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 161,
+      "line": 166,
       "column": 7,
       "tag": "button",
       "events": [
@@ -125639,9 +125639,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:164:26",
+      "id": "frontend/src/components/student/BuildConversation.jsx:169:26",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 164,
+      "line": 169,
       "column": 26,
       "tag": "button",
       "events": [
@@ -125673,9 +125673,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:172:7",
+      "id": "frontend/src/components/student/BuildConversation.jsx:177:7",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 172,
+      "line": 177,
       "column": 7,
       "tag": "select",
       "events": [
@@ -125708,9 +125708,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:175:7",
+      "id": "frontend/src/components/student/BuildConversation.jsx:180:7",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 175,
+      "line": 180,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -125742,9 +125742,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:183:46",
+      "id": "frontend/src/components/student/BuildConversation.jsx:188:46",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 183,
+      "line": 188,
       "column": 46,
       "tag": "button",
       "events": [
@@ -125777,9 +125777,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:187:9",
+      "id": "frontend/src/components/student/BuildConversation.jsx:192:9",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 187,
+      "line": 192,
       "column": 9,
       "tag": "button",
       "events": [
@@ -125812,9 +125812,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:344:35",
+      "id": "frontend/src/components/student/BuildConversation.jsx:349:35",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 344,
+      "line": 349,
       "column": 35,
       "tag": "Link",
       "events": [],
@@ -125839,9 +125839,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:345:19",
+      "id": "frontend/src/components/student/BuildConversation.jsx:350:19",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 345,
+      "line": 350,
       "column": 19,
       "tag": "form",
       "events": [
@@ -125876,9 +125876,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:350:11",
+      "id": "frontend/src/components/student/BuildConversation.jsx:355:11",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 350,
+      "line": 355,
       "column": 11,
       "tag": "input",
       "events": [],
@@ -125903,9 +125903,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:351:11",
+      "id": "frontend/src/components/student/BuildConversation.jsx:356:11",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 351,
+      "line": 356,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -125930,9 +125930,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:352:11",
+      "id": "frontend/src/components/student/BuildConversation.jsx:357:11",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 352,
+      "line": 357,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -125964,9 +125964,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:355:39",
+      "id": "frontend/src/components/student/BuildConversation.jsx:360:39",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 355,
+      "line": 360,
       "column": 39,
       "tag": "button",
       "events": [
@@ -125998,9 +125998,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:357:20",
+      "id": "frontend/src/components/student/BuildConversation.jsx:362:20",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 357,
+      "line": 362,
       "column": 20,
       "tag": "Link",
       "events": [],
@@ -126025,9 +126025,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:360:22",
+      "id": "frontend/src/components/student/BuildConversation.jsx:365:22",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 360,
+      "line": 365,
       "column": 22,
       "tag": "Link",
       "events": [],
@@ -126052,69 +126052,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:367:13",
+      "id": "frontend/src/components/student/BuildConversation.jsx:372:13",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 367,
+      "line": 372,
       "column": 13,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
       "declarationSha256": "5a8bccd0c57e97753698efc1b2b4120dfbbb7f317b4429b0e0b2153e6e71616a",
-      "routeIds": [
-        "/dashboard/build"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Updates device-scoped drafts and checks isolated previews. Verified files can be explicitly saved to Projects without the private thread.",
-      "followUp": [
-        "AI-01",
-        "SYNC-02"
-      ],
-      "endpointEvidence": [
-        "POST /api/workspaces/:workspaceId/guide/agent",
-        "GET /api/workspaces/:workspaceId/guide/sandbox"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/student/BuildConversation.jsx:368:13",
-      "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 368,
-      "column": 13,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "1a51e7032952ca6a2c298856e541adebee2052b5e074a449a5a9c404303b8e2a",
-      "routeIds": [
-        "/dashboard/build"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Updates device-scoped drafts and checks isolated previews. Verified files can be explicitly saved to Projects without the private thread.",
-      "followUp": [
-        "AI-01",
-        "SYNC-02"
-      ],
-      "endpointEvidence": [
-        "POST /api/workspaces/:workspaceId/guide/agent",
-        "GET /api/workspaces/:workspaceId/guide/sandbox"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/student/BuildConversation.jsx:370:41",
-      "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 370,
-      "column": 41,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "df896ec3b1412d20d169c3778f5b98ee3d630672bc5d8a90e408b3e5764612a0",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -126140,6 +126086,60 @@
       "tag": "Link",
       "events": [],
       "calls": [],
+      "disabled": null,
+      "declarationSha256": "1a51e7032952ca6a2c298856e541adebee2052b5e074a449a5a9c404303b8e2a",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Updates device-scoped drafts and checks isolated previews. Verified files can be explicitly saved to Projects without the private thread.",
+      "followUp": [
+        "AI-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/agent",
+        "GET /api/workspaces/:workspaceId/guide/sandbox"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/student/BuildConversation.jsx:375:41",
+      "file": "frontend/src/components/student/BuildConversation.jsx",
+      "line": 375,
+      "column": 41,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "df896ec3b1412d20d169c3778f5b98ee3d630672bc5d8a90e408b3e5764612a0",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Updates device-scoped drafts and checks isolated previews. Verified files can be explicitly saved to Projects without the private thread.",
+      "followUp": [
+        "AI-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/agent",
+        "GET /api/workspaces/:workspaceId/guide/sandbox"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/student/BuildConversation.jsx:378:13",
+      "file": "frontend/src/components/student/BuildConversation.jsx",
+      "line": 378,
+      "column": 13,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
       "destination": "/dashboard/projects",
       "disabled": null,
       "declarationSha256": "5e75e9dc3b9414a9874ebd029bbf5c74d9e11c03fda95495ef0a8bc0171eceb2",
@@ -126161,9 +126161,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:375:28",
+      "id": "frontend/src/components/student/BuildConversation.jsx:380:28",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 375,
+      "line": 380,
       "column": 28,
       "tag": "ProductAction",
       "events": [
@@ -126193,9 +126193,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:390:11",
+      "id": "frontend/src/components/student/BuildConversation.jsx:395:11",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 390,
+      "line": 395,
       "column": 11,
       "tag": "summary",
       "events": [],
@@ -126220,9 +126220,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:401:11",
+      "id": "frontend/src/components/student/BuildConversation.jsx:406:11",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 401,
+      "line": 406,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -126255,9 +126255,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:406:9",
+      "id": "frontend/src/components/student/BuildConversation.jsx:411:9",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 406,
+      "line": 411,
       "column": 9,
       "tag": "form",
       "events": [
@@ -126290,9 +126290,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:407:11",
+      "id": "frontend/src/components/student/BuildConversation.jsx:412:11",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 407,
+      "line": 412,
       "column": 11,
       "tag": "textarea",
       "events": [
@@ -126334,9 +126334,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:418:30",
+      "id": "frontend/src/components/student/BuildConversation.jsx:423:30",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 418,
+      "line": 423,
       "column": 30,
       "tag": "button",
       "events": [
@@ -126369,9 +126369,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:420:23",
+      "id": "frontend/src/components/student/BuildConversation.jsx:425:23",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 420,
+      "line": 425,
       "column": 23,
       "tag": "button",
       "events": [],
@@ -126396,9 +126396,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:426:11",
+      "id": "frontend/src/components/student/BuildConversation.jsx:431:11",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 426,
+      "line": 431,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -126423,9 +126423,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/student/BuildConversation.jsx:498:7",
+      "id": "frontend/src/components/student/BuildConversation.jsx:503:7",
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "line": 498,
+      "line": 503,
       "column": 7,
       "tag": "ProductAction",
       "events": [],
@@ -279192,7 +279192,7 @@
     },
     {
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "sourceSha256": "ba5d921c1698ff2f1298b8e32ae753f5a99a492406662a8c1ea4201425ca53e2"
+      "sourceSha256": "034f69ab8e75fd8efc20a2589e7ab55d7b9934e6a7a180e33108823b0ee67df2"
     },
     {
       "file": "frontend/src/components/student/BuildPreview.jsx",
@@ -280248,7 +280248,7 @@
     },
     {
       "file": "frontend/src/lib/projectPreview.js",
-      "sourceSha256": "f0567c128f5bc21a6ee4dd8e15a601ceaedf4097c16aa541d476432c31773b5c"
+      "sourceSha256": "b31b565c28101cab7cd3470ad8dff0a0b35e44ed164b2bac9c0eec2947f9f740"
     },
     {
       "file": "frontend/src/lib/projectSourceCopy.js",
@@ -280868,7 +280868,7 @@
     },
     {
       "file": "frontend/src/services/continuityCache.ts",
-      "sourceSha256": "a41d6057fb893c3e268c13754ff186083f65ebeb3f61937d28c47ee85e9fddac"
+      "sourceSha256": "8739149b2c53c2fa4b207a82ed370427af6781741d0978abc4045a4b8a29d51e"
     },
     {
       "file": "frontend/src/services/continuityClient.js",
