@@ -50,7 +50,7 @@ export class GuideController extends ProductRequestAuthority {
     @Res() res: Response) {
     const actor = await this.actor(req, workspaceId, 'agent', 6, true);
     if (!validAgentInput(body)) throw new BadRequestException('Invalid conversation.');
-    await this.guide.requireStudentOwner(actor);
+    const role = await this.guide.requireAgentOwner(actor);
     const controller = new AbortController();
     const stop = () => controller.abort();
     res.once('close',stop);
@@ -70,13 +70,13 @@ export class GuideController extends ProductRequestAuthority {
       controller.signal.throwIfAborted();
       const events: object[] = [];
       res.status(200).set({'Content-Type':'application/x-ndjson','Cache-Control':'private, no-store','X-Accel-Buffering':'no'});
-      await runStudentAgent(body,{key,provider,maxTokens:body.mode === 'build' ? buildOutputTokens : body.mode === 'live' ? 1024 : 2048,
+      await runStudentAgent(body,{role,key,provider,maxTokens:body.mode === 'build' ? buildOutputTokens : body.mode === 'live' ? 1024 : 2048,
         signal:controller.signal,emit(event) {
           if ('tool' in event) events.push(event);
           else res.write(JSON.stringify(event)+'\n');
         }});
       await this.commandAccount(req, false);
-      await this.guide.requireStudentOwner(actor);
+      if (await this.guide.requireAgentOwner(actor) !== role) throw new ServiceUnavailableException();
       controller.signal.throwIfAborted();
       for (const event of events) res.write(JSON.stringify(event)+'\n');
       res.end('{"done":true}\n');

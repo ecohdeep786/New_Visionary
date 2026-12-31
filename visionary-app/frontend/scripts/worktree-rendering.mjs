@@ -48,7 +48,8 @@ export function roleServerOptions(port, root = process.cwd()) {
       include: [
         '@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-popover',
         'class-variance-authority', 'clsx', 'firebase/app', 'firebase/auth', 'input-otp',
-        'lucide-react', 'react-markdown', 'saxes', 'tailwind-merge',
+        'acorn', 'lucide-react', 'parse5', 'react-markdown', 'remark-gfm', 'remark-math',
+        'rehype-katex', 'saxes', 'tailwind-merge',
       ],
       exclude: ['pdfjs-dist'],
       // Skip vendor maps in paired development. Application source maps

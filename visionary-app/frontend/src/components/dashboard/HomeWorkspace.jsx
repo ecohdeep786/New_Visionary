@@ -95,7 +95,7 @@ export function HomeSearch(props) {
   const { role } = props.work;
   if (role !== 'student' && role !== 'teacher') return <WorkspaceSearch {...props} />;
   return <>
-    {role === 'student' && <StudentHomeLive />}
+    <StudentHomeLive />
     <WorkspaceSearch {...props} host={host} />
   </>;
 }

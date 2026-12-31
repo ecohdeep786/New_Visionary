@@ -17,9 +17,10 @@ import { roomCopy } from '@/lib/roomCopy';
 import RequestReference from '@/components/ui/RequestReference';
 
 export default function AccountProjects() {
-  const {ctx, active}=useWorkspace();
+  const {ctx, active, status, stale, selectionLost}=useWorkspace();
   if (!ctx) return null;
-  const personal = active?.isPersonal && active.role === 'OWNER';
+  const personal = active?.isPersonal && active.role === 'OWNER' && (ctx.role!=='teacher' ||
+    (status==='ready' && !stale && !selectionLost && active.id===ctx.workspaceId));
   return <ProjectAccess key={JSON.stringify([ctx.personId,ctx.workspaceId])} scope={ctx} personal={personal}/>;
 }
 
@@ -56,8 +57,8 @@ function ProjectAccess({scope, personal}) {
     return ()=>{current=false;active.current=false;};
   },[client,attempt]);
   const t = projectCopy(locale);
-  const student = personal && scope.role === 'student';
-  if (student && !['project','artifact','documents','activity','run','review','revision','copilot'].some(key=>params.has(key))) {
+  const builder = personal && ['student','teacher'].includes(scope.role);
+  if (builder && !['project','artifact','documents','activity','run','review','revision','copilot'].some(key=>params.has(key))) {
     const guided=params.has('studio') || params.has('app') || params.get('guided')==='1';
     const key=JSON.stringify([personId,workspaceId,guided && ['app','curriculum','learning','lab'].map(name=>params.get(name))]);
     return <StudentBuilder key={key}
@@ -116,8 +117,8 @@ function ProjectAccess({scope, personal}) {
     return next;
   }, { replace: true });
   return id ? <PrivateProjectEditor projectIdea={personal && !activityId && idea?.id === id ? idea : null} key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
-    initial={seed} locale={locale} onBack={()=>setParams(student ? {documents:'1'} : {})} sourceRevision={sourceRevision} onSourceRevision={openSourceRevision}
-    ideaPrompt={student && codeRequest?.id===id ? codeRequest.text : undefined}
+    initial={seed} locale={locale} onBack={()=>setParams(builder ? {documents:'1'} : {})} sourceRevision={sourceRevision} onSourceRevision={openSourceRevision}
+    ideaPrompt={builder && codeRequest?.id===id ? codeRequest.text : undefined}
     runId={runId} onRun={openRun} reviewId={reviewId} onReview={openReview} copilotRun={copilot} onCopilotRun={openCopilot}/> :
     <PrivateProjectList key={JSON.stringify([lessonSessionId, params.get('curriculum')])} client={client} initialPage={filters.query || filters.status !== 'all' ? null : seed?.page}
       filters={filters} onFilters={setFilters} locale={locale}

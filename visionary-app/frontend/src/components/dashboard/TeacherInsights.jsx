@@ -12,6 +12,7 @@ import { classroomLink, teachingInsightsAfter } from '@/services/classroomClient
 import ProductAction from '@/components/ui/ProductAction';
 import ProductState from '@/components/ui/ProductState';
 import { WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import { TeacherAccess, usePersonalTeacher } from './TeacherStudio';
 import ReadRecovery from './ReadRecovery';
 
 const metrics = [
@@ -36,6 +37,7 @@ export default function TeacherInsights({ scope }) {
   });
   const { offline, rechecking, refresh } = useQueryReconnect(insights.refetch, true, JSON.stringify(queryKey));
   const denied = [400, 401, 403, 404, 409].includes(insights.error?.status);
+  const privateTools = usePersonalTeacher();
   const paused = offline || insights.isPaused;
   const report = paused || denied || insights.isError || rechecking ? null : insights.data;
   const count = new Intl.NumberFormat(locale);
@@ -65,7 +67,8 @@ export default function TeacherInsights({ scope }) {
             : prepare && <ProductAction className="desk-reviews-link" variant="primary" to="/dashboard/prepare">{surface('Open preparation')}</ProductAction>}
       </>}
     </header>
-    {paused || insights.isError
+    {privateTools && !after && !paused && insights.error?.status===404
+      ? <TeacherAccess locale={locale} onRetry={()=>void insights.refetch()}/> : paused || insights.isError
       ? <ReadRecovery error={insights.error} blocked={denied} offline={paused} item={Boolean(after)}
         title={copy('These class results are unavailable.')}
         alternative={after ? { to: '/dashboard/insights', label: t('First page of classes') }

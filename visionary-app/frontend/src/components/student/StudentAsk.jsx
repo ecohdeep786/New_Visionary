@@ -7,6 +7,7 @@ import { SearchField } from '@/components/ui/WorkspaceFeedback';
 import { useAskConversation } from '@/hooks/useAskConversation';
 import { ASK_LIMIT, askHistory, askTitle, completeTurns, deleteAskThread, newAskThread, readAskThread } from '@/lib/askThreads';
 import { saveAskHandoff } from '@/lib/askHandoff';
+import { teacherAskCopy, planContext, teacherText } from '@/lib/teacherTools';
 import { askCopy } from '@/lib/askCopy';
 import AskAnswer, { CopyText } from './AskAnswer';
 import '@/styles/student-ask.css';
@@ -80,7 +81,7 @@ function ChatHistory({scope,locale,t,active,busy,flush,onNew,drafts}) {
   </Dialog>;
 }
 
-function Chat({initial,scope,locale,t,lesson,source,missing,onStarted,onNew,drafts}) {
+function Chat({initial,scope,locale,t,lesson,source,missing,onStarted,onNew,drafts,planning}) {
   const navigate=useNavigate();
   const input=useRef(null);
   const restoreFocus=useRef(false);
@@ -96,7 +97,7 @@ function Chat({initial,scope,locale,t,lesson,source,missing,onStarted,onNew,draf
     setNotice('');
   },[]);
   const {thread,issue,edit,send,stop,retry,save,busy}=useAskConversation({
-    ...scope,initial,locale,context:lesson?.context,t,onStarted,onSend,
+    ...scope,initial,locale,context:source==='plan=1'?planContext:lesson?.context,t,onStarted,onSend,
   });
   const {draft,messages}=thread;
   const empty=messages.length===0;
@@ -184,6 +185,8 @@ function Chat({initial,scope,locale,t,lesson,source,missing,onStarted,onNew,draf
       {empty ? <div className="sa-start">
         <GuideMark size={52}/>
         <h2>{t('welcome')}</h2>
+        {planning && <p className="sa-plan-note">{teacherText(locale,'Private plans are saved in History on this device.',
+          'निजी योजनाएँ इस डिवाइस के इतिहास में सहेजी जाती हैं।','ব্যক্তিগত পরিকল্পনা এই ডিভাইসের ইতিহাসে সংরক্ষিত থাকে।')}</p>}
         {composer}
         <div className="sa-prompts">
           {[[Lightbulb,'hint'],[ListChecks,'review'],[Box,'idea']].map(([Icon,key])=>
@@ -213,29 +216,30 @@ function Chat({initial,scope,locale,t,lesson,source,missing,onStarted,onNew,draf
   </section>;
 }
 
-export default function StudentAsk({accountId,workspaceId,locale='en',lesson,source='',missing=false}) {
+export default function StudentAsk({accountId,workspaceId,locale='en',lesson,source='',missing=false,teacher=false,prepare=false,starter=''}) {
   const [params]=useSearchParams();
   const navigate=useNavigate();
   const scope=useMemo(()=>({accountId,workspaceId}),[accountId,workspaceId]);
-  const t=useMemo(()=>askCopy(locale),[locale]);
-  const [fresh,setFresh]=useState(()=>newAskThread(source));
+  const planning = teacher && source==='plan=1';
+  const t=useMemo(()=>teacher ? teacherAskCopy(askCopy(locale),locale,planning) : askCopy(locale),[locale,teacher,planning]);
+  const [fresh,setFresh]=useState(()=>({...newAskThread(source),draft:starter}));
   const id=params.get('thread');
   useEffect(()=>{ if (id===fresh.id) setFresh(newAskThread(source)); },[id,fresh.id,source]);
   const initial=useMemo(()=>id===null?(readAskThread(scope,fresh.id) ?? fresh):readAskThread(scope,id),[id,fresh,scope]);
   function onNew() {
-    setFresh(newAskThread());
-    navigate('/dashboard/ask');
+    setFresh(newAskThread(planning ? source : ''));
+    navigate(prepare ? '/dashboard/prepare' : planning ? '/dashboard/ask?plan=1' : '/dashboard/ask');
   }
-  const drafts='/dashboard/ask?'+(source?source+'&':'')+'drafts=1';
-  if (!initial) return <section className="student-ask" lang={locale}>
+  const drafts=teacher ? '/dashboard/ask?drafts=1' : '/dashboard/ask?'+(source?source+'&':'')+'drafts=1';
+  if (!initial || (prepare && initial.lesson!=='plan=1')) return <section className="student-ask" lang={locale}>
     <header className="sa-head"><h1>{t('ask')}</h1><ChatHistory {...{scope,locale,t,onNew,drafts}}/></header>
     <div className="sa-start"><p>{t('missing')}</p><button type="button" className="sa-quiet" onClick={onNew}>{t('new')}</button></div>
   </section>;
-  return <Chat key={initial.id} {...{initial,scope,locale,t,lesson,source,missing,onNew,drafts}}
+  return <Chat key={initial.id} {...{initial,scope,locale,t,lesson,source,missing,onNew,drafts,planning}}
     onStarted={()=>{
       if (id!==null) return;
       if (readAskThread(scope,initial.id)) {
-        navigate(chatLink(initial.id,source),{replace:true,preventScrollReset:true});
+        navigate(prepare ? '/dashboard/prepare?thread='+initial.id : chatLink(initial.id,source),{replace:true,preventScrollReset:true});
       }
     }}/>;
 }

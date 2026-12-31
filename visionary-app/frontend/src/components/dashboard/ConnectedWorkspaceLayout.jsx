@@ -202,10 +202,10 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
   </>;
 }
 
-function StudentWorkspaceLive({ accountId, workspaceId, locale, children }) {
+function StudentWorkspaceLive({ accountId, workspaceId, locale, role, children }) {
   const onTurn = useWorkspaceLive({ accountId, workspaceId, locale });
   return <StudentLiveProvider locale={locale} onTurn={onTurn}>
-    <StudyMemory>{children}</StudyMemory>
+    {role === 'student' ? <StudyMemory>{children}</StudyMemory> : children}
   </StudentLiveProvider>;
 }
 
@@ -346,9 +346,9 @@ function ConnectedWorkspaceShell() {
         <MobileWorkspaceNavigation activeId={active?.id} locale={locale} role={role} tier={tier} />
       </div>
     </ThemeColorProvider>;
-    if (role !== 'student' || !user?.id || !active?.isPersonal || active.role !== 'OWNER' ||
-        status !== 'ready' || connected.selectionLost) return workspace;
-    return <StudentWorkspaceLive key={JSON.stringify([user.id, active.id])} locale={locale}
+    if (!['student', 'teacher'].includes(role) || !user?.id || !active?.isPersonal || active.role !== 'OWNER' ||
+        status !== 'ready' || connected.selectionLost || (role === 'teacher' && connected.stale)) return workspace;
+    return <StudentWorkspaceLive role={role} key={JSON.stringify([role, user.id, active.id])} locale={locale}
       accountId={user.id} workspaceId={active.id}>{workspace}</StudentWorkspaceLive>;
   }
   const recoveryCopy = privacyCopy(locale);
@@ -361,7 +361,7 @@ function ConnectedWorkspaceShell() {
         alternative={{ to: '/contact', label: recoveryText(locale, 'support') }} />
     </div>);
   }
-  const openingTitle = role === 'student' && /^\/dashboard\/ask\/?$/.test(destination || location.pathname)
+  const openingTitle = (role === 'student' || role === 'teacher') && /^\/dashboard\/ask\/?$/.test(destination || location.pathname)
     && new URLSearchParams(location.search).get('drafts') !== '1'
     ? t('ask') : workspaceOpeningTitle(locale, destination || location.pathname);
   if (status === 'loading') {

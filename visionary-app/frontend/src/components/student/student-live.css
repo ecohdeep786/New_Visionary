@@ -171,7 +171,7 @@ button.student-live {
 }
 @container workspace-frame (width <= 24rem) {
   .workspace-topbar .student-live .sl-label { display: none; }
-  .visionary-workspace.workspace-shell[data-role="student"] .workspace-topbar:has(> .student-live) {
+  .visionary-workspace.workspace-shell:is([data-role="student"],[data-role="teacher"]) .workspace-topbar:has(> .student-live) {
     gap: 1px !important; padding-inline: 3px !important;
     & > :is(button,a), & .workspace-switcher, & .workspace-switcher button[aria-haspopup] { min-inline-size: 44px; width: 44px; }
   }

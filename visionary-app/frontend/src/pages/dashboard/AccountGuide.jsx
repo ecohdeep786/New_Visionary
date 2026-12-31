@@ -76,9 +76,10 @@ export default function AccountGuide() {
   const [route] = useSearchParams();
   const { account, isAuthenticated, authChecked, authError } = useAuth();
   const owner = active?.isPersonal && active.role === 'OWNER';
-  const student = owner && role==='student' && status==='ready' && !selectionLost && !stale &&
+  const conversational = owner && ['student','teacher'].includes(role) && status==='ready' && !selectionLost && !stale &&
     workspaceId && active.id===workspaceId && account?.id && account.id===personId &&
-    isAuthenticated && authChecked && !authError && account.identity==='student';
+    isAuthenticated && authChecked && !authError && account.identity===role;
+  const student = conversational && role==='student';
   // A Build return may carry the thread ID alone. Restore only the reference
   // and recheck its authorization before using any lesson content.
   const params = useMemo(()=>{
@@ -291,6 +292,16 @@ export default function AccountGuide() {
         </ProductAction>}
       </div>}
     </ProductPanel>;
+  }
+  if (conversational && role==='teacher' && !location.state?.lessonKey &&
+      [...params.keys()].every(key => key==='thread' || key==='plan')) {
+    const record=readAskThread({accountId:personId,workspaceId},params.get('thread'));
+    const planning = params.has('thread') ? record?.lesson==='plan=1' : params.get('plan')==='1';
+    const subject = planning && !params.has('thread') && location.state?.planSubject;
+    const starter = typeof subject==='string' && Array.isArray(account.teacher_subjects) &&
+      account.teacher_subjects.some(value=>typeof value==='string' && value.trim()===subject) ? subject+' · ' : '';
+    return <StudentAsk key={JSON.stringify([personId,workspaceId,Boolean(planning)])} starter={starter} accountId={personId}
+      workspaceId={workspaceId} locale={locale} teacher source={planning?'plan=1':''}/>;
   }
   const studyQuery = [...params.keys()].every(key=>askKeys.has(key));
   if (student && !location.state?.lessonKey && studyQuery && (!explicitNode || nodeId)) {

@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUp, CheckCircle2, ChevronLeft, ChevronRight, Code2, Do
 import ProductAction from '@/components/ui/ProductAction';
 import { useHydrated } from '@/hooks/useHydrated';
 import { useCurriculumOutline } from '@/hooks/useCurriculumProgress';
+import { teacherText } from '@/lib/teacherTools';
 import { builderCopy } from '@/lib/studentBuildCopy';
 import { readAskHandoff } from '@/lib/askHandoff';
 import { curriculumLinkKind } from '@/lib/curriculumLinks';
@@ -411,7 +412,9 @@ function Studio({seed,scope,lesson,store,legacy,client,address,hasProjects,onSto
         <form className="sb-prompt" onSubmit={event=>{event.preventDefault();send(item.draft);}}>
           <textarea ref={field} value={item.draft} maxLength={12000} rows={2} dir="auto"
             aria-label={t(started?'Describe a change':'Describe your project')}
-            placeholder={started?t('Ask for a change…'):lesson.topic?t('Describe an idea for {topic}',{topic:lesson.topic}):t('Make a study planner with a checklist…')}
+            placeholder={started?t('Ask for a change…'):lesson.topic?t('Describe an idea for {topic}',{topic:lesson.topic}):scope.role==='teacher'?
+              teacherText(item.locale,'Create a quiz with instant feedback…','तुरंत प्रतिक्रिया वाली प्रश्नोत्तरी बनाएँ…','তাৎক্ষণিক প্রতিক্রিয়া সহ একটি কুইজ তৈরি করুন…'):
+              t('Make a study planner with a checklist…')}
             onFocus={()=>{if(thread.current) thread.current.scrollTop=thread.current.scrollHeight;}}
             onChange={event=>changeDraft(event.target.value)}
             onKeyDown={event=>{

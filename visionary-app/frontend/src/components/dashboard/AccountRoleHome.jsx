@@ -112,7 +112,7 @@ export default function AccountRoleHome() {
     <ChevronRight size={18} aria-hidden="true" />
   </Link>;
   return <div className={'v-page v-home stage-' + presentation.tier} data-home={role} lang={locale}>
-    <header className="v-home-header">
+    <header className={role === 'teacher' ? 'v-home-header sp-home-header' : 'v-home-header'}>
       {role === 'teacher'
         ? <HomeHeading locale={locale}><h1 className="v-title">{workspaceText(locale, 'home')}</h1></HomeHeading>
         : <h1 className="v-title">{workspaceText(locale, 'home')}</h1>}

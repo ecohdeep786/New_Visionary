@@ -119,7 +119,7 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
     </Link>
     <WorkspaceSwitcher />
     {homeSearchRef && <div id="workspace-home-search" ref={homeSearchRef} />}
-    {role === 'student' && <StudentLiveBar />}
+    {(role === 'student' || role === 'teacher') && <StudentLiveBar />}
     {ctx && (role === 'student' || role === 'teacher') && <WorkspaceInvite
       key={ctx.personId + ':' + ctx.workspaceId + ':' + role} scope={ctx} />}
     {ctx && <WorkspaceAppLauncher key={appScope + ':' + locale} navigation={nav} scope={appScope} />}

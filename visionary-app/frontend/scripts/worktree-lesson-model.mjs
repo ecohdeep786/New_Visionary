@@ -114,7 +114,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
       const provider = agentProvider(serverEnv.VISIONARY_LIVE_ENDPOINT, serverEnv.VISIONARY_LIVE_MODEL);
       respond = async (request, budget, key, signal) => {
         const maxTokens = request.mode === 'build' ? buildOutputTokens : budget.maxTokens;
-        await runStudentAgent(request, {maxTokens,key,provider,signal,transport:providerFetch,emit});
+        await runStudentAgent(request, {role,maxTokens,key,provider,signal,transport:providerFetch,emit});
         return {done:true};
       };
     } else if (live) {
@@ -229,7 +229,7 @@ export function worktreeLessonModel({ host, productHeaders, revision, invoker, f
     const conversation = path === agentRoute;
     const live = path === liveRoute || conversation;
     if (!live && !coach && !dialogue && path !== route) return next();
-    if (live && (role !== 'student' || !req.headers['x-visionary-account'])) return reply(res, 403);
+    if (live && ((!conversation && role !== 'student') || !req.headers['x-visionary-account'])) return reply(res, 403);
     if (req.url !== path) return reply(res, 400);
     if (req.method !== 'POST') return reply(res, 405);
     const headers = productHeaders(req, host);

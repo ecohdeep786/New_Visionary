@@ -17,7 +17,14 @@ export function newAskThread(lesson = null) {
 }
 
 export function askTitle(thread) {
-  return (thread.messages[0]?.content || thread.draft || '').trim().replace(/\s+/g,' ').slice(0,100);
+  const title = (thread.messages[0]?.content || thread.draft || '').trim().replace(/\s+/g,' ');
+  if (thread.lesson==='plan=1') {
+    const first = thread.messages[1];
+    const heading = first?.status==='complete' && first.content.match(/^(?:#{1,3} +|Title: *)([^\n]{1,80})(?:\n|$)/iu);
+    if (heading) return heading[1].trim();
+    if (title.length>62) return title.slice(0,62).replace(/\s+\S*$/u,'')+'…';
+  }
+  return title.slice(0,100);
 }
 
 function parseThread(text, id) {

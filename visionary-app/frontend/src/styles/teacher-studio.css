@@ -1,0 +1,61 @@
+/* Teacher home shares the workspace spacing, typography and Live control. */
+#main [data-home="teacher"] .v-home-header-tools:empty { display:none; }
+#main [data-home="teacher"] .v-home-header-tools { margin-inline-start:0; }
+#main .ts-library-list { margin-block:1.5rem; }
+#main .ts-library-list a {
+  display:flex; align-items:center; gap:.7rem; min-height:54px; font-size:1rem; color:var(--v-action);
+  text-decoration:none; border-bottom:1px solid var(--workspace-seam); padding-block:.6rem;
+}
+#main .ts-library-list svg { flex:none; }
+#main .ts-library-list a:hover span { color:var(--v-action); }
+#main .ts-library-list a span { flex:1; overflow-wrap:anywhere; color:var(--v-text); }
+#main .ts-library-list time { color:var(--v-muted); font-size:.89rem; }
+#main .ts-start { min-inline-size:0; }
+#main .ts-hero {
+  display:flex; align-items:center; justify-content:space-between; position:relative; isolation:isolate;
+  background:linear-gradient(110deg,#f0f6ff 8%,#e6f1ff 54%,#cedfff 100%);
+  border-radius:26px; overflow:hidden; min-block-size:clamp(14rem,24cqi,18rem); color:#122847;
+}
+#main .ts-intro { padding:clamp(1.5rem,3.6cqi,3.25rem); flex:1; min-width:0; }
+#main .ts-intro h2 { font-size:clamp(1.65rem,3cqi,2.35rem); letter-spacing:-.038em; line-height:1.13; font-weight:630; color:inherit; margin:0; }
+#main .ts-intro p { max-inline-size:40ch; font-size:1.03rem; line-height:1.48; color:#445975; margin:.6rem 0 1.35rem; }
+#main .ts-primary {
+  background:#0763ce; color:white; display:inline-flex; align-items:center; justify-content:center; gap:.55rem;
+  min-height:44px; padding:.65rem 1.2rem; border-radius:100px; font-size:.96rem; font-weight:590; text-decoration:none;
+}
+#main .ts-primary:hover { background:#0056b8; }
+#main .ts-art { inline-size:min(41%,24rem); margin-inline-end:4%; overflow:visible; flex:none; }
+.ts-paper { filter:drop-shadow(0 10px 10px rgb(34 67 136 / .17)) drop-shadow(0 2px 2px rgb(46 64 118 / .12)); }
+#main .ts-links, #main .ts-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.125rem 1.4rem; }
+#main .ts-links { padding-block-start:.55rem; }
+#main .ts-links a, #main .ts-actions :is(button,a) {
+  display:inline-flex; align-items:center; gap:.5rem; color:var(--v-action); font-size:.94rem;
+  min-height:44px; max-inline-size:100%; font-weight:550; text-decoration:none; cursor:pointer;
+}
+#main .ts-links a:hover, #main .ts-actions :is(button,a):hover { text-decoration:underline; }
+#main .ts-links .ts-recent { margin-inline-end:auto; max-inline-size:min(45%,23rem); color:var(--v-text); }
+#main .ts-recent span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#main .ts-links svg { flex:none; color:var(--v-action); }
+#main .ts-access { display:flex; gap:1.1rem; align-items:flex-start; margin-block:2rem; color:var(--v-muted); }
+#main .ts-access > svg { flex:none; margin-top:.2rem; color:var(--v-action); }
+#main .ts-access h2 { font-weight:600; margin:0; font-size:1.35rem; letter-spacing:-.02em; color:var(--v-text); }
+#main .ts-access p { margin:.55rem 0; line-height:1.5; }
+#main .ts-access[data-compact="true"] { gap:.6rem; font-size:.93rem; align-items:center; margin:0; }
+#main .ts-access[data-compact="true"] > div { display:flex; align-items:center; flex-wrap:wrap; gap:0 1rem; }
+#main .ts-access[data-compact="true"] > svg { margin-top:0; }
+#main .ts-access[data-compact="true"] .ts-actions { gap:1rem; }
+#main .ts-access[data-compact="true"] .ts-actions :is(a,button) { font-size:inherit; gap:.2rem; }
+#main .teaching-subject-copy .ts-library { display:flex; align-items:center; gap:.2rem; color:var(--v-muted); font-size:.94rem; }
+[data-theme="dark"] #main .ts-hero, .dark #main .ts-hero { background:linear-gradient(110deg,#18273c,#243959 70%,#294273); color:#fafbff; }
+[data-theme="dark"] #main .ts-intro p, .dark #main .ts-intro p { color:#c1cfe3; }
+@container (max-width: 40rem) {
+  #main .ts-art { position:absolute; top:.45rem; right:-1.3rem; width:8.8rem; margin:0; z-index:-1; }
+  #main .ts-hero { min-block-size:auto; border-radius:21px; }
+  #main .ts-intro h2 { padding-inline-end:5.7rem; min-block-size:3.6rem; display:flex; align-items:center; }
+  #main .ts-intro p { font-size:.96rem; margin-block:.8rem 1.15rem; }
+  #main .ts-links { gap:0 1rem; }
+  #main .ts-links .ts-recent { max-inline-size:100%; flex-basis:100%; }
+  #main .ts-access[data-compact="true"] { align-items:flex-start; }
+  #main .ts-access[data-compact="true"] > svg { margin-top:.2rem; }
+}
+@media (forced-colors: active) { #main .ts-primary { border:1px solid ButtonText; } }

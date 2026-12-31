@@ -12,6 +12,7 @@ import EmptyArtwork from '@/components/ui/EmptyArtwork';
 import WorkspaceInvite from '@/components/dashboard/WorkspaceInvite';
 import ProductState from '@/components/ui/ProductState';
 import StudyArt from '@/components/ui/StudyArt';
+import { TeacherAccess, usePersonalTeacher } from '@/components/dashboard/TeacherStudio';
 import ReadRecovery from '@/components/dashboard/ReadRecovery';
 import { readFailure } from '@/lib/readRecovery';
 import ProductAction from '@/components/ui/ProductAction';
@@ -75,6 +76,7 @@ function LearnerDirectory({ scope }) {
   const { serverSession } = useAuth();
   const t = classroomCopy(locale);
   const teacher = role === 'teacher';
+  const privateTools = usePersonalTeacher();
   const client = useClassroomClient(scope);
   const { classId, query, after } = learnerDirectorySelection(params);
   const selection = { classId, query, after };
@@ -157,7 +159,8 @@ function LearnerDirectory({ scope }) {
         {hasFilter && <ProductAction variant="quiet" to={linkTo({ classId, query: '', after: null })}>{t('Clear filter')}</ProductAction>}
       </form>}
     </header>
-    {!teacher || view?.unavailable || view?.retry || !online
+    {privateTools && !classId && !after && !hasFilter && online && view?.failure?.status===404
+      ? <TeacherAccess locale={locale} onRetry={refresh}/> : !teacher || view?.unavailable || view?.retry || !online
       ? <ReadRecovery error={view?.failure} offline={!online} blocked={!teacher || view?.unavailable} item={Boolean(classId)}
         title={t(!teacher || view?.unavailable ? 'This student directory is unavailable.' : 'Students could not be loaded.')}
         alternative={after || hasFilter ? { to: path, label: t('Students in all classes') } : undefined}

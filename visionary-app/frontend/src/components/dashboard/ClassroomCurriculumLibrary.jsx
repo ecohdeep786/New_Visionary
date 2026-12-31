@@ -1,3 +1,4 @@
+import { TeacherPlanLibrary, usePersonalTeacher } from './TeacherStudio';
 import { subjectCopy } from '@/lib/subjectCopy';
 import { useTeachingSubjects } from '@/hooks/useTeachingSubjects';
 import { TeachingTopicProgress } from './SubjectProgress';
@@ -230,6 +231,9 @@ function CatalogResults({ teaching, client, selection, initial, standalone = fal
   const lookupStatus = lookup && <p className="v-muted" role="status">{text(lookup)} {lookup === 'failed' && teaching.retry &&
     <RetryRead locale={teaching.locale} error={teaching} busy={teaching.retrying} onRetry={teaching.retry} label={text('retry')} />}</p>;
   const root = [releaseId, topicId, after].every(value => !value);
+  if (standalone && teaching?.privateTools && root && !query && view?.failure?.status===404) {
+    return <TeacherPlanLibrary locale={teaching.locale} onRetry={reload}/>;
+  }
 
   function go(next) {
     if (!standalone) return { onClick: () => onSelect(next) };
@@ -361,6 +365,7 @@ export function ClassroomLibrary({ student, library, classroom, client, t }) {
 
 function TeacherCatalog({ personId, workspaceId, locale }) {
   const [params, setParams] = useSearchParams();
+  const privateTools = usePersonalTeacher();
   const teaching = useTeachingSubjects({ personId, workspaceId, role: 'teacher', locale });
   const { pathname, search } = useLocation();
   const { serverSession } = useAuth();
@@ -371,7 +376,7 @@ function TeacherCatalog({ personId, workspaceId, locale }) {
   return <div className="v-page v-classroom v-library-page" lang={locale}>
     <h1 className="v-title">{t(params.get('topic') ? 'Lesson topic' : params.get('release') ? 'Choose a topic' : 'Curriculum library')}</h1>
     <section className="v-library-catalog">
-      <CatalogResults teaching={{ ...teaching, locale }} client={client} selection={curriculumCatalogSelection(params)} initial={initial} standalone
+      <CatalogResults teaching={{ ...teaching, locale, privateTools }} client={client} selection={curriculumCatalogSelection(params)} initial={initial} standalone
         onSelect={next => setParams(curriculumCatalogParams(next))} t={t} />
     </section>
   </div>;

@@ -1,3 +1,5 @@
+import { usePersonalTeacher } from './TeacherStudio';
+import { teacherText } from '@/lib/teacherTools';
 import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useCallback, useContext, useRef, useState } from 'react';
 import { createLessonDraft, lessonTopic } from '@/services/lessonFromTopic';
@@ -46,6 +48,7 @@ function ReadNotice({ query, noun, t, item }) {
 }
 
 export default function TeacherPreparation({ scope, classes, client, t, locale }) {
+  const privateTools = usePersonalTeacher();
   const { personId, workspaceId } = scope;
   const { active } = useWorkspace();
   const [params] = useSearchParams();
@@ -133,6 +136,9 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
     <header className="v-preparation-heading">
       {heading}
       <div className="lesson-preview-actions">
+        {privateTools && <Link className="v-action-link" to="/dashboard/ask?plan=1">
+          {teacherText(locale,'Plan with Live','Live के साथ योजना बनाएँ','Live দিয়ে পরিকল্পনা করুন')}
+        </Link>}
         <Link className="v-action-link lesson-library-link" to="/dashboard/library">
           <LibraryBig size={18} aria-hidden="true" />{t('Curriculum library')}
         </Link>

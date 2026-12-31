@@ -1,5 +1,6 @@
 import { assignmentPreview, homeDate, isDraft, lessonDraftsOnPage } from '@/lib/homeAgenda';
 import LessonDraftList from './LessonDraftList';
+import { TeacherAccess, TeacherStudio, usePersonalTeacher } from './TeacherStudio';
 import TeachingSubjects from './TeachingSubjects';
 import { HomeUpdates } from './HomeWorkspace';
 import EmptyArtwork from '@/components/ui/EmptyArtwork';
@@ -122,8 +123,11 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
   const detailError = rows.find(row => row.failed)?.error;
   const readError = classes.error || detailError || (rows.length > 0 && insights.error);
   const bothUnavailable = !offline && readError && lessons.isError && !rows.length && !drafts.length;
+  const privateTools = usePersonalTeacher();
+  const restricted = privateTools && bothUnavailable && classes.error?.status===404 && lessons.error?.status===404;
   const empty = classes.isSuccess && rows.length === 0 && !offline;
   const checkingFirstStep = !offline && (recommendation.isPending ||
+    (privateTools && (classes.isPending || (classes.error?.status===404 && lessons.isPending))) ||
     (activity?.kind === 'FIRST_STEP' && (classes.isPending || lessons.isPending)) ||
     (recommendation.disabled && empty && lessons.isPending));
   const genericStart = activity?.kind === 'FIRST_STEP' && activity.route === '/dashboard/prepare' &&
@@ -157,6 +161,8 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
 
   if (checkingFirstStep) return <WorkspaceSkeleton variant="page" label={t('Checking your classes…')} rows={3} />;
   return <>
+    {privateTools && (restricted || (recommendation.disabled && !reviewFirst && !firstClass && !bothUnavailable && !offline)) &&
+      <TeacherStudio scope={scope}/>}
     {firstClass ? <section className="teaching-welcome" aria-labelledby="teacher-start">
       <EmptyArtwork kind="teacher" />
       <h2 id="teacher-start">{t('Create your first class')}</h2>
@@ -188,11 +194,12 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
       </ul>
     </section>}
 
-    <TeachingSubjects key={'subjects-' + work.scope} scope={scope} home={home} lessons={lessons} />
+    <TeachingSubjects key={'subjects-' + work.scope} scope={scope} home={home} lessons={lessons} restricted={restricted} />
+    {restricted && <TeacherAccess compact locale={locale} onRetry={()=>{ void classes.refetch(); void lessons.refetch(); }}/>}
 
     {/* Reserve room for the assignment column while class details load.
         Otherwise Students can move under the pointer as the first result arrives. */}
-    <div className="teaching-day" data-loading-assignments={home.pending && !offline || undefined}>
+    {!restricted && <div className="teaching-day" data-loading-assignments={home.pending && !offline || undefined}>
       {bothUnavailable && <HomeReadError message={t('Classes and lesson drafts couldn’t be loaded.')}
         error={denied(readError) || lessons.error?.retryAt > (readError.retryAt || 0) ? lessons.error : readError}
         busy={home.refreshing || lessons.isFetching}
@@ -272,7 +279,7 @@ export default function ConnectedTeacherHome({ work, scope, recommendation, prio
           {drafts.length > 0 && <LessonDraftList drafts={drafts} locale={locale} t={t} labelledBy="teacher-preparation-title" />}
         </section>}
       </div>}
-    </div>
+    </div>}
     {personal && continuation}
     <HomeUpdates key={work.scope} work={work} />
   </>;

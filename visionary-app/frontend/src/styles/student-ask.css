@@ -17,6 +17,7 @@
   background: var(--v-surface);
   container: ask / inline-size;
 }
+.student-ask .sa-start .sa-plan-note { font-size:.94rem; color:var(--v-muted); line-height:1.4; text-align:center; }
 .student-ask :is(h1,h2,p), .sa-history p { margin: 0; }
 .student-ask :is(button, a), .sa-history :is(button, a) { -webkit-tap-highlight-color: transparent; }
 .student-ask button, .sa-history button { cursor: pointer; font: inherit; color: inherit; }

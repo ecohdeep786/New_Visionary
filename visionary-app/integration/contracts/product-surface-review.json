@@ -3913,6 +3913,16 @@
         "GET /api/workspaces/:workspaceId/files"
       ]
     },
+    "frontend/src/components/dashboard/TeacherStudio.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Opens private Ask lesson plans and Build for the signed-in teacher owner. Reads only device history for the current workspace. Retry repeats the existing authorized classroom read and never grants access.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ]
+    },
     "frontend/src/components/dashboard/TeachingSubjects.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -5594,7 +5604,7 @@
         "frontend/src/services/studentAgent.js",
         "backend/upstream/backend/src/guide/guide.controller.ts"
       ],
-      "reason": "Student Ask and Build use the authenticated Guide route. The model requires a separate server credential. Browser execution covers local HTML, CSS and JavaScript projects. Hosted model operation is unverified.",
+      "reason": "Student and teacher Ask, Live and Build share the authenticated Guide route in personal owner workspaces. Teacher plans stay private on this device. The model requires a separate server credential. Browser execution covers local HTML, CSS and JavaScript projects. Hosted model operation is unverified.",
       "followUp": [
         "AI-01",
         "SYNC-02"

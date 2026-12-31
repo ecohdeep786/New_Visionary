@@ -1,7 +1,8 @@
 import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
+import { TeacherAccess, usePersonalTeacher } from '@/components/dashboard/TeacherStudio';
 import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
 import { readFailure, recoveryText } from '@/lib/readRecovery';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { onlineManager, useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Clock, NotebookPen, Plus, Laptop, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -64,6 +65,8 @@ function DeviceIcon({ device, size = 14 }) {
   return <Icon size={size} className="shrink-0" strokeWidth={1.75} aria-hidden="true" />;
 }
 
+const PrivatePlanner = lazy(() => import('@/components/student/StudentAsk'));
+
 export default function AccountClassroom({ prepare = false }) {
   const { ctx, workspace } = useWorkspace();
   const { account } = useAuth();
@@ -82,6 +85,7 @@ export default function AccountClassroom({ prepare = false }) {
 
 function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const hostedWorktree = useHostedWorktree();
+  const privateTools = usePersonalTeacher();
   const { workspaceId, role, locale } = scope;
   const t = classroomCopy(locale);
   const { classId } = useParams();
@@ -204,6 +208,15 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const liveClient=useClassroomConnection({scope,classId,
     enabled:Boolean(!hostedWorktree && allowed && classId && room?.classId===classId && !room.archived && (managing || role==='student'))});
   const writeStatus = !online ? 'offline' : view?.retry ? 'retry' : view?.connectionVersion !== connectionVersion ? 'checking' : 'ready';
+  if (privateTools && !classId && online && view?.failure?.status===404 && !params.has('lesson')) {
+    if (prepare) return <Suspense fallback={<WorkspaceSkeleton label={t('Opening lesson drafts…')}/>}>
+      <PrivatePlanner teacher prepare accountId={scope.personId} workspaceId={workspaceId} source="plan=1" locale={locale}/>
+    </Suspense>;
+    return <div className="v-page v-class-main" lang={locale}>
+      <h1 className="v-title">{t('Classes')}</h1>
+      <TeacherAccess locale={locale} onRetry={reload}/>
+    </div>;
+  }
   return <WorkspaceWriteContext.Provider value={classId || prepare || managing ? writeStatus : null}>
     <div className={role === 'student' || managing ? 'v-page v-classroom v-class-main' : prepare ? 'v-page v-classroom v-prepare-page' : 'v-page v-classroom'} lang={locale}>
       {allowed && (classId || prepare || managing || role === 'student') && view?.data && writeStatus !== 'ready' && <div className="v-notice v-classroom-card">
