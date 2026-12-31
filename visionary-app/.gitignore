@@ -38,6 +38,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+/backend/upstream/backend/dist-worktree/
 *.local
 
 # Editor directories and files

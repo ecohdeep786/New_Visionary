@@ -2,13 +2,14 @@ import { isConsentVersion } from '../consent/consent-types';
 import { OriginalStorage } from '../file/original-storage.gcs';
 import { inspectionWakeup } from './inspection-wakeup';
 import { GoogleAuth } from 'google-auth-library';
+import { pairedIdentity } from '../auth/firebase/paired-identity';
 import { GcsQuarantineStorage } from '../file/quarantine-storage.gcs';
 import { verifyProjectUploadAuthority } from './project-upload-authority';
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '@prisma/client';
-import { assertCloudSqlUrl, assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
-import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
+import { assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
+import { workspaceCloudSqlTarget, workspaceDatabaseUrl } from '../workspaces/workspace-sql-target';
 import { PrivateProjectService } from './project-service';
 import { ProjectSources } from './project-sources';
 import { verifyProjectSourceAccess } from './project-source-authority';
@@ -34,6 +35,14 @@ export class ProductProjects implements OnModuleDestroy {
   private appsAccess?: Promise<PrivateProjectService>;
   private appRuntime?: BuildAppRuntime;
   constructor(private readonly config: ConfigService) {}
+  private developmentScan?: () => Promise<void>;
+  setDevelopmentScanner(wake: () => Promise<void>) {
+    if (this.config.get('DATA_WORKSPACE_DATABASE_MODE') !== 'worktree-postgres' ||
+        this.config.get('NODE_ENV') !== 'development' || this.developmentScan)
+      throw Error('Development scanner unavailable.');
+    workspaceCloudSqlTarget(this.config);
+    this.developmentScan = wake;
+  }
   open(): Promise<PrivateProjectService> {
     if (this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true') throw Error('Projects unavailable');
     if (!this.service)
@@ -134,8 +143,11 @@ export class ProductProjects implements OnModuleDestroy {
     if (bucket !== target.project + '-file-quarantine') throw Error('Invalid project quarantine binding.');
     await verifyProjectUploadAuthority(db);
     const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_write'] });
-    return new PrivateProjectService(db, new GcsQuarantineStorage(bucket, () => auth.getAccessToken()),
-      inspectionWakeup(target, this.config.get<string>('DATA_PROJECT_UPLOAD_WORKER')));
+    const local = this.config.get('DATA_WORKSPACE_DATABASE_MODE') === 'worktree-postgres';
+    const wake = local ? this.developmentScan : inspectionWakeup(target, this.config.get<string>('DATA_PROJECT_UPLOAD_WORKER'));
+    if (!wake) throw Error('Development scanner unavailable.');
+    const token = pairedIdentity(this.config)?.storageToken ?? (() => auth.getAccessToken());
+    return new PrivateProjectService(db, new GcsQuarantineStorage(bucket, token), wake);
   }
   // open() owns the connection promise and disconnects the client on failure.
   // Both environments validate their own target before creating this one pool.
@@ -148,7 +160,7 @@ export class ProductProjects implements OnModuleDestroy {
     if (this.config.get('DATA_PROJECTS_DATABASE_MODE') === 'synthetic') return this.connectSynthetic();
     const target = workspaceCloudSqlTarget(this.config);
     const user = target.environment === 'staging' ? 'visionary_staging_projects' : 'visionary_prod_projects';
-    const url = assertCloudSqlUrl(this.config.get<string>('DATA_PROJECTS_RUNTIME_URL') ?? '', target);
+    const url = workspaceDatabaseUrl(this.config, this.config.get<string>('DATA_PROJECTS_RUNTIME_URL') ?? '', 'projects');
     if (decodeURIComponent(url.username) !== user || url.searchParams.get('schema') !== 'product')
       throw Error('Project database binding unavailable');
     for (const [key, max] of [
@@ -175,7 +187,8 @@ export class ProductProjects implements OnModuleDestroy {
     // Existing versions still verify their original files when new file selection is switched off.
     await verifyProjectUploadAuthority(db);
     const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_only'] });
-    const originals = new OriginalStorage(target.project + '-file-originals', () => auth.getAccessToken());
+    const token = pairedIdentity(this.config)?.storageToken ?? (() => auth.getAccessToken());
+    const originals = new OriginalStorage(target.project + '-file-originals', token);
     // This connection outlives a single request. Resolve the active policy at each permission check.
     const policy = () => this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true' &&
       this.config.get('DATA_CONSENT_ENABLED') === 'true' && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&

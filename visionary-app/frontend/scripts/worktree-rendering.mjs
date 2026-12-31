@@ -9,6 +9,7 @@ import { authLink, linkForDestination } from '../src/lib/authReturnTo.js';
 import { workspaceOpeningTitle, workspaceText } from '../src/lib/workspaceStrings.js';
 import { attachWorktreeVoice } from './worktree-voice.mjs';
 import { worktreeLessonModel } from './worktree-lesson-model.mjs';
+import { pairedEnabled, pairedPath, pairedRead, pairedRequest } from './worktree-postgres.mjs';
 
 const require = createRequire(import.meta.url);
 // A cold Windows Cloud SDK invocation can take longer than a network request.
@@ -200,11 +201,12 @@ async function firebaseEnvironment(settings) {
 }
 
 async function checkStagingReady() {
-  const response = await fetch(revision + '/api/ready', {
+  const local = pairedEnabled();
+  const response = await fetch(revision + (local ? '/api/health' : '/api/ready'), {
     redirect: 'error', headers: { 'X-Serverless-Authorization': await invoker() }, signal: AbortSignal.timeout(30000),
   });
   if (!response.ok || !response.headers.get('content-type')?.startsWith('application/json')) throw Error('Cloud Run unavailable');
-  if ((await response.json()).status !== 'ready') throw Error('Cloud Run is not ready');
+  if ((await response.json()).status !== (local ? 'ok' : 'ready')) throw Error('Cloud Run is not ready');
 }
 
 export function productHost(config, firebase) {
@@ -286,11 +288,11 @@ function unreachable(res, error) {
 // Reuse the normal classroom detail authority on the private development
 // revision. No scene or other participant information leaves the local relay.
 export async function liveClassDetail(path, accountId, {cookie, 'user-agent': agent}) {
-  const response = await fetch(new URL(path, revision), {
-    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(6500),
-    headers: { accept: 'application/json', cookie, 'x-visionary-account': accountId,
-      'x-serverless-authorization': await invoker(), ...(agent && { 'user-agent': agent }) },
-  });
+  const target = new URL(path, revision);
+  if (target.origin !== revision || !target.pathname.startsWith('/api/')) throw Error('Unexpected classroom route.');
+  const response = await readPairedOrCloud(target, {
+    accept: 'application/json', cookie, 'x-visionary-account': accountId, ...(agent && { 'user-agent': agent }),
+  }, AbortSignal.timeout(6500));
   if (!response.ok) {
     await response.body?.cancel();
     throw Object.assign(Error('Classroom unavailable.'), { status: response.status });
@@ -312,8 +314,16 @@ async function openVoice(path, headers) {
   // Use exactly the same private revision and invoker as the ticket request.
   const target = new URL(path, revision);
   if (target.origin !== revision || target.pathname !== path) throw Error('Unexpected voice route.');
+  if (pairedEnabled()) return pairedRequest(target, { method: 'GET', headers });
   return request(target, { method: 'GET', agent: false,
     headers: { ...headers, 'x-serverless-authorization': await invoker() } });
+}
+
+async function readPairedOrCloud(target, headers, signal) {
+  if (target.origin !== revision) throw Error('Invalid development target');
+  if (pairedEnabled() && pairedPath(target.pathname)) return pairedRead(target,headers,signal);
+  return fetch(target,{cache:'no-store',redirect:'error',signal,
+    headers:{...headers,'x-serverless-authorization':await invoker()}});
 }
 
 function productCloud(host, voice) {
@@ -330,9 +340,11 @@ function productCloud(host, voice) {
         res.writeHead(409, privateJson);
         return res.end(JSON.stringify({ code: 'workspace_changed', message: 'Keep a copy of your changes before reopening this workspace.' }));
       }
-      headers['x-serverless-authorization'] = await invoker();
+      const local = pairedEnabled() && pairedPath(target.pathname);
+      if (!local) headers['x-serverless-authorization'] = await invoker();
       if (res.destroyed) return;
-      const upstream = request(target, { method: req.method, headers, timeout: 30000 }, response => {
+      const send = local ? pairedRequest : request;
+      const upstream = send(target, { method: req.method, headers, timeout: 30000 }, response => {
         // No redirects, forwarding headers or invocation credentials leave the bridge.
         const mediaType = response.headers['content-type']?.split(';', 1)[0].trim().toLowerCase();
         if ((response.statusCode >= 300 && response.statusCode < 400) ||
@@ -341,6 +353,7 @@ function productCloud(host, voice) {
           return unreachable(res);
         }
         const output = { ...privateHeaders };
+        if (local) output['x-visionary-database'] = 'local-postgresql';
         for (const name of ['content-type', 'content-disposition', 'content-length', 'content-range', 'accept-ranges', 'retry-after', 'x-request-id']) {
           if (response.headers[name]) output[name] = response.headers[name];
         }
@@ -469,7 +482,8 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
         ? attachWorktreeVoice(server.httpServer, host, productHeaders, openVoice) : null;
       server.middlewares.use(productCloud(host, voice));
       if (!compiled) server.middlewares.use(worktreeLessonModel({ host, productHeaders, revision, invoker,
-        localPlan: async (input, signal) => (await import('./worktree-live-local.mjs')).localLiveTurn(input, signal),
+        localPlan: pairedEnabled() ? undefined :
+          async (input, signal) => (await import('./worktree-live-local.mjs')).localLiveTurn(input, signal),
       }));
     }
     const api = new URL(host ? revision : compiled ? previewApi : developmentApi);
@@ -530,8 +544,11 @@ export function worktreeRendering(developmentApi, previewApi, firebase) {
         async function read(path, options = {}) {
           const cookie = host ? productHeaders(req, host)?.cookie : req.headers.cookie;
           if (!cookie) throw Object.assign(Error('Signed out'), { status: 401 });
-          const response = await fetch(new URL('/api' + path, api), { redirect: 'error', signal: AbortSignal.timeout(6000),
-            headers: { Cookie: cookie, ...(host && { 'X-Serverless-Authorization': await invoker() }), ...(options.accountId && { 'X-Visionary-Account': options.accountId }) } });
+          const target = new URL('/api' + path, api);
+          const signal = AbortSignal.timeout(6000);
+          const headers = { Cookie: cookie, ...(options.accountId && { 'X-Visionary-Account': options.accountId }) };
+          const response = host ? await readPairedOrCloud(target,headers,signal)
+            : await fetch(target,{redirect:'error',signal,headers});
           if (!response.ok) {
             const error = Object.assign(Error('Account read failed'), {
               status: response.status, requestId: requestReference(response.headers.get('X-Request-Id')),

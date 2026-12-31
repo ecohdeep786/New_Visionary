@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.product.json",
+  "compilerOptions": { "outDir": "./dist-worktree" },
+  "files": ["src/main-product.ts", "src/file/index.ts", "src/privacycore/privacy-preservation-policy.v1.json"]
+}
