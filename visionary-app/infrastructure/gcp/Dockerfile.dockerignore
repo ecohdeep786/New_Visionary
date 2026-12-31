@@ -7,8 +7,7 @@ frontend/**
 !frontend/vite.config.js
 !frontend/scripts/
 frontend/scripts/**
-!frontend/scripts/worktree-rendering.mjs
-!frontend/scripts/worktree-file-service.mjs
+!frontend/scripts/locale-bundle.mjs
 !frontend/scripts/production-graph.mjs
 !frontend/postcss.config.js
 !frontend/tailwind.config.js

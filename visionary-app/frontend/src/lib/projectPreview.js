@@ -1,5 +1,6 @@
 import { parse, serialize } from 'parse5';
 import { parse as javascript } from 'acorn';
+import { previewCache } from '../services/continuityCache.ts';
 import { validProjectFiles } from './agentFiles.js';
 
 const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'";
@@ -137,22 +138,29 @@ function runtime(checks, initial, testing) {
   });
 }
 
+function previewValues(value) {
+  return value && typeof value==='object' && !Array.isArray(value) &&
+    Object.values(value).every(entry=>typeof entry==='string');
+}
+
+function restorePreview(raw) {
+  if (!raw || raw.length>24000) return {};
+  try {
+    const value=JSON.parse(raw);
+    return previewValues(value) ? value : {};
+  } catch { return {}; }
+}
+
 export function attachPreview(frame,files,{checks=[],testing=false,storageKey,onResult}) {
   const html = sourceFor(files);
   const channel = new MessageChannel();
-  let stored = {};
-  const key = storageKey ? 'visionary:build:preview:'+storageKey : null;
-  if (key && !testing) {
-    try { stored = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { stored = {}; }
-  }
+  const cache = !testing && storageKey ? previewCache(storageKey) : null;
+  const stored = restorePreview(cache?.read());
   const start = '<script>('+runtime.toString()+')('+json(checks)+','+json(stored)+','+testing+');</script>';
   const documentText = html.replace('<head>',()=>'<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+start);
   channel.port1.onmessage = ({data})=>{
-    if (data?.store && key && !testing) {
-      try {
-        const saved = JSON.stringify(data.store);
-        if (saved.length<=24000) localStorage.setItem(key,saved);
-      } catch { onResult({ok:false,detail:'Couldn’t save project data on this device.'}); }
+    if (data?.store && cache) {
+      if (!previewValues(data.store) || !cache.save(JSON.stringify(data.store))) onResult({ok:false,detail:'Couldn’t save project data on this device.'});
     } else if (typeof data?.ok==='boolean') onResult({ok:data.ok,detail:String(data.detail).slice(0,380)});
   };
   // The bootstrap and the replacement document each emit one load event.
