@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { classroomStudio, endStudio } from './classroom-studio';
 import { Prisma } from '@prisma/client';
 import { randomInt, randomUUID } from 'node:crypto';
 import { canReadWorkspaceFile } from '../workspace-files/workspace-files.access';
@@ -167,6 +168,10 @@ export class ClassroomService {
     });
   }
 
+  studio(actor: ClassroomActor, classId: string, input: unknown) {
+    return classroomStudio(this.db,actor,classId,input);
+  }
+
   manage(actor: ClassroomActor, classId: string, input: ReturnType<typeof manageClassroom>) {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
@@ -207,11 +212,14 @@ export class ClassroomService {
             sort_rank=(SELECT ${rank} FROM classrooms WHERE teacher_uid=${actor.uid} AND workspace_id=${actor.workspaceId}
               AND NOT archived) WHERE id=${classId}::uuid`;
         } else {
-          await tx.$executeRaw`UPDATE classrooms SET archived=${input.action === 'archive'},management_revision=${revision}
+          await tx.$executeRaw`UPDATE classrooms SET archived=${input.action !== 'restore'},trashed=${input.action==='trash'},management_revision=${revision}
             WHERE id=${classId}::uuid`;
         }
         return { id: classId, revision };
       });
+    }).then(result=>{
+      if (input.action==='archive' || input.action==='trash') endStudio(classId);
+      return result;
     });
   }
 

@@ -3927,6 +3927,19 @@
         "POST /api/workspaces/:workspaceId/guide/lesson-history"
       ]
     },
+    "frontend/src/components/dashboard/ClassStudio.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The teacher controls a scoped class and groups. Active members exchange files and opt in to browser screen sharing. Each operation checks membership.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/classes/:classId/studio"
+      ]
+    },
     "frontend/src/components/dashboard/TeacherStudio.jsx": {
       "profile": "authenticated-account",
       "state": "connected",

@@ -158,6 +158,13 @@ export class ClassroomController extends ProductRequestAuthority {
     return this.classrooms.create(await this.actor(req, workspace, true), createClassroom(input));
   }
 
+  @Post('classes/:classId/studio')
+  @HttpCode(200)
+  @Header('Cache-Control', 'private, no-store')
+  async studio(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('classId') id: string, @Body() body: unknown) {
+    return this.classrooms.studio(await this.actor(req, workspace, true),classroomId(id),body);
+  }
+
   @Post('classes/:classId/manage')
   @Header('Cache-Control', 'no-store')
   @HttpCode(200)

@@ -8,7 +8,7 @@ import { requireTeacherApproval, teacherApproval } from './teacher-approval';
 import { assignmentReleased, lifecycleFields, requireAssignmentOpen, type LifecycleRow, type lifecycleView } from './assignment-lifecycle';
 
 export type ClassroomRow = {
-  management_revision: number; submission_alerts: boolean; archived: boolean; sort_rank: bigint;
+  trashed?: boolean; management_revision: number; submission_alerts: boolean; archived: boolean; sort_rank: bigint;
   code_revision: number;
   code_enabled: boolean;
   cover_design: string; cover_tint: string; cover_revision: number; cover_photo: string;
@@ -76,7 +76,7 @@ export function classView(actor: ClassroomActor, row: ClassroomRow) {
     ...(row.cover_design && { cover: { design: row.cover_design, tint: row.cover_tint, revision: row.cover_revision,
       ...(row.cover_photo && { photo: row.cover_photo }) } }),
     ...(actor.role === 'teacher' && { joinCode: row.code_enabled && !row.archived ? row.join_code : null,
-      codeRevision: row.code_revision, archived: row.archived, submissionAlerts: row.submission_alerts, managementRevision: row.management_revision }) };
+      codeRevision: row.code_revision, archived: row.archived, ...(row.trashed && {trashed:true}), submissionAlerts: row.submission_alerts, managementRevision: row.management_revision }) };
 }
 
 export async function lockClassroom(tx: ClassroomTx, actor: ClassroomActor, candidate: ClassroomRow | undefined,

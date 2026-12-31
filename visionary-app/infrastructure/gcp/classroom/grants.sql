@@ -1,5 +1,8 @@
 -- Substitute the quoted workspace runtime role in the approved product schema.
 GRANT SELECT (uid, workspace_id, approved_at, expires_at, revoked_at) ON product.classroom_teacher_approvals TO WORKSPACE_ROLE;
+GRANT SELECT, INSERT ON product.classroom_drops TO WORKSPACE_ROLE;
+GRANT UPDATE (payload) ON product.classroom_drops TO WORKSPACE_ROLE;
+GRANT UPDATE (trashed,studio_groups,studio_revision) ON product.classrooms TO WORKSPACE_ROLE;
 GRANT SELECT, INSERT ON product.classrooms, product.classroom_enrollments, product.assignments,
   product.assignment_versions, product.submissions, product.classwork_drafts, product.submission_revisions,
   product.submission_review_drafts, product.submission_reviews, product.classroom_commands, product.classwork_studies,

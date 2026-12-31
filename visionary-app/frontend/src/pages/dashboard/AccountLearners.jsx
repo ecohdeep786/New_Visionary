@@ -16,7 +16,7 @@ import { TeacherAccess, usePersonalTeacher } from '@/components/dashboard/Teache
 import ReadRecovery from '@/components/dashboard/ReadRecovery';
 import { readFailure } from '@/lib/readRecovery';
 import ProductAction from '@/components/ui/ProductAction';
-import { AvatarFace } from '@/components/ProfileAvatar';
+import { ClassPortrait } from '@/components/dashboard/ClassStudio';
 import '@/styles/classroom.css';
 
 const path = '/dashboard/learners';
@@ -29,6 +29,9 @@ const linkTo = selection => {
 function ClassEnrollments({ rows, t, date }) {
   const { classId, className } = rows[0];
   const label = 'roster-' + classId;
+  const [presence,setPresence]=useState('all');
+  const connected=rows.filter(s=>s.online).length;
+  const visible=rows.filter(s=>presence==='all'||Boolean(s.online)===(presence==='online'));
   return <section className="v-enrollments" aria-labelledby={label}>
     <h2 id={label}>
       <Link to={classroomLink(classId, { tab: 'roster' })}>
@@ -37,20 +40,27 @@ function ClassEnrollments({ rows, t, date }) {
         <ChevronRight size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
       </Link>
     </h2>
-    <table role="table" aria-labelledby={label}>
-      <thead role="rowgroup"><tr role="row">
+    <div className="cs">
+      <div className="cs-filters">
+        {[['all','All students',rows.length],['online','Connected',connected],['offline','Offline',rows.length-connected]].map(
+          ([key,title,count])=><button type="button" key={key} aria-pressed={presence===key} onClick={()=>setPresence(key)}>{t(title)} <small>{count}</small></button>
+        )}
+      </div>
+      {!visible.length && <p>{t('No matching students.')}</p>}
+    </div>
+    <table className="cs-directory" role="table" aria-labelledby={label}>
+      <thead className="sr-only" role="rowgroup"><tr role="row">
         <th role="columnheader" scope="col">{t('Student')}</th>
         <th role="columnheader" scope="col">{t('Joined')}</th>
         <th role="columnheader" scope="col"><span className="sr-only">{t('Classwork')}</span></th>
       </tr></thead>
-      <tbody role="rowgroup">{rows.map(row => <tr role="row" key={row.enrollmentId}>
+      <tbody role="rowgroup">{visible.map(row => <tr role="row" key={row.enrollmentId}>
         <th role="rowheader" scope="row" id={'learner-' + row.enrollmentId}>
-          <span className="v-class-person">
-            <span className="v-classroom-avatar v-classroom-avatar-sm" aria-hidden="true">
-              <AvatarFace name={row.name} photo={row.photo} />
-            </span>
+          <Link to={classroomLink(row.classId,{tab:'roster',student:row.enrollmentId})}>
+            <ClassPortrait person={row} t={t}/>
             <bdi>{row.name}</bdi>
-          </span>
+            <small>{t(row.online?'Connected':'Offline')}</small>
+          </Link>
         </th>
         <td role="cell"><span aria-hidden="true">{t('Joined')}{' '}</span>
           <time dateTime={row.joinedAt}>{date.format(new Date(row.joinedAt))}</time>
@@ -109,11 +119,13 @@ function LearnerDirectory({ scope }) {
     const unsubscribe = onlineManager.subscribe(update);
     update(onlineManager.isOnline());
     window.addEventListener('focus', check);
+    const timer=setInterval(()=>{if (teacher && !document.hidden && onlineManager.isOnline()) check();},15000);
     return () => {
+      clearInterval(timer);
       unsubscribe();
       window.removeEventListener('focus', check);
     };
-  }, []);
+  }, [teacher]);
 
   useEffect(() => {
     if (!teacher || !online || initial.current === key && retry === 0) return;

@@ -46,7 +46,7 @@ async function lockWorkspaces(tx: ClassroomTx, scopes: ClassroomScope[]) {
 
 export async function verifyClassroomAccess(tx: ClassroomTx) {
   const [identity] = await tx.$queryRaw<{ allowed: boolean }[]>`
-    WITH relations(name) AS (VALUES ('classrooms'),('classroom_enrollments'),('assignments'),('assignment_versions'),('submissions'),
+    WITH relations(name) AS (VALUES ('classroom_drops'),('classrooms'),('classroom_enrollments'),('assignments'),('assignment_versions'),('submissions'),
       ('classwork_drafts'),('submission_revisions'),('submission_review_drafts'),('submission_reviews'),('classroom_commands'),('teacher_comment_banks'),
       ('classroom_work_marks'),('classroom_announcements'),('classwork_studies'),('classwork_study_attempts'),('classroom_gradebook_preferences'),('resources'),('resource_drafts'),('classwork_response_drafts')),
     catalog(name) AS (VALUES ('curriculum_releases'),('curriculum_sources'),('board_master'),('grade_master'),
@@ -54,6 +54,7 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
     allowed_updates(name,col) AS (VALUES ('classrooms','name'),('classrooms','subject'),
       ('classrooms','management_revision'),('classrooms','submission_alerts'),('classrooms','archived'),('classrooms','sort_rank'),('classrooms','teacher_name'),('classrooms','teacher_photo'),
       ('classrooms','cover_design'),('classrooms','cover_tint'),('classrooms','cover_revision'),('classrooms','cover_photo'),
+      ('classroom_drops','payload'),('classrooms','trashed'),('classrooms','studio_groups'),('classrooms','studio_revision'),
       ('classrooms','join_code'),('classrooms','code_enabled'),('classrooms','code_revision'),
       ('classroom_work_marks','status'),('classroom_work_marks','revision'),
       ('teacher_comment_banks','comments'),('teacher_comment_banks','revision'),

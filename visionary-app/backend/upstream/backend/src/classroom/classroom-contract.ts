@@ -361,7 +361,7 @@ export function manageClassroom(value: unknown) {
   if (action === 'edit' || action === 'copy') {
     return { commandId, expectedRevision, action, name: text(row.name, 100, false, true), subject: text(row.subject, 100, false) } as const;
   }
-  if ('name' in row || 'subject' in row || (action !== 'mute' && action !== 'unmute' && action !== 'first' && action !== 'last' && action !== 'archive' && action !== 'restore')) throw invalid();
+  if ('name' in row || 'subject' in row || (action !== 'mute' && action !== 'unmute' && action !== 'first' && action !== 'last' && action !== 'trash' && action !== 'archive' && action !== 'restore')) throw invalid();
   return { commandId, expectedRevision, action } as const;
 }
 

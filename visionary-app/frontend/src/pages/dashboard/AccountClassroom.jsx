@@ -38,6 +38,8 @@ import { applyAssignmentLifecycle, cancelDeniedRead, classroomRefreshDelay, lear
   scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
 import { joinRequestOptions, pendingStudents, refreshClassMembership, refreshJoinRequests } from '@/components/dashboard/classJoinRequests';
 import ClassJoinApproval from '@/components/dashboard/ClassJoinApproval';
+import ClassStudio from '@/components/dashboard/ClassStudio';
+import { useClassStudio } from '@/hooks/useClassStudio';
 import { ArchivedClasses, ClassActions } from '@/components/dashboard/ClassManagement';
 import ClassCreationPreview from '@/components/dashboard/ClassCreationPreview';
 import ClassCoverEditor from '@/components/dashboard/ClassCoverEditor';
@@ -207,6 +209,9 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const room=state.data?.detail?.classroom;
   const liveClient=useClassroomConnection({scope,classId,
     enabled:Boolean(!hostedWorktree && allowed && classId && room?.classId===classId && !room.archived && (managing || role==='student'))});
+  const studio=useClassStudio(client,classId, assignmentId || submissionId ? 'Classwork' :
+    tab==='library'?'Library':tab==='assignments'?'Assignments':'Classroom',
+    Boolean(allowed && online && classroomId(classId) && (managing || role==='student') && !view?.unavailable && !(room?.classId===classId && room.archived)));
   const writeStatus = !online ? 'offline' : view?.retry ? 'retry' : view?.connectionVersion !== connectionVersion ? 'checking' : 'ready';
   if (privateTools && !classId && !params.has('lesson') &&
       ((prepare && params.has('thread')) || (online && view?.failure?.status===404))) {
@@ -228,7 +233,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
       </div>}
       {allowed && view?.data ? classId
         ? <LearnerTextRecovery.Provider value={learnerAssignment(view.data) ? rememberText : null}>
-          <ClassroomRoom scope={scope} liveClient={liveClient} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} onAccessDenied={onAccessDenied} />
+          <ClassroomRoom studio={studio} scope={scope} liveClient={liveClient} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} onAccessDenied={onAccessDenied} />
         </LearnerTextRecovery.Provider>
         : <ClassroomList key={selectedClass} selectedClass={selectedClass} list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} scope={scope} archiveAllowed={archiveAllowed} />
         : <section className="v-class-read-state">
@@ -295,7 +300,7 @@ function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed
   const [notice, setNotice] = useState('');
   function changed(phase) {
     setAdditional(null);
-    setNotice(t(phase === 'archive' ? 'Class archived.' : phase === 'restore' ? 'Class restored.' :
+    setNotice(t(phase === 'trash' ? 'Class moved to Trash.' : phase === 'archive' ? 'Class archived.' : phase === 'restore' ? 'Class restored.' :
       phase === 'edit' ? 'Class updated.' : 'Class order updated.'));
     window.dispatchEvent(new Event('visionary:classroom-changed'));
   }
@@ -414,7 +419,8 @@ function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed
       {directory}
       <ClassDeadlines {...{ scope, client, t }} room={rows[0]} />
     </div> : directory)}
-    {teacher && list.classManagement && <ArchivedClasses client={client} t={t} onChange={changed} />}
+    {teacher && list.classManagement && <><ArchivedClasses client={client} t={t} onChange={changed} />
+      <ArchivedClasses trash client={client} t={t} onChange={changed} /></>}
     </div>}
     {scope.role === 'student' && archives}
   </>;
@@ -704,7 +710,7 @@ function ClassHeading({ title, compact, classroom, back, backLabel, refresh, chi
   </div>;
 }
 
-function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, client, locale, t, reload, onStep, onAccessDenied }) {
+function ClassroomRoom({ studio, scope, liveClient, student, listLink, view, selection, client, locale, t, reload, onStep, onAccessDenied }) {
   const hostedWorktree = useHostedWorktree();
   const queries = useQueryClient();
   const { classroom, role } = view.detail;
@@ -803,6 +809,9 @@ function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, 
     </header>}
     {tabs}
     </>}
+    {(student || teacher) && !classroom.archived && <ClassStudio key={classId} {...{studio,teacher,scope,client,classId,t,reload}}
+      assignments={view.detail.assignments} moreAssignments={view.detail.nextAfter} overview={!workTitle && tab==='overview'} roster={!workTitle && tab==='roster'} />}
+    <ClassworkSurface paused={student && studio.data?.control?.paused} student={student}>
     {view.study ? <ClassroomStudyPanel student={student} key={JSON.stringify([view.study.submissionId, view.study.assignmentVersion])}
       study={view.study} submission={view.submission} client={client} t={t} /> : view.queue && !submission ? <ClassroomReviewQueue
         key={JSON.stringify([classId, reviewFilters, selection.submissionId])} queue={view.queue} detail={view.detail}
@@ -812,14 +821,20 @@ function ClassroomRoom({ scope, liveClient, student, listLink, view, selection, 
       {teacher ? <AssignmentDraftPanel scope={scope} key={view.assignment.assignmentId} assignment={view.assignment} client={client} locale={locale} t={t} reload={reload} />
         : <PublishedClasswork student={student} key={view.assignment.assignmentId} assignment={view.assignment} client={client} locale={locale} t={t} onOpen={onOpenWork} />}
     </> : teacher && tab === 'overview' ? <TeacherClassOverview key={classId} scope={scope} detail={view.detail} client={client} locale={locale} t={t} reload={reload} />
-      : tab === 'roster' && view.roster ? <Roster key={classId} scope={scope} roster={view.roster} classroom={classroom} client={client} t={t} reload={reload} />
+      : tab === 'roster' && view.roster ? <Roster connected={Boolean(studio.data?.students)} key={classId} scope={scope} roster={view.roster} classroom={classroom} client={client} t={t} reload={reload} />
       : tab === 'gradebook' && view.gradebook ? <ClassroomGradebook scope={scope}
         key={JSON.stringify([classId, view.gradebook.filters, view.gradebook.preference.revision])}
         gradebook={view.gradebook} detail={view.detail} explicit={Boolean(selection.gradebookFilters)} client={client} t={t} locale={locale} reload={reload} />
         : tab === 'library' && view.library
           ? <ClassroomLibrary student={student} key={classId} library={view.library} classroom={classroom} client={client} t={t} />
           : <AssignmentList scope={scope} student={student} key={classId} detail={view.detail} client={client} locale={locale} t={t} />)}
+    </ClassworkSurface>
   </>;
+}
+
+function ClassworkSurface({paused,student,children}) {
+  // Preserve an in-progress answer while classroom work is paused.
+  return student ? <div hidden={Boolean(paused)} style={{display:paused?'none':'contents'}}>{children}</div> : children;
 }
 
 function TeacherClassOverview({ scope, detail, client, locale, t, reload }) {
@@ -963,7 +978,7 @@ function AssignmentList({ scope, student, detail, client, locale, t }) {
   </>;
 }
 
-function Roster({ scope, roster, classroom, client, t, reload }) {
+function Roster({ connected, scope, roster, classroom, client, t, reload }) {
   const [removing, setRemoving] = useState(null);
   const [loaded, setAdditional] = useState(null);
   // A refreshed first page invalidates every cursor derived from the old one,
@@ -1000,7 +1015,7 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
   return <section className="v-classroom-card v-class-register" aria-label={t('Students')}>
     <header className="v-classroom-panel-head">
       <div className="v-classroom-roster-title">
-        <h2>{t('Students')}</h2>
+        <h2>{t(connected?'Class access':'Students')}</h2>
       </div>
       <div className="v-classroom-actions">
         {directory}
@@ -1014,8 +1029,8 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
       : null}
     {approvals}
     {classCode}
-    {empty && <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')} />}
-    {items.length > 0 && <ul className="v-classroom-roster-list" aria-label={t('Students')}>
+    {!connected && empty && <ProductState artwork={<EmptyArtwork kind="students" />} title={t('No students yet')} />}
+    {!connected && items.length > 0 && <ul className="v-classroom-roster-list" aria-label={t('Students')}>
       {items.map(row => <li key={row.enrollmentId} className="v-classroom-roster-person">
         <span className="v-classroom-roster-avatar" style={{ '--v-avatar-hue': classroomAvatarHue(row.name) }}>
           <AvatarFace name={row.name} photo={row.photo} />
@@ -1037,7 +1052,7 @@ function Roster({ scope, roster, classroom, client, t, reload }) {
         </div>}
       </li>)}
     </ul>}
-    {after && <ProductAction busy={action.busy} onClick={more}>{t('Load more students')}</ProductAction>}
+    {!connected && after && <ProductAction busy={action.busy} onClick={more}>{t('Load more students')}</ProductAction>}
     {actionMessage(action, t)}
   </section>;
 }

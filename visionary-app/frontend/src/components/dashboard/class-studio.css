@@ -1,0 +1,122 @@
+/* The classroom inherits the workspace type, palette and page width. */
+.cs, .cs-sheet, .cs-directory {
+  --cs-line: var(--v-border, color-mix(in srgb,currentColor 13%,transparent));
+  --cs-fill: var(--v-soft, color-mix(in srgb,currentColor 5%,transparent));
+  --cs-accent: var(--v-action, LinkText);
+  --cs-positive: var(--v-success, #248358);
+  --cs-paper: var(--v-surface, Canvas);
+  color:var(--v-text,CanvasText);
+  font-size:.9375rem;
+  min-width:0;
+  max-width:100%;
+}
+.cs { container-type:inline-size; }
+.cs:empty { display:none }
+.cs :is(h2,p), .cs-sheet :is(h2,p) { margin:0;overflow-wrap:anywhere }
+:is(.cs,.cs-sheet) h2,.cs-files .cs-line strong { font-size:1.1875rem; font-weight:600; letter-spacing:-.025em;line-height:1.3 }
+:is(.cs,.cs-sheet) :is(button,a,select) {
+  display:inline-flex; align-items:center; justify-content:center; gap:.4rem; min-width:0; min-height:2.625rem;
+  background:none; color:var(--cs-accent); border:0; border-radius:.875rem; cursor:pointer;
+  font:inherit; font-size:.9rem; font-weight:500; line-height:1.35; padding:.5rem .625rem; overflow-wrap:anywhere;
+}
+:is(.cs,.cs-sheet) :is(button:enabled,a,select):hover { background:var(--cs-fill) }
+:is(.cs,.cs-sheet) :is(button,a,select):focus-visible { outline:2px solid var(--cs-accent);outline-offset:1px }
+:is(.cs,.cs-sheet) button:disabled {opacity:.42; cursor:default}
+:is(.cs,.cs-sheet) :is(p,small,.cs-line span) {color:var(--v-muted);font-size:.85rem}
+:is(.cs,.cs-sheet) svg {flex:none}
+:is(.cs,.cs-sheet) :is(button.cs-danger,[role=alert]) { color:var(--v-danger, #c43734) }
+.cs-line,.cs-tools,.cs-sheet-body>header,.cs-file-row,.cs-participant .cs-line>:is(strong,span) {
+  display:flex;align-items:center;flex-wrap:wrap;min-width:0;gap:.375rem;
+}
+.cs-line,.cs-sheet-body>header {justify-content:space-between}
+.cs-line>*, .cs-sheet-body>header h2 { min-width:0;overflow-wrap:anywhere }
+.cs-tools {gap:.25rem}
+.cs-presence { display:inline-block; width:.5625rem; height:.5625rem; border-radius:50%; background:var(--v-muted); margin-inline-end:.5rem }
+.cs-presence[data-on=true] {background:var(--cs-positive)}
+.cs-totals {padding-bottom:.75rem}
+.cs .cs-totals .cs-tools>button:last-child {background:var(--cs-accent);color:var(--v-on-action,white);border-radius:2rem;padding-inline:1.125rem}
+.cs .cs-totals .cs-tools>button:last-child.cs-danger {background:var(--cs-fill);color:var(--v-danger,#c43734)}
+.cs .cs-totals .cs-tools>button:last-child:hover { filter:brightness(.92) }
+.cs-bar,.cs-files {border-top:1px solid var(--cs-line);padding-block:.875rem .25rem}
+.cs-files {margin-top:1rem}
+.cs>.cs-files:only-child {border:0;margin:0;padding:0}
+.cs-files .cs-line>button:first-child:has(strong) {padding-inline-start:0;color:var(--v-text)}
+.cs-files .cs-line>button:first-child:has(strong) svg:first-child {color:var(--cs-accent)}
+.cs .cs-actions>button,.cs .cs-actions>a {font-size:.875rem}
+.cs .cs-tools button span, .cs-sheet button span {color:inherit;font-size:inherit}
+.cs .cs-instruction {padding-block:.5rem .875rem;border-top:1px solid var(--cs-line);gap:.5rem}
+.cs .cs-instruction button {padding:.625rem .75rem;font-size:.875rem}
+.cs .cs-instruction button:disabled {color:var(--v-muted);opacity:.7}
+.cs-filters {display:flex;gap:.375rem;flex-wrap:wrap;align-items:center;margin-block:.625rem 1rem}
+.cs .cs-filters :is(button,select) {color:var(--v-muted);font-size:.84375rem;border-radius:2rem;padding:.5rem .875rem;min-height:2.25rem;max-width:100%}
+.cs .cs-filters button[aria-pressed=true] {background:var(--cs-fill);color:var(--v-text);font-weight:600}
+.cs-filters button small {font-variant-numeric:tabular-nums}
+.cs-people,.v-enrollments .cs-directory tbody {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(7rem,100%),1fr));gap:1rem .5rem;align-items:start}
+.cs-people:has(.cs-screen) {grid-template-columns:repeat(auto-fill,minmax(min(12rem,100%),1fr))}
+:is(.cs,.cs-sheet) .cs-people button,.cs-directory tbody a:has(.cs-portrait) {
+  display:flex;flex-direction:column;gap:.2rem;color:var(--v-text);text-align:center;max-width:100%;width:100%;min-width:0;
+  align-items:center; padding:.625rem .25rem .75rem; border-radius:1rem;
+}
+.cs-people strong,.cs-directory bdi {max-width:100%;overflow-wrap:anywhere;font-size:.925rem;font-weight:550}
+.cs-people button[aria-pressed=true] {background:var(--cs-fill)}
+.cs-people button[aria-pressed=true]>.cs-portrait {outline:2px solid var(--cs-accent);outline-offset:3px}
+.cs-people small,.cs-directory small {font-size:.775rem;color:var(--v-muted)}
+.cs-people small[data-online=true] {color:var(--cs-positive)}
+.cs-portrait {
+  display:grid; place-items:center; isolation:isolate;position:relative; flex:none;
+  width:4.5rem; aspect-ratio:1; border-radius:50%; margin-bottom:.6rem; font-size:1.375rem;
+  background:color-mix(in srgb, hsl(var(--v-avatar-hue) 50% 58%) 23%,var(--cs-paper)); color:var(--v-text);
+}
+.cs-portrait .v-avatar-image {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.cs-portrait[data-screen=true] {width:100%;aspect-ratio:16/10;border-radius:.875rem;background:#111}
+.cs-portrait .cs-badge {
+  display:grid;place-items:center;position:absolute;bottom:-.15rem;right:-.125rem;width:1.625rem;height:1.625rem;
+  color:var(--v-muted);background:var(--cs-paper);border-radius:50%;border:2px solid var(--cs-paper);
+  box-shadow:0 1px 4px #0002;
+}
+.cs-portrait[data-online=true] .cs-badge {background:var(--cs-positive);color:white}
+.cs-portrait .cs-badge[data-selected=true] {background:var(--cs-accent);color:var(--v-on-action,white)}
+.cs .cs-scope {margin-block:.75rem;color:var(--v-muted);font-size:.8rem}
+.cs-file-row {gap:.75rem;padding-block:.75rem;border-top:1px solid var(--cs-line)}
+.cs-file-row>div {flex:1 1 8rem;min-width:0;overflow-wrap:anywhere}
+.cs-confirm, .cs-broadcast {padding:1rem;margin-block:.75rem;border-radius:1rem;background:var(--cs-fill);overflow-wrap:anywhere}
+.cs-confirm>p {margin-block:.5rem}
+.cs-sheet {
+  width:min(29rem,94vw);max-width:94vw;max-height:88dvh;margin:auto;padding:0;border:none;
+  border-radius:1.5rem;background:var(--cs-paper);box-shadow:0 18px 70px #0003;overscroll-behavior:contain;
+}
+.cs-sheet[data-wide=true] {width:min(53rem,94vw)}
+.cs-sheet::backdrop {background:rgb(10 15 20 / 32%);backdrop-filter:blur(6px)}
+.cs-sheet-body {padding:0 1.5rem 1.5rem;display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+.cs-sheet-body>header {position:sticky;top:0;z-index:2;padding-top:1rem;background:var(--cs-paper);flex-wrap:nowrap}
+.cs-sheet-body>header button {border-radius:50%;width:2.625rem;flex:none;background:var(--cs-fill);color:var(--v-muted)}
+.cs-sheet-body>.cs-portrait {margin:auto;width:5.5rem}
+.cs-sheet-body>.cs-portrait+p {text-align:center}
+.cs-sheet-body>.v-field {font:inherit;width:100%;border-radius:.75rem;padding:.8rem;background:var(--cs-fill);color:inherit}
+.cs-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.cs-sheet .cs-options :is(a,button) {background:var(--cs-fill);min-height:4.75rem;flex-direction:column;text-align:center}
+.cs-sheet .cs-options :is(a,button:enabled):hover {background:color-mix(in srgb, var(--cs-accent) 10%,var(--cs-fill))}
+.cs-sheet .cs-choices button {width:100%;justify-content:space-between;min-height:3rem;border-bottom:1px solid var(--cs-line);text-align:start}
+.cs-sheet .cs-usage :is(details,label) {display:block;padding-block:.75rem}
+.cs-usage progress {display:block;accent-color:var(--cs-accent);width:100%;height:.5rem}
+.cs-usage summary {cursor:pointer}
+.cs .cs-stage, .cs-sheet .cs-stage {position:relative;width:100%;padding:0;overflow:hidden;margin-top:.75rem}
+.cs-stage>svg {position:absolute;inset:auto 1rem 1rem auto;color:white;filter:drop-shadow(0 1px 4px #0008)}
+.cs-screen {display:block;width:100%;max-height:57dvh;aspect-ratio:16/10;object-fit:contain;background:#111;border-radius:inherit}
+.cs-sheet .cs-screen[controls] {max-height:68dvh}
+.v-enrollments table.cs-directory {display:block}
+.v-enrollments .cs-directory tbody {grid-template-columns:repeat(auto-fill,minmax(min(12rem,100%),1fr))}
+.v-enrollments .cs-directory tbody tr {display:flex;flex-direction:column;gap:.25rem;min-width:0;padding:0;text-align:center;border:0}
+.v-enrollments .cs-directory tbody :is(td,th) {display:block;max-width:100%;width:100%;text-align:center;padding:0}
+.v-enrollments .cs-directory .v-enrollment-action {font-size:.825rem;min-height:2.5rem}
+@container (max-width:39rem) {
+  .cs-totals,.cs-bar {gap:.625rem}
+  .cs .cs-tools {gap:.125rem}
+  .cs .cs-tools button {padding-inline:.5rem}
+  .cs .cs-instruction {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.375rem}
+  .cs .cs-instruction button {flex-direction:column;text-align:center;font-size:.775rem;min-height:4rem;padding:.5rem .125rem}
+  .cs .cs-people {grid-template-columns:repeat(auto-fill,minmax(min(5.875rem,100%),1fr))}
+  .cs .cs-people:has(.cs-screen) {grid-template-columns:repeat(auto-fill,minmax(min(10rem,100%),1fr))}
+  .cs .cs-portrait:not([data-screen=true]) {width:3.75rem}
+  .cs .cs-filters button {min-height:2.5rem}
+}

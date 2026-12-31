@@ -269,6 +269,14 @@ export function classroomClient(scope, active, currentAccount, request = transpo
   const assignmentPath = assignmentId => '/assignments/' + id(assignmentId);
   const workPath = submissionId => '/submissions/' + id(submissionId);
   return {
+    async studio(classId, body, signal) {
+      const result=await send(classPath(classId)+'/studio',{method:'POST',body:{version:1,...body},signal});
+      if (result.classId!==classId || (!result.elsewhere && !result.left &&
+          (!Array.isArray(result.calls) || (!result.file && !Array.isArray(result.files)) ||
+          (role==='teacher' ? result.me!=='teacher' || !Array.isArray(result.students) || !Array.isArray(result.groups) :
+          !classroomId(result.me) || result.students || result.groups)))) throw unconfirmed();
+      return result;
+    },
     async preparations(after, signal) {
       const reply = await send(preparationsRoute + query(after), { signal });
       if (role !== 'teacher') throw unconfirmed();

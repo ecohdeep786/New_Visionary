@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Archive, ArchiveRestore, ArrowDownToLine, ArrowUpToLine, ChevronRight, Copy, Ellipsis, Pencil } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Archive, ArchiveRestore, ArrowDownToLine, ArrowUpToLine, ChevronRight, Copy, Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ProductAction from '@/components/ui/ProductAction';
 import SubjectCover from '@/components/ui/SubjectCover';
@@ -9,7 +9,7 @@ import './assignment-materials.css';
 
 const actions = {
   edit: ['Edit class', Pencil], copy: ['Copy class', Copy], first: ['Move to top', ArrowUpToLine],
-  last: ['Move to bottom', ArrowDownToLine], archive: ['Archive class', Archive], restore: ['Restore class', ArchiveRestore],
+  last: ['Move to bottom', ArrowDownToLine], archive: ['Archive class', Archive], trash: ['Move to Trash', Trash2], restore: ['Restore class', ArchiveRestore],
 };
 
 export function ClassActions({ row, first, last, client, t, onChange }) {
@@ -78,12 +78,13 @@ export function ClassActions({ row, first, last, client, t, onChange }) {
           <p>{t('Live documents stay in the original class. Attach them again before publishing.')}</p>
         </>}
         {phase === 'archive' && <p>{t('Access pauses for everyone. You can restore the class, its students and their work at any time.')}</p>}
+        {phase === 'trash' && <p>{t('Students lose access. You can recover this class and its work from Trash.')}</p>}
         {phase === 'restore' && <p>{t('Students will regain access to their class and saved work.')}</p>}
         {(phase === 'first' || phase === 'last') && <p>{t('This changes the order on your Home and Classes pages.')}</p>}
         {action.notice && <p role="alert">{t(action.notice)}</p>}
         <div className="v-classroom-actions v-material-actions">
           <ProductAction disabled={action.busy} onClick={() => ref.current.close()}>{t('Cancel')}</ProductAction>
-          {phase && <ProductAction variant="primary" type="submit" busy={action.busy}
+          {phase && <ProductAction variant={phase==='trash'?'danger':'primary'} type="submit" busy={action.busy}
             disabled={locked || (fields && !name.trim())}>{t(phase === 'edit' ? 'Save changes' : actions[phase][0])}</ProductAction>}
         </div>
       </form>
@@ -91,13 +92,13 @@ export function ClassActions({ row, first, last, client, t, onChange }) {
   </>;
 }
 
-export function ArchivedClasses({ client, t, onChange }) {
+export function ArchivedClasses({ client, t, onChange, trash=false }) {
   const [list, setList] = useState(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const request = useRef(null);
-  useEffect(() => () => request.current?.abort(), []);
-  async function load(after = null) {
+  const panel = useRef(null);
+  const load = useCallback(async (after = null) => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -108,22 +109,31 @@ export function ArchivedClasses({ client, t, onChange }) {
       if (!controller.signal.aborted) setList(prev => after ? { ...result, items: [...prev.items, ...result.items] } : result);
     } catch { if (!controller.signal.aborted) setFailed(true); }
     finally { if (!controller.signal.aborted) setLoading(false); }
-  }
-  return <details className="archived-classes" onToggle={event => {
+  }, [client]);
+  useEffect(() => {
+    const refresh = () => { if (panel.current?.open) void load(); };
+    window.addEventListener('visionary:classroom-changed', refresh);
+    return () => {
+      window.removeEventListener('visionary:classroom-changed', refresh);
+      request.current?.abort();
+    };
+  }, [load]);
+  const rows=list?.items.filter(row=>Boolean(row.trashed)===trash);
+  return <details ref={panel} className="archived-classes" onToggle={event => {
     if (event.currentTarget.open) void load();
     else request.current?.abort();
   }}>
-    <summary><Archive aria-hidden="true" size={18} />{t('Archived classes')}<ChevronRight aria-hidden="true" size={17} /></summary>
+    <summary>{trash?<Trash2 aria-hidden="true" size={18}/>:<Archive aria-hidden="true" size={18} />}{t(trash?'Trash':'Archived classes')}<ChevronRight aria-hidden="true" size={17} /></summary>
     {loading && <p role="status">{t('Checking your classes…')}</p>}
     {failed && <><p role="alert">{t('The classroom could not be loaded.')}</p>
       <ProductAction onClick={() => load()}>{t('Try again')}</ProductAction></>}
-    {list?.items.length === 0 && <p className="v-muted" role="status">{t('No archived classes.')}</p>}
-    {list?.items.length > 0 && <ul className="v-class-tasks">{list.items.map(row => <li key={row.classId} className="managed-class">
+    {rows?.length === 0 && !list.nextAfter && <p className="v-muted" role="status">{t(trash?'Trash is empty.':'No archived classes.')}</p>}
+    {rows?.length > 0 && <ul className="v-class-tasks">{rows.map(row => <li key={row.classId} className="managed-class">
       <div className="class-settings-title">
         <SubjectCover subject={row.subject} title={row.name} cover={row.cover} />
         <div><strong dir="auto">{row.name}</strong><p className="v-muted" dir="auto">{row.subject}</p></div>
       </div>
-      <ClassActions row={row} client={client} t={t} onChange={phase => { void load(); onChange(phase); }} />
+      <ClassActions row={row} client={client} t={t} onChange={onChange} />
     </li>)}</ul>}
     {list?.nextAfter && !failed && <ProductAction busy={loading} onClick={() => load(list.nextAfter)}>{t('Load more classes')}</ProductAction>}
   </details>;

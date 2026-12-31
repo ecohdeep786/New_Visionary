@@ -5,6 +5,7 @@ import { classroomRevisionConflict, classroomUnavailable, type ClassroomActor, t
 import { ClassroomDatabase, lockClassroomScopes } from './classroom-database';
 import { announcements, postAnnouncement, updateAnnouncement } from './classroom-announcements';
 import type { changeAnnouncement, newAnnouncement } from './classroom-contract';
+import { classroomPresence } from './classroom-studio';
 import { classEnvelope, classRole, classroomCommand, enrollmentAuthority, scopedClassroom } from './classroom-scope';
 
 const pageSize = 20;
@@ -12,7 +13,7 @@ const pageSize = 20;
 type TeachingTotals = { classes: number; learners: number; assignments: number; pendingReviews: number };
 type TeachingClass = Omit<TeachingTotals, 'classes'> & { classId: string; name: string; subject: string };
 
-type LearnerRow = { enrollmentId: string; name: string; photo: string; classId: string; className: string; joinedAt: Date };
+type LearnerRow = { device: string; enrollmentId: string; name: string; photo: string; classId: string; className: string; joinedAt: Date };
 type QueueRow = {
   submissionId: string; assignmentId: string; enrollmentId: string; learnerName: string; learnerPhoto: string;
   title: string; revision: number; submittedAt: Date; hasDraft: boolean; state: 'submitted' | 'returned' | 'graded';
@@ -82,12 +83,12 @@ export class ClassroomTeachingService {
         SELECT lower(e.learner_name) AS name ${scope} AND e.id=${input.after}::uuid` : [];
       if (input.after && !cursor) throw classroomUnavailable();
       const rows = await tx.$queryRaw<LearnerRow[]>`
-        SELECT e.id AS "enrollmentId",e.learner_name AS name,e.learner_photo AS photo,c.id AS "classId",c.name AS "className",e.joined_at AS "joinedAt"
+        SELECT e.id AS "enrollmentId",e.learner_name AS name,e.learner_photo AS photo,e.device,c.id AS "classId",c.name AS "className",e.joined_at AS "joinedAt"
         ${scope}
         ${cursor ? Prisma.sql`AND (lower(e.learner_name),e.id)>(${cursor.name},${input.after}::uuid)` : Prisma.empty}
         ORDER BY lower(e.learner_name),e.id LIMIT ${pageSize + 1}`;
       return { ...classEnvelope(actor), classId: input.classId, className: classroom?.name ?? null, query: input.query,
-        items: rows.slice(0, pageSize).map(row => ({ ...row, joinedAt: row.joinedAt.toISOString() })),
+        items: rows.slice(0, pageSize).map(row => ({ ...row, online: classroomPresence(row.classId,row.enrollmentId), joinedAt: row.joinedAt.toISOString() })),
         nextAfter: rows.length > pageSize ? rows[pageSize - 1].enrollmentId : null };
     });
   }

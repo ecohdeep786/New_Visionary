@@ -66,6 +66,7 @@ test('policy proposals remain distinct from observed enforcement and cover regis
   assert.deepEqual(routes.sort(), Object.keys(policy.currentRoutes).sort(), 'Route inventory drift');
   for (const profile of Object.values({ ...policy.currentRoutes, ...policy.proposedOperations })) assert.ok(policy.profiles[profile]);
   for (const [route, profile] of Object.entries({
+    'POST /api/workspaces/:workspaceId/classes/:classId/studio': 'classroom-studio',
     'POST /api/workspaces/:workspaceId/guide/agent': 'guide-agent',
     'GET /api/workspaces/:workspaceId/guide/lesson-history': 'teacher-lesson-history',
     'POST /api/workspaces/:workspaceId/guide/lesson-history': 'teacher-lesson-history',
