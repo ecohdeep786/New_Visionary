@@ -208,7 +208,8 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const liveClient=useClassroomConnection({scope,classId,
     enabled:Boolean(!hostedWorktree && allowed && classId && room?.classId===classId && !room.archived && (managing || role==='student'))});
   const writeStatus = !online ? 'offline' : view?.retry ? 'retry' : view?.connectionVersion !== connectionVersion ? 'checking' : 'ready';
-  if (privateTools && !classId && online && view?.failure?.status===404 && !params.has('lesson')) {
+  if (privateTools && !classId && !params.has('lesson') &&
+      ((prepare && params.has('thread')) || (online && view?.failure?.status===404))) {
     if (prepare) return <Suspense fallback={<WorkspaceSkeleton label={t('Opening lesson drafts…')}/>}>
       <PrivatePlanner teacher prepare accountId={scope.personId} workspaceId={workspaceId} source="plan=1" locale={locale}/>
     </Suspense>;

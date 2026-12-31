@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { askTitle, readAskThread, startAskTurn } from '../src/lib/askThreads.js';
-import { teacherAction, teacherContext, saveLiveLesson } from '../src/lib/teacherTools.js';
+import { teacherAction, teacherContext, saveLiveLesson, planDraft } from '../src/lib/teacherTools.js';
 import { projectBuildLink } from '../src/lib/projectBuildLink.js';
 
 test('Teacher Live passes only route categories and allows only product destinations',()=>{
@@ -14,6 +14,10 @@ test('Teacher Live passes only route categories and allows only product destinat
     assert.equal(navigate(value),null);
   }
   assert.equal(navigate('review').to,'/dashboard/classes?view=review');
+  assert.deepEqual(teacherAction({version:1,plan:{action:'overview'}}),{action:'overview'});
+  assert.equal(teacherAction({version:1,plan:{action:'overview',target:'other'}}),null);
+  assert.equal(teacherAction({version:1,plan:{action:'overview',workspaceId:'other'}}),null);
+  assert.equal(teacherAction({version:1,plan:{action:'lesson'}}),null);
   for (const action of ['publish','grade','approve','invite','remove']) {
     assert.equal(teacherAction({version:1,plan:{action,reply:'x'}}),null);
   }
@@ -34,6 +38,11 @@ test('Private lesson handoff preserves exactly one pair, workspace scope and fol
   const thread=readAskThread(scope,id,storage);
   assert.equal(thread.lesson,'plan=1');
   assert.equal(askTitle(thread),'Simple Electric Circuits');
+  const selection=new URLSearchParams({planDraft:id,at:String(thread.updatedAt),reply:'1'});
+  assert.deepEqual(planDraft(scope,selection,storage),{title:'Simple Electric Circuits',instructions:'- Show a battery, bulb and two wires.'});
+  assert.equal(planDraft({...scope,workspaceId:'other'},selection,storage),null);
+  selection.set('at',String(thread.updatedAt+1));
+  assert.equal(planDraft(scope,selection,storage),null);
   const next=startAskTurn(thread,'Add a quick quiz.');
   assert.deepEqual(next.request.map(turn=>turn.content),[request,excerpt,'Add a quick quiz.']);
   assert.equal(saveLiveLesson(scope,request,excerpt,{getItem(){ throw Error(); }}),null);

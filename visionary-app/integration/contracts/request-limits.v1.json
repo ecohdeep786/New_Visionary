@@ -70,6 +70,15 @@
       "requestBytes": 0,
       "responseBytes": 4096
     },
+    "teacher-lesson-history": {
+      "requestBytes": 262144,
+      "responseBytes": 2100000,
+      "depth": 8,
+      "arrayItems": 512,
+      "objectKeys": 100,
+      "clientDeadlineMs": 20000,
+      "serverDeadlineMs": 18000
+    },
     "guide-agent": {
       "requestBytes": 262144,
       "responseBytes": 300000,
@@ -483,6 +492,7 @@
     "GET /api/workspaces/:workspaceId/guardian/questions/:questionId": "existing-json",
     "GET /api/workspaces/:workspaceId/guide/conversations": "existing-json",
     "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId": "existing-json",
+    "GET /api/workspaces/:workspaceId/guide/lesson-history": "teacher-lesson-history",
     "GET /api/workspaces/:workspaceId/guide/runs/:runId/events": "existing-json",
     "GET /api/workspaces/:workspaceId/guide/sandbox": "guide-sandbox",
     "GET /api/workspaces/:workspaceId/guide/view": "existing-json",
@@ -716,6 +726,7 @@
     "POST /api/workspaces/:workspaceId/guardian/notifications": "existing-json",
     "POST /api/workspaces/:workspaceId/guardian/reports/position": "existing-json",
     "POST /api/workspaces/:workspaceId/guide/agent": "guide-agent",
+    "POST /api/workspaces/:workspaceId/guide/lesson-history": "teacher-lesson-history",
     "POST /api/workspaces/:workspaceId/guide/conversations": "existing-json",
     "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive": "existing-json",
     "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft": "existing-json",

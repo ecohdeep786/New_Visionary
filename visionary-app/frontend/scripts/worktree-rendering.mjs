@@ -377,7 +377,8 @@ function pairedWorkspace(host, compiled, path) {
   if (compiled || ![...productPorts.values()].includes(host)) return false;
   const workspace = /^\/dashboard\/(?:home|learn|ask|practice|build|progress|career|files|documents|sheets|slides|notes|calendar|tasks|forms|canvas|messages|meetings|projects|classes)$/;
   const classroom = /^\/dashboard\/class\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-  return workspace.test(path) || classroom.test(path);
+  const teaching = host===productPorts.get(5198) && /^\/dashboard\/(?:prepare|learners|insights|library|growth)$/.test(path);
+  return teaching || workspace.test(path) || classroom.test(path);
 }
 
 export function workspaceShellOnTimeout(host, compiled, path, error) {

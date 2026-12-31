@@ -2,6 +2,15 @@
 #main [data-home="teacher"] .v-home-header-tools:empty { display:none; }
 #main [data-home="teacher"] .v-home-header-tools { margin-inline-start:0; }
 #main .ts-library-list { margin-block:1.5rem; }
+#main .ts-import { display:grid; gap:.65rem; min-width:0; }
+#main .ts-import summary { cursor:pointer; font-weight:600; }
+#main .ts-import p { margin-top:.55rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+#main .ts-plan-history { border-block-end:1px solid var(--workspace-seam); }
+#main .ts-plan-history summary { width:fit-content; cursor:pointer; color:var(--v-action); padding-block:.8rem; }
+#main .ts-plan-history .ts-library-list { margin-block:.5rem 1.25rem; }
+#main .ts-sync { display:block; color:var(--v-muted); font-size:.84rem; margin-top:.4rem; line-height:1.45; }
+#main .student-ask .ts-sync { text-align:center; }
+#main .ts-sync button { color:var(--v-action); text-decoration:underline; padding:.4rem; }
 #main .ts-library-list a {
   display:flex; align-items:center; gap:.7rem; min-height:54px; font-size:1rem; color:var(--v-action);
   text-decoration:none; border-bottom:1px solid var(--workspace-seam); padding-block:.6rem;

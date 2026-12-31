@@ -140,7 +140,12 @@ test('cold development shells recover only on workspace timeouts', () => {
   const host = 'teacher.localhost:5198';
   assert.equal(workspaceShellOnTimeout(host, false, '/dashboard/slides', timeout), true);
   const classroom = '/dashboard/class/9bba00ad-9adc-4023-b563-ca2b10ee6e28';
-  for (const path of ['/dashboard/classes', classroom]) {
+  const teaching=['/dashboard/prepare','/dashboard/learners','/dashboard/insights','/dashboard/library','/dashboard/growth'];
+  for (const path of teaching) {
+    assert.equal(workspaceShellOnTimeout('student.localhost:5197', false, path, timeout), false);
+    assert.equal(workspaceShellOnTimeout(host, false, path, Object.assign(Error(timeout.message),{status:403})), false);
+  }
+  for (const path of ['/dashboard/classes', classroom, ...teaching]) {
     assert.equal(workspaceShellOnTimeout(host, false, path, timeout), true);
     assert.equal(workspaceShellOnTimeout(host, true, path, timeout), false);
     assert.equal(workspaceShellOnTimeout(host, false, path, Error('Access denied')), false);

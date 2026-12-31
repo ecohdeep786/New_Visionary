@@ -6,6 +6,7 @@ import { ArrowRight, ChevronLeft } from 'lucide-react';
 import RequestReference from '@/components/ui/RequestReference';
 import GuideConversations from '@/components/dashboard/GuideConversations';
 import GuideMark from '@/components/dashboard/GuideMark';
+import { useTeacherHistory } from '@/hooks/useTeacherHistory';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { guideCopy } from '@/lib/guideCopy';
 import { classroomCopy } from '@/lib/classroomCopy';
@@ -69,6 +70,7 @@ function studentLesson({nodeId,requestedLearning,lessonContext,requested,outline
 
 
 export default function AccountGuide() {
+  useTeacherHistory();
   const { ctx: { locale, role, workspaceId, personId }, active, status, stale, selectionLost } = useWorkspace();
   const copy = guideCopy(locale);
   const classCopy = classroomCopy(locale);

@@ -236,6 +236,18 @@
       ],
       "state": "observed"
     },
+    "teacherLessonHistory": {
+      "actor": "Current authenticated account, teacher onboarding and request limits. Writes require CSRF and exact Origin.",
+      "workspace": "Both reads and edits require the signed-in teacher to own the active personal workspace.",
+      "object": "Private plan snapshots use an account and workspace key, optimistic revision and deletion marker.",
+      "source": "Private text never grants class or curriculum access.",
+      "consent": "No roster or class data is loaded by history operations.",
+      "stores": [
+        "auth",
+        "overview"
+      ],
+      "state": "observed"
+    },
     "guideAgent": {
       "actor": "Current session, expected account, Origin and CSRF, Guide enabled and per-account rate limit.",
       "workspace": "The service verifies an onboarded student or teacher owns the workspace before streaming and rechecks both role and ownership before releasing tools. This grants no classroom access.",
@@ -2593,6 +2605,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/guide/lesson-history",
+      "profile": "teacherLessonHistory",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/guide/runs/:runId/events",
       "profile": "guideRead",
       "controller": "GuideController",
@@ -4252,6 +4271,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/guide/lesson-history",
+      "profile": "teacherLessonHistory",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/guide/runs/:runId/cancel",
       "profile": "guideRunCommands",
       "controller": "GuideController",
@@ -5897,7 +5923,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sha256Lf": "a1cf20a18551417369a8fb1d93c52e469629f0ce54a2b41bb3ebff8502f89090"
+      "sha256Lf": "0c6c7bbf6bb574c9e9a5125f2751b23e5a34608f5a08cb260b6047ae1deaf8e0"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -6125,7 +6151,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "2db80cb04c03f0e42952a86d50dc3751646f2e3105be7dead67148dde55d4675"
+      "sha256Lf": "7d5af1c91e944594b685e688ab832552a8dacac9abe0a68d115812f472c4a3cb"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -6145,7 +6171,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-json.ts",
-      "sha256Lf": "8a9b411a20fbe2ab12167156b3fc4b9d9e5cd87ede02d6adb7022f5585a5469e"
+      "sha256Lf": "242578452e2dfe936ce2e046b20705d708ff0f6f1ced2d9b016cdd2bff0c70ea"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.service.ts",
@@ -6229,7 +6255,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/student-agent.ts",
-      "sha256Lf": "ac5e2a0f932eac3774781d554cbb43f0906336974c934062ce8bb8fbb5be9be0"
+      "sha256Lf": "38de3da7c244e0c4e44e5b294b2866d32766c577df9ee2dcacc9c3690994f868"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/teacher-history.ts",
+      "sha256Lf": "83e7fd3a0d2489c5a176525a3c0b5a5a04a8bf36580d694f5e6b980c72d441ef"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
@@ -6237,7 +6267,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "5b3d08635e1bdc987e49f9966eae1f82a0c877b07a03477ea35909b00362925d"
+      "sha256Lf": "1513e93ac68229069452b0268fbfaa14a235d735f9337feaf578e955700172ee"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -6465,7 +6495,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/teacher-approval.ts",
-      "sha256Lf": "92aa8dd023bd326b47e4d50813fe605e820e51491278b2cea4a54dc6c0b6b09f"
+      "sha256Lf": "63ed8c9f9445bffe5f55aea5f5e40a8b032d931fe401e0085f69e3a74a0937e3"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-live.socket.ts",
@@ -6865,7 +6895,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "2db80cb04c03f0e42952a86d50dc3751646f2e3105be7dead67148dde55d4675"
+      "sha256Lf": "7d5af1c91e944594b685e688ab832552a8dacac9abe0a68d115812f472c4a3cb"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
@@ -6961,11 +6991,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "2ad63812a5b4271559ea0274eace5e5a7c1465bf63bcb5a8439b3264e69f7f81"
+      "sha256Lf": "d1f306ceaf9fe54188bc6a3102a750e6d1486c41ee7f560fc2fcda283ad86cde"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "57fd1abefe2200cd91caee30c7bcb0f08ce9b497d8d5eee0cdb87fed789edd27"
+      "sha256Lf": "87de01c82f24875158698cfcaf52f1a1061ad31fc54a1f43555926934f4052e7"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

@@ -305,11 +305,12 @@ export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient,
 
 export async function checkGuideAccess(tx: Prisma.TransactionClient, includeDeviceTransfer = false, includeAsk = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
-    WITH mutable(name) AS (VALUES ('guide_conversations'), ('guide_drafts'), ('guide_workspace_views')),
+    WITH mutable(name) AS (VALUES ('guide_conversations'), ('guide_drafts'), ('guide_workspace_views'), ('teacher_lesson_history')),
     read_only(name) AS (VALUES ('guide_turns'), ('guide_runs'), ('guide_run_events')),
     writable(table_name, column_name) AS (VALUES ('guide_conversations','updatedAt'), ('guide_conversations','archivedAt'),
       ('guide_conversations','title'), ('guide_conversations','titleRevision'),
       ('guide_workspace_views','position'), ('guide_workspace_views','revision'), ('guide_workspace_views','updatedAt'),
+      ('teacher_lesson_history','snapshot'), ('teacher_lesson_history','revision'), ('teacher_lesson_history','updated_at'),
       ('guide_drafts','text'), ('guide_drafts','revision'), ('guide_drafts','selectionStart'),
       ('guide_drafts','selectionEnd'), ('guide_drafts','scrollTop'), ('guide_drafts','updatedAt')),
     receipt(column_name, readable) AS (VALUES ('id',true), ('uid',true), ('workspaceId',true), ('commandId',true),

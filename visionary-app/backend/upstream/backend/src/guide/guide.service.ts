@@ -18,6 +18,7 @@ import { askCard, askInput, type AskSource } from './ask-adapter.contract';
 import { guideClipModelContext, guideClipsEnabled, type GuideClipReview, type GuideClipUpload } from './guide-clip.contract';
 import { guideClipAvailability, guideClipEnqueue, guideClipRead, guideClipResolve, guideClipView } from './guide-clip-store';
 import { guideAskEnabled } from './intelligence-gateway';
+import { readLessons, lessonChange, changeLesson } from './teacher-history';
 import { modelProfile } from './model-profile';
 import { emptyGuidePosition, guideDraftTextLimit, historyCursor, readGuidePosition, type archiveInput, type createConversation,
   type draftInput, type GuideContextInput, type GuidePosition, type guideTitleInput, type guideViewInput, type historyQuery, type turnInput } from './guide.contract';
@@ -98,6 +99,17 @@ export class GuideService {
       if (member.length !== 1) throw unavailable();
     });
     return profile.identity;
+  }
+
+  async teacherHistory(actor: Actor, query: unknown) {
+    if (await this.requireAgentOwner(actor)!=='teacher') throw unavailable();
+    return this.scoped(actor,tx=>readLessons(tx,actor,query));
+  }
+
+  async saveTeacherLesson(actor: Actor, body: unknown) {
+    const change=lessonChange(body);
+    if (await this.requireAgentOwner(actor)!=='teacher') throw unavailable();
+    return this.scoped(actor,tx=>changeLesson(tx,actor,change),true);
   }
 
   private async mentoringKind(actor: Actor) {

@@ -5,6 +5,7 @@ import GuideMark from '@/components/dashboard/GuideMark';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SearchField } from '@/components/ui/WorkspaceFeedback';
 import { useAskConversation } from '@/hooks/useAskConversation';
+import { LessonSyncStatus, useTeacherHistory } from '@/hooks/useTeacherHistory';
 import { ASK_LIMIT, askHistory, askTitle, completeTurns, deleteAskThread, newAskThread, readAskThread } from '@/lib/askThreads';
 import { saveAskHandoff } from '@/lib/askHandoff';
 import { teacherAskCopy, planContext, teacherText } from '@/lib/teacherTools';
@@ -21,7 +22,9 @@ function chatLink(id,lesson) {
 function ChatHistory({scope,locale,t,active,busy,flush,onNew,drafts}) {
   const [open,setOpen]=useState(false);
   const [search,setSearch]=useState('');
+  const {version}=useTeacherHistory();
   const [list,setList]=useState({rows:[]});
+  useEffect(()=>{ if (open) setList(askHistory(scope)); },[version,open,scope]);
   const [remove,setRemove]=useState(null);
   const [failed,setFailed]=useState(false);
   function change(show) {
@@ -59,7 +62,7 @@ function ChatHistory({scope,locale,t,active,busy,flush,onNew,drafts}) {
         {!shown.length && <li className="sa-history-empty">{t(query?'noMatches':'noChats')}</li>}
         {shown.map(row=><li key={row.id} data-current={active===row.id||undefined}>
           {remove?.id===row.id ? <div className="sa-confirm">
-            <strong>{t('confirm')}</strong>
+            <strong>{row.lesson==='plan=1'?teacherText(locale,'Delete this private plan from your account?','खाते से यह निजी योजना हटाएँ?','অ্যাকাউন্ট থেকে এই ব্যক্তিগত পরিকল্পনা মুছবেন?'):t('confirm')}</strong>
             <button type="button" onClick={()=>setRemove(null)}>{t('cancel')}</button>
             <button type="button" onClick={confirm}>{t('remove')}</button>
           </div> : <>
@@ -163,6 +166,7 @@ function Chat({initial,scope,locale,t,lesson,source,missing,onStarted,onNew,draf
     </form>
     {draft.length>ASK_LIMIT-500 && <small className="sa-count" role="status">{draft.length.toLocaleString(locale)} / {ASK_LIMIT.toLocaleString(locale)}</small>}
     {issue && <p className="sa-warning" role="alert">{t(issue)} {issue==='storage' && <button type="button" onClick={save}>{t('retry')}</button>}</p>}
+    {planning && !issue && !busy && !empty && <LessonSyncStatus locale={locale}/>}
     {notice && <p className="sa-warning" role="alert">{notice}</p>}
   </div>;
 
@@ -185,8 +189,8 @@ function Chat({initial,scope,locale,t,lesson,source,missing,onStarted,onNew,draf
       {empty ? <div className="sa-start">
         <GuideMark size={52}/>
         <h2>{t('welcome')}</h2>
-        {planning && <p className="sa-plan-note">{teacherText(locale,'Private plans are saved in History on this device.',
-          'निजी योजनाएँ इस डिवाइस के इतिहास में सहेजी जाती हैं।','ব্যক্তিগত পরিকল্পনা এই ডিভাইসের ইতিহাসে সংরক্ষিত থাকে।')}</p>}
+        {planning && <p className="sa-plan-note">{teacherText(locale,'Only you can see your lesson plans.','अपनी पाठ योजनाएँ केवल आप देख सकते हैं।','শুধু আপনিই আপনার পাঠ পরিকল্পনা দেখতে পারেন।')}
+          <LessonSyncStatus locale={locale} quiet/></p>}
         {composer}
         <div className="sa-prompts">
           {[[Lightbulb,'hint'],[ListChecks,'review'],[Box,'idea']].map(([Icon,key])=>
@@ -204,6 +208,9 @@ function Chat({initial,scope,locale,t,lesson,source,missing,onStarted,onNew,draf
             {message.status==='failed' && <p className="sa-warning" role="alert">{message.error || t('failed')}</p>}
             {message.status!=='streaming' && <div className="sa-actions">
               {message.content && <CopyText value={message.content} t={t}/>}
+              {planning && !busy && !issue && message.status==='complete' && <button type="button" onClick={()=>{
+                if (save()) navigate('/dashboard/prepare?planDraft='+thread.id+'&at='+thread.updatedAt+'&reply='+index);
+              }}><PencilLine size={16} aria-hidden="true"/>{teacherText(locale,'Use in Prepare','पाठ में उपयोग करें','পাঠ তৈরিতে ব্যবহার করুন')}</button>}
               {index===messages.length-1 && (message.status==='complete' ?
                 <button type="button" onClick={build}><Box size={16} aria-hidden="true"/>{t('build')}<ArrowUpRight size={14} aria-hidden="true"/></button> :
                 <button type="button" onClick={retry}>{t('retry')}</button>)}
@@ -225,12 +232,14 @@ export default function StudentAsk({accountId,workspaceId,locale='en',lesson,sou
   const [fresh,setFresh]=useState(()=>({...newAskThread(source),draft:starter}));
   const id=params.get('thread');
   useEffect(()=>{ if (id===fresh.id) setFresh(newAskThread(source)); },[id,fresh.id,source]);
-  const initial=useMemo(()=>id===null?(readAskThread(scope,fresh.id) ?? fresh):readAskThread(scope,id),[id,fresh,scope]);
+  const {state,version}=useTeacherHistory();
+  const initial=useMemo(()=>id===null?(readAskThread(scope,fresh.id) ?? fresh):readAskThread(scope,id),[id,fresh,scope,version]);
   function onNew() {
     setFresh(newAskThread(planning ? source : ''));
     navigate(prepare ? '/dashboard/prepare' : planning ? '/dashboard/ask?plan=1' : '/dashboard/ask');
   }
   const drafts=teacher ? '/dashboard/ask?drafts=1' : '/dashboard/ask?'+(source?source+'&':'')+'drafts=1';
+  if (teacher && !initial && state==='loading') return <section className="student-ask"><LessonSyncStatus locale={locale}/></section>;
   if (!initial || (prepare && initial.lesson!=='plan=1')) return <section className="student-ask" lang={locale}>
     <header className="sa-head"><h1>{t('ask')}</h1><ChatHistory {...{scope,locale,t,onNew,drafts}}/></header>
     <div className="sa-start"><p>{t('missing')}</p><button type="button" className="sa-quiet" onClick={onNew}>{t('new')}</button></div>

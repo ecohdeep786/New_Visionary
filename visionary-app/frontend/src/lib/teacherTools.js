@@ -1,4 +1,4 @@
-import { newAskThread, startAskTurn, updateAskTurn, writeAskThread } from './askThreads.js';
+import { askTitle, readAskThread, newAskThread, startAskTurn, updateAskTurn, writeAskThread } from './askThreads.js';
 
 export const planContext = 'Private lesson preparation. Turn the topic or revision into a classroom-ready plan. Begin a plan with a short Markdown heading naming the topic and use a list for the timed steps. Include a learning goal, a timed activity with an example, a check for understanding and an exit question. Keep it concise. Respect explicit requests for a different format.';
 
@@ -6,6 +6,7 @@ export const teacherText = (locale,en,hi,bn) => locale==='bn'?bn:locale==='hi'?h
 export function teacherAskCopy(base,locale,planning) {
   const t = (...args) => teacherText(locale,...args);
   const labels = {
+    localHistory:t('Lesson plans sync privately. Other chats stay on this device.','पाठ योजनाएँ निजी रूप से सिंक होती हैं। दूसरी चैट इसी डिवाइस पर रहती हैं।','পাঠ পরিকল্পনা ব্যক্তিগতভাবে সিঙ্ক হয়। অন্যান্য চ্যাট এই ডিভাইসে থাকে।'),
     hint:t('Explain a concept','अवधारणा समझाएँ','ধারণা বোঝান'),
     hintText:t('Give me a classroom analogy for ','समझाने के लिए एक उदाहरण दें — ','ক্লাসে বোঝাতে একটি উদাহরণ দিন — '),
     review:t('Quick quiz','छोटी प्रश्नोत्तरी','ছোট কুইজ'),
@@ -30,6 +31,23 @@ export function saveLiveLesson(scope,request,reply,storage) {
   return writeAskThread(scope,thread,storage).issue ? null : thread.id;
 }
 
+// Prepare reopens the selected answer under the current account, without
+// putting lesson text or a class identifier in navigation state or URLs.
+export function planDraft(scope,params,storage) {
+  const thread=readAskThread(scope,params.get('planDraft'),storage);
+  if (thread?.lesson!=='plan=1' || String(thread.updatedAt)!==params.get('at')) return null;
+  const index=Number(params.get('reply'));
+  const answer=Number.isSafeInteger(index) && thread.messages[index];
+  if (answer?.role!=='assistant' || answer.status!=='complete' || !answer.content.trim()) return null;
+  const lines=answer.content.trim().split(/\r?\n/);
+  const heading=lines[0].match(/^#{1,4}\s+(.{1,180})$/u);
+  if (heading && lines.length>1) lines.shift();
+  // The lesson editor stores plain text. Unwrap Markdown section labels
+  // without touching formulae or code inside the activity.
+  const instructions=lines.map(line=>line.replace(/^(\s*(?:[-*] |\d+\. )?)\*\*([^*]+:)\*\*/u,'$1$2')).join('\n').trim();
+  return {title:heading?.[1] || askTitle(thread),instructions};
+}
+
 const pages = ['home','prepare','classes','learners','insights','library','growth','ask','build','calendar',
   'tasks','notes','documents','sheets','slides','forms','messages','meetings','projects','files','learn','practice','progress','settings','profile',
   'support','subscription','notifications','privacy','personalization','workspaces','connections','canvas'];
@@ -44,7 +62,10 @@ export function teacherContext(location) {
 }
 export function teacherAction(event) {
   const plan=event?.plan;
-  if (event?.version!==1 || typeof plan?.reply!=='string' || !plan.reply.trim() || plan.reply.length>1600) return null;
+  if (event?.version!==1) return null;
+  if (plan?.action==='overview' && plan.target==null &&
+      Object.keys(plan).every(key=>['action','target','reply'].includes(key))) return {action:'overview'};
+  if (typeof plan?.reply!=='string' || !plan.reply.trim() || plan.reply.length>1600) return null;
   if (plan.action==='navigate' && routes.has(plan.target)) return {...plan,to:routes.get(plan.target)};
-  return ['answer','lesson','overview'].includes(plan.action) && plan.target==null ? plan : null;
+  return ['answer','lesson'].includes(plan.action) && plan.target==null ? plan : null;
 }

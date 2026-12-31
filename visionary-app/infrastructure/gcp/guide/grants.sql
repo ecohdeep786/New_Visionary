@@ -1,4 +1,6 @@
 -- Apply with the reviewed, quoted WORKSPACE_ROLE in an authorized environment.
+GRANT SELECT, INSERT ON product.teacher_lesson_history TO WORKSPACE_ROLE;
+GRANT UPDATE (snapshot, revision, updated_at) ON product.teacher_lesson_history TO WORKSPACE_ROLE;
 GRANT SELECT, INSERT ON product.guide_conversations, product.guide_drafts, product.guide_workspace_views TO WORKSPACE_ROLE;
 GRANT UPDATE ("updatedAt", "archivedAt", title, "titleRevision") ON product.guide_conversations TO WORKSPACE_ROLE;
 GRANT UPDATE (position, revision, "updatedAt") ON product.guide_workspace_views TO WORKSPACE_ROLE;

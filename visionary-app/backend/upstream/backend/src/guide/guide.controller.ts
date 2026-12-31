@@ -45,6 +45,19 @@ export class GuideController extends ProductRequestAuthority {
     </script>`);
   }
 
+  @Get('lesson-history')
+  @Header('Cache-Control','private, no-store')
+  async teacherHistory(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Query() query: unknown) {
+    return this.guide.teacherHistory(await this.actor(req,workspaceId,'lesson-history',80),query);
+  }
+
+  @Post('lesson-history')
+  @HttpCode(200)
+  @Header('Cache-Control','private, no-store')
+  async saveTeacherLesson(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Body() body: unknown) {
+    return this.guide.saveTeacherLesson(await this.actor(req,workspaceId,'lesson-save',60,true),body);
+  }
+
   @Post('agent')
   async agent(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Body() body: unknown,
     @Res() res: Response) {

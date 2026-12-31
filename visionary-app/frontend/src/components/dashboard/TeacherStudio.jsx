@@ -1,3 +1,4 @@
+import { LessonSyncStatus, useTeacherHistory } from '@/hooks/useTeacherHistory';
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Blocks, ChevronRight, FileText, LockKeyhole, MessageCircle, NotebookPen } from 'lucide-react';
@@ -59,6 +60,7 @@ export function usePersonalTeacher() {
 export function TeacherStudio({scope}) {
   const {locale,personId,workspaceId}=scope;
   const t=(...args)=>teacherText(locale,...args);
+  useTeacherHistory();
   const latest=useHydrated() && askHistory({accountId:personId,workspaceId}).rows.find(row=>row.lesson==='plan=1');
   return <section className="ts-start" aria-labelledby="ts-heading">
     <div className="ts-hero">
@@ -84,13 +86,15 @@ export function TeacherStudio({scope}) {
 
 export function TeacherPlanLibrary({locale,onRetry}) {
   const {ctx}=useWorkspace();
+  useTeacherHistory();
   const hydrated=useHydrated();
   const t=(...args)=>teacherText(locale,...args);
   const {rows,issue}=hydrated ? askHistory({accountId:ctx.personId,workspaceId:ctx.workspaceId}) : {rows:[]};
   const plans=rows.filter(row=>row.lesson==='plan=1');
   return <>
     <section className="ts-library-list">
-      <h2>{t('Private plans on this device','इस डिवाइस पर निजी योजनाएँ','এই ডিভাইসে ব্যক্তিগত পরিকল্পনা')}</h2>
+      <h2>{t('Private lesson plans','निजी पाठ योजनाएँ','ব্যক্তিগত পাঠ পরিকল্পনা')}</h2>
+      <LessonSyncStatus locale={locale}/>
       {issue && <p role="alert">{t('Some plans could not be opened.','कुछ योजनाएँ नहीं खुल सकीं।','কিছু পরিকল্পনা খোলা যায়নি।')}</p>}
       <Link to="/dashboard/ask?plan=1"><NotebookPen size={18} aria-hidden="true"/>
         {t('New lesson plan','नई पाठ योजना','নতুন পাঠ পরিকল্পনা')}</Link>
@@ -101,7 +105,7 @@ export function TeacherPlanLibrary({locale,onRetry}) {
         </time><ChevronRight size={16} aria-hidden="true"/>
       </Link>)}
     </section>
-    <TeacherAccess locale={locale} compact onRetry={onRetry}/>
+    {onRetry && <TeacherAccess locale={locale} compact onRetry={onRetry}/>}
   </>;
 }
 

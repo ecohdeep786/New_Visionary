@@ -13,7 +13,9 @@ async function overview(scope) {
     const count=new Intl.NumberFormat(locale);
     const classes=count.format(totals.classes);
     const pending=count.format(totals.pendingReviews);
-    return teacherText(locale,`Classes · ${classes}. Awaiting review · ${pending}.`,
+    const queue=totals.pendingReviews===0?'No submissions are waiting for review.':
+      totals.pendingReviews===1?'One submission is waiting for review.':`${pending} submissions are waiting for review.`;
+    return teacherText(locale,`You have ${classes} ${totals.classes===1?'class':'classes'}. ${queue}`,
       `कक्षाएँ · ${classes}। समीक्षा बाकी · ${pending}।`,`ক্লাস · ${classes}। পর্যালোচনা বাকি · ${pending}।`);
   } catch (error) {
     if (!current()) return null;

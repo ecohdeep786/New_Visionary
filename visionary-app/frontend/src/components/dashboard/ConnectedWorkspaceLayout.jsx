@@ -5,6 +5,7 @@ import { Suspense, memo, startTransition, useCallback, useEffect, useMemo, useRe
 import { Link, matchPath, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useWorkspaceLive } from '@/hooks/useWorkspaceLive';
 import { StudentLiveProvider } from '@/components/student/StudentLive';
+import { TeacherHistoryProvider } from '@/hooks/useTeacherHistory';
 import { StudyMemory } from '@/components/student/StudyMemory';
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
@@ -205,7 +206,8 @@ function MobileWorkspaceNavigation({ activeId, locale, role, tier }) {
 function StudentWorkspaceLive({ accountId, workspaceId, locale, role, children }) {
   const onTurn = useWorkspaceLive({ accountId, workspaceId, locale });
   return <StudentLiveProvider locale={locale} onTurn={onTurn}>
-    {role === 'student' ? <StudyMemory>{children}</StudyMemory> : children}
+    {role === 'student' ? <StudyMemory>{children}</StudyMemory> :
+      <TeacherHistoryProvider accountId={accountId} workspaceId={workspaceId}>{children}</TeacherHistoryProvider>}
   </StudentLiveProvider>;
 }
 

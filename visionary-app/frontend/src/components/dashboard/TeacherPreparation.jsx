@@ -1,5 +1,6 @@
-import { usePersonalTeacher } from './TeacherStudio';
-import { teacherText } from '@/lib/teacherTools';
+import { TeacherPlanLibrary, usePersonalTeacher } from './TeacherStudio';
+import { useTeacherHistory } from '@/hooks/useTeacherHistory';
+import { planDraft, teacherText } from '@/lib/teacherTools';
 import { SearchField, WorkspaceSkeleton } from '@/components/ui/WorkspaceFeedback';
 import { useCallback, useContext, useRef, useState } from 'react';
 import { createLessonDraft, lessonTopic } from '@/services/lessonFromTopic';
@@ -67,7 +68,11 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
   }
   const cache = useQueryClient();
   const create = useClassroomCommand();
+  const {state:historyState}=useTeacherHistory();
   const topic = lessonTopic(params);
+  const importing=privateTools && !lesson && !topic && params.has('planDraft');
+  const plan=importing ? planDraft({accountId:personId,workspaceId},params) : null;
+  const instructions=plan?.instructions ?? '';
   const source = useQuery({
     queryKey: ['account', personId, 'lesson-topic', workspaceId, topic?.releaseId, topic?.topicId],
     queryFn: ({ signal }) => client.curriculumCatalog(topic, signal),
@@ -77,14 +82,14 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
   const material = topic && !topic.invalid && source.isSuccess && source.fetchStatus === 'idle'
     ? source.data.material : null;
   const previewModel = material && teachingModel(material.topic.title,studyArt({subject:material.topic.subject}));
-  const titleKey = JSON.stringify([personId, workspaceId, topic?.releaseId, topic?.topicId]);
+  const titleKey = importing ? params.toString() : JSON.stringify([personId, workspaceId, topic?.releaseId, topic?.topicId]);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
   const titleField = useRef(null);
   const createTrigger = useRef(null);
   const [entry, setEntry] = useState(null);
-  const title = entry?.key === titleKey ? entry.title : material && validTitle(material.topic.title) ? material.topic.title : '';
-  const ready = Boolean(!topic || material);
+  const title = entry?.key === titleKey ? entry.title : plan?.title ?? (material && validTitle(material.topic.title) ? material.topic.title : '');
+  const ready = importing ? Boolean(plan && validInstructions(instructions)) : Boolean(!topic || material);
 
   const list = useQuery({ queryKey: preparationListKey(personId, workspaceId, after), retry: false, retryOnMount: false, enabled: !lesson,
     queryFn: ({ signal }) => client.preparations(after, signal) });
@@ -95,14 +100,14 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
   function start(event) {
     event.preventDefault();
     if (!ready || !validTitle(title) || create.busy || create.readOnly) return;
-    create.run(JSON.stringify([title.trim(), material?.reference]), async commandId => {
-      const saved = await createLessonDraft(client, title.trim(), material, commandId);
+    create.run(JSON.stringify([title.trim(), material?.reference, importing ? titleKey : null]), async commandId => {
+      const saved = await createLessonDraft(client, title.trim(), material, commandId, instructions);
       cache.setQueryData(preparationKey(personId, workspaceId, saved.id), saved);
       void refreshList();
       setEntry(null);
       setCreating(false);
       setSearch('');
-      navigate(preparationLink(saved.id));
+      navigate(preparationLink(saved.id),{replace:importing});
     });
   }
 
@@ -125,7 +130,7 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
   </div>;
 
   const drafts = visible(list) ? lessonDraftsOnPage(list.data.items) : [];
-  const canCollapse = !topic && drafts.length > 0;
+  const canCollapse = !topic && !importing && drafts.length > 0;
   const firstDraft = list.isSuccess && !drafts.length && !after && !list.data.nextAfter;
   const privacy = <p className="drafts-privacy v-muted"><LockKeyhole size={15} aria-hidden="true" />{t('Only you can see these drafts.')}</p>;
   const canSearch = drafts.length > 4 && !after && !list.data.nextAfter;
@@ -148,6 +153,20 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
         </ProductAction>}
       </div>
     </header>
+    {importing && <section className="ts-import">
+      {plan && <details open>
+        <summary>{t('Lesson instructions')}</summary>
+        <p className="v-lesson-prose" dir="auto">{instructions}</p>
+      </details>}
+      {!ready && <p role="status">{plan ? t('Shorten the instructions or remove unsupported characters.') :
+        historyState==='loading' ? t('Opening lesson draft…') : t('This lesson draft is unavailable.')}</p>}
+      {privacy}
+      <Link className="v-action-link" to={preparationLink()}>{t('Cancel')}</Link>
+    </section>}
+    {privateTools && !topic && !importing && <details className="ts-plan-history">
+      <summary>{teacherText(locale,'Lesson plan history','पाठ योजना का इतिहास','পাঠ পরিকল্পনার ইতিহাস')}</summary>
+      <TeacherPlanLibrary locale={locale}/>
+    </details>}
     {topic && <section className="lesson-picked" aria-label={t('Curriculum source')}>
       {material ? <>
         <CourseArtwork subject={material.topic.subject} />
@@ -190,10 +209,10 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
       <ProductAction variant="primary" type="submit" busy={create.busy} disabled={!ready || create.readOnly || !validTitle(title)}>
         {t('Create draft')}
       </ProductAction>
-      {firstDraft && privacy}
+      {firstDraft && !importing && privacy}
     </form>}
     {create.notice && <p role="alert" className="v-notice">{t(create.notice)}</p>}
-    {!firstDraft && <section aria-labelledby="preparation-list-title">
+    {!firstDraft && !importing && <section aria-labelledby="preparation-list-title">
       <header className="drafts-heading">
         <h2 id="preparation-list-title">{t('Lesson drafts')}</h2>
         {privacy}
@@ -210,7 +229,7 @@ export default function TeacherPreparation({ scope, classes, client, t, locale }
         </nav>}
       </>}
     </section>}
-    {!topic && !after && !creating && visible(list) && <ExampleLibrary locale={locale} teacher={t}
+    {!topic && !after && !creating && !importing && visible(list) && <ExampleLibrary locale={locale} teacher={t}
       onPrivateAsk={privateTeacher && !create.busy && !title.trim() ? privateAsk : undefined}
       disabled={create.readOnly || create.busy || Boolean(title.trim())} onPick={key => {
         setEntry({ key: titleKey, title: exampleContent(key, locale).name });

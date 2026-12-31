@@ -3913,11 +3913,25 @@
         "GET /api/workspaces/:workspaceId/files"
       ]
     },
+    "frontend/src/hooks/useTeacherHistory.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Restores and retries private lesson history for the authenticated personal teacher workspace. Uses versioned owner-only writes, separate from classroom publication.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guide/lesson-history",
+        "POST /api/workspaces/:workspaceId/guide/lesson-history"
+      ]
+    },
     "frontend/src/components/dashboard/TeacherStudio.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "client",
-      "reason": "Opens private Ask lesson plans and Build for the signed-in teacher owner. Reads only device history for the current workspace. Retry repeats the existing authorized classroom read and never grants access.",
+      "reason": "Opens private Ask lesson plans and Build for the signed-in teacher owner. Reads scoped, synced plans. Retry repeats the authorized classroom read and never grants access.",
       "followUp": [
         "SCOPE-06",
         "SYNC-02"
@@ -4060,7 +4074,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Saves private device history and cancels or retries model replies. Opening Build passes a tab-local reference.",
+      "reason": "Saves private device history and cancels or retries model replies. Private teacher plans sync with the owner workspace and can open in Prepare for review. Build receives a tab-local reference.",
       "followUp": [
         "AI-01",
         "SYNC-02"

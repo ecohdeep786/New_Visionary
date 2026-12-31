@@ -3,11 +3,11 @@
 export const ASK_LIMIT = 12000;
 export const askId = () => globalThis.crypto.randomUUID();
 export const validAskId = id => typeof id === 'string' && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id);
-const scopeKey = ({accountId, workspaceId}) => {
+export const scopeKey = ({accountId, workspaceId}) => {
   if (![accountId, workspaceId].every(id => typeof id === 'string' && id.length)) throw new Error('Missing Ask scope');
   return 'visionary.ask.1.' + JSON.stringify([accountId, workspaceId]) + '.';
 };
-const recordKey = (scope, id) => {
+export const recordKey = (scope, id) => {
   if (!validAskId(id)) throw new Error('Invalid thread');
   return scopeKey(scope) + id;
 };
@@ -27,7 +27,7 @@ export function askTitle(thread) {
   return title.slice(0,100);
 }
 
-function parseThread(text, id) {
+export function parseThread(text, id) {
   const saved = JSON.parse(text);
   if (!saved || saved.id !== id || !Number.isFinite(saved.updatedAt) || !Number.isFinite(new Date(saved.updatedAt).getTime())
     || !Number.isSafeInteger(saved.revision) || saved.revision<1
@@ -66,13 +66,30 @@ export function askHistory(scope, storage) {
       const key = db.key(i);
       if (!key?.startsWith(prefix)) continue;
       const thread = readAskThread(scope, key.slice(prefix.length), db);
-      if (!thread) { issue = true; continue; }
+      if (!thread) {
+        if (JSON.parse(db.getItem(key))?.removed !== true) issue = true;
+        continue;
+      }
       const {id,lesson,updatedAt,revision,draft,messages} = thread;
+      if (lesson==='plan=1' && !messages.length && !draft.trim()) continue;
       rows.push({id,lesson,updatedAt,revision,title:askTitle(thread),draft:Boolean(draft.trim()),
         status:messages.at(-1)?.status});
     }
   } catch { issue = true; }
   return {rows:rows.sort((a,b)=>b.updatedAt-a.updatedAt),issue};
+}
+
+// The browser record is also the outbox. Never copy account ids, sync
+// metadata or ordinary Ask conversations into a lesson snapshot.
+export const lessonChanges = new EventTarget();
+function notify(scope) {
+  lessonChanges.dispatchEvent(new Event(scopeKey(scope)));
+}
+function removeRecord(db,scope,id,old) {
+  const key=recordKey(scope,id);
+  if (old?.lesson!=='plan=1') { db.removeItem(key); return; }
+  db.setItem(key,JSON.stringify({id,lesson:old.lesson,removed:true,base:old.base??0,revision:old.revision+1}));
+  notify(scope);
 }
 
 // Report stale revisions instead of silently replacing another tab's changes.
@@ -82,12 +99,16 @@ export function writeAskThread(scope, thread, storage) {
     const key = recordKey(scope,thread.id);
     const old = db.getItem(key);
     if ((old ? parseThread(old,thread.id)?.revision : 0) !== thread.revision) return {issue:'conflict'};
-    if (!thread.messages.length && !thread.draft.trim()) {
-      db.removeItem(key);
+    if (!thread.messages.length && !thread.draft.trim() && (!old || thread.lesson!=='plan=1')) {
+      if (old) removeRecord(db,scope,thread.id,JSON.parse(old));
       return {revision:0};
     }
     const revision = thread.revision+1;
-    db.setItem(key, JSON.stringify({...thread,revision}));
+    if (thread.lesson==='plan=1') {
+      const previous=old && JSON.parse(old);
+      db.setItem(key,JSON.stringify({...thread,revision,base:previous?.base??0}));
+      notify(scope);
+    } else db.setItem(key, JSON.stringify({...thread,revision}));
     return {revision};
   } catch { return {issue:'storage'}; }
 }
@@ -96,7 +117,7 @@ export function deleteAskThread(scope, row, storage) {
   try {
     const db = storage ?? window.localStorage;
     if (readAskThread(scope,row.id,db)?.revision !== row.revision) return false;
-    db.removeItem(recordKey(scope,row.id));
+    removeRecord(db,scope,row.id,JSON.parse(db.getItem(recordKey(scope,row.id))));
     return true;
   } catch { return false; }
 }
