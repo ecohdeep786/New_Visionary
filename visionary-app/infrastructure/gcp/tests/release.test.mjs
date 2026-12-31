@@ -7,6 +7,7 @@ const revision = production.service + '-g' + commit.slice(0, 12) + '-1-1', previ
 const image = production.image + '@sha256:' + 'c'.repeat(64);
 const run = { GITHUB_REPOSITORY: 'ecohdeep786/New_Visionary', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'push', GITHUB_WORKFLOW_REF: 'ecohdeep786/New_Visionary/.github/workflows/production.yml@refs/heads/main', GITHUB_SHA: commit, GITHUB_RUN_ID: '1', GITHUB_RUN_ATTEMPT: '1' };
 const databaseBindings = () => [
+  { name: 'DATA_WORKSPACE_RUNTIME_ROLE', value: 'workspace_runtime' },
   { name: 'DATA_WORKSPACE_RUNTIME_URL', valueFrom: { secretKeyRef: { name: 'workspace-runtime', key: '3' } } },
   { name: 'DATA_PROJECTS_RUNTIME_URL', valueFrom: { secretKeyRef: { name: 'projects-runtime', key: '2' } } },
 ];
@@ -15,7 +16,7 @@ function compatible(source = previousCommit, enabled = false, secretVersion = so
   const env = Object.entries(settings).map(([name, value]) => ({ name, value }));
   if (source === commit) env.push(...databaseBindings());
   env.push({ name: 'AUTH_RATE_LIMIT_KEY', valueFrom: { secretKeyRef: { name: production.secret, key: secretVersion } } });
-  return { metadata: { annotations: { 'autoscaling.knative.dev/maxScale': '1', 'run.googleapis.com/cpu-throttling': 'true', 'run.googleapis.com/startup-cpu-boost': 'false', 'run.googleapis.com/execution-environment': 'gen2' } },
+  return { metadata: { annotations: { ...(source === commit && { 'run.googleapis.com/cloudsql-instances': 'visionary-research:asia-south1:visionary-product-db' }), 'autoscaling.knative.dev/maxScale': '1', 'run.googleapis.com/cpu-throttling': 'true', 'run.googleapis.com/startup-cpu-boost': 'false', 'run.googleapis.com/execution-environment': 'gen2' } },
     spec: { serviceAccountName: production.runtime, containerConcurrency: 20, timeoutSeconds: 30,
       containers: [{ image, resources: { limits: { cpu: '1', memory: '512Mi' } }, env }] } };
 }
@@ -110,6 +111,10 @@ test('the production CLI command carries the derived rollout policy into pinned 
       assert.equal(deployed.get('DATA_' + feature + '_ENABLED'), 'true', feature);
     }
     assert.equal(deployed.get('DATA_WORKSPACE_DATABASE_MODE'), 'cloud-sql');
+    assert.equal(deployed.get('DATA_WORKSPACE_SQL_INSTANCE'), 'visionary-product-db');
+    assert.equal(deployed.get('DATA_WORKSPACE_DATABASE_NAME'), 'visionary_product');
+    assert.equal(deployed.get('DATA_WORKSPACE_SCHEMA'), 'product');
+    assert.ok(actual.includes('--add-cloudsql-instances=visionary-research:asia-south1:visionary-product-db'));
     assert.equal(deployed.get('DATA_PROFESSIONAL_CURRICULUM_REQUIRED'), 'true');
     assert.equal(deployed.get('DATA_PROJECT_UPLOAD_BUCKET'), 'visionary-research-file-quarantine');
     assert.equal(deployed.get('DATA_PRIVACY_EXPORT_BUCKET'), 'visionary-research-privacy-exports');
@@ -124,8 +129,10 @@ test('the production CLI command carries the derived rollout policy into pinned 
 test('a main release stops before deployment without versioned workspace and project credentials', async () => {
   for (const makeInvalid of [
     env => { env.pop(); },
-    env => { env[0] = { name: env[0].name, value: 'inline-fixture' }; },
-    env => { env[0].valueFrom.secretKeyRef.key = 'latest'; },
+    env => { env[1] = { name: env[1].name, value: 'inline-fixture' }; },
+    env => { env[1].valueFrom.secretKeyRef.key = 'latest'; },
+    env => { env.shift(); },
+    env => { env[0].value = 'visionary_staging_runtime'; },
   ]) {
     const f = fixture();
     const read = f.options.readService;
@@ -138,6 +145,18 @@ test('a main release stops before deployment without versioned workspace and pro
     assert.deepEqual(f.calls, ['main']);
     assert.equal(f.getCurrent(), previous);
   }
+});
+
+test('a missing production SQL connection or shared database credential blocks promotion', async () => {
+  const candidate = compatible(commit, true);
+  delete candidate.metadata.annotations['run.googleapis.com/cloudsql-instances'];
+  const f = fixture({ readRevision: async current => current === previous ? compatible() : candidate });
+  await assert.rejects(deployRelease(f.options), /Cloud SQL connection/);
+  assert.equal(f.getCurrent(), previous);
+  const service = await f.options.readService();
+  const env = service.spec.template.spec.containers[0].env;
+  env[2].valueFrom.secretKeyRef.name = env[1].valueFrom.secretKeyRef.name;
+  await assert.rejects(deployRelease({ ...f.options, readService: async () => service }), /separate workspace/);
 });
 
 test('a candidate with an inactive role, unbound storage or a dropped database credential receives no traffic', async () => {

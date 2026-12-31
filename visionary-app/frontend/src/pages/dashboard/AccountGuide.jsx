@@ -36,6 +36,12 @@ import { lessonContent, lessonFrames, lessonPosition } from '@/lib/visualLesson'
 
 const askKeys = new Set(['curriculum','learning','explore','frame','setting','teach','transcript','check','lab','thread','interactive']);
 
+function verifiedSubject(data,id) {
+  if (!id || data?.status!=='ready' || data.node?.kind!=='subject' || data.node.id!==id ||
+      data.trail?.length!==1 || data.trail[0].id!==id || !data.node.title?.trim()) return null;
+  return data.node;
+}
+
 function studentLesson({nodeId,requestedLearning,lessonContext,requested,outline,params,locale}) {
   if (requestedLearning && requested) {
     return {title:lessonContext.title,to:lessonContext.to,context:lessonContext.title.slice(0,4000)};
@@ -43,10 +49,10 @@ function studentLesson({nodeId,requestedLearning,lessonContext,requested,outline
   if (!nodeId || !outline.isSuccess || outline.isPaused) return null;
   const data=outline.data;
   const options=exampleParams(params);
-  const selected=subjectExample(data,nodeId,options.lab) || resolvedCurriculum(data,nodeId);
+  const selected=subjectExample(data,nodeId,options.lab) || resolvedCurriculum(data,nodeId) || verifiedSubject(data,nodeId);
   if (!selected) return null;
   const subject=data.trail?.[0]?.title;
-  const model=selected.model || exampleFor(selected.title,studyArt({subject}));
+  const model=selected.model || (selected.kind==='subject' ? null : exampleFor(selected.title,studyArt({subject})));
   const facts=[subject,selected.title];
   if (model && options.explore) {
     const language=options.teach || locale;
@@ -122,7 +128,8 @@ export default function AccountGuide() {
   const saved = isolated ? null : explicitNode ? selectedNode : lessonAccessLost(place.error) ? null : place.data?.progress ?? null;
   const contextReads = !owner || isolated ? [] : explicitNode ? nodeId ? [outline] : [] : requestedLearning ? [requestedRead] : [place, sessions];
   const checking = contextReads.some(query => connectedReadState(query) === 'pending');
-  const missingNode = explicitNode && (!nodeId || (outline.isSuccess && !selectedNode));
+  const subjectOnly = student && !isolated && outline.isSuccess && !outline.isPaused && verifiedSubject(outline.data,nodeId);
+  const missingNode = explicitNode && (!nodeId || (outline.isSuccess && !selectedNode && !subjectOnly));
   const denied = missingNode || contextReads.some(query => lessonAccessLost(query.error));
   const contextOffline = contextReads.some(query => query.isPaused);
   const contextFailed = !requestedAccessLost && !denied && contextReads.some(query => query.isError || query.isPaused);

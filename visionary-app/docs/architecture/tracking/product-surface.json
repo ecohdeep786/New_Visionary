@@ -5204,6 +5204,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -5257,6 +5258,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -5276,6 +5278,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -5299,6 +5302,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -5308,6 +5312,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -5474,7 +5479,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -5588,6 +5594,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -5668,6 +5675,7 @@
         "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/projectSourceCopy.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
@@ -5722,6 +5730,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/continuityClient.js",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
@@ -5738,6 +5747,7 @@
         "frontend/src/services/projectPositionClient.js",
         "frontend/src/services/projectRunClient.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -6042,7 +6052,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -6156,6 +6167,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -6236,6 +6248,7 @@
         "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/projectSourceCopy.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
@@ -6290,6 +6303,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/continuityClient.js",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
@@ -6306,6 +6320,7 @@
         "frontend/src/services/projectPositionClient.js",
         "frontend/src/services/projectRunClient.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -6614,7 +6629,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -6746,6 +6762,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -6826,6 +6843,7 @@
         "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -6906,6 +6924,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -7397,7 +7416,8 @@
         "offline-and-two-device-learning",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -7477,6 +7497,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -7531,6 +7552,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -7550,6 +7572,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -7573,6 +7596,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/learningLibrary.js",
@@ -7583,6 +7607,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -7771,7 +7796,8 @@
         "published-learning-library",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -7903,6 +7929,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -7983,6 +8010,7 @@
         "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -8063,6 +8091,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -8552,7 +8581,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -8684,6 +8714,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -8764,6 +8795,7 @@
         "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -8844,6 +8876,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -9332,7 +9365,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -10202,6 +10236,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -10255,6 +10290,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/projectSourceCopy.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
@@ -10275,6 +10311,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -10299,6 +10336,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -10318,6 +10356,7 @@
         "frontend/src/services/projectSourceClient.js",
         "frontend/src/services/readSavedFile.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -10500,7 +10539,8 @@
         "private-project-saved-file-download",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -11222,13 +11262,13 @@
         "frontend/src/components/ui/RequestReference.jsx:9:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:48:5",
         "frontend/src/components/ui/WorkspaceFeedback.jsx:53:65",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:189:9",
         "frontend/src/pages/dashboard/AccountGuide.jsx:196:9",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:212:11",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:227:11",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:251:21",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:281:25",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:282:21",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:203:9",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:219:11",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:234:11",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:258:21",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:288:25",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:289:21",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:60:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:62:9"
       ],
@@ -11420,6 +11460,7 @@
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectFormat.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -11442,6 +11483,7 @@
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
         "frontend/src/lib/videoTarget.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -11477,6 +11519,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -11972,7 +12015,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -12060,6 +12104,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -12131,6 +12176,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -12151,6 +12197,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -12187,6 +12234,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -13089,7 +13137,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -13171,6 +13220,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -13237,6 +13287,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -13257,6 +13308,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -13292,6 +13344,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -13767,7 +13820,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -13849,6 +13903,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -13918,6 +13973,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -13939,6 +13995,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -13964,6 +14021,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -13973,6 +14031,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -14540,7 +14599,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -14622,6 +14682,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -14691,6 +14752,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -14718,6 +14780,7 @@
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
         "frontend/src/lib/videoTarget.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -14755,6 +14818,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -15392,7 +15456,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -15472,6 +15537,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -15538,6 +15604,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -15558,6 +15625,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -15593,6 +15661,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -16069,7 +16138,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -16149,6 +16219,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -16214,6 +16285,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -16236,6 +16308,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -16271,6 +16344,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -16640,7 +16714,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -16721,6 +16796,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -16789,6 +16865,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -16810,6 +16887,7 @@
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
         "frontend/src/lib/videoTarget.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -16845,6 +16923,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -17381,7 +17460,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -17534,6 +17614,7 @@
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectFormat.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -17556,6 +17637,7 @@
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
         "frontend/src/lib/videoTarget.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -17582,6 +17664,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -17591,6 +17674,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -18015,7 +18099,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -18096,6 +18181,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -18163,6 +18249,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -18184,6 +18271,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -18219,6 +18307,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -18710,7 +18799,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -18790,6 +18880,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -18858,6 +18949,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -18878,6 +18970,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -18914,6 +19007,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -19380,7 +19474,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -19530,6 +19625,7 @@
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectFormat.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -19552,6 +19648,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -19577,6 +19674,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -19586,6 +19684,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/workspaceAppsClient.js",
         "frontend/src/services/workspaceFilesClient.js"
@@ -19939,7 +20038,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -20026,6 +20126,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -20082,6 +20183,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -20102,6 +20204,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -20128,6 +20231,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -20138,6 +20242,7 @@
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/seatRequestsClient.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -20366,7 +20471,8 @@
         "equitable-free-paid-continuity",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -20504,6 +20610,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -20585,6 +20692,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -20660,6 +20768,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js",
         "frontend/src/services/workspaceAppsClient.js",
@@ -21443,7 +21552,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -21529,6 +21639,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -21584,6 +21695,7 @@
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profileCopy.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -21603,6 +21715,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -21627,6 +21740,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/legacyClassroomSubmissions.ts",
@@ -21642,6 +21756,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -21840,7 +21955,8 @@
         "account-records-ui-binding",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -21918,6 +22034,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -21971,6 +22088,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -21990,6 +22108,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -22014,6 +22133,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -22023,6 +22143,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -22193,7 +22314,8 @@
         "account-records-ui-binding",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -22284,6 +22406,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -22338,6 +22461,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -22358,6 +22482,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -22382,6 +22507,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -22392,6 +22518,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -22661,7 +22788,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -22741,6 +22869,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -22795,6 +22924,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -22815,6 +22945,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -22838,6 +22969,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -22847,6 +22979,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -23038,7 +23171,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -23121,6 +23255,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -23175,6 +23310,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -23194,6 +23330,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -23218,6 +23355,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/consentClient.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -23229,6 +23367,7 @@
         "frontend/src/services/privacyPolicyClient.js",
         "frontend/src/services/privacyRequestsClient.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -23415,7 +23554,8 @@
         "privacy-memory-export",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -23495,6 +23635,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -23548,6 +23689,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -23568,6 +23710,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -23592,6 +23735,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -23601,6 +23745,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -23770,7 +23915,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -23861,6 +24007,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -23915,6 +24062,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -23935,6 +24083,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -23959,6 +24108,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -23969,6 +24119,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -24235,7 +24386,8 @@
         "parent-support-and-summary",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -24326,6 +24478,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -24380,6 +24533,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -24400,6 +24554,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -24424,6 +24579,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -24434,6 +24590,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -24700,7 +24857,8 @@
         "parent-support-and-summary",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -24791,6 +24949,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -24845,6 +25004,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -24865,6 +25025,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -24889,6 +25050,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -24899,6 +25061,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -25165,7 +25328,8 @@
         "organization-governance",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -25243,6 +25407,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -25296,6 +25461,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -25315,6 +25481,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -25339,6 +25506,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -25348,6 +25516,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -25515,7 +25684,8 @@
         "published-learning-library",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -25611,6 +25781,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -25677,6 +25848,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -25725,6 +25897,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/guideClient.js",
@@ -25736,6 +25909,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -26085,7 +26259,8 @@
         "professional-career-and-portfolio",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -26164,6 +26339,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -26217,6 +26393,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -26236,6 +26413,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -26261,6 +26439,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/guideClient.js",
@@ -26272,6 +26451,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -26443,7 +26623,8 @@
         "professional-career-and-portfolio",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -26581,6 +26762,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -26662,6 +26844,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -26737,6 +26920,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js",
         "frontend/src/services/workspaceAppsClient.js",
@@ -27520,7 +27704,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -27658,6 +27843,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -27739,6 +27925,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -27814,6 +28001,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js",
         "frontend/src/services/workspaceAppsClient.js",
@@ -28595,7 +28783,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -28673,6 +28862,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -28726,6 +28916,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -28745,6 +28936,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -28769,6 +28961,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -28778,6 +28971,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -28952,7 +29146,8 @@
         "classroom-assignment-submission",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -29065,6 +29260,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -29133,6 +29329,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -29187,6 +29384,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -29200,6 +29398,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -29605,7 +29804,8 @@
         "organization-governance",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -29718,6 +29918,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -29786,6 +29987,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -29840,6 +30042,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -29853,6 +30056,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -30258,7 +30462,8 @@
         "organization-governance",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -30371,6 +30576,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -30439,6 +30645,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -30493,6 +30700,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -30506,6 +30714,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -30911,7 +31120,8 @@
         "organization-governance",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -31024,6 +31234,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -31092,6 +31303,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -31146,6 +31358,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -31159,6 +31372,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -31564,7 +31778,8 @@
         "organization-governance",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -31658,6 +31873,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -31712,6 +31928,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -31732,6 +31949,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -31756,6 +31974,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -31766,6 +31985,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -32057,7 +32277,8 @@
         "account-notification-delivery",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -32151,6 +32372,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -32205,6 +32427,7 @@
         "frontend/src/lib/privateRead.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -32225,6 +32448,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -32249,6 +32473,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/liveConversation.js",
@@ -32259,6 +32484,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -32547,7 +32773,8 @@
         "account-notification-delivery",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -32633,6 +32860,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -32690,6 +32918,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/profilePhoto.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -32709,6 +32938,7 @@
         "frontend/src/lib/teacherCopy.js",
         "frontend/src/lib/topicFinder.js",
         "frontend/src/lib/utils.js",
+        "frontend/src/lib/visualLesson.js",
         "frontend/src/lib/workspaceAppsCopy.js",
         "frontend/src/lib/workspaceAppsCopyData.js",
         "frontend/src/lib/workspaceCommands.js",
@@ -32736,6 +32966,7 @@
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityCache.ts",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/guideClient.js",
@@ -32764,6 +32995,7 @@
         "frontend/src/services/projectSourceClient.js",
         "frontend/src/services/readSavedFile.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js"
       ],
       "roles": [
@@ -33011,7 +33243,8 @@
         "private-project-saved-file-download",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -33145,6 +33378,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -33222,6 +33456,7 @@
         "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -33299,6 +33534,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -33834,7 +34070,8 @@
         "professional-career-and-portfolio",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -33968,6 +34205,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -34045,6 +34283,7 @@
         "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -34122,6 +34361,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -34657,7 +34897,8 @@
         "professional-career-and-portfolio",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -34791,6 +35032,7 @@
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/accountContact.js",
         "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/agentFiles.js",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
         "frontend/src/lib/authReturnTo.js",
@@ -34868,6 +35110,7 @@
         "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/profilePhoto.js",
         "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectPreview.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/readRecovery.js",
@@ -34945,6 +35188,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/settingsPreferences.js",
+        "frontend/src/services/studentAgent.js",
         "frontend/src/services/studentLiveWorkspace.js",
         "frontend/src/services/studyTutor.js"
       ],
@@ -35485,7 +35729,8 @@
         "professional-career-and-portfolio",
         "personal-curriculum",
         "workspace-files",
-        "workspace-native-apps"
+        "workspace-native-apps",
+        "student-ask-build"
       ]
     },
     {
@@ -137935,9 +138180,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:189:9",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:196:9",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 189,
+      "line": 196,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -137966,9 +138211,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:196:9",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:203:9",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 196,
+      "line": 203,
       "column": 9,
       "tag": "ProductAction",
       "events": [],
@@ -137996,9 +138241,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:212:11",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:219:11",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 212,
+      "line": 219,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -138026,9 +138271,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:227:11",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:234:11",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 227,
+      "line": 234,
       "column": 11,
       "tag": "ProductAction",
       "events": [],
@@ -138056,9 +138301,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:251:21",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:258:21",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 251,
+      "line": 258,
       "column": 21,
       "tag": "ProductAction",
       "events": [],
@@ -138086,9 +138331,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:281:25",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:288:25",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 281,
+      "line": 288,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -138121,9 +138366,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:282:21",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:289:21",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 282,
+      "line": 289,
       "column": 21,
       "tag": "ProductAction",
       "events": [],
@@ -279192,7 +279437,7 @@
     },
     {
       "file": "frontend/src/components/student/BuildConversation.jsx",
-      "sourceSha256": "034f69ab8e75fd8efc20a2589e7ab55d7b9934e6a7a180e33108823b0ee67df2"
+      "sourceSha256": "ced5c7b75b0f3c1abbbaaff6e7dde26817e3bcbc9f2c5bcbdfd23cad7cadcfdc"
     },
     {
       "file": "frontend/src/components/student/BuildPreview.jsx",
@@ -280248,7 +280493,7 @@
     },
     {
       "file": "frontend/src/lib/projectPreview.js",
-      "sourceSha256": "b31b565c28101cab7cd3470ad8dff0a0b35e44ed164b2bac9c0eec2947f9f740"
+      "sourceSha256": "479c8291e0c100c85d2779f6e27b8829d397eef2a228591a1f794c03a225be6d"
     },
     {
       "file": "frontend/src/lib/projectSourceCopy.js",
@@ -280304,7 +280549,7 @@
     },
     {
       "file": "frontend/src/lib/runLivePlan.js",
-      "sourceSha256": "fefc6fea413762cc0f728ce998579bbffe86f5e3ffb7f6d94c86d1499ec50ff5"
+      "sourceSha256": "57cd9e56b8ec3018041fbb9dbbcabd281f1bf7cb04cc08a874eb4a44e92deb89"
     },
     {
       "file": "frontend/src/lib/scienceExplorations.js",
@@ -280560,7 +280805,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "sourceSha256": "af822fb2cc4932dc081b18a95ed09c3aeb7bd84db773376a962a8ede41c4cdf3"
+      "sourceSha256": "b7f46fa8065ea7a0b69b374a6e5d50e8bf19825df860342cb1e298a629cdc8c4"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearners.jsx",
@@ -280952,7 +281197,7 @@
     },
     {
       "file": "frontend/src/services/liveConversation.js",
-      "sourceSha256": "9e0fef45837427db91f1643bd59a704a0ae57fedcec453a94d2498d385538dc4"
+      "sourceSha256": "05bd7da020ef163668a9e055fc20e93ef20a6d4e9f1c273a56fa5c02e1ea998e"
     },
     {
       "file": "frontend/src/services/liveVoiceAudio.js",
@@ -281088,7 +281333,7 @@
     },
     {
       "file": "frontend/src/services/studentAgent.js",
-      "sourceSha256": "681c7865070bc23b998978038347d0d8882edcb2d2d66c0e179e857db8106ca3"
+      "sourceSha256": "063f16b63ff080c1e68bec5c6ad5a8b205d5f445d8e7d5f77120b05140be93fb"
     },
     {
       "file": "frontend/src/services/studentLiveWorkspace.js",
@@ -281178,7 +281423,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sourceSha256": "e76280322889aaeb679cb68f8cc4dcc22e6684d7bbe01b220b395c942e65d778"
+      "sourceSha256": "d741e50cc568c0e341bb6140c73b146667e312b5c1dd8f65795842256279e313"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",

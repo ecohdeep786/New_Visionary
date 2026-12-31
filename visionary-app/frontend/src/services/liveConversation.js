@@ -31,20 +31,56 @@ export function conversationInput(text, { history = [], location, locale, surfac
   return input;
 }
 
-export async function requestLivePlan(input,{accountId,signal},transport=globalThis.fetch) {
+// Hosted workspaces use the same authenticated, CSRF-protected Guide transport
+// as Ask and Build. Only explicit turns and public lesson facts leave the device.
+async function hostedPlan(input,options) {
+  const { planWorkspaceTurn } = await import('./studentAgent.js');
+  const { area, activity, locale, history, text, lesson } = input;
+  const context = {area, activity, destinations:liveAreas};
+  if (lesson) {
+    const {model,step,setting,checking,part} = lesson;
+    context.lesson = {model,step,setting,checking,part};
+    if (model !== 'reading') {
+      const { lessonContent, lessonFrames } = await import('../lib/visualLesson.js');
+      const content = lessonContent(model,locale);
+      const frames = lessonFrames(model,content,locale);
+      context.lesson.name = content.name;
+      context.lesson.settings = content.settings;
+      context.lesson.frame = frames[step]?.text?.slice(0,360);
+    }
+  }
+  options.signal.throwIfAborted();
+  return planWorkspaceTurn({locale,context:JSON.stringify(context),
+    messages:[...history,{role:'user',content:text}]},options);
+}
+
+export async function requestLivePlan(input,{accountId,workspaceId,signal},transport=globalThis.fetch) {
   signal.throwIfAborted();
   const timeout = AbortSignal.timeout(37000);
-  const response = await transport('/__visionary/live/turn',{
-    method:'POST', credentials:'same-origin', cache:'no-store', redirect:'error', signal:AbortSignal.any([signal,timeout]),
-    headers:{'Content-Type':'application/json','X-Visionary-Account':accountId},
-    body:JSON.stringify(input),
-  });
+  const active = AbortSignal.any([signal,timeout]);
+  let result;
+  if (import.meta.env?.PROD) {
+    if (!accountId || !workspaceId) return {error:'account'};
+    try {
+      result = await hostedPlan(input,{accountId,workspaceId,signal:active});
+    } catch (error) {
+      signal.throwIfAborted();
+      return {error:error?.status===429 ? 'minute' : [401,403,409].includes(error?.status) ? 'account' : 'unavailable'};
+    }
+  } else {
+    const response = await transport('/__visionary/live/turn',{
+      method:'POST', credentials:'same-origin', cache:'no-store', redirect:'error', signal:active,
+      headers:{'Content-Type':'application/json','X-Visionary-Account':accountId},
+      body:JSON.stringify(input),
+    });
+    signal.throwIfAborted();
+    result = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
+    if (response.status === 429) return {error:result?.period === 'daily'?'daily':'minute'};
+    if ([401,403,409].includes(response.status)) return {error:'account'};
+    if (!response.ok) return {error:'unavailable'};
+  }
   signal.throwIfAborted();
-  const result = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
-  signal.throwIfAborted();
-  if (response.status === 429) return {error:result?.period === 'daily'?'daily':'minute'};
-  if ([401,403,409].includes(response.status)) return {error:'account'};
-  if (!response.ok || result?.version !== 1 || !validLivePlan(result.plan,input)) return {error:'unavailable'};
+  if (result?.version !== 1 || !validLivePlan(result.plan,input)) return {error:'unavailable'};
   const {action,reply,target} = result.plan;
   const source = ['local','kimi'].includes(result.source) ? result.source : null;
   return {action,reply:reply.trim(),...(target != null && {target}),...(source && {source})};

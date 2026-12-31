@@ -61,7 +61,7 @@ export class GuideController extends ProductRequestAuthority {
       if (!key) throw new ServiceUnavailableException({code:'model_unconfigured'});
       const events: object[] = [];
       res.status(200).set({'Content-Type':'application/x-ndjson','Cache-Control':'private, no-store','X-Accel-Buffering':'no'});
-      await runStudentAgent(body,{key,provider,maxTokens:body.mode === 'build' ? 4096 : 2048,
+      await runStudentAgent(body,{key,provider,maxTokens:body.mode === 'build' ? 4096 : body.mode === 'live' ? 1024 : 2048,
         signal:controller.signal,emit(event) {
           if ('tool' in event) events.push(event);
           else res.write(JSON.stringify(event)+'\n');

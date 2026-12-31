@@ -136,3 +136,14 @@ test('stop during a check discards late results and never starts a second tool r
   await assert.rejects(runBuild(build,{signal},async()=>{calls++;return tool;},async()=>({ok:false,detail:'Not visible'})),/Not visible/);
   assert.equal(calls,3);
 });
+
+test('hosted Live accepts bounded turns without client identity or system instructions', () => {
+  const turn = {role:'user',content:'Explain this step.'};
+  const live = {version:1,mode:'live',locale:'en',context:'{}',messages:Array(9).fill(turn)};
+  assert.equal(validAgentInput(live),true);
+  for (const invalid of [
+    {workspaceId:'other'}, {accountId:'other'}, {files:{}}, {messages:Array(10).fill(turn)},
+    {messages:[{...turn,role:'system'},turn]}, {messages:[{...turn,content:'x'.repeat(501)},turn]},
+    {messages:[{...turn,content:'x'.repeat(3501)}]}, {messages:[{...turn,role:'assistant'}]},
+  ]) assert.equal(validAgentInput({...live,...invalid}),false);
+});
