@@ -12,6 +12,10 @@ export const production = Object.freeze({
   // Update these pins together in the reviewed change that rotates the key.
   secretVersion: '2', rollbackSecretVersion: '1',
 });
+export const productionSql = Object.freeze({
+  instance: 'visionary-product-db', database: 'visionary_product', schema: 'product',
+});
+const sqlConnection = [production.project, production.region, productionSql.instance].join(':');
 const shaPattern = /^[a-f0-9]{40}$/;
 export function trustedRun(env) {
   if (env.GITHUB_REPOSITORY !== 'ecohdeep786/New_Visionary' || env.GITHUB_REF !== 'refs/heads/main' ||
@@ -78,12 +82,16 @@ export const productionProductEnvironment = Object.freeze({
     'PRIVACY_EXPORTS', 'PRIVACY_DELETION_REQUESTS',
   ].map(feature => ['DATA_' + feature + '_ENABLED', 'true'])),
   DATA_WORKSPACE_DATABASE_MODE: 'cloud-sql',
+  DATA_WORKSPACE_SQL_INSTANCE: productionSql.instance,
+  DATA_WORKSPACE_DATABASE_NAME: productionSql.database,
+  DATA_WORKSPACE_SCHEMA: productionSql.schema,
+  DATA_PROJECTS_DATABASE_MODE: 'cloud-sql',
   DATA_PROJECT_UPLOAD_BUCKET: production.project + '-file-quarantine',
   DATA_PRIVACY_EXPORT_BUCKET: production.project + '-privacy-exports',
   DATA_PROFESSIONAL_CURRICULUM_REQUIRED: 'true',
 });
 
-function verifyProductDatabaseBindings(container) {
+export function verifyProductDatabaseBindings(container) {
   const env = container?.env ?? [];
   const missing = ['DATA_WORKSPACE_RUNTIME_URL', 'DATA_PROJECTS_RUNTIME_URL'].filter(name => {
     const rows = env.filter(row => row.name === name);
@@ -91,12 +99,22 @@ function verifyProductDatabaseBindings(container) {
     return rows.length !== 1 || rows[0].value !== undefined || !/^[a-zA-Z0-9_-]+$/.test(ref?.name ?? '') ||
       !/^[1-9][0-9]*$/.test(ref?.key ?? '') || ref.optional === true;
   });
-  if (missing.length) throw Error('Bind versioned production database secrets before release (' + missing.join(', ') + ').');
+  const roles = env.filter(row => row.name === 'DATA_WORKSPACE_RUNTIME_ROLE');
+  if (roles.length !== 1 || roles[0].valueFrom || !/^[a-zA-Z_][a-zA-Z0-9_.@-]{0,62}$/.test(roles[0].value ?? '') ||
+      ['visionary_prod_projects', 'visionary_staging_runtime', 'visionary_staging_projects'].includes(roles[0].value)) {
+    missing.push('DATA_WORKSPACE_RUNTIME_ROLE');
+  }
+  if (missing.length) throw Error('Bind versioned production database secrets and the workspace runtime role before release (' + missing.join(', ') + ').');
+  const secretNames = ['DATA_WORKSPACE_RUNTIME_URL', 'DATA_PROJECTS_RUNTIME_URL'].map(name =>
+    env.find(row => row.name === name).valueFrom.secretKeyRef.name);
+  if (secretNames[0] === secretNames[1]) throw Error('Use separate workspace and project database secrets.');
 }
 
 function verifyProductCandidate(revision) {
   const container = revision.spec.containers[0];
   verifyProductDatabaseBindings(container);
+  const connections = revision.metadata?.annotations?.['run.googleapis.com/cloudsql-instances'] ?? '';
+  if (!connections.split(',').includes(sqlConnection)) throw Error('Candidate is missing the production Cloud SQL connection.');
   const env = container.env ?? [];
   for (const [name, value] of Object.entries(productionProductEnvironment)) {
     const rows = env.filter(row => row.name === name);
@@ -112,6 +130,7 @@ export function releaseDeployArgs({ commit, image, suffix, globalSignOut, voiceO
   const environment = { ...releaseEnvironment(commit, globalSignOut), ...productionProductEnvironment,
     DATA_LIVE_VOICE_ENABLED: String(voice.enabled), VOICE_MODEL_ORIGIN: voiceOrigin };
   return ['run', 'deploy', production.service, '--image=' + image, '--revision-suffix=' + suffix, '--no-traffic', '--tag=' + production.tag,
+    '--add-cloudsql-instances=' + sqlConnection,
     '--ingress=internal-and-cloud-load-balancing', '--service-account=' + production.runtime, '--min-instances=0', '--max-instances=1', '--cpu=1', '--memory=512Mi', '--concurrency=20', '--timeout=' + voice.timeout + 's', '--no-cpu-boost', '--cpu-throttling', '--execution-environment=gen2', '--port=8080', environmentFlag(environment, { update: true }), '--update-secrets=AUTH_RATE_LIMIT_KEY=' + production.secret + ':' + production.secretVersion];
 }
 export function matchesRateLimitSecret(reference, annotation, allowedVersions) {

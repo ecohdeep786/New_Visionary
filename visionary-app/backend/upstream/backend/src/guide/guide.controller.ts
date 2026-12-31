@@ -1,7 +1,7 @@
 import { BadRequestException, Res, ServiceUnavailableException, Body, Controller, Get, Header, HttpCode, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
-import { agentProvider, runStudentAgent, validAgentInput } from './student-agent';
+import { agentProvider, buildOutputTokens, runStudentAgent, validAgentInput } from './student-agent';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { readProjectPart } from '../projects/read-project-part';
@@ -61,7 +61,7 @@ export class GuideController extends ProductRequestAuthority {
       if (!key) throw new ServiceUnavailableException({code:'model_unconfigured'});
       const events: object[] = [];
       res.status(200).set({'Content-Type':'application/x-ndjson','Cache-Control':'private, no-store','X-Accel-Buffering':'no'});
-      await runStudentAgent(body,{key,provider,maxTokens:body.mode === 'build' ? 4096 : 2048,
+      await runStudentAgent(body,{key,provider,maxTokens:body.mode === 'build' ? buildOutputTokens : body.mode === 'live' ? 1024 : 2048,
         signal:controller.signal,emit(event) {
           if ('tool' in event) events.push(event);
           else res.write(JSON.stringify(event)+'\n');

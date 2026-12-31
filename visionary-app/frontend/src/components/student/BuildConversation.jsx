@@ -218,7 +218,7 @@ function Studio({seed,scope,lesson,store,legacy,client,address,hasProjects,onSto
   const busy=isRunning(item) || uploading;
   const output=Boolean(item.preview || Object.keys(item.files).length);
   const started=Boolean(item.messages.length || output || item.remote);
-  const origin=lesson.origin;
+  const origin=started ? item.origin : lesson.origin;
   const back=landing(params);
   const guided=new URLSearchParams(back);
   guided.set('guided','1');
@@ -279,7 +279,7 @@ function Studio({seed,scope,lesson,store,legacy,client,address,hasProjects,onSto
     signal?.addEventListener('abort',abort,{once:true});
     report('');
     const project=current.current;
-    const example=lesson.lesson;
+    const example=origin && origin.to===lesson.origin?.to ? lesson.lesson : null;
     const setting=Number(params.get('setting') || 0);
     const context=origin ? [
       'Current lesson: '+origin.title,example?.name,example?.note,example?.brief,

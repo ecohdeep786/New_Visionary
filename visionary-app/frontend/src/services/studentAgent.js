@@ -47,7 +47,7 @@ export async function readAgentResponse(response,signal,mode,onDelta) {
           answer+=event.delta;
           if (answer.length>12000) throw failed();
           onDelta?.(event.delta);
-        } else if (mode==='build' && event.tool && !tool) tool=event.tool;
+        } else if ((mode==='build' || mode==='live') && event.tool && !tool) tool=event.tool;
         else throw failed();
         signal.throwIfAborted();
       }
@@ -82,14 +82,15 @@ async function turn(mode,input,{accountId,workspaceId,signal,onDelta}) {
   } catch (error) {
     signal.throwIfAborted();
     if (error?.code==='model_unconfigured') throw Error('The model isn’t connected. Your work is saved here.');
-    if (error?.status===429) throw Error(error.period==='daily'?'Today’s reply limit has been reached.':'Please wait a minute before trying again.');
-    if ([401,403,409].includes(error?.status)) throw Error('Check your signed-in account and reopen the workspace.');
+    if (error?.status===429) throw Object.assign(Error(error.period==='daily'?'Today’s reply limit has been reached.':'Please wait a minute before trying again.'),{status:429});
+    if ([401,403,409].includes(error?.status)) throw Object.assign(Error('Check your signed-in account and reopen the workspace.'),{status:error.status});
     if (error?.status===413) throw Error('The project is too large. Shorten the request or reduce the files.');
     if (error?.name==='TimeoutError') throw Error('The model took too long. Try again.');
     throw failed();
   }
 }
 
+export function planWorkspaceTurn(input,options) { return turn('live',input,options); }
 export function streamAsk(input,options) { return turn('ask',input,options); }
 export async function checkBuild(files,signal=new AbortController().signal,checks=[]) {
   const {verifyPreview}=await import('../lib/projectPreview.js');

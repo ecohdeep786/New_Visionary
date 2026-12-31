@@ -106,7 +106,7 @@ test('action service executes only the matching source manifest and returns its 
   const url = 'http://127.0.0.1:' + server.address().port;
   try {
     const digest = value => createHash('sha256').update(value).digest('hex');
-    const health = await fetch(url + '/healthz');
+    const health = await fetch(url + '/build/health');
     assert.deepEqual(await health.json(), { version: 1, profile: 'interactive-v1' });
     const sourceDigest = digest(JSON.stringify(counter.map(({ path, text }) => ({ path, size: Buffer.byteLength(text), digest: digest(text) }))));
     const requestId = randomUUID();

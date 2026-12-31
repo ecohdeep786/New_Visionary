@@ -120,6 +120,11 @@ function runtime(checks, initial, testing) {
       await pause(160);
       if (!document.body?.innerText.trim() && ![...document.querySelectorAll('canvas,svg,img,input,textarea')].some(n=>n.getClientRects().length))
         throw Error('The preview is empty.');
+      const checkWidth = () => {
+        if (document.documentElement.scrollWidth > window.innerWidth + 2)
+          throw Error('The page scrolls horizontally at '+window.innerWidth+'px. Fit the layout to this width.');
+      };
+      checkWidth();
       for (const step of checks) {
         if (step.fill) {
           const input = get(step.fill);
@@ -129,9 +134,18 @@ function runtime(checks, initial, testing) {
         }
         if (step.click) get(step.click).click();
         await pause(110);
+        checkWidth();
         const node = step.selector ? get(step.selector) : document.body;
-        if (step.expect && !String(node.innerText || node.value || '').includes(step.expect))
-          throw Error('Expected visible text “'+step.expect+'” after '+(step.click || step.fill || 'render')+'.');
+        if (!step.expect) continue;
+        // innerText omits live form values. Inspect only controls inside the
+        // asserted element, never hidden fields, passwords or stale defaults.
+        const fields = 'input[type=number],input[type=text],input:not([type]),textarea';
+        const matches = field => field.getClientRects().length && getComputedStyle(field).visibility==='visible' &&
+          String(field.value).includes(step.expect);
+        const found = node.matches(fields) ? matches(node) : node.innerText?.includes(step.expect) ||
+          [...node.querySelectorAll(fields)].some(matches);
+        if (!found) throw Error('Expected visible text “'+step.expect+'” in '+(step.selector || 'the page')+
+          ' after '+(step.click || step.fill || 'render')+'.');
       }
       if (!failed) report({ok:true,detail:checks.length ? 'Preview opened and '+checks.length+' checks passed.' : 'Preview rendered without a startup error.'});
     } catch (error) { fail(error.message); }
@@ -184,14 +198,24 @@ export function attachPreview(frame,files,{checks=[],testing=false,storageKey,on
   };
 }
 
-export function verifyPreview(files,signal,checks=[]) {
+export async function verifyPreview(files,signal,checks=[]) {
+  const desktop = await verifySize(files,signal,checks,960,640);
+  if (!desktop.ok) return desktop;
+  const phone = await verifySize(files,signal,checks,390,844);
+  if (!phone.ok) return phone;
+  return {ok:true,detail:checks.length
+    ? 'Passed '+checks.length+' preview checks at both desktop and phone widths.'
+    : 'Preview opened at desktop and phone widths without startup errors or horizontal overflow.'};
+}
+
+function verifySize(files,signal,checks,width,height) {
   signal.throwIfAborted();
   return new Promise((resolve,reject)=>{
     const frame = document.createElement('iframe');
     frame.title = 'Checking project';
     frame.tabIndex = -1;
     frame.setAttribute('aria-hidden','true');
-    frame.style.cssText='position:fixed;left:-1200px;top:0;width:960px;height:640px;border:0;pointer-events:none';
+    frame.style.cssText='position:fixed;left:-1200px;top:0;width:'+width+'px;height:'+height+'px;border:0;pointer-events:none';
     let dispose;
     const close = ()=>{
       clearTimeout(timer);

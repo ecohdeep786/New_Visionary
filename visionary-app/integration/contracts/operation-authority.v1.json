@@ -5897,7 +5897,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sha256Lf": "e76280322889aaeb679cb68f8cc4dcc22e6684d7bbe01b220b395c942e65d778"
+      "sha256Lf": "3d3263b4fc9290a876395866f9674b1c6ca20bc60d86b9c7fd93626330e89b56"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -6229,7 +6229,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/student-agent.ts",
-      "sha256Lf": "c031fb96ca7e217f40137a69fc31cb2b3c0938236fa9eee11d14519f45e31a44"
+      "sha256Lf": "9d6489d30624b490d8aa5bcab23e9434c5f37040d8a5d30b236ae15879cd524e"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
@@ -6437,7 +6437,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-app-runtime.ts",
-      "sha256Lf": "25ba7f5e06dc152854df50231a0c9b5e2798b64d777650a91c5c60be14d0038a"
+      "sha256Lf": "b55d40cd2f3eb49945ae0736897e0fff3f661ce81ba1ea1978391a1934326285"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-apps.ts",

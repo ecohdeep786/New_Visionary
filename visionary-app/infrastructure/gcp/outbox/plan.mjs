@@ -1,10 +1,10 @@
-import { production } from '../release.mjs';
+import { production, productionSql } from '../release.mjs';
 
 const sqlRoles = Object.freeze({ sender: 'visionary_consent_send', receiver: 'visionary_consent_receive' });
 const command = 'dist/src/outbox/main-consent-outbox.js';
 const sha256 = /^[a-f0-9]{64}$/;
 const account = local => `${local}@${production.project}.iam.gserviceaccount.com`;
-const instanceName = 'visionary-product-db';
+const instanceName = productionSql.instance;
 const project = '--project=' + production.project;
 const region = '--region=' + production.region;
 const location = '--location=' + production.region;
@@ -20,9 +20,9 @@ function secretVersion(reference, identity) {
 export function outboxProductionSqlPlan() {
   return {
     instance: instanceName,
-    productionDatabase: 'visionary_product',
+    productionDatabase: productionSql.database,
     stagingDatabase: 'visionary_data_staging_outbox',
-    schema: 'product',
+    schema: productionSql.schema,
     create: ['sql', 'instances', 'create', instanceName, project, region, '--edition=ENTERPRISE',
       '--database-version=POSTGRES_16', '--tier=db-custom-1-3840', '--availability-type=regional',
       '--storage-type=SSD', '--storage-size=10GB', '--storage-auto-increase', '--storage-auto-increase-limit=20',

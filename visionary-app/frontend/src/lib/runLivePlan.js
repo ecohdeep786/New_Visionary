@@ -16,7 +16,7 @@ export async function runLivePlan(text, scope, {request=requestLivePlan, learn=l
   const fail = reason=>({text:liveError(reason,locale)});
   let plan;
   try {
-    plan = await request(input,{signal,accountId:scope.accountId});
+    plan = await request(input,{signal,accountId:scope.accountId,workspaceId:scope.workspaceId});
   } catch {
     return active() ? fail('unavailable') : null;
   }
