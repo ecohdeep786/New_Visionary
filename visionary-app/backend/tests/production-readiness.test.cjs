@@ -157,7 +157,7 @@ test('interactive Build readiness requires the authenticated runtime and its rev
     return { Authorization: 'Bearer test.header.signature' };
   };
   const provider = (status, reply) => async (url, init) => {
-    assert.equal(url, origin + '/healthz');
+    assert.equal(url, origin + '/build/health');
     assert.equal(init.signal, signal);
     assert.equal(init.headers.get('Authorization'), 'Bearer test.header.signature');
     assert.equal(init.redirect, 'error');
