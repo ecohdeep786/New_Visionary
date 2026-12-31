@@ -7,10 +7,7 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
-const limits = {
-  free: { daily: 10, minute: 2, maxTokens: 512, maxChars: 600 },
-  paid: { daily: 100, minute: 6, maxTokens: 1024, maxChars: 1600 },
-};
+import { replyLimits as limits, replyWindow } from '../../backend/upstream/backend/src/guide/agent-budget.ts';
 const account = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const hash = (scope, value) => createHash('sha256').update(scope + '\0' + value).digest('hex');
 const denied = () => ({ allowed: false, remaining: 0, maxTokens: 0, maxChars: 0, retryAfter: 60 });
@@ -66,8 +63,7 @@ function admit(db, owner, receipt, policy) {
   db.exec('CREATE TABLE IF NOT EXISTS replies (owner TEXT NOT NULL, receipt TEXT NOT NULL, minute INTEGER NOT NULL, ' +
     'PRIMARY KEY(owner, receipt)) WITHOUT ROWID; CREATE INDEX IF NOT EXISTS by_time ON replies(owner, minute)');
   const now = Date.now();
-  const minute = Math.floor(now / 60000);
-  const day = Math.floor(minute / 1440) * 1440;
+  const { minute, day } = replyWindow(now);
   // Keep yesterday's opaque receipts through the midnight retry boundary.
   db.prepare('DELETE FROM replies WHERE minute < ?').run(day - 1440);
   const used = db.prepare('SELECT count(*) AS today, count(*) FILTER (WHERE minute >= ?) AS recent ' +

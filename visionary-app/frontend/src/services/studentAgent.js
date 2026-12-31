@@ -73,7 +73,7 @@ async function turn(mode,input,{accountId,workspaceId,signal,onDelta}) {
       });
       if (!response.ok) {
         const data=await response.json().catch(()=>null);
-        throw Object.assign(failed(),{status:response.status,code:data?.code,period:data?.period});
+        throw Object.assign(failed(),{status:response.status,code:data?.period==='daily'?'agent_daily_limit':data?.code});
       }
       return await readResponse(response,active);
     }
@@ -82,7 +82,10 @@ async function turn(mode,input,{accountId,workspaceId,signal,onDelta}) {
   } catch (error) {
     signal.throwIfAborted();
     if (error?.code==='model_unconfigured') throw Error('The model isn’t connected. Your work is saved here.');
-    if (error?.status===429) throw Object.assign(Error(error.period==='daily'?'Today’s reply limit has been reached.':'Please wait a minute before trying again.'),{status:429});
+    if (error?.status===429) {
+      const daily = error.code==='agent_daily_limit';
+      throw Object.assign(Error(daily?'Today’s reply limit has been reached.':'Please wait a minute before trying again.'),{status:429,daily});
+    }
     if ([401,403,409].includes(error?.status)) throw Object.assign(Error('Check your signed-in account and reopen the workspace.'),{status:error.status});
     if (error?.status===413) throw Error('The project is too large. Shorten the request or reduce the files.');
     if (error?.name==='TimeoutError') throw Error('The model took too long. Try again.');

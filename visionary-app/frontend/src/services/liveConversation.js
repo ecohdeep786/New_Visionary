@@ -65,7 +65,7 @@ export async function requestLivePlan(input,{accountId,workspaceId,signal},trans
       result = await hostedPlan(input,{accountId,workspaceId,signal:active});
     } catch (error) {
       signal.throwIfAborted();
-      return {error:error?.status===429 ? 'minute' : [401,403,409].includes(error?.status) ? 'account' : 'unavailable'};
+      return {error:error?.status===429 ? (error.daily?'daily':'minute') : [401,403,409].includes(error?.status) ? 'account' : 'unavailable'};
     }
   } else {
     const response = await transport('/__visionary/live/turn',{

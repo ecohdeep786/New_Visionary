@@ -1,4 +1,4 @@
-import { BadRequestException, Res, ServiceUnavailableException, Body, Controller, Get, Header, HttpCode, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import { HttpException, BadRequestException, Res, ServiceUnavailableException, Body, Controller, Get, Header, HttpCode, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { agentProvider, buildOutputTokens, runStudentAgent, validAgentInput } from './student-agent';
@@ -7,13 +7,14 @@ import { ProductRequestAuthority } from '../auth/firebase-product/request-author
 import { readProjectPart } from '../projects/read-project-part';
 import { guideClipReview, guideClipsEnabled, guideClipUpload } from './guide-clip.contract';
 import { archiveInput, cancelTurnInput, createConversation, draftInput, guideId, guideTitleInput, guideViewInput, guideWorkspace, historyQuery, sequenceQuery, turnInput } from './guide.contract';
+import { BillingService } from '../billing/billing.service';
 import { GuideService } from './guide.service';
 import { guideAskEnabled, IntelligenceGateway } from './intelligence-gateway';
 
 @Controller('workspaces/:workspaceId/guide')
 export class GuideController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly guide: GuideService,
-    private readonly intelligence: IntelligenceGateway) { super(accounts, config); }
+    private readonly intelligence: IntelligenceGateway, private readonly billing: BillingService) { super(accounts, config); }
 
   private async actor(req: Request, workspaceId: string, operation: string, limit: number, write = false) {
     if (write) this.csrf(req);
@@ -59,6 +60,14 @@ export class GuideController extends ProductRequestAuthority {
       // The deployed runtime uses a mounted secret. It never reads worktree credentials.
       const key = this.config.get<string>(provider.defaultProvider ? 'VISIONARY_KIMI_API_KEY' : 'VISIONARY_LIVE_API_KEY')?.trim();
       if (!key) throw new ServiceUnavailableException({code:'model_unconfigured'});
+      const tier = await this.billing.studentReplyTier(actor.uid);
+      controller.signal.throwIfAborted();
+      const slot = await this.service.reserveAgentReply(actor.uid, tier);
+      if (!slot.allowed) {
+        res.setHeader('Retry-After', String(slot.retryAfter));
+        throw new HttpException({ code: slot.period === 'daily' ? 'agent_daily_limit' : 'agent_minute_limit' }, 429);
+      }
+      controller.signal.throwIfAborted();
       const events: object[] = [];
       res.status(200).set({'Content-Type':'application/x-ndjson','Cache-Control':'private, no-store','X-Accel-Buffering':'no'});
       await runStudentAgent(body,{key,provider,maxTokens:body.mode === 'build' ? buildOutputTokens : body.mode === 'live' ? 1024 : 2048,
@@ -74,7 +83,7 @@ export class GuideController extends ProductRequestAuthority {
     } catch (error) {
       if (res.destroyed) return;
       if (res.headersSent) res.end('{"error":true}\n');
-      else if (error instanceof ServiceUnavailableException) throw error;
+      else if (error instanceof ServiceUnavailableException || error instanceof HttpException && error.getStatus() === 429) throw error;
       else throw new ServiceUnavailableException({code:'agent_unavailable'});
     } finally {
       clearTimeout(timer);

@@ -101,6 +101,11 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       invoices: data.invoices || [], syncPending: !!data.syncLease && data.syncLease.until > Date.now(), cancellationPending: !!data.cancelRequested,
     };
   }
+  async studentReplyTier(uid: string): Promise<'free' | 'paid'> {
+    if (this.mode !== 'live') return 'free';
+    const { entitlement, plan } = await this.account(uid);
+    return entitlement.state === 'active' && (plan === 'personal' || plan === 'family') ? 'paid' : 'free';
+  }
   async account(uid: string) {
     const data = await this.repo.read(uid);
     const own = this.view(uid, data);
