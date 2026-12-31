@@ -19,12 +19,14 @@ export function classroomScreens(send,changed,problem) {
   let pendingCapture,generation=0;
   function update() {
     if (!disposed) changed({source,streams:new Map(streams),starting,
-      outgoing:[...peers.values()].filter(p=>p.outgoing && p.pc.connectionState==='connected').length});
+      outgoing:[...peers.values()].filter(p=>p.outgoing && p.viewing && p.pc.connectionState==='connected').length});
   }
   function close(id,notify=false) {
     const peer=peers.get(id);
     if (!peer) return;
     peers.delete(id);
+    clearTimeout(peer.watch);
+    clearTimeout(peer.deadline);
     peer.pc.close();
     streams.delete(id);
     if (notify && !disposed) void send({action:'media',session,signals:[{id,call:peer.call,type:'stop'}]}).catch(()=>{});
@@ -32,6 +34,7 @@ export function classroomScreens(send,changed,problem) {
   }
   function stop(notify=true) {
     generation++;
+    starting=false;
     pendingCapture?.();
     const tracks=source?.getTracks()??[];
     source=null;
@@ -51,24 +54,57 @@ export function classroomScreens(send,changed,problem) {
     for (const id of peers.keys()) close(id);
     session=0;
   }
+  function watchFrames(id,peer,stream) {
+    // Chrome can fire track while ICE is still connecting. Do not show an
+    // empty tile or acknowledge delivery before a real video frame arrives.
+    const check=async()=>{
+      if (disposed || peers.get(id)!==peer) return;
+      let decoded=false;
+      try {
+        const stats=await peer.pc.getStats();
+        stats.forEach(r=>{
+          if (r.type==='inbound-rtp' && r.kind==='video' && r.framesDecoded>0) decoded=true;
+        });
+      } catch { /* Closed or still negotiating. */ }
+      if (disposed || peers.get(id)!==peer) return;
+      if (decoded && peer.pc.connectionState==='connected') {
+        streams.set(id,stream);update();
+        if (peer.answered) {
+          try {
+            await send({action:'media',session,signals:[{id,call:peer.call,type:'viewing'}]});
+            return;
+          } catch { /* Retry the receipt only while this call is active. */ }
+        }
+      }
+      if (peers.get(id)===peer) peer.watch=setTimeout(check,decoded?1500:400);
+    };
+    void check();
+  }
   function peerFor(id,call,outgoing) {
     const pc=new RTCPeerConnection({iceServers:[]});
     const p={pc,call,outgoing,registered:false};
     peers.set(id,p);
+    const expire=()=>{
+      if (peers.get(id)!==p) return;
+      close(id,true);
+      problem('Screen connection failed. Stop sharing and try again on the same network.');
+      if (!starting && ![...peers.values()].some(row=>row.outgoing)) stop();
+    };
+    p.deadline=setTimeout(expire,45000);
     pc.onconnectionstatechange=()=>{
       if (peers.get(id)!==p) return;
-      if (['failed','closed'].includes(pc.connectionState)) {
-        close(id,true);
-        problem('Screen connection failed. Stop sharing and try again on the same network.');
-        if (!starting && ![...peers.values()].some(row=>row.outgoing)) stop();
-      } else update();
+      if (['failed','closed'].includes(pc.connectionState)) return expire();
+      if (pc.connectionState==='connected' && p.viewing) clearTimeout(p.deadline);
+      if (pc.connectionState==='disconnected') {
+        clearTimeout(p.deadline);p.deadline=setTimeout(expire,10000);
+      }
+      update();
     };
     pc.ontrack=event=>{
       if (peers.get(id)!==p || outgoing || event.track.kind!=='video') return;
       const stream=event.streams[0]??new MediaStream([event.track]);
       event.track.onended=()=>{if (peers.get(id)===p) close(id);};
-      streams.set(id,stream);
-      update();
+      watchFrames(id,p,stream);
     };
     return p;
   }
@@ -83,10 +119,17 @@ export function classroomScreens(send,changed,problem) {
       const capture=await new Promise((resolve,reject)=>{
         // Some embedded browsers never display or reject a capture prompt.
         // Ignore and stop any late permission result after navigation or timeout.
-        const cancel=()=>{clearTimeout(timer);pendingCapture=null;reject(new DOMException('Cancelled','AbortError'));};
+        const cancel=()=>{
+          clearTimeout(timer);
+          pendingCapture=null;
+          reject(new DOMException('Cancelled','AbortError'));
+        };
         const timer=setTimeout(cancel,30000);
         pendingCapture=cancel;
-        navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:8,max:15},width:{ideal:1280}},audio:false}).then(stream=>{
+        navigator.mediaDevices.getDisplayMedia({
+          video:{displaySurface:'browser',frameRate:{ideal:10,max:15},width:{ideal:1280}},
+          audio:false,preferCurrentTab:true,monitorTypeSurfaces:'exclude',surfaceSwitching:'exclude'
+        }).then(stream=>{
           if (pendingCapture!==cancel) {stream.getTracks().forEach(t=>t.stop());return;}
           clearTimeout(timer);pendingCapture=null;resolve(stream);
         },error=>{clearTimeout(timer);if(pendingCapture===cancel) pendingCapture=null;reject(error);});
@@ -118,12 +161,20 @@ export function classroomScreens(send,changed,problem) {
       stop();
       if (error.name==='AbortError') problem('Screen selection timed out. Open this class in a browser with screen sharing.');
       else problem(error.name==='NotAllowedError'?'Screen sharing was cancelled.':'Could not share the screen. Check browser permissions and try again.');
-    } finally { starting=false;update(); }
+    } finally {
+      // A late picker completion must not overwrite a newer attempt.
+      if (generation===attempt) {starting=false;update();}
+    }
   }
   async function receive(row,active) {
-    const {id,call,sdp,outgoing}=row;
+    const {id,call,sdp,outgoing,viewing}=row;
     let peer=peers.get(id);
     if (peer && peer.call!==call) {close(id);peer=null;}
+    if (peer && viewing && !peer.viewing) {
+      peer.viewing=true;
+      if (peer.pc.connectionState==='connected') clearTimeout(peer.deadline);
+      update();
+    }
     try {
       if (outgoing) {
         if (!peer || !sdp || peer.answering || peer.pc.remoteDescription) return;
@@ -136,6 +187,7 @@ export function classroomScreens(send,changed,problem) {
         const answer=await description(peer.pc,false);
         if (active===session && peers.get(id)===peer && !disposed) {
           await send({action:'media',session,signals:[{id,call,type:'answer',sdp:answer}]});
+          peer.answered=true;
         }
       }
     } catch {

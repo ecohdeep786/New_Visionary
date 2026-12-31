@@ -251,7 +251,7 @@ function Announcement({ item, classroom, client, date, teacher, refresh, t, firs
   </article>;
 }
 
-export default function ClassAnnouncements({ detail, client, locale, t }) {
+export default function ClassAnnouncements({ detail, client, locale, t, compact=false }) {
   const { classroom, role, uid, workspaceId } = detail;
   const teacher = role === 'teacher';
   const [notice, setNotice] = useState('');
@@ -281,16 +281,16 @@ export default function ClassAnnouncements({ detail, client, locale, t }) {
     void feed.refetch();
   }
   if (!teacher && !items.length && !feed.isError) return null;
-  return <section className="class-announcements" aria-label={t('Announcements')}>
+  return <section className={'class-announcements'+(compact?' cs-feed':'')} aria-label={t('Announcements')}>
     <div className="teaching-section-heading">
-      <h2>{t('Announcements')}</h2>
+      {(!compact || items.length>0) && <h2>{t('Announcements')}</h2>}
       {teacher && <AnnouncementComposer detail={detail} client={client} onPosted={refresh} t={t} />}
     </div>
     {notice && <p className="v-muted" role="status">{t(notice)}</p>}
     {feed.isError ? <div className="v-classroom-actions">
       <p role="alert">{t('Could not load announcements.')}</p>
       <ProductAction onClick={() => feed.refetch()}>{t('Retry')}</ProductAction>
-    </div> : !items.length && <p className="v-muted">{t(feed.isPending ? 'Checking announcements…' : 'Share a reminder or an update with your class.')}</p>}
+    </div> : !compact && !items.length && <p className="v-muted">{t(feed.isPending ? 'Checking announcements…' : 'Share a reminder or an update with your class.')}</p>}
     {scheduled.length > 0 && <details className="class-scheduled">
       <summary>{t('Scheduled')} · {scheduled.length}{feed.hasNextPage ? '+' : ''}</summary>
       {scheduled.map(post)}

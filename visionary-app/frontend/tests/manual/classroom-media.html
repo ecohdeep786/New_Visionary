@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visionary classroom media check</title>
+<style>
+body { max-width:980px;margin:6vh auto;padding:0 20px;color:#172032;font:17px system-ui }
+h1 { font-size:30px }
+main { display:grid;grid-template-columns:1fr 1fr;gap:32px }
+video { width:100%;aspect-ratio:16/10;background:#f4f6fb;border-radius:18px }
+button { border:0;background:#0067c6;color:white;padding:12px 20px;font:inherit;border-radius:24px;cursor:pointer }
+button:disabled { display:none }
+output { display:block;margin:14px 0 }
+@media(max-width:640px){main{grid-template-columns:1fr}}
+</style>
+<h1>Classroom media check</h1>
+<p>Share this tab only. Both peers run on this page. No account, upload or recording.</p>
+<main></main>
+<script type="module">
+// Manual media diagnostic for the paired Vite checkout only. Wire the real
+// peers directly to each other. No HTTP, injected frames or generated SDP.
+import {classroomScreens} from '/src/services/classScreens.js';
+if (!import.meta.env.DEV || !['teacher.localhost','student.localhost'].includes(location.hostname)) throw Error();
+const connection=crypto.randomUUID();
+const started=Date.now();
+const clients=[];
+const links=new Map();
+function sync() {
+  for (const [i,client] of clients.entries()) client.update({session:started,calls:[...links.values()].map(row=>({
+    id:connection,call:row.call,outgoing:i===row.presenter,viewing:row.viewing,
+    sdp:i===row.presenter?row.answer:row.offer
+  }))});
+}
+function endpoint(name,i) {
+  const el=document.createElement('section');
+  el.innerHTML='<h2></h2><button>Share</button> <button disabled>Stop</button><output>Ready</output><video muted autoplay playsinline></video>';
+  el.querySelector('h2').textContent=name;
+  document.querySelector('main').append(el);
+  const [share,stop]=el.querySelectorAll('button');
+  share.textContent='Share '+name.toLowerCase()+' tab';
+  stop.textContent='Stop '+name.toLowerCase()+' share';
+  const label=el.querySelector('output');
+  const video=el.querySelector('video');
+  let watcher;
+  const client=classroomScreens(async ({signals})=>{
+    for (const packet of signals) {
+      if (packet.type==='offer') links.set(packet.call,{presenter:i,call:packet.call,offer:packet.sdp});
+      if (packet.type==='answer') links.get(packet.call).answer=packet.sdp;
+      if (packet.type==='viewing') links.get(packet.call).viewing=true;
+      if (packet.type==='stop') links.delete(packet.call);
+    }
+    sync();
+  },media=>{
+    share.disabled=Boolean(media.starting||media.source||media.streams.size);
+    stop.disabled=!media.source&&!media.starting;
+    clearInterval(watcher);
+    const stream=media.streams.get(connection)??null;
+    if (video.srcObject!==stream) video.srcObject=stream;
+    if (stream) {
+      const report=()=>{label.textContent='Received '+video.videoWidth+' × '+video.videoHeight+' · '+video.getVideoPlaybackQuality().totalVideoFrames+' frames';};
+      watcher=setInterval(report,500);report();
+    } else label.textContent=media.outgoing?'Delivery confirmed':media.source?'Connecting':media.starting?'Choosing tab':'Ready';
+  },error=>{label.textContent=error;});
+  share.onclick=()=>client.present([connection]);
+  stop.onclick=()=>client.stop();
+  clients.push(client);
+}
+endpoint('Teacher',0);
+endpoint('Student',1);
+sync();
+window.addEventListener('pagehide',()=>clients.forEach(c=>c.destroy()));
+</script>
+</html>

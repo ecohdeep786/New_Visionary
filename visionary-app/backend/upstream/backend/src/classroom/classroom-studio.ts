@@ -9,7 +9,7 @@ type Group={id:string;name:string;members:string[]};
 type Member={id:string;name:string;photo:string;device:string};
 type Control={paused?:boolean; muted?:boolean; request?:string; declined?:boolean; destination?:string; cue?:string};
 type Seen={at:number;area:string;device:string;visible:boolean};
-type Wire={peer:string; offer:string; answer?:string; call:string; at:number};
+type Wire={peer:string; offer:string; answer?:string; viewing?:boolean; call:string; at:number};
 type State={
   peers:Map<string,Seen>; controls:Map<string,Control>; started:number;
   usage:Map<string,Record<string,number>>; calls:Map<string,Wire>; touched:number;
@@ -202,6 +202,12 @@ export function updateClassroomSession(classId:string,me:string,input:any,studen
         if (wire?.call===call) room.calls.delete(id);
         continue;
       }
+      // An answer means negotiation succeeded. Only the receiver can
+      // confirm a decoded frame for this particular presentation.
+      if (packet.type==='viewing') {
+        if (wire?.call===call && wire.peer!==me && wire.answer) wire.viewing=true;
+        continue;
+      }
       const sdp=packet.sdp;
       if (typeof sdp!=='string' || sdp.length>20000 || !sdp.startsWith('v=0') || !sdp.includes('m=video ') || sdp.includes('m=audio ') ||
           sdp.includes('m=application ') || /\0/.test(sdp)) invalid();
@@ -216,7 +222,7 @@ export function updateClassroomSession(classId:string,me:string,input:any,studen
     }
   }
   const calls=[...room.calls].flatMap(([id,wire])=>owner || id===me ?
-    [{id,call:wire.call,outgoing:wire.peer===me,sdp:wire.peer===me?wire.answer:wire.offer}]:[]);
+    [{id,call:wire.call,outgoing:wire.peer===me,viewing:wire.viewing===true,sdp:wire.peer===me?wire.answer:wire.offer}]:[]);
   return {session:room.started,calls,me,
     ...(owner ? {students:students.map(member=>({...member,online:online(member.id),
       ...room.controls.get(member.id),usage:room.usage.get(member.id)??{},

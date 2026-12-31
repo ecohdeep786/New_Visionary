@@ -6518,7 +6518,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-studio.ts",
-      "sha256Lf": "e6cf331cb5d01f0dc546d5f3f64d8a04ea22def6787d235abad738998c37e6ad"
+      "sha256Lf": "b4bef74b8c421ee1385dab0ae70a205b55a85b18ccd497c53895950749ecaa49"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",

@@ -4,7 +4,7 @@ import ReadRecovery, { RetryRead } from '@/components/dashboard/ReadRecovery';
 import { readFailure, recoveryText } from '@/lib/readRecovery';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { onlineManager, useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Clock, NotebookPen, Plus, Laptop, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, Ellipsis, ArrowLeftRight, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Clock, NotebookPen, Plus, Laptop, Monitor, RefreshCw, Smartphone, Tablet } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -38,7 +38,7 @@ import { applyAssignmentLifecycle, cancelDeniedRead, classroomRefreshDelay, lear
   scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
 import { joinRequestOptions, pendingStudents, refreshClassMembership, refreshJoinRequests } from '@/components/dashboard/classJoinRequests';
 import ClassJoinApproval from '@/components/dashboard/ClassJoinApproval';
-import ClassStudio, { ScreenShareNotice } from '@/components/dashboard/ClassStudio';
+import ClassStudio, { ClassSessionButton, ScreenShareNotice, Sheet } from '@/components/dashboard/ClassStudio';
 import { useClassStudio } from '@/hooks/useClassStudio';
 import { ArchivedClasses, ClassActions } from '@/components/dashboard/ClassManagement';
 import ClassCreationPreview from '@/components/dashboard/ClassCreationPreview';
@@ -673,7 +673,43 @@ function NewAssignment({ classId, client, t, populated, overview = false }) {
   </TeachingComposer>;
 }
 
-function ClassHeading({ title, compact, classroom, back, backLabel, refresh, children, t, learnerCount, switcher }) {
+function TeacherHeading({classroom,back,backLabel,refresh,children,t,learnerCount,switcher,studio}) {
+  const {hash}=useLocation();
+  const [options,setOptions]=useState(hash==='#class-code');
+  useEffect(()=>{if (hash==='#class-code') setOptions(true);},[hash]);
+  const students=studio.data?.students;
+  const connected=students?.filter(student=>student.online).length;
+  const count=students?.length??learnerCount;
+  return <div className="v-class-overview cs-heading">
+    <header className="cs-title">
+      <Link className="cs-back" aria-label={t(backLabel)} title={t(backLabel)} to={back}><ChevronLeft size={24}/></Link>
+      <span className="cs-subject" aria-hidden="true"><ClassBanner room={classroom}/></span>
+      <div className="cs-name">
+        <h1 dir="auto" className="v-title">{classroom.name}</h1>
+        <p>{classroom.subject && <><bdi>{classroom.subject}</bdi> · </>}
+          {t(count===1?'{number} student':'{number} students',{number:count})}
+          {connected>0 && <span> · {connected} {t('connected')}</span>}
+        </p>
+      </div>
+      <ClassSessionButton studio={studio} t={t}/>
+      <button type="button" className="cs-more" aria-haspopup="dialog" aria-label={t('Class options')}
+        title={t('Class options')} onClick={()=>setOptions(true)}><Ellipsis size={23}/></button>
+    </header>
+    {options && <Sheet title={t('Class options')} t={t} onClose={()=>setOptions(false)}>
+      <div className="cs-settings">
+        {switcher}
+        <button type="button" onClick={()=>{setOptions(false);refresh();}}>
+          <RefreshCw size={17}/>{t('Refresh classroom')}
+        </button>
+      </div>
+    </Sheet>}
+    {children}
+  </div>;
+}
+
+function ClassHeading({ title, compact, classroom, back, backLabel, refresh, children, t, learnerCount, switcher,studio }) {
+  if (studio && !title) return <TeacherHeading key={classroom.classId}
+    {...{classroom,back,backLabel,refresh,children,t,learnerCount,switcher,studio}}/>;
   return <div className="v-class-overview">
     <div className="v-class-tools">
       <Link className="v-action-link" to={back}>
@@ -754,21 +790,23 @@ function ClassroomRoom({ studio, scope, liveClient, student, listLink, view, sel
   </nav>;
   const alternatives = teacher && !workTitle ? view.classOptions.filter(item => item.classId !== classId) : [];
   const switcher = alternatives.length > 0 && <details className="v-class-choices">
-    <summary>{t('Switch class')}<ChevronDown size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" /></summary>
+    <summary><ArrowLeftRight size={17} aria-hidden="true"/>{t('Switch class')}<ChevronDown size={16} className="shrink-0" strokeWidth={1.75} aria-hidden="true" /></summary>
     <nav aria-label={t('Switch class')}>
       {alternatives.map(item => <Link className="v-action-link" key={item.classId}
         to={classroomLink(item.classId, { tab, ...reviewParams({ reviewed: reviewFilters?.reviewed }) })}><bdi>{item.name}</bdi></Link>)}
     </nav>
   </details>;
   return <>
-    {student || teacher ? <ClassHeading compact={!!workTitle || (teacher && tab !== 'overview')} title={workTitle} classroom={classroom} t={t} refresh={() => {
+    {student || teacher ? <ClassHeading studio={teacher?studio:null} compact={!!workTitle || teacher} title={workTitle} classroom={classroom} t={t} refresh={() => {
       reload();
       if (teacher && !workTitle && (tab === 'roster' || tab === 'overview')) refreshJoinRequests(queries, scope, classId);
     }}
-      learnerCount={teacher ? view.detail.learnerCount : null} switcher={teacher && <div className="class-heading-actions">
-        {tab === 'overview' && <ClassCoverEditor key={classId} classroom={classroom} client={client} reload={reload} t={t} />}
+      learnerCount={teacher ? view.detail.learnerCount : null} switcher={teacher && <>
+        {tab!=='roster' && <><WorkspaceInvite scope={scope} directory />
+          <ClassCodePanel classroom={classroom} client={client} reload={reload} t={t} /></>}
+        <ClassCoverEditor key={classId} classroom={classroom} client={client} reload={reload} t={t} />
         {switcher}
-      </div>}
+      </>}
       back={studyReturn || (workTitle ? returnTo : listLink)}
       backLabel={studyReturn ? 'Back to classwork' : workTitle ? returnLabel : 'Back to classes'}>
       {!hostedWorktree && !classroom.archived && (teacher || student)
@@ -811,7 +849,7 @@ function ClassroomRoom({ studio, scope, liveClient, student, listLink, view, sel
     {tabs}
     </>}
     {(student || teacher) && !classroom.archived && <ClassStudio key={classId} {...{studio,teacher,scope,client,classId,t,reload}}
-      assignments={view.detail.assignments} moreAssignments={view.detail.nextAfter} overview={!workTitle && tab==='overview'} roster={!workTitle && tab==='roster'} />}
+      assignments={view.detail.assignments} work={Boolean(workTitle)} overview={!workTitle && tab==='overview'} roster={!workTitle && tab==='roster'} />}
     <ClassworkSurface paused={student && studio.data?.control?.paused} student={student}>
     {view.study ? <ClassroomStudyPanel student={student} key={JSON.stringify([view.study.submissionId, view.study.assignmentVersion])}
       study={view.study} submission={view.submission} client={client} t={t} /> : view.queue && !submission ? <ClassroomReviewQueue
@@ -821,7 +859,7 @@ function ClassroomRoom({ studio, scope, liveClient, student, listLink, view, sel
       {!student && !teacher && <ProductAction className="v-classroom-back" to={classroomLink(classId, { tab })}>{t(returnLabel)}</ProductAction>}
       {teacher ? <AssignmentDraftPanel scope={scope} key={view.assignment.assignmentId} assignment={view.assignment} client={client} locale={locale} t={t} reload={reload} />
         : <PublishedClasswork student={student} key={view.assignment.assignmentId} assignment={view.assignment} client={client} locale={locale} t={t} onOpen={onOpenWork} />}
-    </> : teacher && tab === 'overview' ? <TeacherClassOverview key={classId} scope={scope} detail={view.detail} client={client} locale={locale} t={t} reload={reload} />
+    </> : teacher && tab === 'overview' ? <TeacherClassOverview key={classId} scope={scope} detail={view.detail} client={client} locale={locale} t={t} />
       : tab === 'roster' && view.roster ? <Roster connected={Boolean(studio.data?.students)} key={classId} scope={scope} roster={view.roster} classroom={classroom} client={client} t={t} reload={reload} />
       : tab === 'gradebook' && view.gradebook ? <ClassroomGradebook scope={scope}
         key={JSON.stringify([classId, view.gradebook.filters, view.gradebook.preference.revision])}
@@ -838,7 +876,7 @@ function ClassworkSurface({paused,student,children}) {
   return student ? <div hidden={Boolean(paused)} style={{display:paused?'none':'contents'}}>{children}</div> : children;
 }
 
-function TeacherClassOverview({ scope, detail, client, locale, t, reload }) {
+function TeacherClassOverview({ scope, detail, client, locale, t }) {
   const { classroom, assignments, nextAfter } = detail;
   const { classId } = classroom;
   const requests = useInfiniteQuery(joinRequestOptions(scope, client, classId));
@@ -846,10 +884,12 @@ function TeacherClassOverview({ scope, detail, client, locale, t, reload }) {
   const drafts = assignments.filter(item => item.version == null);
   const published = assignments.filter(item => item.version != null);
   const assignmentsPath = classroomLink(classId, { tab: 'assignments' });
-  return <div className="teaching-overview">
+  return <div className="cs-materials">
+    {pending.length>0 && <Link className="cs-pending" to={classroomLink(classId,{tab:'roster'})}>
+      {t('New join requests')} · {pending.length}{requests.hasNextPage && '+'}<ChevronRight size={16}/></Link>}
     <section className="teaching-work" aria-label={t('Class assignments')}>
-      <NewAssignment classId={classId} client={client} t={t} populated={assignments.length > 0} overview />
-      {detail.announcementsAvailable && <ClassAnnouncements {...{ detail, client, locale, t }} />}
+      <NewAssignment classId={classId} client={client} t={t} populated overview />
+      {detail.announcementsAvailable && <ClassAnnouncements compact {...{detail,client,locale,t}}/>}
       {[[published, 'Published assignments'], [drafts, 'Assignment drafts']].map(([items, title]) =>
         items.length > 0 && <section key={title}>
           <h2>{t(title)}</h2>
@@ -861,22 +901,8 @@ function TeacherClassOverview({ scope, detail, client, locale, t, reload }) {
       {(nextAfter || drafts.length > 3 || published.length > 3) &&
         <Link to={assignmentsPath} className="v-action-link">{t('All assignments')}<ChevronRight size={16} aria-hidden="true" /></Link>}
     </section>
-    <div className="desk-class-aside">
-      <ClassDeadlines {...{ scope, client, t, detail }} room={classroom} />
-      <aside className="teaching-access" aria-label={t('Class access')}>
-        <h2>{t('Class access')}</h2>
-        {pending.length > 0 && <Link className="v-action-link" to={classroomLink(classId, { tab: 'roster' })}>
-          <span>{t('New join requests')} · {pending.length}{requests.hasNextPage && '+'}</span>
-          <ChevronRight size={16} aria-hidden="true" />
-        </Link>}
-        <WorkspaceInvite scope={scope} directory />
-        <ClassCodePanel classroom={classroom} client={client} reload={reload} t={t} />
-        {[['roster', 'Students'], ['review', 'Submissions'], ['gradebook', 'Gradebook']].map(([tab, label]) =>
-          <Link key={tab} to={classroomLink(classId, { tab })}>
-            {t(label)}
-            <ChevronRight size={16} aria-hidden="true" />
-          </Link>)}
-      </aside>
+    <div className="cs-dates">
+      <ClassDeadlines compact {...{ scope, client, t, detail }} room={classroom} />
     </div>
   </div>;
 }
