@@ -11,6 +11,7 @@ export function normalizeDigits(input) {
 }
 
 const labels = {
+  'Choose a screen to share': ['साझा करने के लिए स्क्रीन चुनें', 'শেয়ার করতে স্ক্রিন বাছুন'],
   'Close': ['बंद करें', 'বন্ধ করুন'],
   'Files': ['फ़ाइलें', 'ফাইল'],
   'Share file': ['फ़ाइल साझा करें', 'ফাইল শেয়ার করুন'],

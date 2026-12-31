@@ -38,7 +38,7 @@ import { applyAssignmentLifecycle, cancelDeniedRead, classroomRefreshDelay, lear
   scheduleClassroomRefresh, watchClassroomAccess } from '@/components/dashboard/classroomUpdates';
 import { joinRequestOptions, pendingStudents, refreshClassMembership, refreshJoinRequests } from '@/components/dashboard/classJoinRequests';
 import ClassJoinApproval from '@/components/dashboard/ClassJoinApproval';
-import ClassStudio from '@/components/dashboard/ClassStudio';
+import ClassStudio, { ScreenShareNotice } from '@/components/dashboard/ClassStudio';
 import { useClassStudio } from '@/hooks/useClassStudio';
 import { ArchivedClasses, ClassActions } from '@/components/dashboard/ClassManagement';
 import ClassCreationPreview from '@/components/dashboard/ClassCreationPreview';
@@ -231,6 +231,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
         {writeStatus === 'retry' && <RequestReference id={view.failure?.requestId} locale={locale} />}
         {writeStatus === 'retry' && <RetryRead locale={locale} error={view.failure} onRetry={reload} label={t('Retry')} />}
       </div>}
+      <ScreenShareNotice studio={studio} t={t} hasRoom={Boolean(allowed && view?.data && classId && !room?.archived)} />
       {allowed && view?.data ? classId
         ? <LearnerTextRecovery.Provider value={learnerAssignment(view.data) ? rememberText : null}>
           <ClassroomRoom studio={studio} scope={scope} liveClient={liveClient} student={role === 'student'} listLink={role === 'student' ? selectedClassListLink(classId) : '/dashboard/classes'} view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} onAccessDenied={onAccessDenied} />

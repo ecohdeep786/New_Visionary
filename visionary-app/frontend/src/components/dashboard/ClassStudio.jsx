@@ -160,7 +160,7 @@ function StudentSession({studio,classId,t}) {
       {media.source && <p role="status">{media.outgoing?t('You’re sharing your screen with your teacher.'):t('Connecting to your teacher…')}</p>}
       {control.request && !media.source && !incoming && <div className="cs-confirm">
         <p>{t('Your teacher would like to see your screen. Choose what to share, or decline.')}</p>
-        <button type="button" disabled={busy} onClick={()=>studio.act({action:'decline',request:control.request,session})}>{t('Decline')}</button>
+        <button type="button" disabled={busy} onClick={()=>{stop();void studio.act({action:'decline',request:control.request,session});}}>{t('Decline')}</button>
       </div>}
       {incoming && <><button type="button" className="cs-stage" onClick={()=>setLarge(true)}><Screen stream={incoming} title={t('Teacher screen')}/><Maximize2 size={20}/></button>
         {large && <Sheet title={t('Teacher screen')} t={t} wide onClose={()=>setLarge(false)}><Screen stream={incoming} title={t('Teacher screen')} large/></Sheet>}</>}
@@ -389,6 +389,21 @@ function TeacherSession({studio,scope,client,classId,t,assignments,moreAssignmen
         {tool(Trash2,'Delete group',()=>saveGroup(true),locked,true)}</>}
     </Sheet>}
   </>;
+}
+
+// The route shell outlives the individual classroom tabs. Keep control of a
+// pending picker or active presentation even when the next tab fails to load.
+export function ScreenShareNotice({studio,hasRoom,t}) {
+  const {media}=studio;
+  if (!media.source && !media.starting || hasRoom && media.source) return null;
+  return <div className="cs">
+    <div className="cs-line cs-broadcast" role="status">
+      <strong>{t(media.source?'Sharing screen':'Choose a screen to share')}</strong>
+      <button type="button" className="cs-danger" onClick={()=>studio.stop()}>
+        <MonitorOff size={18}/>{t(media.source?'Stop sharing':'Cancel')}
+      </button>
+    </div>
+  </div>;
 }
 
 export default function ClassStudio({studio,teacher,t,...props}) {

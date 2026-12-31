@@ -16,7 +16,7 @@ export function classroomScreens(send,changed,problem) {
   const peers=new Map();
   const streams=new Map();
   let source=null,session=0,disposed=false,starting=false;
-  let pendingCapture;
+  let pendingCapture,generation=0;
   function update() {
     if (!disposed) changed({source,streams:new Map(streams),starting,
       outgoing:[...peers.values()].filter(p=>p.outgoing && p.pc.connectionState==='connected').length});
@@ -31,6 +31,7 @@ export function classroomScreens(send,changed,problem) {
     update();
   }
   function stop(notify=true) {
+    generation++;
     pendingCapture?.();
     const tracks=source?.getTracks()??[];
     source=null;
@@ -76,7 +77,7 @@ export function classroomScreens(send,changed,problem) {
     if (!navigator.mediaDevices?.getDisplayMedia || !globalThis.RTCPeerConnection) {
       problem('Screen sharing is unavailable in this browser. Use a desktop browser with screen capture.');return;
     }
-    const active=session;
+    const active=session,attempt=++generation;
     starting=true;update();
     try {
       const capture=await new Promise((resolve,reject)=>{
@@ -90,7 +91,7 @@ export function classroomScreens(send,changed,problem) {
           clearTimeout(timer);pendingCapture=null;resolve(stream);
         },error=>{clearTimeout(timer);if(pendingCapture===cancel) pendingCapture=null;reject(error);});
       });
-      if (disposed || session!==active) {capture.getTracks().forEach(t=>t.stop());return;}
+      if (disposed || session!==active || generation!==attempt) {capture.getTracks().forEach(t=>t.stop());return;}
       source=capture;
       const track=capture.getVideoTracks()[0];
       track.onended=()=>{if (source===capture) stop();};
@@ -113,7 +114,7 @@ export function classroomScreens(send,changed,problem) {
         }
       }
     } catch(error) {
-      if (disposed || session!==active) return;
+      if (disposed || session!==active || generation!==attempt) return;
       stop();
       if (error.name==='AbortError') problem('Screen selection timed out. Open this class in a browser with screen sharing.');
       else problem(error.name==='NotAllowedError'?'Screen sharing was cancelled.':'Could not share the screen. Check browser permissions and try again.');
