@@ -13,7 +13,7 @@ import { validProjectFiles } from '@/lib/agentFiles';
 import { createWorkspaceAppsClient } from '@/services/workspaceAppsClient';
 import { studentProjects } from '@/services/studentProjects';
 import { buildDrafts, hasIndex, isRunning, matchingBuild, newBuild, readBuildApp, reviewBuildFiles, runBuildTurn, sameFiles, saveBuildApp } from '@/services/buildDrafts';
-import { previewDraftKey, removePreviewDraft } from '@/services/continuityCache';
+import { previewCache } from '@/services/continuityCache';
 import { checkBuild, runBuild } from '@/services/studentAgent';
 import { BuildPreview } from './BuildPreview';
 import { useStudentLive } from './StudentLive';
@@ -29,6 +29,11 @@ const landing=params=>{
   return next;
 };
 const href=params=>base+(params.size?'?'+params:'');
+
+function previewDraftKey({personId,workspaceId},id) {
+  if (!personId || !workspaceId || !id) throw Error('Missing project scope.');
+  return 'visionary:build-preview:1:'+JSON.stringify([personId,workspaceId,id]);
+}
 
 function downloadZip(item) {
   const encoder=new TextEncoder();
@@ -58,7 +63,7 @@ function BuildLibrary({scope,store,legacy,address,t}) {
   function remove(item) {
     try {
       (item.spec ? legacy : store).remove(item);
-      if (!item.spec && !removePreviewDraft(previewDraftKey(scope,item.id))) setProblem(storageFailure);
+      if (!item.spec && !previewCache(previewDraftKey(scope,item.id)).remove()) setProblem(storageFailure);
       setRows(previous=>previous.filter(row=>row.id!==item.id));
       ask(null);
     } catch { setProblem('Reopen Build to check the latest version.'); }
